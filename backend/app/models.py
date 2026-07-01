@@ -1,0 +1,86 @@
+from sqlalchemy import Column, String, Integer, Float, ForeignKey, Text
+from sqlalchemy.orm import relationship
+from app.core.database import Base
+
+class Subject(Base):
+    __tablename__ = "subjects"
+
+    code = Column(String, primary_key=True, index=True) # e.g. '5054'
+    name = Column(String, nullable=False) # e.g. 'Physics'
+    level = Column(String, nullable=False, default="O") # 'O' = O Level, 'A' = A Level
+    category = Column(String, nullable=False) # e.g. 'Sciences', 'Mathematics', 'Humanities', 'Languages', 'Business'
+    practical_workload = Column(Integer, default=5) # 1-10 scale
+    reading_writing_load = Column(Integer, default=5) # 1-10 scale
+    content_density = Column(Integer, default=5) # 1-10 scale
+    description = Column(Text, nullable=True)
+
+    stats = relationship("SubjectStats", back_populates="subject", cascade="all, delete-orphan")
+    prerequisites = relationship("SubjectPrerequisite", back_populates="subject", cascade="all, delete-orphan", foreign_keys="[SubjectPrerequisite.subject_code]")
+
+class SubjectStats(Base):
+    __tablename__ = "subject_stats"
+
+    id = Column(Integer, primary_key=True, index=True)
+    subject_code = Column(String, ForeignKey("subjects.code"), nullable=False)
+    year = Column(Integer, nullable=False)
+    region = Column(String, nullable=False, default="Global") # e.g. 'Global', 'Pakistan', 'Middle East'
+    entry_count = Column(Integer, nullable=False)
+    
+    # Cumulative or separate percentage distribution
+    grade_a_star_pct = Column(Float, default=0.0)
+    grade_a_pct = Column(Float, default=0.0)
+    grade_b_pct = Column(Float, default=0.0)
+    grade_c_pct = Column(Float, default=0.0)
+    grade_d_pct = Column(Float, default=0.0)
+    grade_e_pct = Column(Float, default=0.0)
+    pass_rate_pct = Column(Float, default=0.0)
+
+    subject = relationship("Subject", back_populates="stats")
+
+class SubjectPrerequisite(Base):
+    __tablename__ = "subject_prerequisites"
+
+    id = Column(Integer, primary_key=True, index=True)
+    subject_code = Column(String, ForeignKey("subjects.code"), nullable=False)
+    prerequisite_subject_code = Column(String, nullable=False)
+    min_grade = Column(String, default="C") # e.g., 'C' in Math D needed for Add Math
+    rule_type = Column(String, default="warning") # 'warning' or 'compulsory'
+    message = Column(Text, nullable=True)
+
+    subject = relationship("Subject", back_populates="prerequisites", foreign_keys=[subject_code])
+
+class EquivalenceRule(Base):
+    __tablename__ = "equivalence_rules"
+
+    id = Column(Integer, primary_key=True, index=True)
+    country = Column(String, nullable=False) # e.g. 'Pakistan'
+    stream_name = Column(String, nullable=False) # e.g. 'Science', 'Humanities'
+    mandatory_count = Column(Integer, default=8)
+    required_subjects = Column(String, default="[]") # JSON list of subject codes/keywords: e.g. '["1123", "3247", "2059", "2058"]'
+    min_grade = Column(String, default="E")
+
+class UniversityPathway(Base):
+    __tablename__ = "university_pathways"
+
+    id = Column(Integer, primary_key=True, index=True)
+    career_track = Column(String, nullable=False)
+    destination_country = Column(String, nullable=False)
+    required_o_levels = Column(String, default="[]")
+    locked_a_levels = Column(String, default="[]")
+
+
+class UniversityEntry(Base):
+    """Editable university database — managed via /admin panel."""
+    __tablename__ = "university_entries"
+
+    id = Column(Integer, primary_key=True, autoincrement=True, index=True)
+    career_track = Column(String, nullable=False)   # e.g. "Engineering"
+    destination  = Column(String, nullable=False)   # e.g. "Bangladesh"
+    name         = Column(String, nullable=False)
+    program      = Column(String, nullable=False)
+    notes        = Column(Text,   nullable=False, default="")
+    # JSON-encoded arrays:
+    #   al_req_json  → [["9709","A"], ["9702","B"]]
+    #   ol_strong_json → ["Mathematics","Physics"]
+    al_req_json   = Column(Text, nullable=False, default="[]")
+    ol_strong_json = Column(Text, nullable=False, default="[]")

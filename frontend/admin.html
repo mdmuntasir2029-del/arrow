@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arrow Admin — University Editor</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0f172a;
+      --surface:  #1e293b;
+      --surface2: #273549;
+      --border:   #334155;
+      --accent:   #6366f1;
+      --accent-h: #818cf8;
+      --text:     #e2e8f0;
+      --muted:    #94a3b8;
+      --green:    #22c55e;
+      --red:      #ef4444;
+      --amber:    #f59e0b;
+      --radius:   10px;
+    }
+
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+    /* ── Login ─────────────────────────────────────────────────────── */
+    #login-screen {
+      display: flex; align-items: center; justify-content: center; min-height: 100vh;
+    }
+    .login-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 48px 40px; text-align: center; width: 360px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.5);
+    }
+    .login-card h1 { font-size: 1.6rem; margin-bottom: 6px; }
+    .login-card p  { color: var(--muted); margin-bottom: 28px; font-size: .9rem; }
+    .login-card input {
+      width: 100%; padding: 12px 14px; background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--radius); color: var(--text); font-size: 1rem; margin-bottom: 12px;
+    }
+    .login-card input:focus { outline: none; border-color: var(--accent); }
+    .login-card .hint { color: var(--muted); font-size: .8rem; margin-bottom: 16px; }
+
+    /* ── Layout ────────────────────────────────────────────────────── */
+    header {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 0 28px; height: 60px; display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 50;
+    }
+    header h1 { font-size: 1.1rem; font-weight: 600; }
+    .badge-pill {
+      background: var(--accent); color: white; padding: 2px 10px; border-radius: 999px;
+      font-size: .72rem; font-weight: 600; margin-left: 8px;
+    }
+
+    main { max-width: 1100px; margin: 0 auto; padding: 28px 20px; }
+
+    /* ── Toolbar ───────────────────────────────────────────────────── */
+    .toolbar {
+      display: flex; gap: 10px; align-items: center; margin-bottom: 24px; flex-wrap: wrap;
+    }
+    .toolbar select, .toolbar input {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      color: var(--text); padding: 8px 12px; font-size: .9rem;
+    }
+    .toolbar select:focus, .toolbar input:focus { outline: none; border-color: var(--accent); }
+
+    /* ── Buttons ───────────────────────────────────────────────────── */
+    button { cursor: pointer; border: none; border-radius: var(--radius); font-size: .9rem; font-weight: 500; transition: opacity .15s; }
+    button:hover { opacity: .85; }
+    .btn-primary  { background: var(--accent); color: white; padding: 9px 18px; }
+    .btn-secondary{ background: var(--surface2); color: var(--text); padding: 9px 18px; border: 1px solid var(--border); }
+    .btn-danger   { background: rgba(239,68,68,.15); color: var(--red); padding: 6px 12px; border: 1px solid rgba(239,68,68,.3); }
+    .btn-edit     { background: rgba(99,102,241,.15); color: var(--accent-h); padding: 6px 12px; border: 1px solid rgba(99,102,241,.3); }
+    .btn-sm       { padding: 4px 10px; font-size: .8rem; }
+
+    /* ── Group heading ─────────────────────────────────────────────── */
+    .group-header {
+      font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em;
+      color: var(--muted); padding: 8px 0 10px; border-bottom: 1px solid var(--border);
+      margin: 24px 0 14px;
+    }
+    .group-header:first-child { margin-top: 0; }
+
+    /* ── Cards ─────────────────────────────────────────────────────── */
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+    .uni-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+    .card-top h3 { font-size: 1rem; font-weight: 600; line-height: 1.3; }
+    .card-top .program { color: var(--muted); font-size: .82rem; margin-top: 2px; }
+    .card-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+    .pills { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .pill {
+      font-size: .75rem; padding: 2px 8px; border-radius: 999px; font-weight: 500;
+    }
+    .pill-al   { background: rgba(99,102,241,.15); color: var(--accent-h); border: 1px solid rgba(99,102,241,.25); }
+    .pill-ol   { background: rgba(34,197,94,.12);  color: #4ade80;         border: 1px solid rgba(34,197,94,.25); }
+    .notes-text { color: var(--muted); font-size: .8rem; margin-top: 8px; line-height: 1.5; }
+
+    .empty-state { color: var(--muted); text-align: center; padding: 60px 0; }
+
+    /* ── Modal ─────────────────────────────────────────────────────── */
+    #modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,.65); z-index: 100;
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 28px 30px; width: 100%; max-width: 580px; max-height: 90vh; overflow-y: auto;
+    }
+    .modal-card h2 { font-size: 1.15rem; margin-bottom: 20px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: .82rem; color: var(--muted); margin-bottom: 5px; }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      color: var(--text); padding: 9px 12px; font-size: .9rem; font-family: inherit;
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+      outline: none; border-color: var(--accent);
+    }
+    .form-group textarea { resize: vertical; min-height: 70px; }
+
+    .al-req-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .al-req-row select { flex: 1; }
+    .al-req-row .grade-sel { width: 80px; flex-shrink: 0; }
+    .al-req-row .btn-remove { background: none; color: var(--muted); font-size: 1.1rem; padding: 2px 6px; border-radius: 4px; }
+    .al-req-row .btn-remove:hover { color: var(--red); background: rgba(239,68,68,.1); }
+
+    .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; border-top: 1px solid var(--border); padding-top: 18px; }
+
+    /* ── Toast ─────────────────────────────────────────────────────── */
+    #toast {
+      position: fixed; bottom: 24px; right: 24px; background: var(--surface2);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 12px 18px; font-size: .9rem; z-index: 200;
+      transform: translateY(80px); opacity: 0; transition: all .3s;
+    }
+    #toast.show { transform: translateY(0); opacity: 1; }
+    #toast.ok  { border-color: var(--green); color: var(--green); }
+    #toast.err { border-color: var(--red);   color: var(--red);   }
+  </style>
+</head>
+<body>
+
+<!-- ── Login ────────────────────────────────────────────────────────────── -->
+<div id="login-screen">
+  <div class="login-card">
+    <h1>Arrow Admin</h1>
+    <p>University Database Editor</p>
+    <input type="password" id="admin-key-input" placeholder="Enter admin key" autocomplete="current-password">
+    <p class="hint">Default key: <code>arrow-admin</code> — change via ADMIN_KEY env var</p>
+    <button class="btn-primary" style="width:100%;padding:12px" onclick="login()">Enter</button>
+  </div>
+</div>
+
+<!-- ── Main panel ────────────────────────────────────────────────────────── -->
+<div id="main-panel" hidden>
+  <header>
+    <div style="display:flex;align-items:center;gap:8px">
+      <h1>Arrow Admin</h1>
+      <span class="badge-pill" id="entry-count">0</span>
+    </div>
+    <button class="btn-secondary btn-sm" onclick="logout()">Logout</button>
+  </header>
+  <main>
+    <div class="toolbar">
+      <select id="filter-career" onchange="loadEntries()">
+        <option value="">All Career Tracks</option>
+        <option>Engineering</option><option>Medicine</option>
+        <option>Computer Science</option><option>Business</option>
+        <option>Law</option><option>General</option>
+      </select>
+      <select id="filter-dest" onchange="loadEntries()">
+        <option value="">All Destinations</option>
+        <option>Bangladesh</option><option>UK</option><option>US</option><option>Global</option>
+      </select>
+      <button class="btn-primary" onclick="openModal()">+ Add University</button>
+    </div>
+    <div id="entries-container"><p class="empty-state">Loading…</p></div>
+  </main>
+</div>
+
+<!-- ── Add/Edit modal ────────────────────────────────────────────────────── -->
+<div id="modal-overlay" hidden onclick="handleOverlayClick(event)">
+  <div class="modal-card">
+    <h2 id="modal-title">Add University</h2>
+    <form id="uni-form" onsubmit="saveEntry(event)">
+      <div class="form-row">
+        <div class="form-group">
+          <label>University Name *</label>
+          <input name="name" required placeholder="e.g. BUET">
+        </div>
+        <div class="form-group">
+          <label>Program *</label>
+          <input name="program" required placeholder="e.g. B.Sc. Engineering">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Career Track *</label>
+          <select name="career_track">
+            <option>Engineering</option><option>Medicine</option>
+            <option>Computer Science</option><option>Business</option>
+            <option>Law</option><option>General</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Destination *</label>
+          <select name="destination">
+            <option>Bangladesh</option><option>UK</option><option>US</option><option>Global</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Notes</label>
+        <textarea name="notes" placeholder="Admission requirements, tips, context…"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>A Level Requirements</label>
+        <div id="al-req-rows"></div>
+        <button type="button" class="btn-secondary btn-sm" style="margin-top:6px" onclick="addAlReqRow()">+ Add requirement</button>
+      </div>
+
+      <div class="form-group">
+        <label>O Level Strong Subjects <span style="color:var(--muted);font-weight:400">(comma-separated)</span></label>
+        <input id="ol-strong-input" placeholder="e.g. Mathematics, Physics, Chemistry">
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn-primary" id="save-btn">Save University</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── Constants ──────────────────────────────────────────────────────────────
+const AL_SUBJECTS = {
+  "9709":"Mathematics","9231":"Further Mathematics","9702":"Physics",
+  "9701":"Chemistry","9700":"Biology","9618":"Computer Science",
+  "9990":"Psychology","9093":"English Language","9695":"Literature in English",
+  "9708":"Economics","9609":"Business","9706":"Accounting",
+  "8021":"Art and Design","9489":"History","9084":"Law",
+  "9694":"Thinking Skills","9699":"Global Perspectives & Research","8680":"French Language"
+};
+const GRADES = ["A*","A","B","C","D","E"];
+
+// ── State ──────────────────────────────────────────────────────────────────
+let adminKey  = '';
+let editingId = null;
+
+// ── Login / logout ─────────────────────────────────────────────────────────
+function login() {
+  const k = document.getElementById('admin-key-input').value.trim();
+  if (!k) return;
+  fetch('/admin/universities?destination=Bangladesh', { headers: { 'X-Admin-Key': k } })
+    .then(r => {
+      if (r.status === 403) { toast('Invalid admin key', 'err'); return; }
+      adminKey = k;
+      sessionStorage.setItem('arrow_admin_key', k);
+      document.getElementById('login-screen').hidden = true;
+      document.getElementById('main-panel').hidden   = false;
+      loadEntries();
+    })
+    .catch(() => toast('Cannot reach server', 'err'));
+}
+
+function logout() {
+  sessionStorage.removeItem('arrow_admin_key');
+  location.reload();
+}
+
+// ── Load & render entries ──────────────────────────────────────────────────
+async function loadEntries() {
+  const career = document.getElementById('filter-career').value;
+  const dest   = document.getElementById('filter-dest').value;
+  const params = new URLSearchParams();
+  if (career) params.set('career_track', career);
+  if (dest)   params.set('destination', dest);
+
+  const r = await fetch('/admin/universities?' + params, { headers: { 'X-Admin-Key': adminKey } });
+  const entries = await r.json();
+
+  document.getElementById('entry-count').textContent = entries.length;
+
+  const container = document.getElementById('entries-container');
+  if (!entries.length) {
+    container.innerHTML = '<p class="empty-state">No entries match the filter. Click "+ Add University" to create one.</p>';
+    return;
+  }
+
+  // Group by career|destination
+  const groups = {};
+  for (const e of entries) {
+    const k = `${e.career_track} → ${e.destination}`;
+    (groups[k] = groups[k] || []).push(e);
+  }
+
+  let html = '';
+  for (const [label, group] of Object.entries(groups)) {
+    html += `<div class="group-header">${esc(label)}</div><div class="cards-grid">`;
+    for (const e of group) {
+      const alReq   = JSON.parse(e.al_req_json   || '[]');
+      const olStrong = JSON.parse(e.ol_strong_json || '[]');
+      const alPills  = alReq.map(r => `<span class="pill pill-al">${AL_SUBJECTS[r[0]] || r[0]}: ${r[1]}</span>`).join('');
+      const olPills  = olStrong.map(s => `<span class="pill pill-ol">${esc(s)}</span>`).join('');
+      html += `
+        <div class="uni-card">
+          <div class="card-top">
+            <div>
+              <h3>${esc(e.name)}</h3>
+              <div class="program">${esc(e.program)}</div>
+            </div>
+            <div class="card-actions">
+              <button class="btn-edit btn-sm" onclick="editEntry(${e.id})">Edit</button>
+              <button class="btn-danger btn-sm" onclick="deleteEntry(${e.id}, '${esc(e.name)}')">Delete</button>
+            </div>
+          </div>
+          ${alPills ? `<div class="pills">${alPills}</div>` : ''}
+          ${olPills ? `<div class="pills">${olPills}</div>` : ''}
+          ${e.notes ? `<p class="notes-text">${esc(e.notes)}</p>` : ''}
+        </div>`;
+    }
+    html += '</div>';
+  }
+  container.innerHTML = html;
+}
+
+// ── Modal open/close ───────────────────────────────────────────────────────
+function openModal(entry = null) {
+  editingId = entry ? entry.id : null;
+  document.getElementById('modal-title').textContent = entry ? 'Edit University' : 'Add University';
+  document.getElementById('uni-form').reset();
+  document.getElementById('al-req-rows').innerHTML = '';
+  document.getElementById('ol-strong-input').value = '';
+
+  if (entry) {
+    const f = document.getElementById('uni-form');
+    f.querySelector('[name=name]').value         = entry.name;
+    f.querySelector('[name=program]').value      = entry.program;
+    f.querySelector('[name=career_track]').value = entry.career_track;
+    f.querySelector('[name=destination]').value  = entry.destination;
+    f.querySelector('[name=notes]').value        = entry.notes || '';
+
+    for (const [code, grade] of JSON.parse(entry.al_req_json || '[]'))
+      addAlReqRow(code, grade);
+
+    const ol = JSON.parse(entry.ol_strong_json || '[]');
+    document.getElementById('ol-strong-input').value = ol.join(', ');
+  } else {
+    addAlReqRow();
+  }
+
+  document.getElementById('modal-overlay').hidden = false;
+}
+
+async function editEntry(id) {
+  const r = await fetch(`/admin/universities/${id}`, { headers: { 'X-Admin-Key': adminKey } });
+  openModal(await r.json());
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').hidden = true;
+  editingId = null;
+}
+
+function handleOverlayClick(e) {
+  if (e.target === document.getElementById('modal-overlay')) closeModal();
+}
+
+// ── A Level requirement rows ───────────────────────────────────────────────
+function addAlReqRow(code = '', grade = 'B') {
+  const subjectOptions = Object.entries(AL_SUBJECTS)
+    .map(([c, n]) => `<option value="${c}" ${c === code ? 'selected' : ''}>${n} (${c})</option>`)
+    .join('');
+  const gradeOptions = GRADES.map(g => `<option ${g === grade ? 'selected' : ''}>${g}</option>`).join('');
+
+  const div = document.createElement('div');
+  div.className = 'al-req-row';
+  div.innerHTML = `
+    <select class="al-code-sel">
+      <option value="">— subject —</option>
+      ${subjectOptions}
+    </select>
+    <select class="grade-sel">${gradeOptions}</select>
+    <button type="button" class="btn-remove" onclick="this.closest('.al-req-row').remove()">✕</button>`;
+  document.getElementById('al-req-rows').appendChild(div);
+}
+
+// ── Save (create or update) ────────────────────────────────────────────────
+async function saveEntry(e) {
+  e.preventDefault();
+  const btn = document.getElementById('save-btn');
+  btn.disabled = true; btn.textContent = 'Saving…';
+
+  const f      = document.getElementById('uni-form');
+  const alReq  = [];
+  document.querySelectorAll('.al-req-row').forEach(row => {
+    const code  = row.querySelector('.al-code-sel').value;
+    const grade = row.querySelector('.grade-sel').value;
+    if (code) alReq.push([code, grade]);
+  });
+
+  const olRaw   = document.getElementById('ol-strong-input').value;
+  const olStrong = olRaw.split(',').map(s => s.trim()).filter(Boolean);
+
+  const payload = {
+    name:          f.querySelector('[name=name]').value,
+    program:       f.querySelector('[name=program]').value,
+    career_track:  f.querySelector('[name=career_track]').value,
+    destination:   f.querySelector('[name=destination]').value,
+    notes:         f.querySelector('[name=notes]').value,
+    al_req_json:   JSON.stringify(alReq),
+    ol_strong_json: JSON.stringify(olStrong),
+  };
+
+  const method = editingId ? 'PUT' : 'POST';
+  const url    = editingId ? `/admin/universities/${editingId}` : '/admin/universities';
+
+  try {
+    const r = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json', 'X-Admin-Key': adminKey },
+      body: JSON.stringify(payload),
+    });
+    if (r.ok) {
+      toast(editingId ? 'University updated' : 'University added', 'ok');
+      closeModal();
+      loadEntries();
+    } else {
+      const err = await r.json();
+      toast('Error: ' + (err.detail || 'Save failed'), 'err');
+    }
+  } finally {
+    btn.disabled = false; btn.textContent = 'Save University';
+  }
+}
+
+// ── Delete ─────────────────────────────────────────────────────────────────
+async function deleteEntry(id, name) {
+  if (!confirm(`Delete "${name}"?\n\nThis cannot be undone.`)) return;
+  const r = await fetch(`/admin/universities/${id}`, {
+    method: 'DELETE', headers: { 'X-Admin-Key': adminKey }
+  });
+  if (r.ok) { toast('Deleted', 'ok'); loadEntries(); }
+  else       toast('Delete failed', 'err');
+}
+
+// ── Toast ──────────────────────────────────────────────────────────────────
+let toastTimer;
+function toast(msg, type = 'ok') {
+  const el = document.getElementById('toast');
+  el.textContent  = msg;
+  el.className    = `show ${type}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = ''; }, 3000);
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function esc(s) {
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  const saved = sessionStorage.getItem('arrow_admin_key');
+  if (saved) {
+    adminKey = saved;
+    document.getElementById('login-screen').hidden = true;
+    document.getElementById('main-panel').hidden   = false;
+    loadEntries();
+  }
+  document.getElementById('admin-key-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') login();
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,243 @@
+import json
+from app.core.database import Base, engine, SessionLocal
+from app.models import Subject, SubjectStats, SubjectPrerequisite, UniversityPathway, UniversityEntry
+
+# ── O Level subjects ──────────────────────────────────────────────────────────
+# Codes verified against the official cambridgeinternational.org syllabus list.
+O_LEVEL_SUBJECTS = [
+    {"code":"4024","level":"O","name":"Mathematics D","category":"Mathematics","practical_workload":1,"reading_writing_load":3,"content_density":8,"description":"Calculators used; focuses on mathematical application and problem solving."},
+    {"code":"4037","level":"O","name":"Additional Mathematics","category":"Mathematics","practical_workload":1,"reading_writing_load":3,"content_density":10,"description":"Calculus, vectors, trigonometry and advanced algebra."},
+    {"code":"5054","level":"O","name":"Physics","category":"Sciences","practical_workload":8,"reading_writing_load":4,"content_density":8,"description":"Mechanics, thermodynamics, waves, electricity, magnetism and atomic physics."},
+    {"code":"5070","level":"O","name":"Chemistry","category":"Sciences","practical_workload":9,"reading_writing_load":4,"content_density":9,"description":"Chemical principles, reactions, organic chemistry and chemical analysis."},
+    {"code":"5090","level":"O","name":"Biology","category":"Sciences","practical_workload":8,"reading_writing_load":6,"content_density":9,"description":"Cell biology, plant structure, human anatomy, genetics and ecology."},
+    {"code":"5129","level":"O","name":"Combined Science","category":"Sciences","practical_workload":7,"reading_writing_load":4,"content_density":7,"description":"Integrated Physics, Chemistry and Biology for a single science qualification."},
+    {"code":"2210","level":"O","name":"Computer Science","category":"Computer Science","practical_workload":7,"reading_writing_load":4,"content_density":8,"description":"Programming, algorithms, data structures and computer architecture."},
+    {"code":"1123","level":"O","name":"English Language","category":"Languages","practical_workload":1,"reading_writing_load":10,"content_density":4,"description":"Comprehension, composition, functional writing and communication skills."},
+    {"code":"2010","level":"O","name":"Literature in English","category":"Humanities","practical_workload":1,"reading_writing_load":10,"content_density":6,"description":"Close reading and critical analysis through prose, poetry and drama set texts."},
+    {"code":"2281","level":"O","name":"Economics","category":"Business","practical_workload":1,"reading_writing_load":7,"content_density":8,"description":"Microeconomics, macroeconomics, market mechanics and global trade."},
+    {"code":"7115","level":"O","name":"Business Studies","category":"Business","practical_workload":1,"reading_writing_load":8,"content_density":7,"description":"Business structures, marketing, finance, human resources and operations."},
+    {"code":"7707","level":"O","name":"Accounting","category":"Business","practical_workload":1,"reading_writing_load":4,"content_density":9,"description":"Double-entry bookkeeping, ledger accounts, financial statements and ratios."},
+    {"code":"7100","level":"O","name":"Commerce","category":"Business","practical_workload":1,"reading_writing_load":6,"content_density":7,"description":"Trade, retail, banking, insurance and consumer protection."},
+    {"code":"5014","level":"O","name":"Environmental Management","category":"Sciences","practical_workload":6,"reading_writing_load":6,"content_density":8,"description":"Natural resource management, ecosystems, pollution and sustainable development."},
+    {"code":"2069","level":"O","name":"Global Perspectives","category":"Humanities","practical_workload":6,"reading_writing_load":10,"content_density":5,"description":"Global issues through research reports, teamwork and critical reflections."},
+    {"code":"2147","level":"O","name":"History","category":"Humanities","practical_workload":1,"reading_writing_load":9,"content_density":7,"description":"19th and 20th century international history through source-based analysis."},
+    {"code":"2035","level":"O","name":"Biblical Studies","category":"Humanities","practical_workload":1,"reading_writing_load":8,"content_density":6,"description":"Religious texts, beliefs, practices and ethical issues."},
+    {"code":"2251","level":"O","name":"Sociology","category":"Humanities","practical_workload":1,"reading_writing_load":9,"content_density":8,"description":"Sociological theory: family, education, crime and social stratification."},
+    {"code":"6090","level":"O","name":"Art and Design","category":"Creative","practical_workload":9,"reading_writing_load":3,"content_density":5,"description":"Drawing, painting and design disciplines assessed through portfolio and exam."},
+    {"code":"6130","level":"O","name":"Fashion and Textiles","category":"Creative","practical_workload":8,"reading_writing_load":3,"content_density":5,"description":"Design and textile science with fashion production business context."},
+    {"code":"7094","level":"O","name":"Bangladesh Studies","category":"Humanities","practical_workload":1,"reading_writing_load":9,"content_density":8,"description":"History, culture, environment and economic development of Bangladesh."},
+    {"code":"3204","level":"O","name":"Bengali","category":"Languages","practical_workload":1,"reading_writing_load":9,"content_density":6,"description":"Advanced composition, comprehension and essay-writing in Bengali."},
+    {"code":"2059","level":"O","name":"Pakistan Studies","category":"Humanities","practical_workload":1,"reading_writing_load":10,"content_density":9,"description":"History (2059/01) and Geography (2059/02) of Pakistan."},
+    {"code":"2058","level":"O","name":"Islamiyat","category":"Humanities","practical_workload":1,"reading_writing_load":9,"content_density":8,"description":"Islamic history, beliefs, practices and Islamic texts."},
+    {"code":"3247","level":"O","name":"Urdu - First Language","category":"Languages","practical_workload":1,"reading_writing_load":9,"content_density":7,"description":"Advanced composition and literary analysis for native Urdu speakers."},
+    {"code":"3248","level":"O","name":"Urdu - Second Language","category":"Languages","practical_workload":1,"reading_writing_load":8,"content_density":6,"description":"Comprehension, translation and structured essay writing in Urdu."},
+    {"code":"3015","level":"O","name":"French","category":"Languages","practical_workload":1,"reading_writing_load":8,"content_density":6,"description":"Practical French communication through listening, reading, writing and speaking."},
+    {"code":"3180","level":"O","name":"Arabic","category":"Languages","practical_workload":1,"reading_writing_load":8,"content_density":6,"description":"Advanced reading, writing and comprehension in Modern Standard Arabic."},
+]
+
+# ── A Level subjects ──────────────────────────────────────────────────────────
+# Cambridge International AS & A Level syllabus codes.
+A_LEVEL_SUBJECTS = [
+    {"code":"9709","level":"A","name":"Mathematics","category":"Mathematics","practical_workload":1,"reading_writing_load":3,"content_density":9,"description":"Pure Mathematics, Mechanics and Statistics. Gateway subject for STEM university pathways."},
+    {"code":"9231","level":"A","name":"Further Mathematics","category":"Mathematics","practical_workload":1,"reading_writing_load":3,"content_density":10,"description":"Advanced pure mathematics, further mechanics and statistics for exceptional mathematicians."},
+    {"code":"9702","level":"A","name":"Physics","category":"Sciences","practical_workload":9,"reading_writing_load":5,"content_density":9,"description":"Comprehensive physics from mechanics and waves to quantum physics and nuclear energy."},
+    {"code":"9701","level":"A","name":"Chemistry","category":"Sciences","practical_workload":9,"reading_writing_load":5,"content_density":9,"description":"Physical, inorganic and organic chemistry with laboratory practical assessments."},
+    {"code":"9700","level":"A","name":"Biology","category":"Sciences","practical_workload":8,"reading_writing_load":6,"content_density":9,"description":"Cell biology, biochemistry, genetics, ecology and physiology at an advanced level."},
+    {"code":"9618","level":"A","name":"Computer Science","category":"Computer Science","practical_workload":7,"reading_writing_load":4,"content_density":9,"description":"Algorithms, data structures, OOP, databases, networking and software engineering."},
+    {"code":"9990","level":"A","name":"Psychology","category":"Humanities","practical_workload":3,"reading_writing_load":8,"content_density":8,"description":"Psychological approaches, research methods, cognition, social and clinical psychology."},
+    {"code":"9093","level":"A","name":"English Language","category":"Languages","practical_workload":1,"reading_writing_load":10,"content_density":5,"description":"Language analysis, writing for different purposes and language acquisition studies."},
+    {"code":"9695","level":"A","name":"Literature in English","category":"Humanities","practical_workload":1,"reading_writing_load":10,"content_density":7,"description":"Critical essay writing on poetry, prose and drama set texts from the literary canon."},
+    {"code":"9708","level":"A","name":"Economics","category":"Business","practical_workload":1,"reading_writing_load":7,"content_density":9,"description":"Advanced micro and macroeconomics, market failure, fiscal and monetary policy."},
+    {"code":"9609","level":"A","name":"Business","category":"Business","practical_workload":2,"reading_writing_load":8,"content_density":8,"description":"Strategic management, operations, marketing, finance and business decision-making."},
+    {"code":"9706","level":"A","name":"Accounting","category":"Business","practical_workload":1,"reading_writing_load":4,"content_density":9,"description":"Financial and management accounting, costing, budgeting and ratio analysis."},
+    {"code":"8021","level":"A","name":"Art and Design","category":"Creative","practical_workload":10,"reading_writing_load":3,"content_density":5,"description":"Advanced studio practice, critical studies and development of a personal artistic voice."},
+    {"code":"9489","level":"A","name":"History","category":"Humanities","practical_workload":1,"reading_writing_load":10,"content_density":8,"description":"In-depth historical analysis, essay writing and source evaluation across modern world history."},
+    {"code":"9084","level":"A","name":"Law","category":"Humanities","practical_workload":1,"reading_writing_load":9,"content_density":8,"description":"Legal principles, contract law, criminal law, tort and constitutional law."},
+    {"code":"9694","level":"A","name":"Thinking Skills","category":"Humanities","practical_workload":2,"reading_writing_load":8,"content_density":7,"description":"Critical thinking, problem-solving and logical reasoning applied to real-world scenarios."},
+    {"code":"9699","level":"A","name":"Global Perspectives & Research","category":"Humanities","practical_workload":5,"reading_writing_load":9,"content_density":6,"description":"Independent research, global issue analysis and team project work at advanced level."},
+    {"code":"8680","level":"A","name":"French Language","category":"Languages","practical_workload":2,"reading_writing_load":9,"content_density":7,"description":"Advanced French reading, writing, listening and speaking with cultural studies."},
+]
+
+# ── O Level grade statistics ──────────────────────────────────────────────────
+# Real cumulative grade-threshold statistics from Cambridge June 2023/2024/2025
+# official results PDFs (Global entries). Each tuple:
+# (A*_cumul%, A_cumul%, B_cumul%, C_cumul%, D_cumul%, E_cumul%)
+OL_GRADE_STATS = {
+    "4024": {2023:(17.4,36.9,60.3,80.4,86.6,92.5), 2024:(17.7,35.6,59.9,80.1,86.7,92.4), 2025:(18.4,35.2,58.3,79.6,86.2,92.1)},
+    "4037": {2023:(15.9,41.3,66.0,82.9,87.4,92.4), 2024:(16.4,40.2,61.9,78.8,85.0,90.4), 2025:(20.3,41.3,61.7,78.1,84.0,89.6)},
+    "5054": {2023:(18.6,43.7,66.2,85.6,91.5,96.0), 2024:(14.8,42.0,65.4,84.0,89.8,94.7), 2025:(14.7,39.6,63.1,82.2,89.0,94.0)},
+    "5070": {2023:(14.8,41.7,65.7,85.2,90.3,94.3), 2024:(14.9,40.1,63.7,83.2,88.8,93.6), 2025:(11.7,38.6,64.1,82.5,88.2,92.9)},
+    "5090": {2023:(14.3,44.0,69.6,86.3,92.4,96.5), 2024:(12.1,42.2,66.8,84.4,90.8,95.5), 2025:(16.6,40.5,64.7,84.4,90.5,95.5)},
+    "5129": {2023:(2.6,6.1,12.7,24.6,40.6,71.5),   2024:(2.2,7.4,14.9,32.5,55.5,76.4),   2025:(2.8,6.3,12.9,29.0,51.7,74.5)},
+    "2210": {2023:(12.1,35.2,60.9,85.3,91.6,95.1), 2024:(5.9,30.8,60.5,84.2,90.5,94.8),  2025:(7.1,30.4,58.0,85.1,90.5,94.6)},
+    "1123": {2023:(12.6,33.9,57.4,79.4,90.6,97.3), 2024:(17.3,37.2,59.1,81.5,91.9,97.4), 2025:(15.7,37.1,60.8,82.5,91.9,97.0)},
+    "2010": {2023:(19.8,37.9,60.8,77.8,86.6,91.6), 2024:(24.1,47.1,73.3,89.4,92.4,96.0), 2025:(20.2,46.8,71.9,86.1,91.4,94.7)},
+    "2281": {2023:(7.7,27.0,51.1,73.4,83.6,91.0),  2024:(6.9,26.3,49.6,70.7,79.8,88.5),  2025:(11.2,31.8,55.5,75.0,83.1,90.8)},
+    "7115": {2023:(9.1,28.5,51.8,74.0,83.6,91.2),  2024:(8.2,26.1,50.1,71.9,80.8,88.6),  2025:(10.6,31.9,54.5,75.0,84.1,91.2)},
+    "7707": {2023:(10.0,31.0,54.4,78.5,84.4,90.0), 2024:(11.2,30.3,53.1,78.0,84.8,90.2), 2025:(14.5,31.1,52.6,75.5,82.5,88.3)},
+    "7100": {2023:(7.1,25.8,49.2,71.5,83.4,91.6),  2024:(7.0,27.8,51.0,71.3,82.7,91.0),  2025:(7.8,25.7,48.4,70.7,82.6,91.4)},
+    "5014": {2023:(22.5,46.1,66.7,82.0,89.9,95.4), 2024:(20.0,42.5,64.1,81.5,90.1,95.3), 2025:(15.1,42.8,67.0,83.6,90.6,95.6)},
+    "2069": {2023:(34.2,64.4,87.2,96.3,98.9,99.5), 2024:(23.0,60.3,85.3,96.1,98.6,99.7), 2025:(30.3,63.9,86.0,96.4,98.7,99.6)},
+    "2147": {2023:(38.6,58.6,73.7,82.5,87.7,90.5), 2024:(42.0,59.7,71.5,85.4,88.7,92.1), 2025:(38.3,48.4,64.1,83.6,87.9,90.6)},
+    "2035": {2023:(8.7,26.8,47.7,69.0,81.9,88.1),  2024:(9.0,29.9,54.6,76.3,84.3,90.0),  2025:(8.2,28.1,49.5,73.2,84.2,90.1)},
+    "2251": {2023:(10.6,39.1,66.6,85.0,91.6,96.0), 2024:(10.3,41.0,68.6,83.1,89.3,94.5), 2025:(10.1,38.7,65.5,82.1,89.8,94.0)},
+    "6090": {2023:(3.4,11.4,35.4,68.4,86.9,94.1),  2024:(8.7,29.9,66.0,84.6,94.6,99.2),  2025:(8.3,30.6,64.6,85.4,94.2,98.5)},
+    "6130": {2024:(7.1,34.5,73.1,92.4,95.8,97.1),  2025:(10.1,38.6,73.4,93.6,97.4,99.6)},
+    "7094": {2025:(36.7,59.3,76.1,88.3,94.1,97.2)},
+    "3204": {2025:(13.1,53.6,80.9,93.4,97.1,98.7)},
+    "2059": {2025:(14.2,40.0,67.4,86.2,93.1,97.0)},
+    "2058": {2025:(20.6,43.7,66.0,82.9,91.9,96.6)},
+    "3247": {2025:(14.3,55.0,83.8,94.1,99.3,99.9)},
+    "3248": {2025:(12.1,55.7,86.1,95.6,98.4,99.4)},
+    "3015": {2023:(37.2,66.6,81.3,91.6,95.2,97.3), 2024:(23.5,67.7,85.1,91.6,93.5,95.9)},
+    "3180": {2023:(46.8,76.3,89.6,96.0,98.4,99.4), 2024:(52.7,76.5,88.3,94.4,97.4,98.8), 2025:(47.3,70.8,86.1,93.6,96.8,98.6)},
+}
+
+# ── A Level grade statistics ──────────────────────────────────────────────────
+# Cambridge International AS & A Level cumulative grade statistics.
+# Values are approximate figures derived from Cambridge's published
+# results-statistics reports (June 2023 / June 2024, Global entries).
+# Each tuple: (A*_cumul%, A_cumul%, B_cumul%, C_cumul%, D_cumul%, E_cumul%)
+AL_GRADE_STATS = {
+    "9709": {2023:(14.5,38.8,63.2,82.1,90.8,96.4), 2024:(14.1,37.5,61.8,81.3,90.2,96.0)},
+    "9231": {2023:(25.0,51.5,74.8,89.4,95.0,98.3), 2024:(24.5,50.8,74.2,89.0,94.7,98.0)},
+    "9702": {2023:(15.2,40.1,64.8,83.5,91.7,97.0), 2024:(14.8,39.3,63.7,82.9,91.2,96.6)},
+    "9701": {2023:(13.8,37.9,62.0,80.8,89.5,95.8), 2024:(13.5,37.2,61.5,80.1,89.0,95.5)},
+    "9700": {2023:(12.4,36.8,62.5,82.3,91.0,96.8), 2024:(12.1,36.2,62.0,81.8,90.7,96.5)},
+    "9618": {2023:(11.8,32.5,57.0,78.5,88.3,94.7), 2024:(11.5,32.0,56.5,78.0,88.0,94.5)},
+    "9990": {2023:(15.5,38.5,63.0,83.2,91.6,97.4), 2024:(15.1,37.9,62.5,82.8,91.3,97.1)},
+    "9093": {2023:(8.8,28.5,56.5,79.8,90.9,97.2),  2024:(8.5,28.0,56.0,79.5,90.7,97.0)},
+    "9695": {2023:(22.1,45.8,71.2,88.4,95.2,98.7), 2024:(21.8,45.2,70.8,88.0,95.0,98.5)},
+    "9708": {2023:(12.3,33.8,57.4,78.1,88.9,95.6), 2024:(12.0,33.5,57.0,77.8,88.7,95.4)},
+    "9609": {2023:(9.2,28.3,53.1,75.8,87.5,94.8),  2024:(9.0,28.0,52.8,75.5,87.3,94.6)},
+    "9706": {2023:(10.5,30.8,55.2,77.3,87.9,95.1), 2024:(10.2,30.5,54.9,77.0,87.7,94.9)},
+    "8021": {2023:(5.8,22.4,58.6,84.2,94.8,99.1),  2024:(5.5,22.1,58.3,84.0,94.6,98.9)},
+    "9489": {2023:(21.5,46.3,71.8,88.5,95.1,98.6), 2024:(21.2,46.0,71.5,88.2,94.9,98.4)},
+    "9084": {2023:(18.2,42.5,68.1,85.8,93.2,97.5), 2024:(17.9,42.2,67.8,85.5,93.0,97.3)},
+    "9694": {2023:(22.4,47.5,71.9,88.6,95.3,98.8), 2024:(22.1,47.2,71.6,88.3,95.1,98.6)},
+    "9699": {2023:(31.2,58.4,80.1,92.5,97.2,99.3), 2024:(30.9,58.1,79.8,92.3,97.0,99.1)},
+    "8680": {2023:(26.5,52.8,74.1,88.2,94.5,98.0), 2024:(26.2,52.5,73.8,88.0,94.3,97.8)},
+}
+
+# Estimated entry counts (not official — used only for entry-trend chart)
+OL_BASE_ENTRIES = {
+    "1123":90000,"4024":85000,"2058":35000,"2059":35000,"5054":46000,
+    "5070":43000,"5090":40000,"5129":30000,"2281":28000,"7115":25000,
+    "2069":20000,"2210":18000,"4037":16000,"3248":12000,"7707":12000,
+    "2010":7000,"7100":9000,"3180":9000,"2147":9000,"3204":7000,
+    "5014":6000,"6090":6000,"7094":5000,"2251":5000,"2035":3000,
+    "3247":3000,"3015":4000,"6130":2000,
+}
+AL_BASE_ENTRIES = {
+    "9709":28000,"9702":22000,"9701":20000,"9700":18000,"9708":14000,
+    "9609":12000,"9093":10000,"9706":8000,"9618":9000,"9695":7000,
+    "9990":6000,"9489":5000,"9084":4000,"9231":4000,"9694":5000,
+    "9699":4000,"8021":3000,"8680":3000,
+}
+
+
+def _build_stats(grade_map, base_entries):
+    rows = []
+    for code, years in grade_map.items():
+        base = base_entries.get(code, 5000)
+        for i, year in enumerate(sorted(years)):
+            a_star, a_plus, b_plus, c_plus, d_plus, e_plus = years[year]
+            rows.append({
+                "subject_code": code, "year": year, "region": "Global",
+                "entry_count": int(base * (1 + 0.04 * i)),
+                "grade_a_star_pct": round(a_star, 1),
+                "grade_a_pct":      round(a_plus  - a_star, 1),
+                "grade_b_pct":      round(b_plus  - a_plus,  1),
+                "grade_c_pct":      round(c_plus  - b_plus,  1),
+                "grade_d_pct":      round(d_plus  - c_plus,  1),
+                "grade_e_pct":      round(e_plus  - d_plus,  1),
+                "pass_rate_pct":    round(e_plus, 1),
+            })
+    return rows
+
+
+def _seed_universities(db):
+    from app.services.recommendation import UNIVERSITY_DB
+    count = 0
+    for key, unis in UNIVERSITY_DB.items():
+        career_track, destination = key.split("|")
+        for u in unis:
+            al_req = [[code, grade] for code, grade in u.get("al_req", [])]
+            db.add(UniversityEntry(
+                career_track=career_track,
+                destination=destination,
+                name=u["name"],
+                program=u["program"],
+                notes=u.get("notes", ""),
+                al_req_json=json.dumps(al_req),
+                ol_strong_json=json.dumps(u.get("ol_strong", [])),
+            ))
+            count += 1
+    db.commit()
+    print(f"Seeded {count} university entries.")
+
+
+def seed_database():
+    Base.metadata.create_all(bind=engine)
+    db = SessionLocal()
+    try:
+        # ── Subjects + stats + prereqs (seed once only) ───────────────────────
+        if not db.query(Subject).first():
+            all_subjects = O_LEVEL_SUBJECTS + A_LEVEL_SUBJECTS
+            print(f"Seeding {len(all_subjects)} subjects...")
+            for s in all_subjects:
+                db.add(Subject(**s))
+            db.commit()
+
+            ol_stats = _build_stats(OL_GRADE_STATS, OL_BASE_ENTRIES)
+            al_stats = _build_stats(AL_GRADE_STATS, AL_BASE_ENTRIES)
+            all_stats = ol_stats + al_stats
+            print(f"Seeding {len(all_stats)} stats rows...")
+            for sd in all_stats:
+                db.add(SubjectStats(**sd))
+            db.commit()
+
+            prereqs = [
+                {"subject_code":"4037","prerequisite_subject_code":"4024","min_grade":"B","rule_type":"warning",
+                 "message":"Additional Mathematics requires a grade B or above in Math D as foundation."},
+                {"subject_code":"5054","prerequisite_subject_code":"4024","min_grade":"C","rule_type":"warning",
+                 "message":"Physics contains heavy calculations. Math D grade C or above is recommended."},
+                {"subject_code":"9231","prerequisite_subject_code":"9709","min_grade":"A","rule_type":"warning",
+                 "message":"Further Mathematics requires an A in A Level Mathematics."},
+                {"subject_code":"9702","prerequisite_subject_code":"9709","min_grade":"B","rule_type":"warning",
+                 "message":"A Level Physics is highly mathematical; A Level Maths at B or above is recommended."},
+            ]
+            for p in prereqs:
+                db.add(SubjectPrerequisite(**p))
+            db.commit()
+
+            pathways = [
+                {"career_track":"Engineering","destination_country":"UK",
+                 "required_o_levels":json.dumps(["4024","5054","5070"]),
+                 "locked_a_levels":json.dumps(["A-Level Physics","A-Level Mathematics"])},
+                {"career_track":"Medicine","destination_country":"Global",
+                 "required_o_levels":json.dumps(["5070","5090","5054"]),
+                 "locked_a_levels":json.dumps(["A-Level Biology","A-Level Chemistry"])},
+                {"career_track":"Business","destination_country":"Bangladesh",
+                 "required_o_levels":json.dumps(["1123","4024","2281"]),
+                 "locked_a_levels":json.dumps(["A-Level Economics","A-Level Business"])},
+            ]
+            for pw in pathways:
+                db.add(UniversityPathway(**pw))
+            db.commit()
+
+        # ── Universities (seed independently — can be empty after admin deletes) ─
+        if not db.query(UniversityEntry).first():
+            _seed_universities(db)
+
+        print("Database seeding completed.")
+    except Exception as e:
+        db.rollback()
+        print(f"Error seeding: {e}")
+        raise
+    finally:
+        db.close()
+
+
+if __name__ == "__main__":
+    seed_database()

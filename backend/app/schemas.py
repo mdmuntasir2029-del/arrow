@@ -1,0 +1,134 @@
+from pydantic import BaseModel, Field
+from typing import List, Dict, Optional
+
+# ── Subject stats ─────────────────────────────────────────────────────────────
+class SubjectStatsSchema(BaseModel):
+    year: int
+    region: str
+    entry_count: int
+    grade_a_star_pct: float
+    grade_a_pct: float
+    grade_b_pct: float
+    grade_c_pct: float
+    grade_d_pct: float
+    grade_e_pct: float
+    pass_rate_pct: float
+
+    class Config:
+        from_attributes = True
+
+class SubjectSchema(BaseModel):
+    code: str
+    name: str
+    level: str = "O"   # "O" = O Level, "A" = A Level
+    category: str
+    practical_workload: int
+    reading_writing_load: int
+    content_density: int
+    description: Optional[str] = None
+    stats: List[SubjectStatsSchema] = []
+
+    class Config:
+        from_attributes = True
+
+# ── Advisor request ───────────────────────────────────────────────────────────
+class InterestAssessment(BaseModel):
+    theoretical_vs_practical: float = Field(3.0, ge=1.0, le=5.0)
+    computation_focus: float = Field(3.0, ge=1.0, le=5.0)
+    humanities_focus: float = Field(3.0, ge=1.0, le=5.0)
+    languages_focus: float = Field(3.0, ge=1.0, le=5.0)
+    business_focus: float = Field(3.0, ge=1.0, le=5.0)
+
+class RecommendationRequest(BaseModel):
+    level: str = "O"   # "O" = O Level advisor, "A" = A Level advisor
+    middle_school_history: Dict[str, str] = Field(default_factory=dict)
+    interests: InterestAssessment
+    career_track: str = "General"
+    destination_country: str = "Bangladesh"
+    selected_subjects: List[str]
+
+# ── Advisor response ──────────────────────────────────────────────────────────
+class PrerequisiteAlert(BaseModel):
+    subject_code: str
+    subject_name: str
+    rule_type: str
+    message: str
+
+class EquivalenceResult(BaseModel):
+    country: str
+    is_eligible: bool
+    missing_mandatory: List[str]
+    mandatory_count_satisfied: int
+    mandatory_count_required: int
+    message: str
+
+class FuturePathwaysMap(BaseModel):
+    unlocked_a_levels: List[str]
+    locked_a_levels: List[Dict[str, str]]
+    career_status: str
+
+class StressBreakdown(BaseModel):
+    practical_workload: float
+    reading_writing_load: float
+    content_density: float
+
+# ── University guide ──────────────────────────────────────────────────────────
+class UniversityOption(BaseModel):
+    name: str
+    country: str
+    program: str
+    likelihood: str        # "Strong Candidate" | "Competitive" | "Stretch" | "Unlikely"
+    likelihood_level: int  # 4=Strong, 3=Competitive, 2=Stretch, 1=Unlikely
+    requirements_met: List[str]
+    requirements_missing: List[str]
+    notes: str
+
+class UniversityGuide(BaseModel):
+    career_track: str
+    strong_subjects: List[str]
+    weak_subjects: List[str]
+    recommendations: List[UniversityOption]
+    gap_analysis: str
+
+class RecommendationResponse(BaseModel):
+    compatibility_score: float
+    stress_index: float
+    stress_level: str
+    stress_breakdown: StressBreakdown
+    prerequisite_alerts: List[PrerequisiteAlert]
+    equivalence_results: EquivalenceResult
+    pathways_map: FuturePathwaysMap
+    university_guide: Optional[UniversityGuide] = None
+    ai_explanation: str
+
+# ── Admin: University CRUD ────────────────────────────────────────────────────
+class UniversityEntrySchema(BaseModel):
+    id: int
+    career_track: str
+    destination: str
+    name: str
+    program: str
+    notes: str
+    al_req_json: str
+    ol_strong_json: str
+
+    class Config:
+        from_attributes = True
+
+class UniversityEntryCreate(BaseModel):
+    career_track: str
+    destination: str
+    name: str
+    program: str
+    notes: str = ""
+    al_req_json: str = "[]"
+    ol_strong_json: str = "[]"
+
+# ── Script diagnostics ────────────────────────────────────────────────────────
+class DiagnosticResult(BaseModel):
+    question_context: str
+    student_answer: str
+    command_word: str
+    gap_type: str
+    explanation: str
+    remediation_tips: str

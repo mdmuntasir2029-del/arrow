@@ -1,0 +1,205 @@
+import os
+from fastapi import FastAPI, Depends, File, UploadFile, HTTPException, Header
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.orm import Session
+from typing import List, Optional
+
+from app.core.database import get_db, Base, engine
+from app.models import Subject, SubjectStats, UniversityEntry
+from app.schemas import (
+    SubjectSchema, SubjectStatsSchema, RecommendationRequest,
+    RecommendationResponse, DiagnosticResult,
+    UniversityEntrySchema, UniversityEntryCreate,
+)
+from app.services.recommendation import get_recommendations_workflow
+from app.services.ocr_service import parse_transcript_with_llm, diagnose_handwritten_script_with_llm
+
+ADMIN_KEY = os.getenv("ADMIN_KEY", "arrow-admin")
+
+def verify_admin(x_admin_key: str = Header(...)):
+    if x_admin_key != ADMIN_KEY:
+        raise HTTPException(status_code=403, detail="Invalid admin key")
+
+app = FastAPI(
+    title="Cambridge Advisor API",
+    description="Backend API powering the Cambridge O/A Level Advisor",
+    version="1.0.0"
+)
+
+@app.on_event("startup")
+def on_startup():
+    from app.seed import seed_database
+    seed_database()
+
+# Enable CORS for Next.js development client
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"], # In production, restrict this to the frontend origin
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
+from pathlib import Path
+
+# Resolve project root (one level up from backend/)
+PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+FRONTEND_DIR = PROJECT_ROOT / "frontend"
+
+# Ensure database tables exist
+Base.metadata.create_all(bind=engine)
+
+
+@app.get("/api/subjects", response_model=List[SubjectSchema])
+def get_subjects(level: Optional[str] = None, db: Session = Depends(get_db)):
+    """
+    Fetches subjects. Pass ?level=O for O Level only, ?level=A for A Level only.
+    Omit to get all subjects.
+    """
+    q = db.query(Subject)
+    if level:
+        q = q.filter(Subject.level == level.upper())
+    return q.all()
+
+@app.get("/api/stats", response_model=List[SubjectStatsSchema])
+def get_stats(
+    subject_code: Optional[str] = None,
+    region: str = "Global",
+    db: Session = Depends(get_db)
+):
+    """
+    Fetches historical grade threshold statistics and entries.
+    Can be filtered by subject and geographical region.
+    """
+    query = db.query(SubjectStats).filter(SubjectStats.region == region)
+    if subject_code:
+        query = query.filter(SubjectStats.subject_code == subject_code)
+    
+    stats = query.order_by(SubjectStats.year.asc()).all()
+    return stats
+
+@app.post("/api/parser/transcript")
+async def upload_transcript(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db)
+):
+    """
+    Extracts grades and subject entities from uploaded transcripts (PDFs/Images).
+    """
+    if not file.content_type.startswith("image/") and file.content_type != "application/pdf":
+        raise HTTPException(status_code=400, detail="Only image and PDF files are supported.")
+        
+    try:
+        contents = await file.read()
+        parsed_grades, confidence = parse_transcript_with_llm(contents, file.filename)
+        return {
+            "success": True,
+            "filename": file.filename,
+            "parsed_subjects": parsed_grades,
+            "confidence": confidence
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to process transcript: {str(e)}")
+
+@app.post("/api/parser/diagnostics", response_model=DiagnosticResult)
+async def upload_diagnostics(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db)
+):
+    """
+    Ingests handwritten marked script pages and parses structural keyword gaps
+    vs. core conceptual errors.
+    """
+    if not file.content_type.startswith("image/"):
+        raise HTTPException(status_code=400, detail="Please upload a photo/image of the handwritten script.")
+        
+    try:
+        contents = await file.read()
+        analysis = diagnose_handwritten_script_with_llm(contents, file.filename)
+        return analysis
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to diagnose script: {str(e)}")
+
+@app.post("/api/recommend", response_model=RecommendationResponse)
+def get_recommendation(
+    request: RecommendationRequest,
+    db: Session = Depends(get_db)
+):
+    """
+    Core recommendations engine matching input vectors to Cambridge paths.
+    """
+    try:
+        response = get_recommendations_workflow(request, db)
+        return response
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Recommendation computation failed: {str(e)}")
+
+
+# ── Admin: University CRUD ────────────────────────────────────────────────────
+@app.get("/admin/universities", response_model=List[UniversityEntrySchema])
+def list_universities(
+    career_track: Optional[str] = None,
+    destination: Optional[str] = None,
+    db: Session = Depends(get_db),
+    _: None = Depends(verify_admin),
+):
+    q = db.query(UniversityEntry)
+    if career_track:
+        q = q.filter(UniversityEntry.career_track == career_track)
+    if destination:
+        q = q.filter(UniversityEntry.destination == destination)
+    return q.order_by(UniversityEntry.career_track, UniversityEntry.destination, UniversityEntry.id).all()
+
+
+@app.get("/admin/universities/{entry_id}", response_model=UniversityEntrySchema)
+def get_university(entry_id: int, db: Session = Depends(get_db), _: None = Depends(verify_admin)):
+    entry = db.query(UniversityEntry).filter(UniversityEntry.id == entry_id).first()
+    if not entry:
+        raise HTTPException(status_code=404, detail="University entry not found")
+    return entry
+
+
+@app.post("/admin/universities", response_model=UniversityEntrySchema, status_code=201)
+def create_university(body: UniversityEntryCreate, db: Session = Depends(get_db), _: None = Depends(verify_admin)):
+    entry = UniversityEntry(**body.model_dump())
+    db.add(entry)
+    db.commit()
+    db.refresh(entry)
+    return entry
+
+
+@app.put("/admin/universities/{entry_id}", response_model=UniversityEntrySchema)
+def update_university(entry_id: int, body: UniversityEntryCreate, db: Session = Depends(get_db), _: None = Depends(verify_admin)):
+    entry = db.query(UniversityEntry).filter(UniversityEntry.id == entry_id).first()
+    if not entry:
+        raise HTTPException(status_code=404, detail="University entry not found")
+    for field, value in body.model_dump().items():
+        setattr(entry, field, value)
+    db.commit()
+    db.refresh(entry)
+    return entry
+
+
+@app.delete("/admin/universities/{entry_id}", status_code=204)
+def delete_university(entry_id: int, db: Session = Depends(get_db), _: None = Depends(verify_admin)):
+    entry = db.query(UniversityEntry).filter(UniversityEntry.id == entry_id).first()
+    if not entry:
+        raise HTTPException(status_code=404, detail="University entry not found")
+    db.delete(entry)
+    db.commit()
+
+
+# ── Frontend ──────────────────────────────────────────────────────────────────
+@app.get("/")
+def read_root():
+    index_path = FRONTEND_DIR / "index.html"
+    if index_path.exists():
+        return FileResponse(str(index_path))
+    return {"status": "healthy", "service": "Cambridge O Level Advisor API"}
+
+# Mount the frontend directory static files at root.
+# Registered last so it doesn't shadow the /api/* routes above.
+if FRONTEND_DIR.exists():
+    app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")

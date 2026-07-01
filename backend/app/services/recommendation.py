@@ -1,0 +1,682 @@
+from sqlalchemy.orm import Session
+from typing import List, Dict
+from app.models import Subject, SubjectPrerequisite
+from app.schemas import (
+    RecommendationRequest, RecommendationResponse, StressBreakdown,
+    PrerequisiteAlert, EquivalenceResult, FuturePathwaysMap,
+    UniversityGuide, UniversityOption
+)
+
+# ── Grade hierarchy ───────────────────────────────────────────────────────────
+GRADE_RANK = {"A*": 6, "A": 5, "B": 4, "C": 3, "D": 2, "E": 1, "U": 0}
+
+# ── University requirements database ─────────────────────────────────────────
+# Requirements keyed by (career_track, destination_country).
+# al_req: list of (code, min_grade) pairs needed at A Level.
+# ol_req: list of (name_fragment, min_grade) pairs matched against history.
+UNIVERSITY_DB: Dict[str, List[Dict]] = {
+    "Engineering|Bangladesh": [
+        {
+            "name": "BUET",
+            "program": "B.Sc. Engineering",
+            "notes": "Bangladesh's most competitive engineering institution. Admission via BUET entrance test. A Level holders apply directly.",
+            "al_req": [("9709","A"), ("9702","B"), ("9701","B")],
+            "ol_strong": ["Mathematics","Physics","Chemistry"],
+        },
+        {
+            "name": "KUET / RUET / CUET",
+            "program": "B.Sc. Engineering (Public)",
+            "notes": "Public engineering universities with admission tests. Strong A Level science scores improve chances significantly.",
+            "al_req": [("9709","B"), ("9702","B")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+        {
+            "name": "BRAC University / NSU / IUB",
+            "program": "B.Sc. Engineering (Private)",
+            "notes": "Merit-based private engineering programs with scholarship opportunities for high achievers.",
+            "al_req": [("9709","C"), ("9702","C")],
+            "ol_strong": ["Mathematics"],
+        },
+    ],
+    "Engineering|UK": [
+        {
+            "name": "Oxford / Cambridge / Imperial",
+            "program": "MEng Engineering",
+            "notes": "Requires A*AA–A*A*A. MAT or PAT entrance test also required. Among the most competitive in the world.",
+            "al_req": [("9709","A*"), ("9702","A*")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+        {
+            "name": "Russell Group (UCL / Manchester / Edinburgh)",
+            "program": "BEng / MEng Engineering",
+            "notes": "Typically require AAA–AAB. Strong research environment and industry links.",
+            "al_req": [("9709","A"), ("9702","A")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+        {
+            "name": "UK Mid-Tier (Sheffield / Nottingham / Bristol)",
+            "program": "BEng Engineering",
+            "notes": "ABB–BBB entry. Wide range of engineering specialisations. Good graduate employment outcomes.",
+            "al_req": [("9709","B"), ("9702","B")],
+            "ol_strong": [],
+        },
+    ],
+    "Engineering|US": [
+        {
+            "name": "MIT / Caltech / Stanford",
+            "program": "B.S. Engineering",
+            "notes": "Holistic admissions. A Level A*/A in Maths and Physics expected. Research, projects and SAT critical.",
+            "al_req": [("9709","A*"), ("9702","A*")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+        {
+            "name": "Top 50 US Universities (Purdue / Georgia Tech / Michigan)",
+            "program": "B.S. Engineering",
+            "notes": "A Level grades evaluated alongside SAT/ACT scores. GPA equivalent mapping used.",
+            "al_req": [("9709","A"), ("9702","B")],
+            "ol_strong": [],
+        },
+    ],
+    "Medicine|Bangladesh": [
+        {
+            "name": "Dhaka Medical / Chittagong Medical College",
+            "program": "MBBS (Public Medical College)",
+            "notes": "Admission via national MBBS test (BMDC). A Level holders need Biology A, Chemistry A. Extremely competitive.",
+            "al_req": [("9700","A"), ("9701","A"), ("9702","B")],
+            "ol_strong": ["Biology","Chemistry","Physics"],
+        },
+        {
+            "name": "BSMMU / Private Medical Colleges",
+            "program": "MBBS (Private)",
+            "notes": "Private medical colleges accept A Level graduates. Biology and Chemistry are mandatory at grade B or above.",
+            "al_req": [("9700","B"), ("9701","B")],
+            "ol_strong": ["Biology","Chemistry"],
+        },
+    ],
+    "Medicine|UK": [
+        {
+            "name": "Oxford / Cambridge Medicine",
+            "program": "Bachelor of Medicine (BM BCh / MB BChir)",
+            "notes": "Requires A*AA. Chemistry compulsory. Requires BMAT/UCAT + interview. Extremely competitive globally.",
+            "al_req": [("9701","A*"), ("9700","A"), ("9702","A")],
+            "ol_strong": ["Chemistry","Biology","Physics"],
+        },
+        {
+            "name": "Russell Group Medical Schools (UCL / Kings / Edinburgh)",
+            "program": "MBBS / MBChB",
+            "notes": "AAA entry. Chemistry compulsory, Biology strongly preferred. UCAT required. Strong personal statement essential.",
+            "al_req": [("9701","A"), ("9700","A")],
+            "ol_strong": ["Chemistry","Biology"],
+        },
+        {
+            "name": "UK Mid-Tier Medical Schools",
+            "program": "MBBS / MBChB",
+            "notes": "ABB–AAB entry. Chemistry required. Good option for international students with strong motivation.",
+            "al_req": [("9701","B"), ("9700","B")],
+            "ol_strong": [],
+        },
+    ],
+    "Computer Science|Bangladesh": [
+        {
+            "name": "BUET CSE / EEE",
+            "program": "B.Sc. CSE / EEE",
+            "notes": "Top CS destination in Bangladesh. Math A and strong logical reasoning essential. Entrance test required.",
+            "al_req": [("9709","A"), ("9618","B")],
+            "ol_strong": ["Mathematics","Computer Science"],
+        },
+        {
+            "name": "BRAC / NSU / IUB CSE",
+            "program": "B.Sc. CSE",
+            "notes": "Strong private CS programs. Scholarship opportunities available for top A Level achievers.",
+            "al_req": [("9709","B")],
+            "ol_strong": ["Mathematics"],
+        },
+    ],
+    "Computer Science|UK": [
+        {
+            "name": "Oxford / Cambridge / Imperial CS",
+            "program": "B.A./M.Eng Computer Science",
+            "notes": "A*AA required. Mathematics compulsory. Admission test (MAT/TMUA) required. Elite global outcomes.",
+            "al_req": [("9709","A*"), ("9618","A")],
+            "ol_strong": ["Mathematics","Computer Science"],
+        },
+        {
+            "name": "Russell Group CS (UCL / Edinburgh / Warwick)",
+            "program": "B.Sc. Computer Science",
+            "notes": "AAA–AAB. Mathematics strongly preferred or required. Industry placements widely available.",
+            "al_req": [("9709","A"), ("9618","B")],
+            "ol_strong": ["Mathematics"],
+        },
+    ],
+    "Business|Bangladesh": [
+        {
+            "name": "IBA, University of Dhaka",
+            "program": "BBA / MBA",
+            "notes": "Bangladesh's most prestigious business school. Highly competitive IBA admission test. English and Math critical.",
+            "al_req": [("9708","B"), ("9093","B")],
+            "ol_strong": ["Economics","English Language","Mathematics"],
+        },
+        {
+            "name": "BRAC Business School / NSU BBA",
+            "program": "BBA",
+            "notes": "Good private business programs. A Level Economics or Business preferred but not mandatory.",
+            "al_req": [],
+            "ol_strong": ["Economics","Mathematics"],
+        },
+    ],
+    "Business|UK": [
+        {
+            "name": "LSE / Warwick / Bath Business",
+            "program": "B.Sc. Economics / Management",
+            "notes": "AAA. Economics and Mathematics A Levels strongly preferred at LSE. Research intensive with strong City links.",
+            "al_req": [("9708","A"), ("9709","B")],
+            "ol_strong": ["Economics","Mathematics"],
+        },
+        {
+            "name": "Russell Group Business (Manchester / Birmingham / Exeter)",
+            "program": "B.Sc. Business / Management",
+            "notes": "ABB–AAB. Broad business foundation. Good placement year opportunities.",
+            "al_req": [("9708","B")],
+            "ol_strong": [],
+        },
+    ],
+    "Law|Bangladesh": [
+        {
+            "name": "University of Dhaka — Law Faculty",
+            "program": "LL.B.",
+            "notes": "DU Law is the gold standard for law in Bangladesh. Strong humanities background and English essential.",
+            "al_req": [("9093","B")],
+            "ol_strong": ["English Language","History"],
+        },
+        {
+            "name": "BRAC / NSU Law Programs",
+            "program": "LL.B.",
+            "notes": "Private law programs with good bar passage rates. English proficiency critical.",
+            "al_req": [],
+            "ol_strong": ["English Language"],
+        },
+    ],
+    "Law|UK": [
+        {
+            "name": "Oxford / Cambridge Law",
+            "program": "Bachelor of Civil Law / Law (BA)",
+            "notes": "A*AA. No specific A Level subjects required, but essay-based subjects preferred. LNAT required.",
+            "al_req": [("9093","A")],
+            "ol_strong": ["English Language","History"],
+        },
+        {
+            "name": "Russell Group Law (UCL / King's / Durham)",
+            "program": "LL.B.",
+            "notes": "AAA–AAB. LNAT required for most. Strong critical thinking and writing skills essential.",
+            "al_req": [],
+            "ol_strong": ["English Language"],
+        },
+    ],
+    "General|Bangladesh": [
+        {
+            "name": "University of Dhaka (General Programs)",
+            "program": "Various BA / B.Sc.",
+            "notes": "Wide range of faculty options based on subject combination and A Level performance.",
+            "al_req": [],
+            "ol_strong": [],
+        },
+        {
+            "name": "BRAC / NSU / IUB (Liberal Arts)",
+            "program": "BA / B.Sc.",
+            "notes": "Flexible entry for A Level holders. Good option for students still exploring career paths.",
+            "al_req": [],
+            "ol_strong": [],
+        },
+    ],
+}
+
+
+def _grade_strength(history: Dict[str, str]) -> tuple:
+    """Returns (strong_subjects, weak_subjects) lists from O Level history."""
+    strong, weak = [], []
+    for subj, grade in history.items():
+        rank = GRADE_RANK.get(grade.upper().strip(), 0)
+        if rank >= 5:   # A* or A
+            strong.append(f"{subj} ({grade})")
+        elif rank <= 2: # D or E
+            weak.append(f"{subj} ({grade})")
+    return strong, weak
+
+
+def _compute_likelihood(uni: Dict, al_codes: set, history: Dict[str, str]) -> tuple:
+    """
+    Returns (likelihood_label, likelihood_level, met, missing).
+    Checks AL requirements and O Level strong-subject hints.
+    """
+    al_req = uni.get("al_req", [])
+    ol_strong = uni.get("ol_strong", [])
+    met, missing = [], []
+
+    for code, min_grade in al_req:
+        if code in al_codes:
+            met.append(f"A Level {code} selected")
+        else:
+            missing.append(f"A Level {code} required (min {min_grade})")
+
+    # Soft check: O Level history mentions
+    for subj_fragment in ol_strong:
+        found = any(subj_fragment.lower() in k.lower() for k in history)
+        if found:
+            grade = next((v for k, v in history.items() if subj_fragment.lower() in k.lower()), "?")
+            rank = GRADE_RANK.get(grade.upper().strip(), 0)
+            if rank >= 4:
+                met.append(f"Strong O Level background in {subj_fragment} ({grade})")
+            elif rank <= 2:
+                missing.append(f"Weak O Level background in {subj_fragment} ({grade}) — consider strengthening")
+
+    total = len(al_req) + len(ol_strong) if (al_req or ol_strong) else 1
+    met_count = len([m for m in met if "Strong" in m or "selected" in m])
+
+    ratio = met_count / max(total, 1)
+    if ratio >= 0.85:
+        return "Strong Candidate", 4, met, missing
+    elif ratio >= 0.60:
+        return "Competitive", 3, met, missing
+    elif ratio >= 0.35:
+        return "Stretch", 2, met, missing
+    else:
+        return "Unlikely", 1, met, missing
+
+
+def build_university_guide(request: RecommendationRequest, db: Session) -> UniversityGuide:
+    import json as _json
+    from app.models import UniversityEntry
+
+    career = request.career_track
+    destination = request.destination_country
+    history = request.middle_school_history
+    al_codes = set(request.selected_subjects)
+
+    strong, weak = _grade_strength(history)
+
+    # Try exact match, then progressively broader fallbacks
+    def _q(ct: str, dest: str):
+        return db.query(UniversityEntry).filter_by(career_track=ct, destination=dest).all()
+
+    entries = (
+        _q(career, destination)
+        or _q(career, "Global")
+        or _q("General", destination)
+        or _q("General", "Bangladesh")
+    )
+
+    recommendations = []
+    for entry in entries:
+        uni = {
+            "al_req":   [tuple(r) for r in _json.loads(entry.al_req_json)],
+            "ol_strong": _json.loads(entry.ol_strong_json),
+        }
+        likelihood, level, met, missing = _compute_likelihood(uni, al_codes, history)
+        recommendations.append(UniversityOption(
+            name=entry.name,
+            country=destination,
+            program=entry.program,
+            likelihood=likelihood,
+            likelihood_level=level,
+            requirements_met=met,
+            requirements_missing=missing,
+            notes=entry.notes,
+        ))
+
+    # Sort: Strong first, Unlikely last
+    recommendations.sort(key=lambda r: r.likelihood_level, reverse=True)
+
+    # Gap analysis text
+    if strong:
+        gap = f"Your strongest areas are {', '.join(strong[:3])}. "
+    else:
+        gap = "No A* or A grades detected in your history yet. "
+
+    if weak:
+        gap += f"Focus on improving {', '.join(weak[:2])} before university applications. "
+
+    if not recommendations:
+        gap += f"No specific university database entry for {career} in {destination}. Consult your school counsellor."
+    elif recommendations[0].likelihood_level >= 3:
+        gap += f"Your current profile makes you a {recommendations[0].likelihood} for {recommendations[0].name}."
+    else:
+        missing_top = recommendations[0].requirements_missing
+        if missing_top:
+            gap += f"To improve your chances, address: {'; '.join(missing_top[:2])}."
+
+    return UniversityGuide(
+        career_track=career,
+        strong_subjects=strong,
+        weak_subjects=weak,
+        recommendations=recommendations,
+        gap_analysis=gap,
+    )
+
+
+# ── Compatibility score ───────────────────────────────────────────────────────
+def calculate_compatibility_score(selected_subjects: List[Subject], request: RecommendationRequest) -> float:
+    if not selected_subjects:
+        return 0.0
+    score = 70.0
+    interests = request.interests
+    selected_codes = {s.code for s in selected_subjects}
+
+    prac = [s for s in selected_subjects if s.practical_workload > 6]
+    theo = [s for s in selected_subjects if s.practical_workload <= 4 and s.category in ["Humanities","Mathematics"]]
+    math_cs = [s for s in selected_subjects if s.category in ["Mathematics","Computer Science"]]
+    humanities = [s for s in selected_subjects if s.category == "Humanities"]
+    languages = [s for s in selected_subjects if s.category == "Languages"]
+    business = [s for s in selected_subjects if s.category == "Business"]
+
+    if interests.theoretical_vs_practical >= 4.0:
+        score += len(prac) * 3 - len(theo) * 2
+    elif interests.theoretical_vs_practical <= 2.0:
+        score += len(theo) * 3 - len(prac) * 2
+
+    score += len(math_cs) * 5 if interests.computation_focus >= 4.0 else -len(math_cs) * 3 if interests.computation_focus <= 2.0 else 0
+    score += len(humanities) * 5 if interests.humanities_focus >= 4.0 else -len(humanities) * 3 if interests.humanities_focus <= 2.0 else 0
+    score += len(languages) * 5 if interests.languages_focus >= 4.0 else 0
+    score += len(business) * 5 if interests.business_focus >= 4.0 else 0
+
+    career = request.career_track.lower()
+    is_al = request.level == "A"
+
+    if career == "engineering":
+        math = "9709" if is_al else "4024"
+        phys = "9702" if is_al else "5054"
+        chem = "9701" if is_al else "5070"
+        for code in [math, phys, chem]:
+            if code not in selected_codes: score -= 15
+        if ("9231" if is_al else "4037") in selected_codes: score += 10
+    elif career == "medicine":
+        bio  = "9700" if is_al else "5090"
+        chem = "9701" if is_al else "5070"
+        phys = "9702" if is_al else "5054"
+        for code in [bio, chem, phys]:
+            if code not in selected_codes: score -= 15
+    elif career == "computer science":
+        cs   = "9618" if is_al else "2210"
+        math = "9709" if is_al else "4024"
+        if cs   in selected_codes: score += 10
+        else: score -= 10
+        if math in selected_codes: score += 5
+    elif career in ("business", "commerce"):
+        if not any(s.category == "Business" for s in selected_subjects): score -= 10
+        else: score += 10
+    elif career == "law":
+        if len(humanities) >= 2: score += 10
+        else: score -= 5
+
+    return max(0.0, min(100.0, score))
+
+
+# ── Prerequisites ─────────────────────────────────────────────────────────────
+def check_prerequisites(selected_subjects: List[Subject], request: RecommendationRequest, db: Session) -> List[PrerequisiteAlert]:
+    alerts = []
+    selected_codes = {s.code for s in selected_subjects}
+    history = request.middle_school_history
+    is_al = request.level == "A"
+
+    prereqs = db.query(SubjectPrerequisite).all()
+    default_prereqs = [
+        {"subject_code": p.subject_code, "prerequisite_subject_code": p.prerequisite_subject_code,
+         "min_grade": p.min_grade, "rule_type": p.rule_type, "message": p.message}
+        for p in prereqs
+    ] if prereqs else [
+        {"subject_code":"4037","prerequisite_subject_code":"4024","min_grade":"B","rule_type":"warning",
+         "message":"Additional Mathematics requires a strong Math D foundation (grade B or above)."},
+        {"subject_code":"9231","prerequisite_subject_code":"9709","min_grade":"A","rule_type":"warning",
+         "message":"Further Mathematics requires an A in A Level Mathematics."},
+    ]
+
+    for p in default_prereqs:
+        sub_code = p["subject_code"]
+        if sub_code not in selected_codes:
+            continue
+        prereq_code = p["prerequisite_subject_code"]
+        prereq_sub = db.query(Subject).filter(Subject.code == prereq_code).first()
+        prereq_name = prereq_sub.name if prereq_sub else prereq_code
+        target_sub = next(s for s in selected_subjects if s.code == sub_code)
+
+        has_prereq = any(prereq_code in k or prereq_name.lower() in k.lower() for k in history)
+        if not has_prereq:
+            alerts.append(PrerequisiteAlert(subject_code=sub_code, subject_name=target_sub.name,
+                rule_type=p["rule_type"],
+                message=f"No {prereq_name} record found. {p['message']}"))
+        else:
+            grade = next((v for k, v in history.items() if prereq_code in k or prereq_name.lower() in k.lower()), "")
+            if GRADE_RANK.get(grade.upper(), 0) < GRADE_RANK.get(p["min_grade"], 3):
+                alerts.append(PrerequisiteAlert(subject_code=sub_code, subject_name=target_sub.name,
+                    rule_type="warning",
+                    message=f"Your {prereq_name} grade ({grade}) is below the recommended {p['min_grade']} for {target_sub.name}."))
+
+    career = request.career_track.lower()
+    if career == "engineering":
+        rec = ("9231","Further Mathematics","A Level") if is_al else ("4037","Additional Mathematics","O Level")
+        if rec[0] not in selected_codes:
+            alerts.append(PrerequisiteAlert(subject_code=rec[0], subject_name=rec[1], rule_type="warning",
+                message=f"{rec[1]} is strongly recommended for Engineering pathways at competitive universities."))
+    elif career == "medicine":
+        bio_code = "9700" if is_al else "5090"
+        bio_name = "Biology" if is_al else "Biology (5090)"
+        if bio_code not in selected_codes:
+            alerts.append(PrerequisiteAlert(subject_code=bio_code, subject_name=bio_name, rule_type="warning",
+                message="Biology is required for pre-medical university admission pathways globally."))
+
+    if not alerts:
+        alerts.append(PrerequisiteAlert(subject_code="-", subject_name="-", rule_type="success",
+            message="All prerequisite checks passed. No mandatory conflicts detected."))
+    return alerts
+
+
+# ── Equivalence ───────────────────────────────────────────────────────────────
+def check_equivalence(selected_subjects: List[Subject], request: RecommendationRequest, db: Session) -> EquivalenceResult:
+    country = request.destination_country
+    selected_codes = {s.code for s in selected_subjects}
+    is_al = request.level == "A"
+
+    if is_al:
+        return _al_equivalence(selected_subjects, selected_codes, country, request)
+
+    # O Level equivalence
+    if country.lower() == "bangladesh":
+        missing = []
+        if "1123" not in selected_codes: missing.append("English Language (1123)")
+        if "4024" not in selected_codes: missing.append("Mathematics D (4024)")
+        if "7094" not in selected_codes and "3204" not in selected_codes:
+            missing.append("Bangladesh Studies (7094) or Bengali (3204)")
+        career = request.career_track.lower()
+        if career in ["engineering","medicine","computer science"]:
+            if "5054" not in selected_codes: missing.append("Physics (5054)")
+            if "5070" not in selected_codes: missing.append("Chemistry (5070)")
+            if "5090" not in selected_codes and "2210" not in selected_codes:
+                missing.append("Biology (5090) or Computer Science (2210)")
+        is_el = len(missing) == 0 and len(selected_subjects) >= 5
+        msg = ("Your subjects comply with Bangladesh Equivalence Committee SSC-equivalence requirements." if is_el
+               else f"Equivalence warning: Requires ≥5 subjects. Missing: {', '.join(missing)}.")
+        return EquivalenceResult(country="Bangladesh (Equivalence Committee)", is_eligible=is_el,
+            missing_mandatory=missing, mandatory_count_satisfied=len(selected_subjects),
+            mandatory_count_required=5, message=msg)
+
+    elif country.lower() == "pakistan":
+        missing = []
+        for code, name in [("1123","English Language"),("4024","Mathematics D"),("2058","Islamiyat"),("2059","Pakistan Studies")]:
+            if code not in selected_codes: missing.append(f"{name} ({code})")
+        if "3247" not in selected_codes and "3248" not in selected_codes:
+            missing.append("Urdu (3247/3248)")
+        career = request.career_track.lower()
+        if career in ["engineering","medicine","computer science"]:
+            if "5054" not in selected_codes: missing.append("Physics (5054)")
+            if "5070" not in selected_codes: missing.append("Chemistry (5070)")
+            if "5090" not in selected_codes and "2210" not in selected_codes:
+                missing.append("Biology (5090) or Computer Science (2210)")
+        is_el = len(missing) == 0 and len(selected_subjects) >= 8
+        msg = ("Your subjects comply with Pakistan IBCC equivalence requirements." if is_el
+               else f"Equivalence warning: Requires ≥8 subjects. Missing: {', '.join(missing)}.")
+        return EquivalenceResult(country="Pakistan (IBCC)", is_eligible=is_el,
+            missing_mandatory=missing, mandatory_count_satisfied=len(selected_subjects),
+            mandatory_count_required=8, message=msg)
+
+    else:
+        missing = []
+        if "1123" not in selected_codes: missing.append("English Language")
+        if "4024" not in selected_codes: missing.append("Mathematics D")
+        is_el = len(missing) == 0 and len(selected_subjects) >= 5
+        return EquivalenceResult(country="Global Standard", is_eligible=is_el,
+            missing_mandatory=missing, mandatory_count_satisfied=len(selected_subjects),
+            mandatory_count_required=5,
+            message="Eligible for international secondary equivalence." if is_el else f"Missing: {', '.join(missing)}")
+
+
+def _al_equivalence(selected_subjects, selected_codes, country, request) -> EquivalenceResult:
+    """A Level HSC equivalence (Bangladesh) or A Level entry requirements."""
+    n = len(selected_subjects)
+    career = request.career_track.lower()
+
+    if country.lower() == "bangladesh":
+        # Bangladesh recognises Cambridge A Level as equivalent to HSC.
+        # Minimum: 2 A Level passes. Career-stream subjects are mandatory for university entry.
+        missing = []
+        if career in ["engineering","computer science"] and "9709" not in selected_codes:
+            missing.append("Mathematics (9709) required for Engineering/CS")
+        if career == "engineering":
+            if "9702" not in selected_codes: missing.append("Physics (9702)")
+            if "9701" not in selected_codes: missing.append("Chemistry (9701)")
+        if career == "medicine":
+            if "9700" not in selected_codes: missing.append("Biology (9700)")
+            if "9701" not in selected_codes: missing.append("Chemistry (9701)")
+        is_el = n >= 2 and len(missing) == 0
+        msg = ("Your A Level combination satisfies Bangladesh HSC-equivalence and university entry requirements." if is_el
+               else f"HSC equivalence requires ≥2 A Levels. Stream gaps: {', '.join(missing)}." if missing
+               else f"Select at least 2 A Level subjects (you have {n}).")
+        return EquivalenceResult(country="Bangladesh (HSC Equivalence / University Entry)", is_eligible=is_el,
+            missing_mandatory=missing, mandatory_count_satisfied=n, mandatory_count_required=2, message=msg)
+
+    elif country.lower() == "pakistan":
+        missing = []
+        if career in ["engineering","computer science"] and "9709" not in selected_codes:
+            missing.append("Mathematics (9709)")
+        if career == "engineering" and "9702" not in selected_codes:
+            missing.append("Physics (9702)")
+        if career == "medicine":
+            if "9700" not in selected_codes: missing.append("Biology (9700)")
+            if "9701" not in selected_codes: missing.append("Chemistry (9701)")
+        is_el = n >= 2 and len(missing) == 0
+        msg = ("A Level combination meets Pakistan IBCC A Level equivalence." if is_el
+               else f"IBCC A Level equivalence gap: {', '.join(missing)}.")
+        return EquivalenceResult(country="Pakistan (IBCC A Level)", is_eligible=is_el,
+            missing_mandatory=missing, mandatory_count_satisfied=n, mandatory_count_required=2, message=msg)
+
+    else:
+        is_el = n >= 2
+        return EquivalenceResult(country="International University Entry", is_eligible=is_el,
+            missing_mandatory=[], mandatory_count_satisfied=n, mandatory_count_required=2,
+            message="Eligible for international university entry." if is_el else "Select at least 2 A Level subjects.")
+
+
+# ── Future pathways ───────────────────────────────────────────────────────────
+def check_future_pathways(selected_subjects: List[Subject], request: RecommendationRequest) -> FuturePathwaysMap:
+    selected_codes = {s.code for s in selected_subjects}
+    career = request.career_track.lower()
+    is_al = request.level == "A"
+
+    if is_al:
+        # A Level → University degree pathways
+        unlocked, locked = ["Foundation Year (any discipline)", "International Foundation Programme"], []
+        uni_map = [
+            ("9709","University Mathematics / Engineering","Requires A Level Mathematics"),
+            ("9702","Physics / Engineering degrees","Requires A Level Physics"),
+            ("9701","Chemistry / Medicine / Chemical Engineering","Requires A Level Chemistry"),
+            ("9700","Medicine / Biology / Biomedical Sciences","Requires A Level Biology"),
+            ("9618","Computer Science / Software Engineering degrees","Requires A Level Computer Science"),
+            ("9708","Economics / Finance / Business degrees","Requires A Level Economics"),
+            ("9706","Accounting / Finance / Actuarial Science","Requires A Level Accounting"),
+            ("9084","Law degrees (LLB)","Requires A Level Law or strong humanities"),
+        ]
+        for code, unlocked_name, locked_reason in uni_map:
+            if code in selected_codes:
+                unlocked.append(unlocked_name)
+            else:
+                locked.append({"a_level": unlocked_name, "reason": locked_reason})
+
+        career_status = "Eligible"
+        if career == "medicine" and ("9700" not in selected_codes or "9701" not in selected_codes):
+            career_status = "Blocked"
+        elif career == "engineering" and ("9709" not in selected_codes or "9702" not in selected_codes):
+            career_status = "Blocked"
+        elif career == "computer science" and "9709" not in selected_codes:
+            career_status = "Blocked"
+        return FuturePathwaysMap(unlocked_a_levels=unlocked, locked_a_levels=locked, career_status=career_status)
+
+    # O Level → A Level pathways
+    unlocked = ["A-Level General Studies", "A-Level English Language"]
+    locked = []
+    bridges = [
+        ("4024","A-Level Mathematics (9709)","Requires O Level Mathematics D (4024)"),
+        ("4037","A-Level Further Mathematics (9231)","Requires O Level Additional Mathematics (4037)"),
+        ("5054","A-Level Physics (9702)","Requires O Level Physics (5054)"),
+        ("5070","A-Level Chemistry (9701)","Requires O Level Chemistry (5070)"),
+        ("5090","A-Level Biology (9700)","Requires O Level Biology (5090)"),
+        ("2210","A-Level Computer Science (9618)","Requires O Level Computer Science (2210)"),
+        ("2281","A-Level Economics (9708)","Requires O Level Economics (2281)"),
+        ("7707","A-Level Accounting (9706)","Requires O Level Accounting (7707)"),
+    ]
+    for ol_code, al_name, reason in bridges:
+        if ol_code in selected_codes:
+            unlocked.append(al_name)
+        else:
+            locked.append({"a_level": al_name, "reason": reason})
+
+    career_status = "Eligible"
+    if career == "medicine" and ("5070" not in selected_codes or "5090" not in selected_codes):
+        career_status = "Blocked"
+    elif career == "engineering" and ("4024" not in selected_codes or "5054" not in selected_codes):
+        career_status = "Blocked"
+    elif career == "computer science" and "4024" not in selected_codes:
+        career_status = "Blocked"
+    return FuturePathwaysMap(unlocked_a_levels=unlocked, locked_a_levels=locked, career_status=career_status)
+
+
+# ── Main workflow ─────────────────────────────────────────────────────────────
+def get_recommendations_workflow(request: RecommendationRequest, db: Session) -> RecommendationResponse:
+    selected_subjects = db.query(Subject).filter(Subject.code.in_(request.selected_subjects)).all()
+
+    if selected_subjects:
+        p = sum(s.practical_workload for s in selected_subjects) / len(selected_subjects)
+        r = sum(s.reading_writing_load for s in selected_subjects) / len(selected_subjects)
+        c = sum(s.content_density for s in selected_subjects) / len(selected_subjects)
+        stress_val = (p + r + c) / 3.0
+    else:
+        p = r = c = stress_val = 0.0
+
+    level_str = "Low" if stress_val <= 4.0 else "Medium" if stress_val <= 6.5 else "High" if stress_val <= 8.5 else "Critical"
+
+    alerts  = check_prerequisites(selected_subjects, request, db)
+    equiv   = check_equivalence(selected_subjects, request, db)
+    paths   = check_future_pathways(selected_subjects, request)
+    compat  = calculate_compatibility_score(selected_subjects, request)
+
+    # University guide only for A Level requests
+    uni_guide = build_university_guide(request, db) if request.level == "A" else None
+
+    names = [s.name for s in selected_subjects]
+    explanation = (f"Your {request.level} Level subject combination ({', '.join(names)}) has a compatibility of "
+                   f"{compat:.1f}% with your {request.career_track} target. ")
+    if level_str in ("High", "Critical"):
+        explanation += f"Stress Index is {stress_val:.1f} ({level_str}) — excellent time-management will be essential."
+    else:
+        explanation += "Your workload has a healthy balance of practical and written components."
+    if not equiv.is_eligible:
+        explanation += f" Note: This combination does not fully satisfy {equiv.country} equivalence requirements."
+
+    return RecommendationResponse(
+        compatibility_score=round(compat, 1),
+        stress_index=round(stress_val, 1),
+        stress_level=level_str,
+        stress_breakdown=StressBreakdown(practical_workload=round(p,1), reading_writing_load=round(r,1), content_density=round(c,1)),
+        prerequisite_alerts=alerts,
+        equivalence_results=equiv,
+        pathways_map=paths,
+        university_guide=uni_guide,
+        ai_explanation=explanation,
+    )
