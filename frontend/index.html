@@ -174,7 +174,7 @@
                 <!-- Charts row -->
                 <div class="charts-row">
                     <div class="glass-card chart-container">
-                        <h3>5-Year Entry Trend (Growth Cycle)</h3>
+                        <h3>Year-on-Year Entry Change (%)</h3>
                         <canvas id="entry-trend-chart"></canvas>
                     </div>
                     <div class="glass-card chart-container">
@@ -835,10 +835,17 @@
                 <!-- Results panel -->
                 <div id="uc-results-panel" style="display:none">
                     <div class="glass-card university-guide-panel">
-                        <h4 class="card-title" style="margin-bottom:18px">
-                            <i data-lucide="trophy" style="width:18px;height:18px;vertical-align:middle;margin-right:6px"></i>
-                            Your University Matches
-                        </h4>
+                        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:18px">
+                            <h4 class="card-title" style="margin:0">
+                                <i data-lucide="trophy" style="width:18px;height:18px;vertical-align:middle;margin-right:6px"></i>
+                                Your University Matches
+                            </h4>
+                            <div class="ucas-total-badge" id="uc-ucas-badge" style="display:none">
+                                <span class="ucas-label">UCAS Score</span>
+                                <span class="ucas-pts" id="uc-ucas-total">0</span>
+                                <span class="ucas-unit">pts</span>
+                            </div>
+                        </div>
                         <div class="guide-strength-row">
                             <div class="strength-block">
                                 <h5>Strong Subjects</h5>

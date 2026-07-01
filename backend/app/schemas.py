@@ -77,11 +77,18 @@ class UniversityOption(BaseModel):
     name: str
     country: str
     program: str
-    likelihood: str        # "Strong Candidate" | "Competitive" | "Stretch" | "Unlikely"
-    likelihood_level: int  # 4=Strong, 3=Competitive, 2=Stretch, 1=Unlikely
+    # Legacy fields kept for backward-compat with AL advisor tab
+    likelihood: str        # "Safety" | "Match" | "Reach" | "Ineligible"
+    likelihood_level: int  # 3=Safety, 2=Match, 1=Reach, 0=Ineligible
     requirements_met: List[str]
     requirements_missing: List[str]
     notes: str
+    # New structured fields
+    tier: str = "Match"
+    tier_level: int = 2
+    ucas_student: int = 0
+    ucas_required: int = 0
+    missing_subjects: List[str] = []
 
 class UniversityGuide(BaseModel):
     career_track: str
@@ -89,6 +96,7 @@ class UniversityGuide(BaseModel):
     weak_subjects: List[str]
     recommendations: List[UniversityOption]
     gap_analysis: str
+    total_ucas: int = 0
 
 class RecommendationResponse(BaseModel):
     compatibility_score: float

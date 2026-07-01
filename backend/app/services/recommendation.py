@@ -10,6 +10,22 @@ from app.schemas import (
 # ── Grade hierarchy ───────────────────────────────────────────────────────────
 GRADE_RANK = {"A*": 6, "A": 5, "B": 4, "C": 3, "D": 2, "E": 1, "U": 0}
 
+# UK UCAS Tariff Points (A Level)
+UCAS_TARIFF = {"A*": 56, "A": 48, "B": 40, "C": 32, "D": 24, "E": 16, "U": 0}
+
+def _ucas(grade: str) -> int:
+    return UCAS_TARIFF.get(grade.upper().strip(), 0)
+
+# Bridge suggestions for common missing A Level subjects
+_BRIDGES = {
+    "9709": "resitting A Level Mathematics in the next Cambridge session or enrolling in a Science Foundation Year",
+    "9702": "completing A Level Physics privately or via a Foundation Year in Engineering",
+    "9701": "taking A Level Chemistry in the next exam cycle or a Pre-Medical Foundation Programme",
+    "9700": "adding A Level Biology or enrolling in a Healthcare Foundation Year",
+    "9618": "completing A Level Computer Science or an intensive coding bootcamp accepted by CS departments",
+    "9708": "adding A Level Economics in the next Cambridge session",
+}
+
 # ── University requirements database ─────────────────────────────────────────
 # Requirements keyed by (career_track, destination_country).
 # al_req: list of (code, min_grade) pairs needed at A Level.
@@ -232,69 +248,96 @@ UNIVERSITY_DB: Dict[str, List[Dict]] = {
 
 
 def _grade_strength(history: Dict[str, str]) -> tuple:
-    """Returns (strong_subjects, weak_subjects) lists from O Level history."""
+    """Returns (strong_subjects, weak_subjects) from {name: grade} O Level history."""
     strong, weak = [], []
     for subj, grade in history.items():
         rank = GRADE_RANK.get(grade.upper().strip(), 0)
-        if rank >= 5:   # A* or A
+        if rank >= 5:
             strong.append(f"{subj} ({grade})")
-        elif rank <= 2: # D or E
+        elif rank <= 2:
             weak.append(f"{subj} ({grade})")
     return strong, weak
 
 
-def _compute_likelihood(uni: Dict, al_codes: set, history: Dict[str, str]) -> tuple:
+def _compute_likelihood(uni: Dict, al_grade_map: Dict[str, str]) -> tuple:
     """
-    Returns (likelihood_label, likelihood_level, met, missing).
-    Checks AL requirements and O Level strong-subject hints.
+    4-tier UCAS-based eligibility classifier.
+    al_grade_map: {subject_code: actual_grade} from student input.
+    Returns (tier_label, tier_level, met, missing, hard_missing, ucas_student, ucas_required)
+    Tiers: Safety=3, Match=2, Reach=1, Ineligible=0
     """
-    al_req = uni.get("al_req", [])
-    ol_strong = uni.get("ol_strong", [])
-    met, missing = [], []
+    al_req = uni.get("al_req", [])  # [(code, min_grade), ...]
+
+    hard_missing: List[str] = []  # required subject not taken at all
+    grade_gaps:   List[str] = []  # taken but below required grade
+    met:          List[str] = []
 
     for code, min_grade in al_req:
-        if code in al_codes:
-            met.append(f"A Level {code} selected")
+        actual = al_grade_map.get(code)
+        if actual is None:
+            hard_missing.append(f"A Level {code} not taken (minimum required: {min_grade})")
+        elif GRADE_RANK.get(actual.upper(), 0) < GRADE_RANK.get(min_grade.upper(), 0):
+            grade_gaps.append(f"{code}: you achieved {actual}, minimum is {min_grade}")
         else:
-            missing.append(f"A Level {code} required (min {min_grade})")
+            surplus = GRADE_RANK.get(actual.upper(), 0) - GRADE_RANK.get(min_grade.upper(), 0)
+            suffix = f" (+{surplus} grade band{'s' if surplus > 1 else ''} above minimum)" if surplus else " (exactly meets minimum)"
+            met.append(f"{code}: {actual} ✓{suffix}")
 
-    # Soft check: O Level history mentions
-    for subj_fragment in ol_strong:
-        found = any(subj_fragment.lower() in k.lower() for k in history)
-        if found:
-            grade = next((v for k, v in history.items() if subj_fragment.lower() in k.lower()), "?")
-            rank = GRADE_RANK.get(grade.upper().strip(), 0)
-            if rank >= 4:
-                met.append(f"Strong O Level background in {subj_fragment} ({grade})")
-            elif rank <= 2:
-                missing.append(f"Weak O Level background in {subj_fragment} ({grade}) — consider strengthening")
+    ucas_student  = sum(_ucas(g) for g in al_grade_map.values())
+    ucas_required = sum(_ucas(g) for _, g in al_req)
 
-    total = len(al_req) + len(ol_strong) if (al_req or ol_strong) else 1
-    met_count = len([m for m in met if "Strong" in m or "selected" in m])
+    if hard_missing:
+        return "Ineligible", 0, met, hard_missing + grade_gaps, hard_missing, ucas_student, ucas_required
 
-    ratio = met_count / max(total, 1)
-    if ratio >= 0.85:
-        return "Strong Candidate", 4, met, missing
-    elif ratio >= 0.60:
-        return "Competitive", 3, met, missing
-    elif ratio >= 0.35:
-        return "Stretch", 2, met, missing
+    if grade_gaps:
+        return "Reach", 1, met, grade_gaps, [], ucas_student, ucas_required
+
+    # All requirements satisfied — classify by comfort margin
+    if al_req:
+        avg_surplus = sum(
+            GRADE_RANK.get(al_grade_map.get(c, "U").upper(), 0) - GRADE_RANK.get(mg.upper(), 0)
+            for c, mg in al_req
+        ) / len(al_req)
+        tier = ("Safety", 3) if avg_surplus >= 1.5 else ("Match", 2)
     else:
-        return "Unlikely", 1, met, missing
+        # No hard requirements — classify by overall UCAS score
+        tier = ("Safety", 3) if ucas_student >= 120 else ("Match", 2)
+
+    return tier[0], tier[1], met, [], [], ucas_student, ucas_required
 
 
 def build_university_guide(request: RecommendationRequest, db: Session) -> UniversityGuide:
     import json as _json
-    from app.models import UniversityEntry
+    from app.models import UniversityEntry, Subject as SubjectModel
 
-    career = request.career_track
+    career      = request.career_track
     destination = request.destination_country
-    history = request.middle_school_history
-    al_codes = set(request.selected_subjects)
 
-    strong, weak = _grade_strength(history)
+    # In the University Checker flow, middle_school_history carries {code: grade}.
+    al_grade_map: Dict[str, str] = {
+        k.strip(): v.strip() for k, v in request.middle_school_history.items()
+    }
 
-    # Try exact match, then progressively broader fallbacks
+    # Resolve subject codes → names for display
+    codes = list(al_grade_map.keys())
+    subj_rows = db.query(SubjectModel).filter(SubjectModel.code.in_(codes)).all()
+    code_to_name = {s.code: s.name for s in subj_rows}
+
+    # Strong/weak from actual A Level grades
+    strong = [
+        f"{code_to_name.get(c, c)} ({g})"
+        for c, g in al_grade_map.items()
+        if GRADE_RANK.get(g.upper(), 0) >= 5
+    ]
+    weak = [
+        f"{code_to_name.get(c, c)} ({g})"
+        for c, g in al_grade_map.items()
+        if GRADE_RANK.get(g.upper(), 0) <= 2
+    ]
+
+    total_ucas = sum(_ucas(g) for g in al_grade_map.values())
+
+    # Query university DB with progressive fallbacks
     def _q(ct: str, dest: str):
         return db.query(UniversityEntry).filter_by(career_track=ct, destination=dest).all()
 
@@ -311,38 +354,56 @@ def build_university_guide(request: RecommendationRequest, db: Session) -> Unive
             "al_req":   [tuple(r) for r in _json.loads(entry.al_req_json)],
             "ol_strong": _json.loads(entry.ol_strong_json),
         }
-        likelihood, level, met, missing = _compute_likelihood(uni, al_codes, history)
+        tier_label, tier_level, met, missing, hard_missing, ucas_stu, ucas_req = \
+            _compute_likelihood(uni, al_grade_map)
+
+        # Bridge suggestions for missing subjects
+        bridge_codes = [m.split()[2] for m in hard_missing if len(m.split()) >= 3]
+        bridge_hints = [_BRIDGES.get(c, "") for c in bridge_codes if _BRIDGES.get(c)]
+
+        notes = entry.notes
+        if bridge_hints:
+            notes += " | Bridge: " + "; or ".join(bridge_hints) + "."
+
         recommendations.append(UniversityOption(
             name=entry.name,
             country=destination,
             program=entry.program,
-            likelihood=likelihood,
-            likelihood_level=level,
+            likelihood=tier_label,
+            likelihood_level=tier_level,
             requirements_met=met,
             requirements_missing=missing,
-            notes=entry.notes,
+            notes=notes,
+            tier=tier_label,
+            tier_level=tier_level,
+            ucas_student=ucas_stu,
+            ucas_required=ucas_req,
+            missing_subjects=hard_missing,
         ))
 
-    # Sort: Strong first, Unlikely last
-    recommendations.sort(key=lambda r: r.likelihood_level, reverse=True)
+    # Sort: Safety first, Ineligible last
+    recommendations.sort(key=lambda r: r.tier_level, reverse=True)
 
     # Gap analysis text
     if strong:
-        gap = f"Your strongest areas are {', '.join(strong[:3])}. "
+        gap = f"Your strongest A Levels are {', '.join(strong[:3])} — total UCAS score: {total_ucas} pts. "
     else:
-        gap = "No A* or A grades detected in your history yet. "
+        gap = f"Total UCAS score: {total_ucas} pts. Aim for A/A* grades to strengthen your profile. "
 
     if weak:
-        gap += f"Focus on improving {', '.join(weak[:2])} before university applications. "
+        gap += f"Consider improving {', '.join(weak[:2])}. "
 
     if not recommendations:
-        gap += f"No specific university database entry for {career} in {destination}. Consult your school counsellor."
-    elif recommendations[0].likelihood_level >= 3:
-        gap += f"Your current profile makes you a {recommendations[0].likelihood} for {recommendations[0].name}."
+        gap += f"No university data for {career} in {destination}. Try a different filter or add entries via the Admin panel."
+    elif recommendations[0].tier_level == 3:
+        gap += f"{recommendations[0].name} is a strong Safety option for your profile."
+    elif recommendations[0].tier_level == 0:
+        top_missing = recommendations[0].missing_subjects
+        gap += f"Critical gap: {'; '.join(top_missing[:2])}." if top_missing else ""
     else:
-        missing_top = recommendations[0].requirements_missing
-        if missing_top:
-            gap += f"To improve your chances, address: {'; '.join(missing_top[:2])}."
+        top_missing = recommendations[0].requirements_missing
+        if top_missing:
+            gap += f"To move from Reach to Match: {'; '.join(top_missing[:2])}."
 
     return UniversityGuide(
         career_track=career,
@@ -350,6 +411,7 @@ def build_university_guide(request: RecommendationRequest, db: Session) -> Unive
         weak_subjects=weak,
         recommendations=recommendations,
         gap_analysis=gap,
+        total_ucas=total_ucas,
     )
 
 

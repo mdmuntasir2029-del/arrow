@@ -207,11 +207,16 @@ function renderDashboardFromAPI(stats) {
     document.getElementById('stat-high-grades').textContent = avgHighGrades.toFixed(1) + '%';
     document.getElementById('stat-pass-rate').textContent = avgPassRate.toFixed(1) + '%';
 
-    // Group by year for entry trend
+    // Compute year-on-year % change from entry counts
     const years = [...new Set(stats.map(s => s.year))].sort();
     const entryByYear = years.map(yr => stats.filter(s => s.year === yr).reduce((sum, s) => sum + s.entry_count, 0));
+    const yoyLabels = years.slice(1);
+    const yoyData   = yoyLabels.map((_, i) => {
+        const prev = entryByYear[i], curr = entryByYear[i + 1];
+        return prev === 0 ? 0 : +((curr - prev) / prev * 100).toFixed(1);
+    });
 
-    renderEntryTrendChart(years, entryByYear);
+    renderEntryTrendChart(yoyLabels, yoyData);
 
     // Grade dist for latest year (single subject or averaged)
     if (latestYear.length > 0) {
@@ -228,46 +233,44 @@ function renderDashboardFromAPI(stats) {
 }
 
 function renderDashboardFallback(subjectCode) {
-    // Generate synthetic data
-    const years = [2021, 2022, 2023, 2024, 2025];
+    const allYears = [2020, 2021, 2022, 2023, 2024, 2025];
     const baseEntries = { '4024': 80000, '4037': 15000, '5054': 45000, '2210': 12000, '1123': 92000, '5070': 42000 };
-    const base = baseEntries[subjectCode] || 30000;
+    const base   = baseEntries[subjectCode] || 30000;
     const growth = subjectCode === '2210' ? 2200 : 800;
-    const entryData = years.map((_yr, i) => base + i * growth);
+    const counts = allYears.map((_yr, i) => base + i * growth);
 
-    document.getElementById('stat-entries').textContent = entryData[entryData.length - 1].toLocaleString();
+    document.getElementById('stat-entries').textContent = counts[counts.length - 1].toLocaleString();
     document.getElementById('stat-high-grades').textContent = '28.5%';
     document.getElementById('stat-pass-rate').textContent = '76.2%';
 
-    renderEntryTrendChart(years, entryData);
+    const yoyLabels = allYears.slice(1);
+    const yoyData   = yoyLabels.map((_, i) => {
+        const prev = counts[i], curr = counts[i + 1];
+        return prev === 0 ? 0 : +((curr - prev) / prev * 100).toFixed(1);
+    });
+    renderEntryTrendChart(yoyLabels, yoyData);
     renderGradeDistChart([12.5, 18.0, 20.0, 25.0, 15.0, 7.0]);
 }
 
-function renderEntryTrendChart(labels, data) {
+function renderEntryTrendChart(labels, yoyData) {
     const ctx = document.getElementById('entry-trend-chart').getContext('2d');
     if (appState.entryTrendChart) appState.entryTrendChart.destroy();
 
-    const gradient = ctx.createLinearGradient(0, 0, 0, 300);
-    gradient.addColorStop(0, 'rgba(99, 102, 241, 0.35)');
-    gradient.addColorStop(1, 'rgba(99, 102, 241, 0.02)');
+    const barColors  = yoyData.map(v => v >= 0 ? 'rgba(16,185,129,0.75)' : 'rgba(239,68,68,0.70)');
+    const borderCols = yoyData.map(v => v >= 0 ? '#10b981' : '#ef4444');
 
     appState.entryTrendChart = new Chart(ctx, {
-        type: 'line',
+        type: 'bar',
         data: {
-            labels: labels,
+            labels,
             datasets: [{
-                label: 'Total Entries',
-                data: data,
-                borderColor: '#818cf8',
-                backgroundColor: gradient,
-                fill: true,
-                tension: 0.4,
-                borderWidth: 2.5,
-                pointBackgroundColor: '#6366f1',
-                pointBorderColor: '#fff',
-                pointBorderWidth: 2,
-                pointRadius: 5,
-                pointHoverRadius: 7,
+                label: 'YoY Entry Change (%)',
+                data: yoyData,
+                backgroundColor: barColors,
+                borderColor: borderCols,
+                borderWidth: 1.5,
+                borderRadius: 5,
+                borderSkipped: false,
             }],
         },
         options: {
@@ -283,16 +286,26 @@ function renderEntryTrendChart(labels, data) {
                     borderWidth: 1,
                     cornerRadius: 8,
                     padding: 12,
+                    callbacks: {
+                        label: c => {
+                            const v = c.parsed.y;
+                            return (v >= 0 ? '+' : '') + v.toFixed(1) + '% vs prior year';
+                        },
+                    },
                 },
             },
             scales: {
                 x: {
-                    grid: { color: 'rgba(148,163,192,0.06)' },
+                    grid: { display: false },
                     ticks: { color: '#64748b', font: { size: 12 } },
                 },
                 y: {
                     grid: { color: 'rgba(148,163,192,0.06)' },
-                    ticks: { color: '#64748b', font: { size: 12 }, callback: v => v >= 1000 ? (v/1000).toFixed(0) + 'k' : v },
+                    ticks: {
+                        color: '#64748b',
+                        font: { size: 12 },
+                        callback: v => (v >= 0 ? '+' : '') + v + '%',
+                    },
                 },
             },
         },
@@ -1303,7 +1316,7 @@ function addUcRow(code = '', grade = 'A') {
 document.getElementById('uc-add-row-btn').addEventListener('click', () => addUcRow());
 
 document.getElementById('uc-check-btn').addEventListener('click', async () => {
-    const history          = {};
+    const history          = {};  // {code: grade} — used by build_university_guide for UCAS matching
     const selectedSubjects = [];
 
     document.querySelectorAll('#uc-grades-body tr').forEach(row => {
@@ -1311,8 +1324,7 @@ document.getElementById('uc-check-btn').addEventListener('click', async () => {
         const grade = row.querySelector('.uc-grade-sel').value;
         if (code && grade) {
             selectedSubjects.push(code);
-            const sub  = appState.subjects.find(s => s.code === code);
-            history[sub ? sub.name : code] = grade;
+            history[code] = grade;  // code→grade so backend can do UCAS + prerequisite checking
         }
     });
 
@@ -1352,37 +1364,102 @@ function renderUcResults(guide) {
     const panel = document.getElementById('uc-results-panel');
     panel.style.display = '';
 
+    // UCAS score badge
+    if (guide.total_ucas != null) {
+        document.getElementById('uc-ucas-badge').style.display = '';
+        document.getElementById('uc-ucas-total').textContent = guide.total_ucas;
+    }
+
     document.getElementById('uc-strong-list').innerHTML = guide.strong_subjects.length
         ? guide.strong_subjects.map(s => `<li>&#10003; ${s}</li>`).join('')
         : '<li style="color:#64748b">No A*/A grades recorded</li>';
     document.getElementById('uc-weak-list').innerHTML = guide.weak_subjects.length
         ? guide.weak_subjects.map(s => `<li>&#9888; ${s}</li>`).join('')
-        : '<li style="color:#64748b">No weak grades identified</li>';
+        : '<li style="color:#64748b">No areas of concern</li>';
 
     document.getElementById('uc-gap-analysis').textContent = guide.gap_analysis;
 
+    // Tier configuration
+    const TIERS = {
+        3: { label: 'Safety',      sub: 'Your grades comfortably exceed requirements',       cls: 'safety',     icon: '✓' },
+        2: { label: 'Match',       sub: 'You meet the published entry requirements',          cls: 'match',      icon: '◆' },
+        1: { label: 'Reach',       sub: 'Your grades are slightly below the threshold',       cls: 'reach',      icon: '▲' },
+        0: { label: 'Ineligible',  sub: 'Missing a required subject — see bridging options',  cls: 'ineligible', icon: '✗' },
+    };
+
+    const groups = { 3: [], 2: [], 1: [], 0: [] };
+    (guide.recommendations || []).forEach(uni => {
+        const tl = uni.tier_level ?? uni.likelihood_level ?? 2;
+        if (groups[tl]) groups[tl].push(uni);
+    });
+
     const recsEl = document.getElementById('uc-uni-recommendations');
     recsEl.innerHTML = '';
-    if (!guide.recommendations.length) {
-        recsEl.innerHTML = '<p style="color:#64748b;text-align:center;padding:20px">No university data found for this career + country combination. Try a different filter or add entries via the Admin panel.</p>';
-    } else {
-        guide.recommendations.forEach(uni => {
-            const metPills     = uni.requirements_met.map(r     => `<span class="req-pill met">&#10003; ${r}</span>`).join('');
-            const missingPills = uni.requirements_missing.map(r => `<span class="req-pill missing">&#10007; ${r}</span>`).join('');
+
+    const total = guide.recommendations?.length ?? 0;
+    if (!total) {
+        recsEl.innerHTML = '<p style="color:#64748b;text-align:center;padding:20px">No university data for this combination. Try a different career or country filter, or add entries via the Admin panel.</p>';
+        panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+    }
+
+    [3, 2, 1, 0].forEach(level => {
+        const unis = groups[level];
+        if (!unis.length) return;
+        const t = TIERS[level];
+
+        recsEl.innerHTML += `
+            <div class="tier-section-hdr tier-hdr-${t.cls}">
+                <div>
+                    <span class="tier-hdr-label">${t.icon} ${t.label}</span>
+                    <span class="tier-hdr-sub">${t.sub}</span>
+                </div>
+                <span class="tier-count-pill">${unis.length}</span>
+            </div>`;
+
+        unis.forEach(uni => {
+            const metPills  = (uni.requirements_met     || []).map(r => `<span class="req-pill met">&#10003; ${r}</span>`).join('');
+            const gapPills  = (uni.requirements_missing || []).map(r => `<span class="req-pill missing">&#10007; ${r}</span>`).join('');
+
+            const ucasStudent  = uni.ucas_student  ?? 0;
+            const ucasRequired = uni.ucas_required ?? 0;
+            const ucasLine = ucasRequired > 0 ? (() => {
+                const diff = ucasStudent - ucasRequired;
+                const cls  = diff >= 0 ? 'ucas-ok' : 'ucas-gap';
+                const txt  = diff >= 0 ? `+${diff} pts surplus` : `${diff} pts short`;
+                return `<div class="ucas-compare-row">
+                    <span>Your UCAS: <strong>${ucasStudent}</strong></span>
+                    <span class="ucas-dot">·</span>
+                    <span>Min. required: <strong>${ucasRequired}</strong></span>
+                    <span class="ucas-dot">·</span>
+                    <span class="${cls}">${txt}</span>
+                </div>`;
+            })() : '';
+
+            // Bridge suggestion box (Ineligible tier only)
+            const bridgeBox = level === 0
+                ? `<div class="bridge-box">
+                    <i data-lucide="lightbulb" style="width:14px;height:14px;flex-shrink:0;color:#f59e0b"></i>
+                    <span>A <strong>Foundation Year</strong> in a related discipline or resitting the missing A Level(s) in the next Cambridge session can unlock this pathway.</span>
+                   </div>`
+                : '';
+
             recsEl.innerHTML += `
-                <div class="uni-card">
+                <div class="uni-card uni-card-${t.cls}">
                     <div class="uni-card-header">
                         <span class="uni-card-name">${uni.name}</span>
                         <span class="uni-card-program">${uni.program} &bull; ${uni.country}</span>
                     </div>
-                    <span class="likelihood-badge likelihood-${uni.likelihood_level}">${uni.likelihood}</span>
+                    <span class="tier-badge tier-${t.cls}">${t.icon} ${t.label}</span>
                     <div class="uni-card-details">
-                        <div class="uni-req-row">${metPills}${missingPills}</div>
+                        ${ucasLine}
+                        <div class="uni-req-row">${metPills}${gapPills}</div>
                         <p class="uni-notes">${uni.notes}</p>
+                        ${bridgeBox}
                     </div>
                 </div>`;
         });
-    }
+    });
 
     panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
     lucide.createIcons();
