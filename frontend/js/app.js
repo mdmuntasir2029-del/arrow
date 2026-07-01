@@ -39,6 +39,7 @@ function switchTab(tabName) {
         dashboard: ['Subject Analytics Dashboard', 'Global Cambridge O & A Level grade distribution tracking'],
         advisor: ['O Level Selection Advisor', 'Build, audit, and optimize your O Level subject profile'],
         'al-advisor': ['A Level Advisor & University Guide', 'Select A Levels, check HSC equivalence, and match universities'],
+        'uni-checker': ['University Admission Checker', 'Enter your A Level grades and find universities that match your profile'],
         diagnostics: ['Script Diagnostics', 'Upload handwritten exam scripts for Cambridge keyword gap analysis'],
     };
     const [title, subtitle] = titles[tabName] || ['Cambridge Advisor', ''];
@@ -48,6 +49,14 @@ function switchTab(tabName) {
     // Load data when entering dashboard
     if (tabName === 'dashboard' && appState.subjects.length > 0) {
         loadDashboardStats();
+    }
+
+    // Pre-populate university checker rows on first visit
+    if (tabName === 'uni-checker') {
+        const tbody = document.getElementById('uc-grades-body');
+        if (!tbody.children.length) {
+            addUcRow(); addUcRow(); addUcRow();
+        }
     }
 
     // Reinitialize icons for new tab content
@@ -1260,6 +1269,124 @@ const _origTitles = {
     'al-advisor': ['A Level Advisor & University Guide', 'Select A Levels, check HSC equivalence, and get matched university recommendations'],
     diagnostics: ['Script Diagnostics', 'Upload handwritten exam scripts for Cambridge keyword gap analysis'],
 };
+
+// ============================================================
+// University Checker
+// ============================================================
+
+function addUcRow(code = '', grade = 'A') {
+    const tbody    = document.getElementById('uc-grades-body');
+    const alSubs   = appState.subjects.filter(s => s.level === 'A');
+    const subOpts  = alSubs.map(s =>
+        `<option value="${s.code}" ${s.code === code ? 'selected' : ''}>${s.name} (${s.code})</option>`
+    ).join('');
+    const gradeOpts = ['A*','A','B','C','D','E']
+        .map(g => `<option value="${g}" ${g === grade ? 'selected' : ''}>${g}</option>`).join('');
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+        <td><select class="uc-code-sel">
+            <option value="">— select subject —</option>
+            ${subOpts}
+        </select></td>
+        <td><select class="uc-grade-sel">
+            <option value="">Select Grade</option>
+            ${gradeOpts}
+        </select></td>
+        <td><button class="remove-row-btn" onclick="this.closest('tr').remove()">
+            <i data-lucide="trash-2"></i>
+        </button></td>`;
+    tbody.appendChild(tr);
+    lucide.createIcons();
+}
+
+document.getElementById('uc-add-row-btn').addEventListener('click', () => addUcRow());
+
+document.getElementById('uc-check-btn').addEventListener('click', async () => {
+    const history          = {};
+    const selectedSubjects = [];
+
+    document.querySelectorAll('#uc-grades-body tr').forEach(row => {
+        const code  = row.querySelector('.uc-code-sel').value;
+        const grade = row.querySelector('.uc-grade-sel').value;
+        if (code && grade) {
+            selectedSubjects.push(code);
+            const sub  = appState.subjects.find(s => s.code === code);
+            history[sub ? sub.name : code] = grade;
+        }
+    });
+
+    if (selectedSubjects.length === 0) {
+        alert('Please select at least one A Level subject and grade.');
+        return;
+    }
+
+    const btn = document.getElementById('uc-check-btn');
+    btn.innerHTML = '<span class="loader"></span> Checking…';
+    btn.disabled  = true;
+
+    const payload = {
+        level: 'A',
+        middle_school_history: history,
+        interests: { theoretical_vs_practical: 3, computation_focus: 3, humanities_focus: 3, languages_focus: 3, business_focus: 3 },
+        career_track:       document.getElementById('uc-career').value,
+        destination_country: document.getElementById('uc-country').value,
+        selected_subjects:  selectedSubjects,
+    };
+
+    const result = await apiFetch('/api/recommend', { method: 'POST', body: JSON.stringify(payload) });
+
+    if (result && result.university_guide) {
+        renderUcResults(result.university_guide);
+    } else {
+        document.getElementById('uc-results-panel').style.display = 'none';
+        alert('Could not fetch results. Please check your connection.');
+    }
+
+    btn.innerHTML = '<span>Check Universities</span><i data-lucide="search"></i>';
+    btn.disabled  = false;
+    lucide.createIcons();
+});
+
+function renderUcResults(guide) {
+    const panel = document.getElementById('uc-results-panel');
+    panel.style.display = '';
+
+    document.getElementById('uc-strong-list').innerHTML = guide.strong_subjects.length
+        ? guide.strong_subjects.map(s => `<li>&#10003; ${s}</li>`).join('')
+        : '<li style="color:#64748b">No A*/A grades recorded</li>';
+    document.getElementById('uc-weak-list').innerHTML = guide.weak_subjects.length
+        ? guide.weak_subjects.map(s => `<li>&#9888; ${s}</li>`).join('')
+        : '<li style="color:#64748b">No weak grades identified</li>';
+
+    document.getElementById('uc-gap-analysis').textContent = guide.gap_analysis;
+
+    const recsEl = document.getElementById('uc-uni-recommendations');
+    recsEl.innerHTML = '';
+    if (!guide.recommendations.length) {
+        recsEl.innerHTML = '<p style="color:#64748b;text-align:center;padding:20px">No university data found for this career + country combination. Try a different filter or add entries via the Admin panel.</p>';
+    } else {
+        guide.recommendations.forEach(uni => {
+            const metPills     = uni.requirements_met.map(r     => `<span class="req-pill met">&#10003; ${r}</span>`).join('');
+            const missingPills = uni.requirements_missing.map(r => `<span class="req-pill missing">&#10007; ${r}</span>`).join('');
+            recsEl.innerHTML += `
+                <div class="uni-card">
+                    <div class="uni-card-header">
+                        <span class="uni-card-name">${uni.name}</span>
+                        <span class="uni-card-program">${uni.program} &bull; ${uni.country}</span>
+                    </div>
+                    <span class="likelihood-badge likelihood-${uni.likelihood_level}">${uni.likelihood}</span>
+                    <div class="uni-card-details">
+                        <div class="uni-req-row">${metPills}${missingPills}</div>
+                        <p class="uni-notes">${uni.notes}</p>
+                    </div>
+                </div>`;
+        });
+    }
+
+    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    lucide.createIcons();
+}
 
 // ============================================================
 // Initialize

@@ -46,6 +46,10 @@
                     <i data-lucide="graduation-cap"></i>
                     <span>A Level Advisor</span>
                 </button>
+                <button class="nav-btn" data-tab="uni-checker">
+                    <i data-lucide="building-2"></i>
+                    <span>University Checker</span>
+                </button>
                 <button class="nav-btn" data-tab="diagnostics">
                     <i data-lucide="file-check-2"></i>
                     <span>Script Diagnostics</span>
@@ -765,9 +769,96 @@
                     </div>
                 </div>
             </section>
+
+            <!-- TAB: UNIVERSITY CHECKER -->
+            <section id="tab-uni-checker" class="tab-section">
+
+                <!-- Input card -->
+                <div class="glass-card" style="margin-bottom:24px">
+                    <div style="margin-bottom:20px">
+                        <h3 class="card-title">University Admission Checker</h3>
+                        <p style="color:var(--text-secondary);margin-top:6px;font-size:.92rem;">Already completed your A Levels? Enter your grades below and instantly see which universities you qualify for — with real entry-requirement matching and likelihood scores.</p>
+                    </div>
+
+                    <!-- Grade table -->
+                    <div class="section-block">
+                        <div class="section-label-row">
+                            <span class="section-tag">Your A Level Results</span>
+                            <button class="add-row-btn" id="uc-add-row-btn"><i data-lucide="plus"></i> Add Subject</button>
+                        </div>
+                        <div class="history-table-wrap">
+                            <table class="history-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width:55%">Subject</th>
+                                        <th style="width:30%">Grade Achieved</th>
+                                        <th style="width:15%"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="uc-grades-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Career + destination selectors -->
+                    <div class="two-col-grid" style="margin-top:22px">
+                        <div class="form-group">
+                            <label class="form-label">Career Interest</label>
+                            <select class="form-select" id="uc-career">
+                                <option value="Engineering">Engineering</option>
+                                <option value="Medicine">Medicine</option>
+                                <option value="Computer Science">Computer Science</option>
+                                <option value="Business">Business</option>
+                                <option value="Law">Law</option>
+                                <option value="General">General / Undecided</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Target Country</label>
+                            <select class="form-select" id="uc-country">
+                                <option value="Bangladesh">Bangladesh</option>
+                                <option value="UK">United Kingdom</option>
+                                <option value="US">United States</option>
+                                <option value="Global">Global</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div style="text-align:center;margin-top:28px">
+                        <button class="generate-btn" id="uc-check-btn">
+                            <span>Check Universities</span>
+                            <i data-lucide="search"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Results panel -->
+                <div id="uc-results-panel" style="display:none">
+                    <div class="glass-card university-guide-panel">
+                        <h4 class="card-title" style="margin-bottom:18px">
+                            <i data-lucide="trophy" style="width:18px;height:18px;vertical-align:middle;margin-right:6px"></i>
+                            Your University Matches
+                        </h4>
+                        <div class="guide-strength-row">
+                            <div class="strength-block">
+                                <h5>Strong Subjects</h5>
+                                <ul id="uc-strong-list"></ul>
+                            </div>
+                            <div class="strength-block">
+                                <h5>Areas to Develop</h5>
+                                <ul id="uc-weak-list"></ul>
+                            </div>
+                        </div>
+                        <p class="gap-analysis-text" id="uc-gap-analysis"></p>
+                        <div class="uni-recommendations" id="uc-uni-recommendations"></div>
+                    </div>
+                </div>
+
+            </section>
+
         </main>
     </div>
-    
+
     <script src="js/app.js"></script>
 </body>
 </html>
