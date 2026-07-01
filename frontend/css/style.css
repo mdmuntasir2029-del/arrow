@@ -1615,6 +1615,116 @@ a {
 }
 
 /* ============================================================
+   Utility classes used by University Checker & shared sections
+   ============================================================ */
+.two-col-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.2rem;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.form-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+}
+
+.form-select {
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    padding: 0.62rem 0.9rem;
+    font-size: 0.9rem;
+    font-family: var(--font-primary);
+    cursor: pointer;
+    transition: border-color var(--transition-fast);
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3c0' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    padding-right: 2.2rem;
+}
+
+.form-select:focus {
+    outline: none;
+    border-color: var(--accent-primary);
+}
+
+.section-label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.section-tag {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+}
+
+.history-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: var(--radius-sm);
+}
+
+.add-row-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.42rem 0.9rem;
+    background: var(--bg-glass);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    color: var(--accent-primary-light);
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    white-space: nowrap;
+}
+
+.add-row-btn:hover {
+    background: var(--bg-glass-hover);
+    border-color: var(--accent-primary);
+}
+
+.add-row-btn i {
+    width: 14px;
+    height: 14px;
+}
+
+/* ── University Checker subject/grade selects ─────────────────────────── */
+.uc-code-sel, .uc-grade-sel {
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    padding: 0.5rem 0.7rem;
+    font-size: 0.88rem;
+    font-family: var(--font-primary);
+    width: 100%;
+}
+
+.uc-code-sel:focus, .uc-grade-sel:focus {
+    outline: none;
+    border-color: var(--accent-primary);
+}
+
+/* ============================================================
    Mobile Responsive Design
    ============================================================ */
 @media (max-width: 1024px) {
@@ -1660,28 +1770,29 @@ a {
 }
 
 @media (max-width: 768px) {
+    /* Sidebar → horizontal icon strip at top */
+    .app-container   { flex-direction: column; }
+
     .sidebar {
         width: 100%;
         height: auto;
-        position: relative;
+        position: sticky;
+        top: 0;
         flex-direction: row;
-        padding: 0.5rem;
+        padding: 0.4rem 0.5rem;
         border-right: none;
         border-bottom: 1px solid var(--border-color);
+        z-index: 200;
+        overflow-x: auto;
     }
 
     .logo-area {
         margin-bottom: 0;
-        padding: 0 0.75rem;
+        padding: 0 0.5rem;
+        flex-shrink: 0;
     }
 
-    .logo-area h2 {
-        display: none;
-    }
-
-    .logo-glow {
-        display: none;
-    }
+    .logo-area h2, .logo-glow, .sidebar-footer { display: none; }
 
     .nav-menu {
         flex-direction: row;
@@ -1689,42 +1800,131 @@ a {
         gap: 2px;
         overflow-x: auto;
         padding: 0 0.25rem;
+        scrollbar-width: none;
     }
 
-    .nav-btn span {
-        display: none;
-    }
+    .nav-menu::-webkit-scrollbar { display: none; }
 
     .nav-btn {
-        padding: 0.6rem;
+        padding: 0.55rem 0.65rem;
         justify-content: center;
+        flex-shrink: 0;
+        border-radius: var(--radius-sm);
     }
 
-    .sidebar-footer {
-        display: none;
-    }
+    .nav-btn span { display: none; }
 
+    .nav-btn i { width: 22px; height: 22px; }
+
+    /* Main content */
     .main-content {
         margin-left: 0;
-        padding: 1rem;
+        padding: 1rem 0.9rem 2rem;
     }
 
-    .hero-content h1 {
-        font-size: 1.6rem;
+    /* Top bar */
+    .top-bar {
+        margin-bottom: 1.2rem;
+        padding-bottom: 1rem;
+        flex-wrap: wrap;
+        gap: 0.5rem;
     }
 
-    .wizard-steps-header {
-        font-size: 0.7rem;
+    .welcome-msg h1  { font-size: 1.25rem; }
+    .welcome-msg p   { font-size: 0.82rem; }
+
+    /* Hero */
+    .hero-content h1 { font-size: 1.5rem; }
+
+    /* Grids → single column */
+    .two-col-grid,
+    .form-row-grid,
+    .eval-grid-rows,
+    .guide-strength-row { grid-template-columns: 1fr; }
+
+    /* Wizard steps */
+    .wizard-steps-header { font-size: 0.68rem; gap: 2px; }
+    .step-indicator      { padding: 0.55rem 0.25rem; font-size: 0.68rem; }
+
+    /* Glass cards */
+    .glass-card { padding: 1rem 0.9rem; }
+
+    /* Tables scroll horizontally */
+    .history-table-container,
+    .history-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+    /* University cards → single column layout */
+    .uni-card {
+        grid-template-columns: 1fr;
     }
 
-    .step-indicator {
-        padding: 0.6rem 0.3rem;
-        font-size: 0.7rem;
+    .likelihood-badge { width: fit-content; }
+
+    /* Gauge / score widgets */
+    .gauges-row {
+        grid-template-columns: 1fr;
     }
 
-    .app-container {
-        flex-direction: column;
+    /* Subject checkboxes */
+    .subjects-grid {
+        grid-template-columns: 1fr 1fr;
     }
+}
+
+/* ── Extra-small phones (≤ 480px) ─────────────────────────────────────── */
+@media (max-width: 480px) {
+    html { font-size: 14px; }
+
+    .main-content { padding: 0.75rem 0.65rem 2rem; }
+
+    .welcome-msg h1 { font-size: 1.1rem; }
+
+    .glass-card { padding: 0.85rem 0.75rem; border-radius: var(--radius-md); }
+
+    /* Nav icons smaller */
+    .nav-btn { padding: 0.45rem 0.55rem; }
+    .nav-btn i { width: 20px; height: 20px; }
+
+    /* Hero */
+    .hero-content h1 { font-size: 1.3rem; }
+    .badge { font-size: 0.7rem; padding: 0.3rem 0.7rem; }
+
+    /* Wizard steps — hide labels, show only numbers */
+    .step-indicator .step-label { display: none; }
+    .wizard-steps-header        { gap: 0; }
+    .step-indicator             { padding: 0.5rem; font-size: 0.75rem; }
+
+    /* Subjects checkboxes → 1 column on very small phones */
+    .subjects-grid { grid-template-columns: 1fr; }
+
+    /* Generate button */
+    .generate-btn { width: 100%; justify-content: center; padding: 0.85rem 1rem; }
+
+    /* History table — tighten cells */
+    .history-table th,
+    .history-table td { padding: 0.5rem 0.5rem; font-size: 0.82rem; }
+
+    /* Top bar — stack vertically */
+    .top-bar { flex-direction: column; align-items: flex-start; }
+    .api-status { align-self: flex-start; }
+
+    /* Cards row → single column */
+    .feature-grid,
+    .stats-overview-grid,
+    .charts-row,
+    .cards-grid { grid-template-columns: 1fr; }
+
+    /* Section tags + add btn — wrap if needed */
+    .section-label-row { flex-wrap: wrap; gap: 0.5rem; }
+
+    /* University guide strength blocks */
+    .strength-block { padding: 0.6rem 0; }
+
+    /* Req pills — smaller */
+    .req-pill { font-size: 0.7rem; padding: 0.18rem 0.5rem; }
+
+    /* Likelihood badge */
+    .likelihood-badge { font-size: 0.7rem; padding: 0.25rem 0.6rem; }
 }
 
 /* ── University Guide Panel ──────────────────────────────────────────────── */
