@@ -2374,8 +2374,22 @@ function authUpdateUI() {
 function openModal(panel) {
     document.getElementById('auth-panel-login').style.display    = panel === 'login'    ? '' : 'none';
     document.getElementById('auth-panel-register').style.display = panel === 'register' ? '' : 'none';
+    document.getElementById('auth-panel-forgot').style.display   = panel === 'forgot'   ? '' : 'none';
     document.getElementById('login-error').style.display    = 'none';
     document.getElementById('register-error').style.display = 'none';
+    if (panel === 'forgot') {
+        // Reset forgot flow to step 1
+        document.getElementById('forgot-step-1').style.display = '';
+        document.getElementById('forgot-step-2').style.display = 'none';
+        document.getElementById('forgot-title').textContent = 'Reset your password';
+        document.getElementById('forgot-sub').textContent   = 'Enter your email and we\'ll send you a code';
+        document.getElementById('forgot-error-1').style.display = 'none';
+        document.getElementById('forgot-error-2').style.display = 'none';
+        document.getElementById('forgot-success').style.display = 'none';
+        document.getElementById('forgot-email').value = '';
+        document.getElementById('forgot-code').value  = '';
+        document.getElementById('forgot-newpw').value = '';
+    }
     document.getElementById('auth-modal').style.display = 'flex';
     lucide.createIcons();
 }
@@ -2402,6 +2416,8 @@ document.getElementById('auth-modal-close').addEventListener('click',  closeModa
 document.getElementById('auth-modal').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
 document.getElementById('switch-to-register').addEventListener('click', () => openModal('register'));
 document.getElementById('switch-to-login').addEventListener('click',    () => openModal('login'));
+document.getElementById('switch-to-forgot').addEventListener('click',             () => openModal('forgot'));
+document.getElementById('switch-to-login-from-forgot').addEventListener('click',  () => openModal('login'));
 
 // Password visibility toggles
 document.querySelectorAll('.pw-toggle').forEach(btn => {
@@ -2460,6 +2476,62 @@ document.getElementById('register-form').addEventListener('submit', async e => {
     }
 });
 
+// Forgot password — step 1: send OTP
+document.getElementById('forgot-send-btn').addEventListener('click', async () => {
+    const email = document.getElementById('forgot-email').value.trim();
+    const errEl = document.getElementById('forgot-error-1');
+    const btn   = document.getElementById('forgot-send-btn');
+    errEl.style.display = 'none';
+    if (!email) { errEl.textContent = 'Please enter your email address.'; errEl.style.display = ''; return; }
+    btn.textContent = 'Sending…'; btn.disabled = true;
+    try {
+        const res = await fetch('/api/auth/forgot-password', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email }),
+        });
+        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || 'Something went wrong.');
+        // Always move to step 2 (API doesn't reveal if email exists)
+        document.getElementById('forgot-step-1').style.display = 'none';
+        document.getElementById('forgot-step-2').style.display = '';
+        document.getElementById('forgot-title').textContent = 'Enter your code';
+        document.getElementById('forgot-sub').textContent   = `Check your inbox at ${email}`;
+        document.getElementById('forgot-code').focus();
+    } catch (err) {
+        errEl.textContent = err.message; errEl.style.display = '';
+    } finally {
+        btn.textContent = 'Send Code'; btn.disabled = false;
+    }
+});
+
+// Forgot password — step 2: verify code + set new password
+document.getElementById('forgot-reset-btn').addEventListener('click', async () => {
+    const email    = document.getElementById('forgot-email').value.trim();
+    const code     = document.getElementById('forgot-code').value.trim();
+    const password = document.getElementById('forgot-newpw').value;
+    const errEl    = document.getElementById('forgot-error-2');
+    const succEl   = document.getElementById('forgot-success');
+    const btn      = document.getElementById('forgot-reset-btn');
+    errEl.style.display = 'none'; succEl.style.display = 'none';
+    if (code.length !== 6) { errEl.textContent = 'Enter the 6-digit code from your email.'; errEl.style.display = ''; return; }
+    if (password.length < 6) { errEl.textContent = 'Password must be at least 6 characters.'; errEl.style.display = ''; return; }
+    btn.textContent = 'Updating…'; btn.disabled = true;
+    try {
+        const res = await fetch('/api/auth/reset-password', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, code, new_password: password }),
+        });
+        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || 'Invalid or expired code.');
+        succEl.textContent = 'Password updated! You can now sign in.';
+        succEl.style.display = '';
+        btn.style.display = 'none';
+        setTimeout(() => openModal('login'), 2000);
+    } catch (err) {
+        errEl.textContent = err.message; errEl.style.display = '';
+    } finally {
+        btn.textContent = 'Set New Password'; btn.disabled = false;
+    }
+});
+
 // Logout with smooth fade
 document.getElementById('logout-btn').addEventListener('click', () => {
     const userEl = document.getElementById('auth-widget-user');
@@ -2484,13 +2556,36 @@ document.getElementById('admin-load-btn').addEventListener('click', async () => 
         const res = await fetch('/admin/users', { headers: { 'x-admin-key': key } });
         if (!res.ok) {
             const j = await res.json().catch(() => ({}));
-            throw new Error(j.detail || 'Invalid admin key');
+            const status = res.status;
+            if (status === 403) throw new Error('Admin key rejected (HTTP 403). Check the ADMIN_KEY value in your Railway environment variables.');
+            throw new Error(j.detail || `Server error (HTTP ${status})`);
         }
         const users = await res.json();
-        document.getElementById('admin-user-count').textContent = `${users.length} registered user${users.length !== 1 ? 's' : ''}`;
-        document.getElementById('admin-users-tbody').innerHTML = users.map(u =>
-            `<tr><td>${u.id}</td><td>${u.name}</td><td>${u.email}</td></tr>`
-        ).join('');
+
+        // Fetch DB info for diagnostics
+        let dbInfo = '';
+        try {
+            const dbRes = await fetch('/admin/debug', { headers: { 'x-admin-key': key } });
+            if (dbRes.ok) { const d = await dbRes.json(); dbInfo = ` · DB: ${d.db_url}`; }
+        } catch {}
+
+        document.getElementById('admin-user-count').textContent =
+            `${users.length} registered user${users.length !== 1 ? 's' : ''}${dbInfo}`;
+
+        if (users.length === 0) {
+            document.getElementById('admin-users-tbody').innerHTML =
+                `<tr><td colspan="4" style="text-align:center;color:var(--text-secondary);padding:20px 0">
+                    No users in database. This usually means Railway redeployed and the SQLite file was wiped.
+                    Attach a Railway volume at <code>/data</code> for persistence.
+                 </td></tr>`;
+        } else {
+            document.getElementById('admin-users-tbody').innerHTML = users.map(u => {
+                const joined = u.created_at
+                    ? new Date(u.created_at).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' })
+                    : '—';
+                return `<tr><td>${u.id}</td><td>${u.name}</td><td>${u.email}</td><td>${joined}</td></tr>`;
+            }).join('');
+        }
         document.getElementById('admin-users-wrap').style.display = '';
     } catch (err) {
         errEl.textContent = err.message;

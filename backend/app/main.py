@@ -1,20 +1,27 @@
 import os
+import secrets
+import time
 from fastapi import FastAPI, Depends, File, Form, UploadFile, HTTPException, Header, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from typing import List, Optional
 
-from app.core.database import get_db, Base, engine
+from app.core.database import get_db, Base, engine, DATABASE_URL
 from app.models import Subject, SubjectStats, UniversityEntry, User
 from app.schemas import (
     SubjectSchema, SubjectStatsSchema, RecommendationRequest,
     RecommendationResponse, DiagnosticResult,
     UniversityEntrySchema, UniversityEntryCreate,
     RegisterRequest, LoginRequest, AuthResponse,
+    ForgotPasswordRequest, ResetPasswordRequest,
 )
 from app.services.recommendation import get_recommendations_workflow
 from app.services.ocr_service import parse_transcript_with_llm, diagnose_handwritten_script_with_llm
 from app.services.auth_service import hash_password, verify_password, create_token, get_current_user
+from app.services.email_service import send_otp_email
+
+# In-memory OTP store: email → (code, expires_at_unix)
+_otp_store: dict = {}
 
 ADMIN_KEY = os.getenv("ADMIN_KEY", "arrow-admin")
 
@@ -168,11 +175,57 @@ def me(current_user: User = Depends(get_current_user)):
     return AuthResponse(token="", name=current_user.name, email=current_user.email)
 
 
+@app.post("/api/auth/forgot-password")
+def forgot_password(body: ForgotPasswordRequest, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.email == body.email).first()
+    if user:
+        code = f"{secrets.randbelow(1_000_000):06d}"
+        _otp_store[body.email] = (code, time.time() + 900)  # 15-minute TTL
+        try:
+            send_otp_email(body.email, code)
+        except Exception as exc:
+            print(f"[OTP email error] {exc}", flush=True)
+    # Always return 200 — don't reveal whether the email is registered
+    return {"message": "If this email is registered, a reset code has been sent."}
+
+
+@app.post("/api/auth/reset-password")
+def reset_password(body: ResetPasswordRequest, db: Session = Depends(get_db)):
+    entry = _otp_store.get(body.email)
+    if not entry or entry[0] != body.code or time.time() > entry[1]:
+        raise HTTPException(status_code=400, detail="Invalid or expired code. Please request a new one.")
+    user = db.query(User).filter(User.email == body.email).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found.")
+    user.password_hash = hash_password(body.new_password)
+    db.commit()
+    _otp_store.pop(body.email, None)
+    return {"message": "Password updated successfully."}
+
+
 # ── Admin: Users list ─────────────────────────────────────────────────────────
 @app.get("/admin/users")
 def list_users(db: Session = Depends(get_db), _: None = Depends(verify_admin)):
     users = db.query(User).order_by(User.id.asc()).all()
-    return [{"id": u.id, "name": u.name, "email": u.email} for u in users]
+    return [
+        {
+            "id": u.id,
+            "name": u.name,
+            "email": u.email,
+            "created_at": u.created_at.isoformat() if u.created_at else None,
+        }
+        for u in users
+    ]
+
+
+@app.get("/admin/debug")
+def admin_debug(_: None = Depends(verify_admin)):
+    safe_url = DATABASE_URL
+    # Mask password in connection string if present
+    if "@" in safe_url:
+        parts = safe_url.split("@")
+        safe_url = "***@" + parts[-1]
+    return {"db_url": safe_url, "otp_pending": len(_otp_store)}
 
 
 # ── Admin: University CRUD ────────────────────────────────────────────────────

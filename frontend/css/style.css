@@ -2407,6 +2407,13 @@ a {
     border-radius: 8px; padding: 8px 12px; margin-bottom: 10px;
 }
 
+/* Success message */
+.auth-success {
+    font-size: .8rem; color: #4ade80;
+    background: rgba(74,222,128,.1); border: 1px solid rgba(74,222,128,.25);
+    border-radius: 8px; padding: 8px 12px; margin-bottom: 10px;
+}
+
 /* Switch link */
 .auth-switch { text-align: center; font-size: .82rem; color: var(--text-secondary); margin-top: 18px; }
 .auth-link {
