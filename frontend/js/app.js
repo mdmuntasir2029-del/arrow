@@ -2476,15 +2476,6 @@ document.getElementById('logout-btn').addEventListener('click', () => {
 // ============================================================
 // Admin Panel
 // ============================================================
-const ADMIN_PANEL_KEY = 'arrow_admin_unlocked';
-
-function adminRevealNav() {
-    document.getElementById('nav-admin-btn').style.display = '';
-}
-
-// Reveal admin nav if admin key was previously saved in session
-if (sessionStorage.getItem(ADMIN_PANEL_KEY)) adminRevealNav();
-
 document.getElementById('admin-load-btn').addEventListener('click', async () => {
     const key = document.getElementById('admin-key-input').value.trim();
     const errEl = document.getElementById('admin-error');
@@ -2496,9 +2487,6 @@ document.getElementById('admin-load-btn').addEventListener('click', async () => 
             throw new Error(j.detail || 'Invalid admin key');
         }
         const users = await res.json();
-        sessionStorage.setItem(ADMIN_PANEL_KEY, '1');
-        adminRevealNav();
-
         document.getElementById('admin-user-count').textContent = `${users.length} registered user${users.length !== 1 ? 's' : ''}`;
         document.getElementById('admin-users-tbody').innerHTML = users.map(u =>
             `<tr><td>${u.id}</td><td>${u.name}</td><td>${u.email}</td></tr>`

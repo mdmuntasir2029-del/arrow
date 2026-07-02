@@ -2,7 +2,8 @@ import os
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./o_level_advisor.db")
+_DEFAULT_DB = "sqlite:////data/arrow.db" if os.path.isdir("/data") else "sqlite:///./arrow.db"
+DATABASE_URL = os.getenv("DATABASE_URL", _DEFAULT_DB)
 # Railway PostgreSQL URLs use the deprecated "postgres://" scheme; SQLAlchemy requires "postgresql://"
 if DATABASE_URL.startswith("postgres://"):
     DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)

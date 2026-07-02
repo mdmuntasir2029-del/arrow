@@ -3061,6 +3061,14 @@ input::placeholder, textarea::placeholder { color: #94a3b8; opacity: 1; }
 .uc-curric-name { font-weight: 700; font-size: .97rem; }
 .uc-curric-desc { font-size: .78rem; color: #5a6477; text-align: center; }
 
+/* ── Admin nav button (subtle, always visible) ── */
+.nav-btn--admin {
+    opacity: 0.55;
+    font-size: .78rem;
+}
+.nav-btn--admin:hover { opacity: 0.8; }
+.nav-btn--admin.active { opacity: 1; }
+
 /* ── BD eligibility icon placeholder ── */
 .bd-elig-icon-placeholder { width: 1.6rem; flex-shrink: 0; }
 
