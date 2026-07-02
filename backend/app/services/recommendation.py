@@ -609,6 +609,622 @@ UNIVERSITY_DB: Dict[str, List[Dict]] = {
             "ol_strong": ["Economics"],
         },
     ],
+
+    # ── Malaysia ──────────────────────────────────────────────────────────────
+    "Engineering|Malaysia": [
+        {
+            "name": "Universiti Malaya (UM) / UTM",
+            "program": "B.Eng Engineering",
+            "notes": "UM (QS #65) is Malaysia's top university. UTM is the premier engineering institution. Both accept A Level holders directly. Affordable international tuition ~RM 18,000–30,000/year. Petronas and government scholarships available.",
+            "al_req": [("9709","B"), ("9702","B")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+        {
+            "name": "Monash University Malaysia / Heriot-Watt Malaysia",
+            "program": "B.Eng Engineering",
+            "notes": "Internationally franchised campuses awarding globally recognised degrees. English-medium throughout. Tuition ~RM 40,000–55,000/year. Strong graduate employment in Malaysia's manufacturing and oil-and-gas sectors.",
+            "al_req": [("9709","C"), ("9702","C")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+        {
+            "name": "Taylor's University / Asia Pacific University (APU)",
+            "program": "B.Eng Engineering",
+            "notes": "APU is ranked among the world's top young universities with 130+ nationalities on campus. Taylor's has strong UK dual-award links. Tuition ~RM 28,000–38,000/year. Good scholarships for A Level high achievers.",
+            "al_req": [("9709","C")],
+            "ol_strong": ["Mathematics"],
+        },
+    ],
+    "Computer Science|Malaysia": [
+        {
+            "name": "Universiti Malaya (UM) / Universiti Putra Malaysia (UPM)",
+            "program": "B.Sc. Computer Science",
+            "notes": "UM's Faculty of Computer Science is Malaysia's highest ranked. Affordable public university tuition. Strong links with Malaysia's Digital Economy initiative and MSC Malaysia tech corridor.",
+            "al_req": [("9709","B"), ("9618","C")],
+            "ol_strong": ["Mathematics","Computer Science"],
+        },
+        {
+            "name": "APU / Sunway University / Taylor's University",
+            "program": "B.Sc. Computer Science / Software Engineering",
+            "notes": "Leading private CS programs with high graduate employment. APU offers UK dual-award degrees from Staffordshire University. Tuition ~RM 28,000–38,000/year. Strong internship pipeline to multinationals in Cyberjaya tech hub.",
+            "al_req": [("9709","C")],
+            "ol_strong": ["Mathematics"],
+        },
+    ],
+    "Medicine|Malaysia": [
+        {
+            "name": "Universiti Malaya (UM) / UKM Medicine",
+            "program": "MBBS (5 years)",
+            "notes": "UM Medicine is QS top 100 for Clinical Medicine. UKM has excellent clinical training facilities. A Level Biology and Chemistry at A required. Very competitive for international applicants. Tuition ~RM 18,000/year (public).",
+            "al_req": [("9700","A"), ("9701","A"), ("9702","B")],
+            "ol_strong": ["Biology","Chemistry","Physics"],
+        },
+        {
+            "name": "RCSI & UCD Malaysia / Monash Malaysia Medicine",
+            "program": "MBBS (5 years)",
+            "notes": "RCSI Malaysia's Irish-affiliated MBBS is recognised worldwide. Monash Malaysia awards the same degree as its Australian campus. Tuition ~RM 100,000–150,000 total. A Level Biology and Chemistry at B required.",
+            "al_req": [("9700","B"), ("9701","B")],
+            "ol_strong": ["Biology","Chemistry"],
+        },
+    ],
+    "Business|Malaysia": [
+        {
+            "name": "Universiti Malaya / UITM Business",
+            "program": "BBA / B.Acc Business Administration",
+            "notes": "UM's Faculty of Business and Economics is Malaysia's most prestigious. UITM is Southeast Asia's largest university. Low public university tuition (~RM 8,000–15,000/year).",
+            "al_req": [("9708","C"), ("9709","C")],
+            "ol_strong": ["Economics","Mathematics"],
+        },
+        {
+            "name": "Sunway University / Taylor's University Business",
+            "program": "BBA / B.Com",
+            "notes": "Sunway partners with Lancaster University (UK) for dual-award degrees. Taylor's offers strong ACCA and CFA pathways. Both have excellent corporate links in Malaysia's growing financial sector.",
+            "al_req": [],
+            "ol_strong": ["Economics","Mathematics"],
+        },
+    ],
+    "Law|Malaysia": [
+        {
+            "name": "Universiti Malaya (UM) Law Faculty",
+            "program": "LL.B.",
+            "notes": "Malaysia's most prestigious law school, producing graduates for the Malaysian Bar and regional legal markets. English-medium. A Level English Language strongly recommended.",
+            "al_req": [("9093","B")],
+            "ol_strong": ["English Language","History"],
+        },
+    ],
+    "General|Malaysia": [
+        {
+            "name": "Universiti Malaya / UKM / USM",
+            "program": "Various B.Sc. / B.A.",
+            "notes": "Malaysia's top public universities offer broad arts and science degrees at highly affordable tuition. All are English-medium for most programmes. Strong campus life and graduate networks.",
+            "al_req": [],
+            "ol_strong": [],
+        },
+    ],
+
+    # ── UAE ───────────────────────────────────────────────────────────────────
+    "Engineering|UAE": [
+        {
+            "name": "Khalifa University / UAEU",
+            "program": "B.Sc. Engineering",
+            "notes": "Khalifa University (QS #196) is Abu Dhabi's top research university with full scholarships for high achievers. UAEU is the national university. English-medium. Strong links with ADNOC, Mubadala, and Abu Dhabi's aerospace sector.",
+            "al_req": [("9709","A"), ("9702","B")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+        {
+            "name": "American University of Sharjah (AUS) / Abu Dhabi University",
+            "program": "B.Sc. Engineering",
+            "notes": "AUS is ABET-accredited offering US-style engineering degrees. ADU has strong industry links in the Gulf construction and energy sectors. English-medium. Tuition ~AED 40,000–65,000/year.",
+            "al_req": [("9709","B"), ("9702","C")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+        {
+            "name": "Heriot-Watt Dubai / University of Wollongong Dubai",
+            "program": "B.Eng Engineering",
+            "notes": "British- and Australian-franchised campuses in Dubai offering globally recognised degrees. Strong graduate employment in UAE's infrastructure and technology sectors. Tuition ~AED 48,000–60,000/year.",
+            "al_req": [("9709","C"), ("9702","C")],
+            "ol_strong": ["Mathematics"],
+        },
+    ],
+    "Computer Science|UAE": [
+        {
+            "name": "Khalifa University / NYU Abu Dhabi (NYUAD)",
+            "program": "B.Sc. Computer Science",
+            "notes": "NYUAD is one of the world's most selective universities with a full-need scholarship policy. Khalifa's CS and AI programs are strong. Both English-medium and internationally recognised. Very competitive admissions.",
+            "al_req": [("9709","A"), ("9618","B")],
+            "ol_strong": ["Mathematics","Computer Science"],
+        },
+        {
+            "name": "AUS / University of Sharjah / American University in Dubai (AUD)",
+            "program": "B.Sc. Computer Science",
+            "notes": "US-accredited CS programmes in a fast-growing tech market. Dubai Silicon Oasis provides strong internship opportunities. Tuition ~AED 38,000–55,000/year. Merit scholarships available for A Level high achievers.",
+            "al_req": [("9709","C"), ("9618","C")],
+            "ol_strong": ["Mathematics"],
+        },
+    ],
+    "Medicine|UAE": [
+        {
+            "name": "UAE University College of Medicine / Mohammed Bin Rashid University",
+            "program": "MBBS / MD Medicine",
+            "notes": "UAEU Medical College is the UAE's leading public medical school. MBRU (Dubai) is a new state-of-the-art institution affiliated with Hamdan Bin Mohammed University. Biology and Chemistry at A required. Clinical training in world-class UAE hospitals.",
+            "al_req": [("9700","A"), ("9701","A")],
+            "ol_strong": ["Biology","Chemistry","Physics"],
+        },
+        {
+            "name": "Gulf Medical University / RAK Medical & Health Sciences University",
+            "program": "MBBS (5.5 years)",
+            "notes": "Private UAE medical universities with international student intake from 80+ countries. WHO-listed and WFME-accredited. Popular among South Asian students. Tuition ~AED 80,000–100,000/year.",
+            "al_req": [("9700","B"), ("9701","B")],
+            "ol_strong": ["Biology","Chemistry"],
+        },
+    ],
+    "Business|UAE": [
+        {
+            "name": "American University of Dubai (AUD) / AUS Business School",
+            "program": "BBA Business Administration",
+            "notes": "AACSB-accredited US-model business programmes in the Gulf's financial hub. Strong networking with UAE banking, retail and logistics sectors. English-medium. Tuition ~AED 45,000–55,000/year.",
+            "al_req": [("9708","C")],
+            "ol_strong": ["Economics","Mathematics"],
+        },
+        {
+            "name": "SP Jain School of Global Management (Dubai campus)",
+            "program": "BBA Global Management (Dubai–Singapore–Sydney)",
+            "notes": "Unique tri-city programme giving real international exposure across three campuses. Strong entrepreneurship and fintech focus. Popular among South Asian students targeting Gulf + Asia careers.",
+            "al_req": [("9708","C"), ("9709","C")],
+            "ol_strong": ["Economics","Mathematics"],
+        },
+    ],
+    "Law|UAE": [
+        {
+            "name": "University of Sharjah / AUS Law",
+            "program": "LL.B.",
+            "notes": "UAE law programmes combine civil law and common law foundations. English-medium. Graduates can pursue UAE Bar qualification or regional LLM programmes. Growing demand as Dubai establishes itself as a global arbitration hub.",
+            "al_req": [],
+            "ol_strong": ["English Language"],
+        },
+    ],
+    "General|UAE": [
+        {
+            "name": "American University of Sharjah / Abu Dhabi University",
+            "program": "Various B.A. / B.Sc.",
+            "notes": "Liberal arts and science degrees in an internationally diverse campus environment. Strong alumni networks across the GCC region. English-medium throughout.",
+            "al_req": [],
+            "ol_strong": [],
+        },
+    ],
+
+    # ── Netherlands ───────────────────────────────────────────────────────────
+    "Engineering|Netherlands": [
+        {
+            "name": "TU Delft (Delft University of Technology)",
+            "program": "B.Sc. Engineering",
+            "notes": "Europe's top engineering university (QS #47). Non-EU tuition ~€20,000/year. Holland Scholarship (€5,000) and Orange Tulip Scholarship available. Many BSc programmes are Dutch-medium; English-taught Master's and some BSc tracks available.",
+            "al_req": [("9709","A"), ("9702","B")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+        {
+            "name": "Eindhoven University of Technology (TU/e) / University of Twente",
+            "program": "B.Sc. Engineering",
+            "notes": "TU/e is in Philips and ASML's home city — exceptional industry partnerships in semiconductors. Twente has a strong entrepreneurial engineering culture. Several English-medium BSc tracks. Tuition ~€19,000–21,000/year.",
+            "al_req": [("9709","B"), ("9702","B")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+        {
+            "name": "Wageningen University / Delft / Groningen (Applied Sciences)",
+            "program": "B.Sc. Applied Sciences",
+            "notes": "Wageningen is the world's top university for Agricultural and Environmental Sciences. University of Groningen offers strong chemical engineering. Multiple English-taught programmes. Holland Scholarship available.",
+            "al_req": [("9709","C"), ("9702","C")],
+            "ol_strong": ["Mathematics"],
+        },
+    ],
+    "Computer Science|Netherlands": [
+        {
+            "name": "University of Amsterdam (UvA) / TU Delft CS",
+            "program": "B.Sc. Computer Science",
+            "notes": "UvA's Informatics Institute is internationally recognised for AI and machine learning. TU Delft CS offers strong software engineering. Most BSc programmes in Dutch; English MSc widely available. Non-EU tuition ~€17,000–20,000/year.",
+            "al_req": [("9709","B"), ("9618","B")],
+            "ol_strong": ["Mathematics","Computer Science"],
+        },
+        {
+            "name": "Utrecht University / Radboud University CS",
+            "program": "B.Sc. Computing Science",
+            "notes": "Utrecht's Computing Science is internationally accredited. Radboud is strong in AI, logic and cybersecurity. Both offer English-taught tracks. Holland Scholarship available. Tuition ~€17,000/year.",
+            "al_req": [("9709","C"), ("9618","C")],
+            "ol_strong": ["Mathematics"],
+        },
+    ],
+    "Medicine|Netherlands": [
+        {
+            "name": "University of Amsterdam / Leiden University Medicine",
+            "program": "M.D. (Geneeskunde, 6 years)",
+            "notes": "Dutch medical programmes are taught in Dutch. Students need NT2 Dutch language diploma. AMC (Amsterdam) and LUMC (Leiden) are world-class centres. Tuition ~€2,500/year for EEA; ~€15,000 non-EU. Among Europe's best-value medical degrees.",
+            "al_req": [("9700","A"), ("9701","A"), ("9702","A")],
+            "ol_strong": ["Biology","Chemistry","Physics"],
+        },
+    ],
+    "Business|Netherlands": [
+        {
+            "name": "Erasmus University Rotterdam (RSM) / University of Amsterdam",
+            "program": "B.Sc. Business Administration / Economics",
+            "notes": "Erasmus Business School (RSM) is ranked Europe's #1 by the Financial Times. Fully English-medium. Strong finance, economics and consulting programmes. Tuition ~€12,000–18,000/year. Holland Scholarship available.",
+            "al_req": [("9708","B"), ("9709","B")],
+            "ol_strong": ["Economics","Mathematics"],
+        },
+        {
+            "name": "Maastricht University / Tilburg University",
+            "program": "B.Sc. International Business / Economics",
+            "notes": "Maastricht uses innovative Problem-Based Learning (PBL). Tilburg is the Netherlands' top economics university. Both offer fully English-medium programmes. Tuition ~€12,000–16,000/year.",
+            "al_req": [("9708","C"), ("9709","C")],
+            "ol_strong": ["Economics","Mathematics"],
+        },
+    ],
+    "Law|Netherlands": [
+        {
+            "name": "Leiden University / University of Amsterdam Law",
+            "program": "LL.B. Law",
+            "notes": "Leiden is one of Europe's oldest and most prestigious law schools (est. 1575). UvA Law is internationally ranked in the top 50. Both offer English-medium LL.B. programmes. Strong focus on international and EU law. Tuition ~€12,000–16,000/year.",
+            "al_req": [("9093","B")],
+            "ol_strong": ["English Language","History"],
+        },
+    ],
+    "General|Netherlands": [
+        {
+            "name": "University of Groningen / Utrecht University",
+            "program": "Various B.Sc. / B.A.",
+            "notes": "Both are comprehensive research universities with many English-medium Liberal Arts and Sciences programmes. Utrecht's University College Utrecht offers a unique interdisciplinary liberal arts degree. Excellent quality of life in the Netherlands.",
+            "al_req": [],
+            "ol_strong": [],
+        },
+    ],
+
+    # ── Ireland ───────────────────────────────────────────────────────────────
+    "Engineering|Ireland": [
+        {
+            "name": "Trinity College Dublin (TCD) / University College Dublin (UCD)",
+            "program": "B.A.I. / B.Eng Engineering",
+            "notes": "Ireland's two highest-ranked universities (QS top 200). TCD's School of Engineering is highly regarded. UCD is Ireland's largest research university. International tuition ~€20,000–24,000/year. Government of Ireland Scholarship available.",
+            "al_req": [("9709","A"), ("9702","B")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+        {
+            "name": "University of Galway / University College Cork (UCC)",
+            "program": "B.Eng Engineering",
+            "notes": "Both strong in biomedical, environmental and electronic engineering. UCC graduates are highly sought by Ireland's pharma sector (Pfizer, J&J, AstraZeneca). Tuition ~€17,000–20,000/year. Third Level Graduate Programme gives 12–24 months post-study work.",
+            "al_req": [("9709","B"), ("9702","C")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+        {
+            "name": "Dublin City University (DCU) / University of Limerick (UL)",
+            "program": "B.Eng Engineering",
+            "notes": "DCU is Ireland's innovation university with strong Big Tech industry links. UL is renowned for its cooperative education (co-op) work placement programme — students graduate with 18 months of work experience. Tuition ~€13,000–18,000/year.",
+            "al_req": [("9709","C"), ("9702","C")],
+            "ol_strong": ["Mathematics"],
+        },
+    ],
+    "Computer Science|Ireland": [
+        {
+            "name": "Trinity College Dublin / UCD Computer Science",
+            "program": "B.Sc. Computer Science",
+            "notes": "Ireland's tech hub status (Google, Meta, Apple, Microsoft EMEA HQs in Dublin) makes CS graduates extremely employable. TCD's CS programme is ranked among Europe's top 50. International tuition ~€22,000–25,000/year.",
+            "al_req": [("9709","A"), ("9618","B")],
+            "ol_strong": ["Mathematics","Computer Science"],
+        },
+        {
+            "name": "Dublin City University (DCU) / University of Limerick",
+            "program": "B.Sc. Computing",
+            "notes": "DCU has exceptional Big Tech recruitment pipeline. UL's CS graduates have one of Ireland's highest employment rates thanks to the co-op programme. Tuition ~€13,000–18,000/year. TLGP visa gives 12–24 months post-graduation work rights.",
+            "al_req": [("9709","B"), ("9618","C")],
+            "ol_strong": ["Mathematics"],
+        },
+    ],
+    "Medicine|Ireland": [
+        {
+            "name": "RCSI University of Medicine & Health Sciences / TCD Medicine",
+            "program": "MBBS / MB BCh BAO (5–6 years)",
+            "notes": "RCSI is ranked #1 in Ireland for medicine and world top-250 for clinical medicine. TCD School of Medicine is Ireland's oldest. Both English-medium. International tuition ~€50,000–55,000/year. Globally recognised degrees.",
+            "al_req": [("9700","A"), ("9701","A*")],
+            "ol_strong": ["Biology","Chemistry","Physics"],
+        },
+        {
+            "name": "University College Dublin / University of Galway Medicine",
+            "program": "MB BCh BAO Medicine",
+            "notes": "Well-regarded public medical schools with world-class teaching hospitals. Good option for EU access post-qualification. International tuition ~€47,000–52,000/year.",
+            "al_req": [("9700","A"), ("9701","A")],
+            "ol_strong": ["Biology","Chemistry"],
+        },
+    ],
+    "Business|Ireland": [
+        {
+            "name": "UCD Michael Smurfit / Trinity Business School",
+            "program": "BComm / B.Sc. Business",
+            "notes": "Smurfit is Ireland's top-ranked business school (Financial Times). Trinity Business School is AACSB-accredited. Both benefit from Dublin's fintech capital status. International tuition ~€20,000–23,000/year.",
+            "al_req": [("9708","B"), ("9709","B")],
+            "ol_strong": ["Economics","Mathematics"],
+        },
+    ],
+    "Law|Ireland": [
+        {
+            "name": "Trinity College Dublin / UCD Sutherland School of Law",
+            "program": "LL.B. Law",
+            "notes": "TCD Law and UCD Sutherland are Ireland's top law schools. Common law system (same as UK/Australia). Excellent for students targeting EU law and international arbitration careers. English-medium. International tuition ~€18,000–23,000/year.",
+            "al_req": [("9093","B")],
+            "ol_strong": ["English Language","History"],
+        },
+    ],
+    "General|Ireland": [
+        {
+            "name": "University College Cork / Maynooth University",
+            "program": "Various B.A. / B.Sc.",
+            "notes": "UCC and Maynooth offer broad liberal arts and science programmes. Maynooth is particularly strong in humanities and social sciences. Both are in Ireland's vibrant university towns with excellent quality of life.",
+            "al_req": [],
+            "ol_strong": [],
+        },
+    ],
+
+    # ── Hong Kong ─────────────────────────────────────────────────────────────
+    "Engineering|Hong Kong": [
+        {
+            "name": "Hong Kong University of Science & Technology (HKUST)",
+            "program": "B.Sc. Engineering",
+            "notes": "QS #47 globally, #1 in Asia for Engineering/Technology. Fully English-medium. International tuition ~HKD 145,000/year. HKUST Scholarship for top international students. Strong links with mainland China's tech sector. IANG visa allows 24 months job search post-graduation.",
+            "al_req": [("9709","A"), ("9702","A")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+        {
+            "name": "University of Hong Kong (HKU) / CUHK Engineering",
+            "program": "B.Eng Engineering",
+            "notes": "HKU (QS #26) and CUHK (QS #47) are world-class English-medium universities. HKU Engineering has strong international alumni networks. Tuition ~HKD 140,000–150,000/year. Both offer merit scholarships for international applicants.",
+            "al_req": [("9709","A"), ("9702","B")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+        {
+            "name": "Hong Kong Polytechnic University (PolyU) / City University (CityU)",
+            "program": "B.Eng Engineering",
+            "notes": "Both are strong applied engineering universities with high employability. PolyU is world-ranked in Engineering. CityU (QS #70) has growing research output. Scholarships available. English-medium.",
+            "al_req": [("9709","B"), ("9702","C")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+    ],
+    "Computer Science|Hong Kong": [
+        {
+            "name": "HKUST / HKU Computer Science",
+            "program": "B.Sc. Computer Science",
+            "notes": "HKUST CS is world-class with strong Silicon Valley and mainland China connections. HKU CS has new AI research centres. English-medium. Top graduate employment in Hong Kong's finance and fintech sector.",
+            "al_req": [("9709","A"), ("9618","B")],
+            "ol_strong": ["Mathematics","Computer Science"],
+        },
+        {
+            "name": "CUHK / PolyU / CityU Computer Science",
+            "program": "B.Sc. Computer Science / Information Technology",
+            "notes": "CUHK is strong in AI and image processing. CityU has excellent fintech industry links. PolyU computing graduates have high employment rates. All English-medium. Tuition ~HKD 130,000–145,000/year.",
+            "al_req": [("9709","B"), ("9618","C")],
+            "ol_strong": ["Mathematics"],
+        },
+    ],
+    "Medicine|Hong Kong": [
+        {
+            "name": "University of Hong Kong (HKU) Medicine / CUHK Medicine",
+            "program": "MBBS / MBChB (5 years)",
+            "notes": "Asia's top medical schools. HKU Medicine is QS #26 globally. CUHK's Faculty of Medicine equally prestigious. Biology and Chemistry at A* or A required. Graduates internationally recognised and IANG visa gives 24 months to find employment.",
+            "al_req": [("9700","A*"), ("9701","A*")],
+            "ol_strong": ["Biology","Chemistry","Physics"],
+        },
+    ],
+    "Business|Hong Kong": [
+        {
+            "name": "HKU Business School / HKUST Business School",
+            "program": "BBA / B.Sc. Quantitative Finance",
+            "notes": "Top-ranked Asian business schools. Hong Kong's position as Asia's financial centre makes these degrees highly valuable. HKUST's Business + Technology combined programme is unique. English-medium. Tuition ~HKD 140,000–150,000/year.",
+            "al_req": [("9708","A"), ("9709","A")],
+            "ol_strong": ["Economics","Mathematics"],
+        },
+        {
+            "name": "CUHK Business School / CityU College of Business",
+            "program": "BBA Business Administration",
+            "notes": "CUHK Business School is consistently ranked Asia's best (QS). CityU has strong data analytics and fintech specialisations. Scholarships available. English-medium. Tuition ~HKD 130,000–140,000/year.",
+            "al_req": [("9708","B"), ("9709","B")],
+            "ol_strong": ["Economics","Mathematics"],
+        },
+    ],
+    "Law|Hong Kong": [
+        {
+            "name": "University of Hong Kong (HKU) Faculty of Law / CUHK Law",
+            "program": "LL.B. Law",
+            "notes": "HKU and CUHK are Asia's top common law schools. HKU Law is ranked globally top 30. Both English-medium. Hong Kong's common law system (same as UK) means degrees are recognised worldwide. Strong gateway to mainland China legal work.",
+            "al_req": [("9093","B")],
+            "ol_strong": ["English Language","History"],
+        },
+    ],
+    "General|Hong Kong": [
+        {
+            "name": "Lingnan University / HKBU (Hong Kong Baptist University)",
+            "program": "Various B.A. / B.Soc.Sc.",
+            "notes": "Lingnan is renowned for its liberal arts tradition. HKBU has strong arts, communications and social sciences programmes. Both English-medium with affordable tuition compared to HKU/HKUST. IANG visa applies to all HK graduates.",
+            "al_req": [],
+            "ol_strong": [],
+        },
+    ],
+
+    # ── Sweden ────────────────────────────────────────────────────────────────
+    "Engineering|Sweden": [
+        {
+            "name": "KTH Royal Institute of Technology",
+            "program": "M.Sc. Engineering (5-year integrated)",
+            "notes": "Scandinavia's leading technical university (QS #98). Non-EU tuition ~SEK 180,000/year. Swedish Institute Scholarship (SISGP) covers full tuition + €1,500/month for outstanding students. Excellent graduate employment at Spotify, Ericsson, SSAB, ABB.",
+            "al_req": [("9709","A"), ("9702","B")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+        {
+            "name": "Chalmers University of Technology / Linköping University (LiU)",
+            "program": "M.Sc. Engineering",
+            "notes": "Chalmers is world-class for sustainable engineering and automotive (Volvo, SKF, Saab). LiU is strong in embedded systems and aerospace. Non-EU tuition ~SEK 155,000–175,000/year. Swedish Institute Scholarship available.",
+            "al_req": [("9709","B"), ("9702","B")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+    ],
+    "Computer Science|Sweden": [
+        {
+            "name": "KTH Royal Institute of Technology / Stockholm University",
+            "program": "M.Sc. Computer Science",
+            "notes": "KTH is Europe's top CS school for AI, cybersecurity and distributed systems. Stockholm University is strong in data science. Both offer English-medium Master's. Sweden's startup scene (world's highest unicorn per-capita rate) creates strong graduate employment.",
+            "al_req": [("9709","A"), ("9618","B")],
+            "ol_strong": ["Mathematics","Computer Science"],
+        },
+        {
+            "name": "Uppsala University / Lund University CS",
+            "program": "B.Sc. Computer Science",
+            "notes": "Uppsala is Scandinavia's oldest university. Lund is strong in embedded systems and machine learning. Both offer English-taught CS programmes. Swedish Institute Scholarship available. Non-EU tuition ~SEK 135,000–160,000/year.",
+            "al_req": [("9709","B"), ("9618","C")],
+            "ol_strong": ["Mathematics"],
+        },
+    ],
+    "Medicine|Sweden": [
+        {
+            "name": "Karolinska Institute (KI)",
+            "program": "M.D. (Medicine, 5.5 years)",
+            "notes": "QS #6 globally for Medicine. Awards the Nobel Prize in Physiology or Medicine. Swedish-taught programmes — international students need C1 Swedish proficiency. Non-EU tuition ~SEK 200,000/year. Highly selective and globally prestigious.",
+            "al_req": [("9700","A*"), ("9701","A*")],
+            "ol_strong": ["Biology","Chemistry","Physics"],
+        },
+        {
+            "name": "Uppsala University / Lund University Medicine",
+            "program": "M.D. (Läkarprogrammet, 5.5 years)",
+            "notes": "Sweden's oldest medical schools with world-class research hospitals. Swedish-medium instruction. Competitive admissions. Non-EU tuition ~SEK 165,000/year. Highly regarded internationally.",
+            "al_req": [("9700","A"), ("9701","A")],
+            "ol_strong": ["Biology","Chemistry"],
+        },
+    ],
+    "Business|Sweden": [
+        {
+            "name": "Stockholm School of Economics (SSE)",
+            "program": "B.Sc. Economics and Business",
+            "notes": "Northern Europe's leading business school. SSE graduates are among the highest-earning in Europe. Highly selective (<10% acceptance). English-medium Master's; Swedish BSc with English tracks. Non-EU tuition ~SEK 165,000/year.",
+            "al_req": [("9708","A"), ("9709","A")],
+            "ol_strong": ["Economics","Mathematics"],
+        },
+        {
+            "name": "Uppsala University / Lund University Business",
+            "program": "B.Sc. Business and Economics",
+            "notes": "Respected business degrees with English-taught programmes. Uppsala's Department of Business Studies is one of Sweden's largest. Lund is strong in entrepreneurship and innovation management. Non-EU tuition ~SEK 120,000–145,000/year.",
+            "al_req": [("9708","C"), ("9709","C")],
+            "ol_strong": ["Economics"],
+        },
+    ],
+    "Law|Sweden": [
+        {
+            "name": "Stockholm University / Uppsala University Law",
+            "program": "LL.M. (Swedish Law / International Law)",
+            "notes": "Sweden's top law schools. Primarily Swedish-medium for LL.B.; English-taught LL.M. programmes widely available. Strong in international law and human rights. Non-EU tuition ~SEK 135,000/year for English programmes.",
+            "al_req": [("9093","C")],
+            "ol_strong": ["English Language"],
+        },
+    ],
+    "General|Sweden": [
+        {
+            "name": "Uppsala University / Stockholm University",
+            "program": "Various B.A. / B.Sc.",
+            "notes": "Both offer a wide range of English-medium programmes in sciences, humanities and social sciences. Uppsala has one of Europe's most beautiful university settings. Swedish Institute Scholarship available for outstanding applicants.",
+            "al_req": [],
+            "ol_strong": [],
+        },
+    ],
+
+    # ── China ─────────────────────────────────────────────────────────────────
+    "Engineering|China": [
+        {
+            "name": "Tsinghua University",
+            "program": "B.Eng Engineering",
+            "notes": "QS Engineering #3 globally, Asia's #1. Chinese Government Scholarship (CSC) covers full tuition + CNY 3,500/month living allowance. English-medium international programmes available. Extremely competitive — equivalent of A*AA minimum expected.",
+            "al_req": [("9709","A*"), ("9702","A")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+        {
+            "name": "Peking University (PKU) / Shanghai Jiao Tong University (SJTU)",
+            "program": "B.Eng Engineering",
+            "notes": "Two of China's most prestigious universities. SJTU's Engineering School is among the world's best (QS #53). English-medium international tracks. CSC Scholarship covers all costs. SJTU excels in Naval Architecture, Aerospace and Mechanical Engineering.",
+            "al_req": [("9709","A"), ("9702","A")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+        {
+            "name": "Zhejiang University / Fudan University",
+            "program": "B.Sc. Engineering",
+            "notes": "Both are C9 League (China's Ivy League) universities. Zhejiang excels in Electrical and Computer Engineering. English-medium tracks for international students. CSC and university scholarships available. Very affordable tuition ~CNY 28,000–35,000/year.",
+            "al_req": [("9709","B"), ("9702","B")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+    ],
+    "Computer Science|China": [
+        {
+            "name": "Tsinghua University / Peking University CS",
+            "program": "B.Sc. Computer Science",
+            "notes": "QS #1 in Asia for CS. Tsinghua's IIIS is world-famous for CS theory and AI. English-medium international tracks. CSC Scholarship covers all costs. Top recruitment pipeline to Baidu, Alibaba, Tencent, Huawei and ByteDance.",
+            "al_req": [("9709","A*"), ("9618","A")],
+            "ol_strong": ["Mathematics","Computer Science"],
+        },
+        {
+            "name": "Shanghai Jiao Tong University / Fudan University CS",
+            "program": "B.Sc. Computer Science & Technology",
+            "notes": "SJTU CS is consistently ranked world top 50. Fudan has excellent AI and data science programs. English-medium international programmes. CSC scholarship available. Strong internship pipeline to Chinese and global tech companies.",
+            "al_req": [("9709","A"), ("9618","B")],
+            "ol_strong": ["Mathematics","Computer Science"],
+        },
+        {
+            "name": "Zhejiang University / USTC CS",
+            "program": "B.Sc. Computer Science",
+            "notes": "Zhejiang University is top-5 in China and a hub for AI, IoT and software. USTC (University of Science & Technology of China) is globally ranked for physics and CS research. CSC scholarship recipients pay near-zero tuition. Strong academic research culture.",
+            "al_req": [("9709","B"), ("9618","C")],
+            "ol_strong": ["Mathematics"],
+        },
+    ],
+    "Medicine|China": [
+        {
+            "name": "Peking Union Medical College (PUMC) / Fudan Shanghai Medical College",
+            "program": "MBBS / M.D. (5–8 years)",
+            "notes": "PUMC is China's most prestigious medical institution. Fudan SMC is QS top 100 for Medicine. English-medium MBBS programmes available for international students. WHO-listed and globally recognised. CSC Scholarship covers full costs.",
+            "al_req": [("9700","A"), ("9701","A"), ("9702","A")],
+            "ol_strong": ["Biology","Chemistry","Physics"],
+        },
+        {
+            "name": "Sun Yat-sen University / Wuhan University Medical School",
+            "program": "MBBS (5–6 years, English-medium)",
+            "notes": "Both offer English-medium MBBS specifically designed for international students. WHO-listed and widely recognised for medical registration. Affordable tuition ~CNY 35,000–45,000/year. Popular among South and Southeast Asian students with good clinical training.",
+            "al_req": [("9700","B"), ("9701","B")],
+            "ol_strong": ["Biology","Chemistry"],
+        },
+    ],
+    "Business|China": [
+        {
+            "name": "Tsinghua SEM / Peking University Guanghua School",
+            "program": "B.Sc. Economics / Business Administration",
+            "notes": "Tsinghua SEM and PKU Guanghua are China's top business schools. English-medium international programmes. Strong recruitment by Alibaba, Huawei, DiDi, and global multinationals. CSC Scholarship available. Exceptional value compared to Western alternatives.",
+            "al_req": [("9708","A"), ("9709","B")],
+            "ol_strong": ["Economics","Mathematics"],
+        },
+        {
+            "name": "SJTU Antai College / Fudan School of Management",
+            "program": "B.Sc. Business / International Business",
+            "notes": "SJTU Antai and Fudan SOM offer strong undergraduate business with English tracks. Great for students wanting exposure to China's rapidly growing consumer and tech markets. Affordable tuition. Strong industry mentorship programmes.",
+            "al_req": [("9708","B"), ("9709","C")],
+            "ol_strong": ["Economics"],
+        },
+    ],
+    "Law|China": [
+        {
+            "name": "Peking University Law School / Tsinghua Law School",
+            "program": "LL.B. / LL.M. Law",
+            "notes": "China's two most prestigious law schools. Growing English-medium LL.M. programmes in Chinese Law and international trade law. Useful for students targeting China's expanding legal market or international arbitration careers in Asia.",
+            "al_req": [("9093","B")],
+            "ol_strong": ["English Language","History"],
+        },
+    ],
+    "General|China": [
+        {
+            "name": "Fudan University / Renmin University of China",
+            "program": "Various B.A. / B.Sc.",
+            "notes": "Fudan is China's Harvard — broad humanities, social sciences and sciences programmes with English-medium tracks for international students. Renmin (People's University) is China's top social sciences university. CSC Scholarship available.",
+            "al_req": [],
+            "ol_strong": [],
+        },
+    ],
 }
 
 

@@ -1556,16 +1556,23 @@ function renderUcResults(guide) {
 // ============================================================
 
 const UC_UNIVERSITIES = {
-    'Bangladesh':   ['BUET (Bangladesh University of Engineering & Technology)', 'University of Dhaka', 'BRAC University', 'North South University', 'Independent University Bangladesh', 'AIUB', 'East West University'],
-    'UK':           ['University of Oxford', 'University of Cambridge', 'Imperial College London', 'University College London (UCL)', "King's College London", 'University of Edinburgh', 'University of Manchester', 'University of Warwick', 'University of Bristol', 'University of Bath', 'University of Glasgow', 'University of Birmingham'],
-    'US':           ['MIT', 'Stanford University', 'Harvard University', 'Caltech', 'Georgia Institute of Technology', 'Carnegie Mellon University', 'UC Berkeley', 'University of Michigan', 'Cornell University', 'UCLA', 'Columbia University', 'Johns Hopkins University'],
-    'Canada':       ['University of Toronto', 'University of British Columbia (UBC)', 'McGill University', 'University of Waterloo', 'McMaster University', "Queen's University", 'University of Alberta', 'Western University'],
-    'Australia':    ['University of Melbourne', 'Australian National University (ANU)', 'University of Sydney', 'UNSW Sydney', 'University of Queensland', 'Monash University', 'University of Adelaide', 'University of Western Australia'],
-    'Singapore':    ['National University of Singapore (NUS)', 'Nanyang Technological University (NTU)', 'Singapore Management University (SMU)', 'Singapore University of Technology & Design (SUTD)'],
-    'Germany':      ['TU Munich (Technische Universität München)', 'RWTH Aachen University', 'Karlsruhe Institute of Technology (KIT)', 'Heidelberg University', 'TU Berlin', 'LMU Munich', 'University of Freiburg', 'University of Stuttgart'],
-    'Japan':        ['University of Tokyo (UTokyo)', 'Kyoto University', 'Tokyo Institute of Technology', 'Osaka University', 'Tohoku University', 'Waseda University', 'Keio University', 'Nagoya University'],
-    'South Korea':  ['KAIST', 'Seoul National University (SNU)', 'POSTECH', 'Yonsei University', 'Korea University', 'UNIST', 'Sungkyunkwan University', 'Hanyang University'],
-    'New Zealand':  ['University of Auckland', 'Victoria University of Wellington', 'University of Otago', 'Massey University', 'University of Canterbury', 'Lincoln University'],
+    'Bangladesh':   ['BUET (Bangladesh University of Engineering & Technology)', 'University of Dhaka', 'BRAC University', 'North South University', 'Independent University Bangladesh (IUB)', 'AIUB', 'East West University', 'Shahjalal University of Science & Technology (SUST)', 'Khulna University of Engineering & Technology (KUET)', 'Rajshahi University of Engineering & Technology (RUET)', 'Dhaka University of Engineering & Technology (DUET)', 'University of Rajshahi', 'AUST (Ahsanullah University)', 'United International University (UIU)'],
+    'UK':           ['University of Oxford', 'University of Cambridge', 'Imperial College London', 'University College London (UCL)', "King's College London", 'University of Edinburgh', 'University of Manchester', 'University of Warwick', 'University of Bristol', 'University of Bath', 'University of Glasgow', 'University of Birmingham', 'University of Southampton', 'University of Leeds', 'University of Nottingham', 'Durham University', 'Queen Mary University of London', 'London School of Economics (LSE)', 'University of Liverpool', 'Sheffield Hallam University'],
+    'US':           ['MIT', 'Stanford University', 'Harvard University', 'Caltech', 'Georgia Institute of Technology', 'Carnegie Mellon University', 'UC Berkeley', 'University of Michigan', 'Cornell University', 'UCLA', 'Columbia University', 'Johns Hopkins University', 'Duke University', 'Northwestern University', 'University of Chicago', 'Yale University', 'Princeton University', 'Rice University', 'Purdue University', 'University of Illinois Urbana-Champaign (UIUC)'],
+    'Canada':       ['University of Toronto', 'University of British Columbia (UBC)', 'McGill University', 'University of Waterloo', 'McMaster University', "Queen's University", 'University of Alberta', 'Western University', 'Simon Fraser University (SFU)', 'University of Ottawa', 'Dalhousie University', 'University of Calgary', 'York University', 'Concordia University'],
+    'Australia':    ['University of Melbourne', 'Australian National University (ANU)', 'University of Sydney', 'UNSW Sydney', 'University of Queensland', 'Monash University', 'University of Adelaide', 'University of Western Australia', 'Macquarie University', 'University of Technology Sydney (UTS)', 'Deakin University', 'RMIT University', 'Curtin University', 'La Trobe University'],
+    'Singapore':    ['National University of Singapore (NUS)', 'Nanyang Technological University (NTU)', 'Singapore Management University (SMU)', 'Singapore University of Technology & Design (SUTD)', 'SIM Global Education', 'James Cook University Singapore', 'INSEAD Asia Campus', 'Singapore Institute of Technology (SIT)'],
+    'Germany':      ['TU Munich (Technische Universität München)', 'RWTH Aachen University', 'Karlsruhe Institute of Technology (KIT)', 'Heidelberg University', 'TU Berlin', 'LMU Munich', 'University of Freiburg', 'University of Stuttgart', 'University of Hamburg', 'Humboldt University of Berlin', 'University of Göttingen', 'TU Dresden', 'Mannheim University', 'University of Tübingen'],
+    'Japan':        ['University of Tokyo (UTokyo)', 'Kyoto University', 'Tokyo Institute of Technology', 'Osaka University', 'Tohoku University', 'Waseda University', 'Keio University', 'Nagoya University', 'Hokkaido University', 'Kyushu University', 'Tsukuba University', 'Hiroshima University', 'Ritsumeikan University', 'Sophia University'],
+    'South Korea':  ['KAIST', 'Seoul National University (SNU)', 'POSTECH', 'Yonsei University', 'Korea University', 'UNIST', 'Sungkyunkwan University', 'Hanyang University', 'GIST (Gwangju Institute of Science & Technology)', 'Sogang University', 'Chung-Ang University', 'EWHA Womans University', 'Sejong University'],
+    'New Zealand':  ['University of Auckland', 'Victoria University of Wellington', 'University of Otago', 'Massey University', 'University of Canterbury', 'Lincoln University', 'Auckland University of Technology (AUT)', 'Waikato University', 'University of Waikato'],
+    'Malaysia':     ['Universiti Malaya (UM)', 'Universiti Putra Malaysia (UPM)', 'Universiti Teknologi Malaysia (UTM)', 'Universiti Kebangsaan Malaysia (UKM)', 'Universiti Sains Malaysia (USM)', 'Monash University Malaysia', 'Heriot-Watt University Malaysia', "Taylor's University", 'Sunway University', 'Asia Pacific University (APU)', 'INTI International University', 'Multimedia University (MMU)', 'UCSI University'],
+    'UAE':          ['Khalifa University', 'UAE University (UAEU)', 'New York University Abu Dhabi (NYUAD)', 'American University of Sharjah (AUS)', 'American University in Dubai (AUD)', 'University of Sharjah', 'Heriot-Watt University Dubai', 'University of Wollongong Dubai', 'Abu Dhabi University', 'SP Jain School of Global Management'],
+    'Netherlands':  ['Delft University of Technology (TU Delft)', 'University of Amsterdam (UvA)', 'Eindhoven University of Technology (TU/e)', 'Utrecht University', 'Leiden University', 'Erasmus University Rotterdam', 'University of Groningen', 'Radboud University', 'Tilburg University', 'Wageningen University & Research', 'Maastricht University', 'University of Twente', 'Vrije Universiteit Amsterdam'],
+    'Ireland':      ['Trinity College Dublin (TCD)', 'University College Dublin (UCD)', 'University of Galway', 'University College Cork (UCC)', 'Dublin City University (DCU)', 'University of Limerick (UL)', 'Maynooth University', 'RCSI University of Medicine & Health Sciences', 'Technological University Dublin', 'Dublin Business School'],
+    'Hong Kong':    ['University of Hong Kong (HKU)', 'Hong Kong University of Science & Technology (HKUST)', 'Chinese University of Hong Kong (CUHK)', 'City University of Hong Kong (CityU)', 'Hong Kong Polytechnic University (PolyU)', 'Hong Kong Baptist University (HKBU)', 'Lingnan University', 'Education University of Hong Kong (EdUHK)'],
+    'Sweden':       ['Karolinska Institute (KI)', 'KTH Royal Institute of Technology', 'Uppsala University', 'Lund University', 'Stockholm School of Economics (SSE)', 'Chalmers University of Technology', 'Stockholm University', 'Linköping University (LiU)', 'University of Gothenburg', 'Umeå University', 'Örebro University'],
+    'China':        ['Tsinghua University', 'Peking University (PKU)', 'Shanghai Jiao Tong University (SJTU)', 'Fudan University', 'Zhejiang University', 'University of Science & Technology of China (USTC)', 'Nanjing University', 'Sun Yat-sen University', 'Tongji University', 'Renmin University of China', 'Wuhan University', "Xi'an Jiaotong University", 'Harbin Institute of Technology (HIT)', 'Peking Union Medical College (PUMC)'],
     'Global':       [],
 };
 
@@ -1580,6 +1587,13 @@ const UC_VISA_DATA = {
     'Japan':       { name: 'Designated Activities Visa (Job Hunting)', duration: '1 year (extendable once)', note: 'Allows full-time job hunting after graduation. Converts to Work Visa on employment. N3+ Japanese recommended.', colour: '#db2777' },
     'South Korea': { name: 'D-10 Job Seeker Visa', duration: '6 months (extendable)', note: 'Available to graduates of Korean universities. Can convert to E-7 work visa upon employment.', colour: '#0891b2' },
     'New Zealand': { name: 'Post Study Work Visa', duration: 'Up to 3 years', note: 'Open work rights — any employer. Length depends on study level and location. Pathway to Skilled Migrant Category PR.', colour: '#16a34a' },
+    'Malaysia':    { name: 'Graduate Temporary Resident (GTR) Visa / ESD', duration: '1–2 years', note: 'Malaysia introduced targeted post-study work permits. Graduates can apply for Employment Pass (EP) with a minimum salary of RM5,000/month. Strong demand in tech, engineering and healthcare.', colour: '#16a34a' },
+    'UAE':         { name: 'Green Visa / Employment Visa', duration: '5 years (Green Visa)', note: 'UAE Green Visa allows self-sponsorship for skilled graduates. No employer needed. Also obtainable via Employment Visa once hired. UAE has no income tax — high net take-home salary.', colour: '#d97706' },
+    'Netherlands': { name: 'Orientation Year (Zoekjaar) Permit', duration: '1 year', note: 'Graduates of Dutch or non-Dutch universities (top 200 world ranking) can work freely or job-hunt. Converts to Highly Skilled Migrant (HSM) permit once employed. No minimum salary requirement during search year.', colour: '#7c3aed' },
+    'Ireland':     { name: 'Third Level Graduate Programme (TLGP)', duration: '12–24 months', note: 'For degree and masters graduates. Open work permit — any employer. 24 months for masters/PhD holders. Ireland is EU Big Tech hub (Google, Meta, Apple HQs), making graduate employment exceptionally strong.', colour: '#16a34a' },
+    'Hong Kong':   { name: 'Immigration Arrangements for Non-local Graduates (IANG)', duration: '2 years (extendable)', note: 'Non-local graduates can stay and work in HK without a job offer. Renewable and convertible to dependent/permanent residency after 7 years. Strong finance and tech job market.', colour: '#dc2626' },
+    'Sweden':      { name: 'Post-Study Job Seeker Permit', duration: '6 months', note: 'Graduates can apply for a 6-month job search permit. Once employed, converts to Work Permit. Sweden offers strong employment in tech (Spotify, Ericsson, IKEA) and very high quality of life.', colour: '#0ea5e9' },
+    'China':       { name: 'Work Permit for Foreigners', duration: 'Employer-sponsored (1–5 yrs)', note: 'No dedicated post-study visa — graduates apply for China Work Permit once employed. Scholarship holders may have service bond commitments. Strong opportunities in tech, finance and education sectors.', colour: '#dc2626' },
     'Global':      null,
 };
 
@@ -1633,6 +1647,41 @@ const UC_SCHOLARSHIPS = {
         { icon: '🥝', name: 'NZ ASEAN Scholarships', desc: 'New Zealand Government scholarships for students from ASEAN countries. Covers tuition and living costs for postgraduate study.', value: 'Full funding (postgrad)' },
         { icon: '🌱', name: 'NZ Development Scholarships', desc: 'For students from developing countries. Covers tuition, living allowance and return travel.', value: 'Full funding' },
         { icon: '🏫', name: 'University of Auckland International Scholarship', desc: 'Merit-based awards from NZD 5,000 to full tuition for high-achieving international undergraduate applicants.', value: 'NZD 5,000 – full tuition' },
+    ],
+    'Malaysia': [
+        { icon: '🇲🇾', name: 'Malaysia International Scholarship (MIS)', desc: 'Malaysian Government scholarship for outstanding international students at Malaysian public universities. Covers tuition, living allowance and return flights.', value: 'Full funding' },
+        { icon: '🎓', name: 'PETRONAS Education Scholarship (PES)', desc: 'For Engineering and Technology students at Petronas University (UTP). Full sponsorship with guaranteed employment at PETRONAS upon graduation.', value: 'Full funding + employment' },
+        { icon: '🏫', name: 'University Merit Scholarships', desc: 'Monash Malaysia, Taylor\'s, Sunway and APU offer merit scholarships (up to 50%) for A Level high achievers. Apply through individual universities.', value: 'Up to 50% tuition waiver' },
+    ],
+    'UAE': [
+        { icon: '🏛️', name: 'Khalifa University Scholarship', desc: 'Full tuition waiver + AED 3,000/month stipend for outstanding international students at Khalifa University. One of the UAE\'s most generous awards.', value: 'Full tuition + AED 3,000/month' },
+        { icon: '🌍', name: 'NYUAD Financial Aid', desc: 'NYU Abu Dhabi meets 100% of demonstrated financial need for all admitted students. One of the world\'s most generous need-based aid programmes.', value: 'Up to full need coverage' },
+        { icon: '🎓', name: 'AUS/AUD Merit Scholarships', desc: 'American University of Sharjah and American University in Dubai offer merit scholarships (10–50% tuition reduction) for strong A Level performers.', value: '10–50% tuition waiver' },
+    ],
+    'Netherlands': [
+        { icon: '🌷', name: 'Holland Scholarship', desc: 'Dutch Ministry of Education scholarship for non-EU students. One-time award of €5,000. Available at most Dutch universities for Bachelor\'s and Master\'s programmes.', value: '€5,000 one-time' },
+        { icon: '🏛️', name: 'Erasmus Mundus Joint Masters', desc: 'EU-funded scholarship for exceptional students from any country. Covers full tuition + €1,400/month living costs. Highly competitive and prestigious.', value: 'Full funding + €1,400/month' },
+        { icon: '🎓', name: 'TU Delft Excellence Scholarship', desc: 'For top international MSc applicants at TU Delft. Full tuition + €15,000 living allowance per year. Highly selective.', value: 'Full tuition + €15,000/year' },
+    ],
+    'Ireland': [
+        { icon: '🍀', name: 'Government of Ireland International Education Scholarship', desc: 'Prestigious scholarship for non-EU students to study at Irish HEIs. Covers €10,000 fee contribution + €3,000 stipend per year. Open to all undergraduate and postgraduate programmes.', value: '€10,000 + €3,000/year' },
+        { icon: '🏛️', name: 'TCD Global Excellence Scholarship', desc: 'Trinity College Dublin merit awards for exceptional international undergraduate students. €5,000–€10,000 per year.', value: '€5,000–€10,000/year' },
+        { icon: '🌍', name: 'UCD Global Graduate Awards', desc: 'University College Dublin scholarships for high-achieving international students (Masters and PhD). Covers full or partial tuition.', value: 'Up to full tuition' },
+    ],
+    'Hong Kong': [
+        { icon: '🏆', name: 'Hong Kong PhD Fellowship Scheme (HKPFS)', desc: 'Hong Kong Research Grants Council flagship scheme — one of Asia\'s most prestigious PhD scholarships. HKD 27,600/month + HKD 13,800 travel allowance. All HK universities participate.', value: 'HKD 27,600/month' },
+        { icon: '🎓', name: 'HKU / HKUST / CUHK Entrance Scholarships', desc: 'All three universities offer merit entrance awards for outstanding international applicants. Awards range from HKD 40,000 to full tuition. Apply at time of admission.', value: 'HKD 40,000 – full tuition' },
+        { icon: '🌏', name: 'Reaching Out Award', desc: 'HKSAR Government award for non-local students to attend international conferences or development programmes. Adds to funding portfolio.', value: 'Up to HKD 10,000' },
+    ],
+    'Sweden': [
+        { icon: '🌹', name: 'Swedish Institute Scholarship for Global Professionals (SISGP)', desc: 'Covers full tuition fees + SEK 13,000/month living allowance for Master\'s study in Sweden. Extremely competitive (2% acceptance rate). Leadership potential is key criterion.', value: 'Full tuition + SEK 13,000/month' },
+        { icon: '🏛️', name: 'Linneaus-Palme Exchange Programme', desc: 'Swedish university-to-university exchange scholarship funded by SIDA. For students from developing countries including Bangladesh.', value: 'Living costs covered' },
+        { icon: '🎓', name: 'KTH / Chalmers / SSE Scholarships', desc: 'University-specific merit scholarships (partial to full tuition waivers) for outstanding international Master\'s applicants. Apply at time of admission.', value: 'Partial to full tuition waiver' },
+    ],
+    'China': [
+        { icon: '🐉', name: 'Chinese Government Scholarship (CSC Scholarship)', desc: 'Ministry of Education China\'s flagship scholarship. Covers full tuition + accommodation + monthly stipend (CNY 2,500–3,500/month) + return flights. Available for undergraduate, Masters and PhD.', value: 'Full funding + CNY 2,500–3,500/month' },
+        { icon: '🏛️', name: 'Provincial / University Scholarships', desc: 'Many Chinese provinces and universities (Tsinghua, PKU, SJTU, Fudan etc.) offer their own additional scholarships on top of CSC. Can be combined for maximum support.', value: 'CNY 15,000–30,000/year additional' },
+        { icon: '🌏', name: 'Confucius Institute Scholarship', desc: 'Hanban (Chinese International Chinese Education Foundation) scholarships for Chinese language and culture study. Covers tuition and board. Good entry pathway before degree programmes.', value: 'Full funding (language year)' },
     ],
     'Global': [
         { icon: '🌍', name: 'Aga Khan Foundation Scholarship', desc: 'For outstanding students from developing countries pursuing postgraduate study. Need-based; priority to candidates with limited funding options.', value: '50% grant + 50% loan' },
@@ -1711,6 +1760,62 @@ const UC_NATIONALITY = {
             { label: 'China', pct: 36 }, { label: 'India', pct: 16 }, { label: 'South Korea', pct: 7 },
             { label: 'Japan', pct: 5 }, { label: 'USA', pct: 4 }, { label: 'Bangladesh', pct: 3 },
             { label: 'Other', pct: 29 },
+        ],
+    },
+    'Malaysia': {
+        title: 'Approx. international student origins — Malaysian universities',
+        rows: [
+            { label: 'China', pct: 22 }, { label: 'Bangladesh', pct: 14 }, { label: 'Indonesia', pct: 12 },
+            { label: 'Pakistan', pct: 7 }, { label: 'India', pct: 6 }, { label: 'Nigeria', pct: 5 },
+            { label: 'Other', pct: 34 },
+        ],
+    },
+    'UAE': {
+        title: 'Approx. international student origins — UAE universities',
+        rows: [
+            { label: 'India', pct: 28 }, { label: 'Pakistan', pct: 14 }, { label: 'Egypt', pct: 8 },
+            { label: 'Jordan', pct: 6 }, { label: 'Bangladesh', pct: 5 }, { label: 'Philippines', pct: 4 },
+            { label: 'Other', pct: 35 },
+        ],
+    },
+    'Netherlands': {
+        title: 'Approx. international student origins — Dutch universities',
+        rows: [
+            { label: 'Germany', pct: 22 }, { label: 'China', pct: 12 }, { label: 'Belgium', pct: 7 },
+            { label: 'India', pct: 6 }, { label: 'UK', pct: 5 }, { label: 'Bangladesh', pct: 2 },
+            { label: 'Other', pct: 46 },
+        ],
+    },
+    'Ireland': {
+        title: 'Approx. international student origins — Irish universities',
+        rows: [
+            { label: 'India', pct: 24 }, { label: 'China', pct: 15 }, { label: 'USA', pct: 9 },
+            { label: 'Nigeria', pct: 6 }, { label: 'Pakistan', pct: 4 }, { label: 'Bangladesh', pct: 3 },
+            { label: 'Other', pct: 39 },
+        ],
+    },
+    'Hong Kong': {
+        title: 'Approx. international student origins — HKU / HKUST / CUHK',
+        rows: [
+            { label: 'Mainland China', pct: 38 }, { label: 'India', pct: 9 }, { label: 'South Korea', pct: 6 },
+            { label: 'USA', pct: 5 }, { label: 'Malaysia', pct: 4 }, { label: 'Bangladesh', pct: 2 },
+            { label: 'Other', pct: 36 },
+        ],
+    },
+    'Sweden': {
+        title: 'Approx. international student origins — Swedish universities',
+        rows: [
+            { label: 'India', pct: 18 }, { label: 'China', pct: 12 }, { label: 'Pakistan', pct: 7 },
+            { label: 'Iran', pct: 6 }, { label: 'Bangladesh', pct: 4 }, { label: 'Nigeria', pct: 3 },
+            { label: 'Other', pct: 50 },
+        ],
+    },
+    'China': {
+        title: 'Approx. international student origins — Chinese universities',
+        rows: [
+            { label: 'South Korea', pct: 16 }, { label: 'Thailand', pct: 10 }, { label: 'Pakistan', pct: 9 },
+            { label: 'India', pct: 6 }, { label: 'Russia', pct: 5 }, { label: 'Bangladesh', pct: 4 },
+            { label: 'Other', pct: 50 },
         ],
     },
 };
