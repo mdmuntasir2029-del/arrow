@@ -439,6 +439,176 @@ UNIVERSITY_DB: Dict[str, List[Dict]] = {
             "ol_strong": ["Biology","Chemistry"],
         },
     ],
+
+    # ── Japan ─────────────────────────────────────────────────────────────────
+    "Engineering|Japan": [
+        {
+            "name": "University of Tokyo (UTokyo)",
+            "program": "B.Eng / Faculty of Engineering",
+            "notes": "Japan's highest-ranked university (QS #28 globally). English-taught PEAK and MERIT programmes available. National university tuition ~¥535,800/year (~$3,500). MEXT Scholarship covers full fees + living allowance. Strong research infrastructure.",
+            "al_req": [("9709","A"), ("9702","B")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+        {
+            "name": "Kyoto University / Tokyo Institute of Technology",
+            "program": "B.Eng Engineering",
+            "notes": "Kyoto University (QS #38) and Tokyo Tech (QS #58) are world-class engineering universities with growing English-taught programmes. Tokyo Tech's Academy for Global Leadership (AGL) is highly regarded for international students.",
+            "al_req": [("9709","B"), ("9702","B")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+        {
+            "name": "Osaka University / Tohoku University",
+            "program": "B.Eng Engineering",
+            "notes": "Both are top-10 Japanese universities with English-medium programmes. JASSO scholarships available. Lower tuition than Western counterparts. Strong semiconductor, robotics and materials engineering departments.",
+            "al_req": [("9709","B"), ("9702","C")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+    ],
+    "Computer Science|Japan": [
+        {
+            "name": "University of Tokyo / Tokyo Tech",
+            "program": "B.Sc. Computer Science / Information Science",
+            "notes": "Top destinations for CS in Japan. UTokyo's PEAK programme and Tokyo Tech's English-medium tracks accept international students. Near-zero tuition at national universities. Strong AI, robotics and systems research.",
+            "al_req": [("9709","A"), ("9618","B")],
+            "ol_strong": ["Mathematics","Computer Science"],
+        },
+        {
+            "name": "Waseda University",
+            "program": "B.Sc. Computer Science and Engineering",
+            "notes": "Leading private university in Tokyo with a fully English-medium School of International Liberal Studies. Tuition ~¥1.4M/year. Waseda offers merit scholarships covering 50–100% of fees. Strong industry links with Sony, NEC, Fujitsu.",
+            "al_req": [("9709","B"), ("9618","C")],
+            "ol_strong": ["Mathematics","Computer Science"],
+        },
+    ],
+    "Medicine|Japan": [
+        {
+            "name": "UTokyo / Kyoto Medical School",
+            "program": "M.D. Medicine (6 years)",
+            "notes": "Japan's most prestigious medical schools. All programmes are Japanese-taught; N2/N1 Japanese proficiency required. National Medical University admission is extremely competitive. MEXT Scholarship covers all fees for qualifying international students. Very low crime, world-class hospitals.",
+            "al_req": [("9700","A"), ("9701","A")],
+            "ol_strong": ["Biology","Chemistry"],
+        },
+    ],
+    "Business|Japan": [
+        {
+            "name": "Hitotsubashi University / Keio University",
+            "program": "B.Com / B.B.A.",
+            "notes": "Hitotsubashi is Japan's premier business/economics university. Keio is Japan's top private university for business. English-taught programmes at Keio's Faculty of Policy Management available. Strong corporate recruitment networks domestically and regionally.",
+            "al_req": [("9708","B"), ("9609","C")],
+            "ol_strong": ["Economics","Mathematics"],
+        },
+    ],
+
+    # ── South Korea ───────────────────────────────────────────────────────────
+    "Engineering|South Korea": [
+        {
+            "name": "KAIST (Korea Advanced Institute of Science & Technology)",
+            "program": "B.Sc. Engineering",
+            "notes": "South Korea's #1 science/tech university (QS #65 globally). Fully English-taught undergraduate programmes. Tuition ~₩7M/year (~$5,200). KAIST Scholarship covers full tuition + ₩3.5M/semester stipend. Outstanding STEM research facilities.",
+            "al_req": [("9709","A"), ("9702","A")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+        {
+            "name": "Seoul National University (SNU)",
+            "program": "B.Eng Engineering",
+            "notes": "South Korea's most prestigious university (QS #33 globally). Competitive admissions. Korean Government Scholarship Program (KGSP) covers full tuition + monthly stipend + Korean language training. English-medium courses expanding rapidly.",
+            "al_req": [("9709","A"), ("9702","B")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+        {
+            "name": "POSTECH / UNIST",
+            "program": "B.Sc. Engineering",
+            "notes": "POSTECH (QS #136) is a highly selective research university in Pohang. UNIST focuses on science/technology in Ulsan. Both offer scholarships for international students. Very strong industry connections with Samsung, LG, POSCO.",
+            "al_req": [("9709","B"), ("9702","B")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+    ],
+    "Computer Science|South Korea": [
+        {
+            "name": "KAIST / SNU Computer Science",
+            "program": "B.Sc. Computer Science",
+            "notes": "KAIST's CS and AI programmes are world-ranked. SNU's Department of Computer Science and Engineering is highly competitive. KGSP scholarship for SNU; KAIST Scholarship available. Strong AI and semiconductor R&D ecosystem.",
+            "al_req": [("9709","A"), ("9618","B")],
+            "ol_strong": ["Mathematics","Computer Science"],
+        },
+        {
+            "name": "Yonsei University",
+            "program": "B.Sc. Computer Science",
+            "notes": "Part of the prestigious SKY university group. Yonsei's Underwood International College offers fully English-medium degrees. Tuition ~₩8M/year. Merit scholarships available. Strong fintech and startup ecosystem in Seoul.",
+            "al_req": [("9709","B"), ("9618","C")],
+            "ol_strong": ["Mathematics","Computer Science"],
+        },
+    ],
+    "Medicine|South Korea": [
+        {
+            "name": "Seoul National University / Yonsei Medicine",
+            "program": "M.D. Medicine (6 years)",
+            "notes": "South Korea's top medical schools. SNU Hospital and Severance Hospital (Yonsei) are tertiary care centres. Most instruction in Korean; Korean language proficiency strongly recommended. KGSP covers full costs for qualifying international students.",
+            "al_req": [("9700","A"), ("9701","A")],
+            "ol_strong": ["Biology","Chemistry"],
+        },
+    ],
+    "Business|South Korea": [
+        {
+            "name": "SNU / Yonsei / Korea University (SKY)",
+            "program": "B.B.A. / B.Com Business Administration",
+            "notes": "SKY universities dominate Korean corporate recruiting. Yonsei and Korea University both have large international programmes. English-medium tracks available. Tuition ~₩6-8M/year. KGSP and institutional scholarships offered.",
+            "al_req": [("9708","B"), ("9609","C")],
+            "ol_strong": ["Economics","Mathematics"],
+        },
+    ],
+
+    # ── New Zealand ───────────────────────────────────────────────────────────
+    "Engineering|New Zealand": [
+        {
+            "name": "University of Auckland",
+            "program": "B.Eng (Hons) Engineering",
+            "notes": "New Zealand's #1 university (QS #68 globally). Strong engineering programmes in Civil, Mechanical, Electrical, Biomedical. International tuition ~NZD 38,000/year. NZ Development Scholarship and University of Auckland International Scholarships available. Post-Study Work Visa up to 3 years.",
+            "al_req": [("9709","B"), ("9702","C")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+        {
+            "name": "University of Canterbury / Victoria University Wellington",
+            "program": "B.Eng (Hons) Engineering",
+            "notes": "Canterbury is renowned for its earthquake engineering and software engineering programmes. Victoria Wellington excels in computer and network engineering. International tuition ~NZD 32,000-36,000/year. Strong practical focus and industry placement programmes.",
+            "al_req": [("9709","C"), ("9702","C")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+    ],
+    "Computer Science|New Zealand": [
+        {
+            "name": "University of Auckland / Victoria University Wellington",
+            "program": "B.Sc. Computer Science",
+            "notes": "University of Auckland's Faculty of Science is NZ's highest ranked CS programme. Victoria's School of Engineering and Computer Science is particularly strong in AI and software. Both qualify for the Post-Study Work Visa (up to 3 years). International tuition ~NZD 32,000-38,000/year.",
+            "al_req": [("9709","C"), ("9618","C")],
+            "ol_strong": ["Mathematics","Computer Science"],
+        },
+    ],
+    "Medicine|New Zealand": [
+        {
+            "name": "University of Auckland / University of Otago",
+            "program": "M.B.Ch.B. Medicine (6 years)",
+            "notes": "Only two medical schools in New Zealand; both are highly regarded internationally. Extremely competitive admissions; entry via Health Sciences First Year (Auckland) or First Year Health Sciences (Otago). International tuition ~NZD 90,000/year. Graduates eligible for NZ Medical Council registration.",
+            "al_req": [("9700","A"), ("9701","A")],
+            "ol_strong": ["Biology","Chemistry"],
+        },
+    ],
+    "Business|New Zealand": [
+        {
+            "name": "University of Auckland Business School",
+            "program": "B.Com / B.B.A.",
+            "notes": "AACSB and EQUIS double-accredited. Strong finance and marketing programmes. International tuition ~NZD 35,000/year. Multiple merit scholarships available for international students. Post-Study Work Visa permits 1-3 years work experience after graduation.",
+            "al_req": [("9708","C"), ("9609","C")],
+            "ol_strong": ["Economics","Mathematics"],
+        },
+        {
+            "name": "Victoria University / Massey University",
+            "program": "B.Com Business",
+            "notes": "Victoria's business school is strong in public policy, economics and finance. Massey University's business programmes have strong agribusiness and entrepreneurship tracks. Lower tuition than Auckland (~NZD 28,000-32,000/year).",
+            "al_req": [("9708","D"), ("9609","D")],
+            "ol_strong": ["Economics"],
+        },
+    ],
 }
 
 
@@ -518,17 +688,17 @@ def build_university_guide(request: RecommendationRequest, db: Session) -> Unive
     subj_rows = db.query(SubjectModel).filter(SubjectModel.code.in_(codes)).all()
     code_to_name = {s.code: s.name for s in subj_rows}
 
-    # Strong/weak from actual A Level grades
+    # Strong subjects: A* or A
     strong = [
         f"{code_to_name.get(c, c)} ({g})"
         for c, g in al_grade_map.items()
         if GRADE_RANK.get(g.upper(), 0) >= 5
     ]
-    weak = [
-        f"{code_to_name.get(c, c)} ({g})"
-        for c, g in al_grade_map.items()
-        if GRADE_RANK.get(g.upper(), 0) <= 2
-    ]
+    # Initial weak list: C or below (catches grades that limit options broadly)
+    weak_codes: set = {
+        c for c, g in al_grade_map.items()
+        if GRADE_RANK.get(g.upper(), 0) <= 3
+    }
 
     total_ucas = sum(_ucas(g) for g in al_grade_map.values())
 
@@ -578,6 +748,31 @@ def build_university_guide(request: RecommendationRequest, db: Session) -> Unive
 
     # Sort: Safety first, Ineligible last
     recommendations.sort(key=lambda r: r.tier_level, reverse=True)
+
+    # Enrich weak list: add subjects where grade falls short of at least one
+    # university's minimum requirement (even if the grade is B/A — i.e. a Reach gap).
+    # Format of grade_gaps entries: "{code}: you achieved {actual}, minimum is {min_grade}"
+    req_gap_entries: List[str] = []
+    for rec in recommendations:
+        for gap_str in (rec.requirements_missing or []):
+            if ": you achieved" in gap_str and "minimum is" in gap_str:
+                gap_code = gap_str.split(":")[0].strip()
+                min_grade = gap_str.split("minimum is")[-1].strip()
+                if gap_code in al_grade_map and gap_code not in weak_codes:
+                    actual_grade = al_grade_map[gap_code]
+                    req_gap_entries.append(
+                        f"{code_to_name.get(gap_code, gap_code)} "
+                        f"({actual_grade} — need {min_grade}+ for top options)"
+                    )
+                    weak_codes.add(gap_code)
+
+    # Build final weak list: C-or-below entries first, then requirement-gap entries
+    weak = [
+        f"{code_to_name.get(c, c)} ({al_grade_map[c]})"
+        for c in weak_codes
+        if c in al_grade_map and c not in {e.split(" (")[0] for e in req_gap_entries}
+            and GRADE_RANK.get(al_grade_map[c].upper(), 0) <= 3
+    ] + req_gap_entries
 
     # Gap analysis text
     if strong:

@@ -8,7 +8,7 @@
     <!-- Premium Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -56,9 +56,94 @@
             </nav>
             
             <div class="sidebar-footer">
-                <p>v1.0.0 &bull; Dark Mode Active</p>
+                <!-- Auth widget -->
+                <div id="auth-widget-guest" class="auth-widget">
+                    <button class="auth-nav-btn" id="open-login-btn">
+                        <i data-lucide="log-in" style="width:15px;height:15px"></i>
+                        <span>Sign In</span>
+                    </button>
+                    <button class="auth-nav-btn auth-nav-btn--outline" id="open-register-btn">
+                        <i data-lucide="user-plus" style="width:15px;height:15px"></i>
+                        <span>Sign Up</span>
+                    </button>
+                </div>
+                <div id="auth-widget-user" class="auth-widget" style="display:none">
+                    <div class="auth-user-row">
+                        <div class="auth-avatar" id="auth-avatar">A</div>
+                        <div class="auth-user-info">
+                            <span class="auth-user-name" id="auth-user-name">User</span>
+                            <span class="auth-user-email" id="auth-user-email"></span>
+                        </div>
+                    </div>
+                    <button class="auth-nav-btn auth-nav-btn--ghost" id="logout-btn">
+                        <i data-lucide="log-out" style="width:13px;height:13px"></i>
+                        <span>Sign Out</span>
+                    </button>
+                </div>
+                <p style="margin-top:10px">v1.0.0 &bull; Dark Mode Active</p>
             </div>
         </aside>
+
+        <!-- Auth Modal -->
+        <div class="modal-backdrop" id="auth-modal" style="display:none" role="dialog" aria-modal="true">
+            <div class="modal-card">
+                <button class="modal-close" id="auth-modal-close" aria-label="Close">&times;</button>
+
+                <!-- Login panel -->
+                <div id="auth-panel-login">
+                    <div class="modal-header">
+                        <div class="modal-icon"><i data-lucide="lock" style="width:22px;height:22px"></i></div>
+                        <h3 class="modal-title">Welcome back</h3>
+                        <p class="modal-sub">Sign in to your Arrow account</p>
+                    </div>
+                    <form id="login-form" autocomplete="on">
+                        <div class="form-group">
+                            <label class="form-label">Email address</label>
+                            <input class="form-input" id="login-email" type="email" placeholder="you@example.com" autocomplete="email" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Password</label>
+                            <div class="input-pw-wrap">
+                                <input class="form-input" id="login-password" type="password" placeholder="••••••••" autocomplete="current-password" required>
+                                <button type="button" class="pw-toggle" data-target="login-password"><i data-lucide="eye" style="width:15px;height:15px"></i></button>
+                            </div>
+                        </div>
+                        <p class="auth-error" id="login-error" style="display:none"></p>
+                        <button class="btn btn-primary btn-full" type="submit" id="login-submit-btn">Sign In</button>
+                    </form>
+                    <p class="auth-switch">Don't have an account? <button class="auth-link" id="switch-to-register">Create one</button></p>
+                </div>
+
+                <!-- Register panel -->
+                <div id="auth-panel-register" style="display:none">
+                    <div class="modal-header">
+                        <div class="modal-icon"><i data-lucide="user-plus" style="width:22px;height:22px"></i></div>
+                        <h3 class="modal-title">Create your account</h3>
+                        <p class="modal-sub">Free forever — no credit card needed</p>
+                    </div>
+                    <form id="register-form" autocomplete="on">
+                        <div class="form-group">
+                            <label class="form-label">Full name</label>
+                            <input class="form-input" id="reg-name" type="text" placeholder="Your name" autocomplete="name" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Email address</label>
+                            <input class="form-input" id="reg-email" type="email" placeholder="you@example.com" autocomplete="email" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Password <span style="color:var(--text-secondary);font-weight:400">(min 6 characters)</span></label>
+                            <div class="input-pw-wrap">
+                                <input class="form-input" id="reg-password" type="password" placeholder="••••••••" autocomplete="new-password" required minlength="6">
+                                <button type="button" class="pw-toggle" data-target="reg-password"><i data-lucide="eye" style="width:15px;height:15px"></i></button>
+                            </div>
+                        </div>
+                        <p class="auth-error" id="register-error" style="display:none"></p>
+                        <button class="btn btn-primary btn-full" type="submit" id="register-submit-btn">Create Account</button>
+                    </form>
+                    <p class="auth-switch">Already have an account? <button class="auth-link" id="switch-to-login">Sign in</button></p>
+                </div>
+            </div>
+        </div>
 
         <!-- Main Content Area -->
         <main class="main-content">
@@ -132,11 +217,11 @@
                 <div class="stats-overview-grid">
                     <div class="glass-card stat-card">
                         <div class="stat-meta">
-                            <span>Cumulative Annual Entries</span>
-                            <i data-lucide="users"></i>
+                            <span>Overall Pass Rate (A*–E)</span>
+                            <i data-lucide="percent"></i>
                         </div>
                         <h2 id="stat-entries">-</h2>
-                        <span class="trend-indicator up"><i data-lucide="trending-up"></i> +5.4% vs 2021</span>
+                        <span class="trend-desc">Global June series avg</span>
                     </div>
                     <div class="glass-card stat-card">
                         <div class="stat-meta">
@@ -812,9 +897,29 @@
                                 <option value="Australia">Australia</option>
                                 <option value="Singapore">Singapore</option>
                                 <option value="Germany">Germany</option>
+                                <option value="Japan">Japan</option>
+                                <option value="South Korea">South Korea</option>
+                                <option value="New Zealand">New Zealand</option>
                                 <option value="Global">Global / Undecided</option>
                             </select>
                         </div>
+                    </div>
+
+                    <!-- Target university selector (populates based on country) -->
+                    <div class="form-group" style="margin-top:16px">
+                        <label class="form-label">Target University <span style="opacity:.55;font-weight:400">(optional — filter to a specific institution)</span></label>
+                        <select class="form-select" id="uc-university">
+                            <option value="">Any university in selected country</option>
+                        </select>
+                    </div>
+
+                    <!-- Post-grad work visa info -->
+                    <div class="visa-info-card" id="uc-visa-card" style="margin-top:18px;display:none">
+                        <div class="visa-card-header">
+                            <i data-lucide="briefcase" style="width:15px;height:15px"></i>
+                            <span id="uc-visa-title">Post-Study Work Visa</span>
+                        </div>
+                        <div id="uc-visa-body" class="visa-card-body"></div>
                     </div>
 
                     <div style="text-align:center;margin-top:36px;padding-bottom:4px">
@@ -853,6 +958,25 @@
                         <p class="gap-analysis-text" id="uc-gap-analysis"></p>
                         <div class="uni-recommendations" id="uc-uni-recommendations"></div>
                     </div>
+
+                    <!-- Nationality distribution card -->
+                    <div class="glass-card" id="uc-nationality-card" style="display:none;margin-top:18px">
+                        <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
+                            <i data-lucide="globe" style="width:17px;height:17px;color:var(--accent)"></i>
+                            <h5 style="margin:0;font-size:.92rem;font-weight:700" id="uc-nationality-title">International Student Mix</h5>
+                        </div>
+                        <div id="uc-nationality-body" class="nationality-grid"></div>
+                    </div>
+
+                    <!-- Scholarships & funding card -->
+                    <div class="glass-card" id="uc-scholarship-card" style="display:none;margin-top:18px">
+                        <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
+                            <i data-lucide="badge-dollar-sign" style="width:17px;height:17px;color:#f59e0b"></i>
+                            <h5 style="margin:0;font-size:.92rem;font-weight:700">Scholarships &amp; Funding Opportunities</h5>
+                        </div>
+                        <div id="uc-scholarship-body" class="scholarship-list"></div>
+                    </div>
+                </div>
                 </div>
 
             </section>

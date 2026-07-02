@@ -220,24 +220,22 @@ async function loadDashboardStats() {
 function renderDashboardFromAPI(stats) {
     // Summary cards
     const latestYear = stats.filter(s => s.year === Math.max(...stats.map(x => x.year)));
-    const totalEntries = latestYear.reduce((sum, s) => sum + s.entry_count, 0);
     const avgHighGrades = latestYear.reduce((sum, s) => sum + s.grade_a_star_pct + s.grade_a_pct, 0) / (latestYear.length || 1);
     const avgPassRate = latestYear.reduce((sum, s) => sum + s.pass_rate_pct, 0) / (latestYear.length || 1);
 
-    document.getElementById('stat-entries').textContent = totalEntries.toLocaleString();
+    document.getElementById('stat-entries').textContent = avgPassRate.toFixed(1) + '%';
     document.getElementById('stat-high-grades').textContent = avgHighGrades.toFixed(1) + '%';
     document.getElementById('stat-pass-rate').textContent = avgPassRate.toFixed(1) + '%';
 
-    // Compute year-on-year % change from entry counts
+    // A*/A rate per year across all subjects
     const years = [...new Set(stats.map(s => s.year))].sort();
-    const entryByYear = years.map(yr => stats.filter(s => s.year === yr).reduce((sum, s) => sum + s.entry_count, 0));
-    const yoyLabels = years.slice(1);
-    const yoyData   = yoyLabels.map((_, i) => {
-        const prev = entryByYear[i], curr = entryByYear[i + 1];
-        return prev === 0 ? 0 : +((curr - prev) / prev * 100).toFixed(1);
+    const aStarAByYear = years.map(yr => {
+        const yrStats = stats.filter(s => s.year === yr);
+        if (!yrStats.length) return 0;
+        return +(yrStats.reduce((sum, s) => sum + s.grade_a_star_pct + s.grade_a_pct, 0) / yrStats.length).toFixed(1);
     });
 
-    renderEntryTrendChart(yoyLabels, yoyData);
+    renderEntryTrendChart(years, aStarAByYear);
 
     // Grade dist for latest year (single subject or averaged)
     if (latestYear.length > 0) {
@@ -253,23 +251,17 @@ function renderDashboardFromAPI(stats) {
     }
 }
 
-function renderDashboardFallback(subjectCode) {
+function renderDashboardFallback(_subjectCode) {
     const allYears = [2020, 2021, 2022, 2023, 2024, 2025];
-    const baseEntries = { '4024': 80000, '4037': 15000, '5054': 45000, '2210': 12000, '1123': 92000, '5070': 42000 };
-    const base   = baseEntries[subjectCode] || 30000;
-    const growth = subjectCode === '2210' ? 2200 : 800;
-    const counts = allYears.map((_yr, i) => base + i * growth);
+    // Approximate A*/A rates per year (global average across subjects)
+    const aStarAByYear = { 2020: 31.2, 2021: 22.8, 2022: 18.5, 2023: 16.4, 2024: 15.9, 2025: 16.3 };
+    const aStarAData = allYears.map(yr => aStarAByYear[yr] || 18.0);
 
-    document.getElementById('stat-entries').textContent = counts[counts.length - 1].toLocaleString();
+    document.getElementById('stat-entries').textContent = '88.5%';
     document.getElementById('stat-high-grades').textContent = '28.5%';
-    document.getElementById('stat-pass-rate').textContent = '76.2%';
+    document.getElementById('stat-pass-rate').textContent = '88.5%';
 
-    const yoyLabels = allYears.slice(1);
-    const yoyData   = yoyLabels.map((_, i) => {
-        const prev = counts[i], curr = counts[i + 1];
-        return prev === 0 ? 0 : +((curr - prev) / prev * 100).toFixed(1);
-    });
-    renderEntryTrendChart(yoyLabels, yoyData);
+    renderEntryTrendChart(allYears, aStarAData);
     renderGradeDistChart([12.5, 18.0, 20.0, 25.0, 15.0, 7.0]);
 }
 
@@ -285,7 +277,7 @@ function renderEntryTrendChart(labels, yoyData) {
         data: {
             labels,
             datasets: [{
-                label: 'YoY Entry Change (%)',
+                label: 'A*/A Rate (%)',
                 data: yoyData,
                 backgroundColor: barColors,
                 borderColor: borderCols,
@@ -300,10 +292,10 @@ function renderEntryTrendChart(labels, yoyData) {
             plugins: {
                 legend: { display: false },
                 tooltip: {
-                    backgroundColor: '#1e293b',
-                    titleColor: '#f0f4ff',
-                    bodyColor: '#94a3c0',
-                    borderColor: 'rgba(99,102,241,0.3)',
+                    backgroundColor: '#ffffff',
+                    titleColor: '#1e2028',
+                    bodyColor: '#5a6477',
+                    borderColor: 'rgba(26,107,92,0.2)',
                     borderWidth: 1,
                     cornerRadius: 8,
                     padding: 12,
@@ -318,12 +310,12 @@ function renderEntryTrendChart(labels, yoyData) {
             scales: {
                 x: {
                     grid: { display: false },
-                    ticks: { color: '#64748b', font: { size: 12 } },
+                    ticks: { color: '#94a3b8', font: { size: 12 } },
                 },
                 y: {
-                    grid: { color: 'rgba(148,163,192,0.06)' },
+                    grid: { color: 'rgba(26,31,46,0.06)' },
                     ticks: {
-                        color: '#64748b',
+                        color: '#94a3b8',
                         font: { size: 12 },
                         callback: v => (v >= 0 ? '+' : '') + v + '%',
                     },
@@ -345,12 +337,12 @@ function renderGradeDistChart(data) {
                 label: 'Percentage (%)',
                 data: data,
                 backgroundColor: [
-                    'rgba(99, 102, 241, 0.85)',
-                    'rgba(129, 140, 248, 0.75)',
-                    'rgba(139, 92, 246, 0.7)',
-                    'rgba(167, 139, 250, 0.65)',
-                    'rgba(251, 191, 36, 0.6)',
-                    'rgba(248, 113, 113, 0.55)',
+                    'rgba(26, 107, 92, 0.88)',
+                    'rgba(34, 137, 122, 0.78)',
+                    'rgba(30, 77, 140, 0.78)',
+                    'rgba(59, 130, 246, 0.68)',
+                    'rgba(217, 119, 6, 0.68)',
+                    'rgba(220, 38, 38, 0.58)',
                 ],
                 borderRadius: 6,
                 borderSkipped: false,
@@ -363,10 +355,10 @@ function renderGradeDistChart(data) {
             plugins: {
                 legend: { display: false },
                 tooltip: {
-                    backgroundColor: '#1e293b',
-                    titleColor: '#f0f4ff',
-                    bodyColor: '#94a3c0',
-                    borderColor: 'rgba(99,102,241,0.3)',
+                    backgroundColor: '#ffffff',
+                    titleColor: '#1e2028',
+                    bodyColor: '#5a6477',
+                    borderColor: 'rgba(26,107,92,0.2)',
                     borderWidth: 1,
                     cornerRadius: 8,
                     padding: 12,
@@ -376,11 +368,11 @@ function renderGradeDistChart(data) {
             scales: {
                 x: {
                     grid: { display: false },
-                    ticks: { color: '#94a3c0', font: { size: 13, weight: 600 } },
+                    ticks: { color: '#5a6477', font: { size: 13, weight: 600 } },
                 },
                 y: {
-                    grid: { color: 'rgba(148,163,192,0.06)' },
-                    ticks: { color: '#64748b', font: { size: 12 }, callback: v => v + '%' },
+                    grid: { color: 'rgba(26,31,46,0.06)' },
+                    ticks: { color: '#94a3b8', font: { size: 12 }, callback: v => v + '%' },
                     max: 40,
                 },
             },
@@ -1442,9 +1434,18 @@ function renderUcResults(guide) {
     document.getElementById('uc-strong-list').innerHTML = guide.strong_subjects.length
         ? guide.strong_subjects.map(s => `<li>&#10003; ${s}</li>`).join('')
         : '<li style="color:#64748b">No A*/A grades recorded</li>';
-    document.getElementById('uc-weak-list').innerHTML = guide.weak_subjects.length
-        ? guide.weak_subjects.map(s => `<li>&#9888; ${s}</li>`).join('')
-        : '<li style="color:#64748b">No areas of concern</li>';
+
+    if (guide.weak_subjects.length) {
+        document.getElementById('uc-weak-list').innerHTML = guide.weak_subjects.map(s => {
+            const isReqGap = s.includes('— need');
+            const icon = isReqGap ? '&#9651;' : '&#9888;';
+            const cls  = isReqGap ? 'weak-req-gap' : '';
+            return `<li class="${cls}">${icon} ${s}</li>`;
+        }).join('');
+    } else {
+        document.getElementById('uc-weak-list').innerHTML =
+            '<li style="color:#64748b">All grades meet typical entry requirements</li>';
+    }
 
     document.getElementById('uc-gap-analysis').textContent = guide.gap_analysis;
 
@@ -1542,9 +1543,368 @@ function renderUcResults(guide) {
         });
     });
 
+    const country = document.getElementById('uc-country').value;
+    renderNationalityCard(country);
+    renderScholarshipCard(country);
+
     panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
     lucide.createIcons();
 }
+
+// ============================================================
+// University Checker — supplementary data & handlers
+// ============================================================
+
+const UC_UNIVERSITIES = {
+    'Bangladesh':   ['BUET (Bangladesh University of Engineering & Technology)', 'University of Dhaka', 'BRAC University', 'North South University', 'Independent University Bangladesh', 'AIUB', 'East West University'],
+    'UK':           ['University of Oxford', 'University of Cambridge', 'Imperial College London', 'University College London (UCL)', "King's College London", 'University of Edinburgh', 'University of Manchester', 'University of Warwick', 'University of Bristol', 'University of Bath', 'University of Glasgow', 'University of Birmingham'],
+    'US':           ['MIT', 'Stanford University', 'Harvard University', 'Caltech', 'Georgia Institute of Technology', 'Carnegie Mellon University', 'UC Berkeley', 'University of Michigan', 'Cornell University', 'UCLA', 'Columbia University', 'Johns Hopkins University'],
+    'Canada':       ['University of Toronto', 'University of British Columbia (UBC)', 'McGill University', 'University of Waterloo', 'McMaster University', "Queen's University", 'University of Alberta', 'Western University'],
+    'Australia':    ['University of Melbourne', 'Australian National University (ANU)', 'University of Sydney', 'UNSW Sydney', 'University of Queensland', 'Monash University', 'University of Adelaide', 'University of Western Australia'],
+    'Singapore':    ['National University of Singapore (NUS)', 'Nanyang Technological University (NTU)', 'Singapore Management University (SMU)', 'Singapore University of Technology & Design (SUTD)'],
+    'Germany':      ['TU Munich (Technische Universität München)', 'RWTH Aachen University', 'Karlsruhe Institute of Technology (KIT)', 'Heidelberg University', 'TU Berlin', 'LMU Munich', 'University of Freiburg', 'University of Stuttgart'],
+    'Japan':        ['University of Tokyo (UTokyo)', 'Kyoto University', 'Tokyo Institute of Technology', 'Osaka University', 'Tohoku University', 'Waseda University', 'Keio University', 'Nagoya University'],
+    'South Korea':  ['KAIST', 'Seoul National University (SNU)', 'POSTECH', 'Yonsei University', 'Korea University', 'UNIST', 'Sungkyunkwan University', 'Hanyang University'],
+    'New Zealand':  ['University of Auckland', 'Victoria University of Wellington', 'University of Otago', 'Massey University', 'University of Canterbury', 'Lincoln University'],
+    'Global':       [],
+};
+
+const UC_VISA_DATA = {
+    'Bangladesh':  null,
+    'UK':          { name: 'Graduate Route Visa', duration: '2 years (3 for PhD)', note: 'Work for any employer. No sponsor needed. Pathway to Skilled Worker Visa.', colour: '#4f46e5' },
+    'US':          { name: 'Optional Practical Training (OPT)', duration: '1 yr (STEM: up to 3 yrs)', note: 'Must be arranged before graduation. STEM OPT extension requires E-Verify employer.', colour: '#0ea5e9' },
+    'Canada':      { name: 'Post-Graduation Work Permit (PGWP)', duration: 'Up to 3 years', note: 'Length tied to programme duration. Open work permit — any employer, any location. Pathway to PR.', colour: '#dc2626' },
+    'Australia':   { name: 'Temporary Graduate Visa (subclass 485)', duration: '2–4 years', note: 'Regional study may extend duration. Leads to PR pathways via Skilled Migration.', colour: '#059669' },
+    'Singapore':   { name: 'Employment Pass / S-Pass', duration: 'Employer-sponsored (2 yrs, renewable)', note: 'No dedicated post-study visa — graduates apply directly for EP. High graduate employment rate (>90% NUS/NTU).', colour: '#d97706' },
+    'Germany':     { name: '18-Month Job Seeker Visa', duration: '18 months', note: 'For EU-degree holders. Converts to Work Visa once employed. No tuition debt for most graduates.', colour: '#7c3aed' },
+    'Japan':       { name: 'Designated Activities Visa (Job Hunting)', duration: '1 year (extendable once)', note: 'Allows full-time job hunting after graduation. Converts to Work Visa on employment. N3+ Japanese recommended.', colour: '#db2777' },
+    'South Korea': { name: 'D-10 Job Seeker Visa', duration: '6 months (extendable)', note: 'Available to graduates of Korean universities. Can convert to E-7 work visa upon employment.', colour: '#0891b2' },
+    'New Zealand': { name: 'Post Study Work Visa', duration: 'Up to 3 years', note: 'Open work rights — any employer. Length depends on study level and location. Pathway to Skilled Migrant Category PR.', colour: '#16a34a' },
+    'Global':      null,
+};
+
+const UC_SCHOLARSHIPS = {
+    'Bangladesh': [
+        { icon: '🎓', name: 'University Merit Scholarships', desc: 'BUET, DU, NSU and BRAC offer merit-based waivers (25–100%) for high O/A Level scores. Apply directly to the institution.', value: 'Up to 100% tuition waiver' },
+        { icon: '🌐', name: 'Government/Private Scholarships', desc: 'Bangladesh Government Technical Assistance Scholarship; Prime Minister\'s Education Assistance Trust Fund for meritorious students.', value: 'Varies' },
+    ],
+    'UK': [
+        { icon: '🏛️', name: 'Chevening Scholarship', desc: 'UK Government flagship scholarship for outstanding students. Covers tuition, living expenses and flights. Extremely competitive.', value: 'Full funding (Masters)' },
+        { icon: '🎓', name: 'Commonwealth Scholarship', desc: 'For Commonwealth nationals. Covers fees, living costs, return travel. Applied through your national agency.', value: 'Full funding' },
+        { icon: '⚡', name: 'GREAT Scholarship', desc: 'British Council and UK university partnership. One-year taught Masters scholarships. Over 300 awards available.', value: '£10,000+ tuition contribution' },
+        { icon: '📚', name: 'Rhodes Scholarship (Oxford)', desc: 'World\'s oldest international scholarship. Covers all fees and living costs at Oxford. Highly competitive.', value: 'Full funding (2 yrs)' },
+    ],
+    'US': [
+        { icon: '🌍', name: 'Fulbright Foreign Student Program', desc: 'US State Department scholarship for graduate study. Apply through local Fulbright commission. Very prestigious.', value: 'Full funding (Masters/PhD)' },
+        { icon: '🏫', name: 'University Merit Aid', desc: 'Many US universities offer merit scholarships for exceptional international undergraduates (e.g. MIT, NYU, Rochester, Case Western).', value: '$10,000–$60,000/year' },
+        { icon: '🔬', name: 'NSF & Research Fellowships', desc: 'For PhD-track students in STEM fields. Graduate Research Fellowship Program (GRFP) provides stipend + tuition.', value: '$37,000 stipend/year' },
+    ],
+    'Canada': [
+        { icon: '🍁', name: 'Vanier Canada Graduate Scholarship', desc: 'For doctoral students demonstrating academic excellence and leadership. $50,000/year for 3 years.', value: '$50,000/year (PhD)' },
+        { icon: '🌏', name: 'Canada-ASEAN Scholarships & Educational Exchanges', desc: 'Short-term exchange/study awards for students from ASEAN countries including Bangladesh. Applied through Canadian embassies.', value: 'Full funding (exchange)' },
+        { icon: '🏛️', name: 'University of Toronto / UBC Scholarships', desc: 'International Student Awards at UofT (up to $15,000) and International Major Entrance Scholarship at UBC (up to CAD $40,000 over 4 years).', value: 'Up to CAD $40,000' },
+    ],
+    'Australia': [
+        { icon: '🦘', name: 'Australia Awards Scholarship', desc: 'Fully funded scholarships for students from developing countries including Bangladesh. Covers tuition, living, travel and health insurance.', value: 'Full funding' },
+        { icon: '🏫', name: 'University International Scholarships', desc: 'All Group of Eight (Go8) universities offer merit scholarships for high-achieving internationals. Melbourne, ANU, UNSW, UQ all have dedicated international awards.', value: 'AUD 5,000–30,000/year' },
+        { icon: '🌏', name: 'Destination Australia', desc: 'For students willing to study in regional Australia. Up to AUD $15,000/year for living costs.', value: 'AUD 15,000/year' },
+    ],
+    'Singapore': [
+        { icon: '🇸🇬', name: 'ASEAN Undergraduate Scholarship', desc: 'For citizens of ASEAN countries (including Bangladesh). Full tuition + living allowance at NUS/NTU/SMU. Bond-free for outstanding students.', value: 'Full tuition + SGD 5,800/year stipend' },
+        { icon: '🎓', name: 'NUS/NTU Merit Scholarships', desc: 'Individual institutions offer merit-based awards for top A-Level performers. Highly competitive. Bond to work in Singapore for 3–6 years post-graduation.', value: 'Full tuition + allowance' },
+        { icon: '🏢', name: 'DSTA / A*STAR Scholarships', desc: 'Government-linked scholarships for engineering, CS and science students. Bond-based. Includes internship placements.', value: 'Full funding + stipend' },
+    ],
+    'Germany': [
+        { icon: '🇩🇪', name: 'DAAD Scholarship', desc: 'German Academic Exchange Service — the world\'s largest international scholarship programme. Masters, PhD and postdoc awards available.', value: '€934/month + tuition' },
+        { icon: '🔬', name: 'Humboldt Research Fellowship', desc: 'For postdoctoral and experienced researchers. Highly prestigious. Covers living costs in Germany.', value: '€2,670/month' },
+        { icon: '🏛️', name: 'Heinrich Böll / Konrad Adenauer Foundations', desc: 'Political foundations offering scholarships for outstanding Master\'s and PhD students with civic engagement.', value: '€934/month + benefits' },
+    ],
+    'Japan': [
+        { icon: '🇯🇵', name: 'MEXT (Monbukagakusho) Scholarship', desc: 'Japanese Government scholarship. Covers full tuition, accommodation allowance (¥117,000/month) and return flights. Applied through Japanese embassy.', value: 'Full funding + ¥117,000/month' },
+        { icon: '📘', name: 'JASSO Scholarship', desc: 'Japan Student Services Organization provides monthly scholarships (¥48,000–¥53,000) for enrolled international students. Applied after arrival.', value: '¥48,000–53,000/month' },
+        { icon: '🏫', name: 'University Scholarships (Waseda, Keio, etc.)', desc: 'Major private universities offer their own scholarships covering 50–100% of tuition for academically exceptional international students.', value: '50–100% tuition waiver' },
+    ],
+    'South Korea': [
+        { icon: '🇰🇷', name: 'Korean Government Scholarship Program (KGSP/GKS)', desc: 'Fully funded scholarship for undergraduate and graduate study in South Korea. Covers tuition, living expenses (KRW 900,000/month), Korean language training and flights.', value: 'Full funding + KRW 900,000/month' },
+        { icon: '🏛️', name: 'KAIST / POSTECH Scholarships', desc: 'Both universities offer full-tuition waivers + monthly stipend (KRW 300,000–500,000) to all accepted international undergraduate students.', value: 'Full tuition + monthly stipend' },
+        { icon: '📚', name: 'Global Korea Scholarship (GKS)', desc: 'Separate from KGSP — targets partner institutions. Includes Korean language course before academic start.', value: 'Full funding' },
+    ],
+    'New Zealand': [
+        { icon: '🥝', name: 'NZ ASEAN Scholarships', desc: 'New Zealand Government scholarships for students from ASEAN countries. Covers tuition and living costs for postgraduate study.', value: 'Full funding (postgrad)' },
+        { icon: '🌱', name: 'NZ Development Scholarships', desc: 'For students from developing countries. Covers tuition, living allowance and return travel.', value: 'Full funding' },
+        { icon: '🏫', name: 'University of Auckland International Scholarship', desc: 'Merit-based awards from NZD 5,000 to full tuition for high-achieving international undergraduate applicants.', value: 'NZD 5,000 – full tuition' },
+    ],
+    'Global': [
+        { icon: '🌍', name: 'Aga Khan Foundation Scholarship', desc: 'For outstanding students from developing countries pursuing postgraduate study. Need-based; priority to candidates with limited funding options.', value: '50% grant + 50% loan' },
+        { icon: '🔬', name: 'Gates Cambridge Scholarship', desc: 'For postgraduate study at Cambridge University. Full funding. One of the most prestigious awards globally.', value: 'Full funding (Cambridge)' },
+    ],
+};
+
+const UC_NATIONALITY = {
+    'UK': {
+        title: 'Approx. international student origins — top UK universities',
+        rows: [
+            { label: 'China', pct: 34 }, { label: 'India', pct: 15 }, { label: 'USA', pct: 8 },
+            { label: 'Nigeria', pct: 5 }, { label: 'Pakistan', pct: 4 }, { label: 'Bangladesh', pct: 3 },
+            { label: 'Other', pct: 31 },
+        ],
+    },
+    'US': {
+        title: 'Approx. international student origins — top US universities',
+        rows: [
+            { label: 'China', pct: 35 }, { label: 'India', pct: 21 }, { label: 'South Korea', pct: 5 },
+            { label: 'Canada', pct: 3 }, { label: 'Saudi Arabia', pct: 3 }, { label: 'Brazil', pct: 2 },
+            { label: 'Other', pct: 31 },
+        ],
+    },
+    'Canada': {
+        title: 'Approx. international student origins — top Canadian universities',
+        rows: [
+            { label: 'India', pct: 41 }, { label: 'China', pct: 12 }, { label: 'Nigeria', pct: 6 },
+            { label: 'France', pct: 4 }, { label: 'USA', pct: 3 }, { label: 'Bangladesh', pct: 3 },
+            { label: 'Other', pct: 31 },
+        ],
+    },
+    'Australia': {
+        title: 'Approx. international student origins — top Australian universities',
+        rows: [
+            { label: 'China', pct: 38 }, { label: 'India', pct: 18 }, { label: 'Nepal', pct: 6 },
+            { label: 'Vietnam', pct: 5 }, { label: 'South Korea', pct: 3 }, { label: 'Bangladesh', pct: 3 },
+            { label: 'Other', pct: 27 },
+        ],
+    },
+    'Singapore': {
+        title: 'Approx. international student origins — NUS / NTU',
+        rows: [
+            { label: 'China', pct: 28 }, { label: 'India', pct: 18 }, { label: 'Malaysia', pct: 12 },
+            { label: 'Indonesia', pct: 8 }, { label: 'South Korea', pct: 5 }, { label: 'Vietnam', pct: 4 },
+            { label: 'Other', pct: 25 },
+        ],
+    },
+    'Germany': {
+        title: 'Approx. international student origins — top German universities',
+        rows: [
+            { label: 'India', pct: 16 }, { label: 'China', pct: 14 }, { label: 'Syria', pct: 6 },
+            { label: 'Turkey', pct: 5 }, { label: 'Iran', pct: 4 }, { label: 'Cameroon', pct: 3 },
+            { label: 'Other', pct: 52 },
+        ],
+    },
+    'Japan': {
+        title: 'Approx. international student origins — top Japanese universities',
+        rows: [
+            { label: 'China', pct: 47 }, { label: 'Vietnam', pct: 14 }, { label: 'Nepal', pct: 6 },
+            { label: 'South Korea', pct: 5 }, { label: 'Indonesia', pct: 4 }, { label: 'Bangladesh', pct: 3 },
+            { label: 'Other', pct: 21 },
+        ],
+    },
+    'South Korea': {
+        title: 'Approx. international student origins — KAIST / SNU',
+        rows: [
+            { label: 'China', pct: 37 }, { label: 'Vietnam', pct: 11 }, { label: 'USA', pct: 8 },
+            { label: 'Japan', pct: 5 }, { label: 'Mongolia', pct: 4 }, { label: 'Bangladesh', pct: 3 },
+            { label: 'Other', pct: 32 },
+        ],
+    },
+    'New Zealand': {
+        title: 'Approx. international student origins — University of Auckland',
+        rows: [
+            { label: 'China', pct: 36 }, { label: 'India', pct: 16 }, { label: 'South Korea', pct: 7 },
+            { label: 'Japan', pct: 5 }, { label: 'USA', pct: 4 }, { label: 'Bangladesh', pct: 3 },
+            { label: 'Other', pct: 29 },
+        ],
+    },
+};
+
+function updateUcCountryExtras(country) {
+    // ── University dropdown ───────────────────────────────────────────────
+    const uniSel = document.getElementById('uc-university');
+    uniSel.innerHTML = '<option value="">Any university in selected country</option>';
+    (UC_UNIVERSITIES[country] || []).forEach(u => {
+        const opt = document.createElement('option');
+        opt.value = u; opt.textContent = u;
+        uniSel.appendChild(opt);
+    });
+
+    // ── Post-grad visa card ───────────────────────────────────────────────
+    const visaCard = document.getElementById('uc-visa-card');
+    const visa = UC_VISA_DATA[country];
+    if (visa) {
+        document.getElementById('uc-visa-title').textContent = `Post-Study Work Visa — ${country}`;
+        document.getElementById('uc-visa-body').innerHTML = `
+            <div class="visa-item">
+                <div class="visa-item-name">Visa / Permit</div>
+                <div class="visa-item-val">${visa.name}</div>
+            </div>
+            <div class="visa-item">
+                <div class="visa-item-name">Duration</div>
+                <div class="visa-item-val">${visa.duration}</div>
+            </div>
+            <div class="visa-item" style="grid-column:1/-1">
+                <div class="visa-item-name">Key details</div>
+                <div class="visa-item-note">${visa.note}</div>
+            </div>`;
+        visaCard.style.display = '';
+    } else {
+        visaCard.style.display = 'none';
+    }
+}
+
+function renderNationalityCard(country) {
+    const card = document.getElementById('uc-nationality-card');
+    const data = UC_NATIONALITY[country];
+    if (!data) { card.style.display = 'none'; return; }
+
+    document.getElementById('uc-nationality-title').textContent = data.title;
+    document.getElementById('uc-nationality-body').innerHTML = data.rows.map(r => `
+        <div class="nat-row">
+            <span class="nat-label">${r.label}</span>
+            <div class="nat-bar-track"><div class="nat-bar-fill" style="width:${r.pct}%"></div></div>
+            <span class="nat-pct">${r.pct}%</span>
+        </div>`).join('');
+    card.style.display = '';
+}
+
+function renderScholarshipCard(country) {
+    const card = document.getElementById('uc-scholarship-card');
+    const list = UC_SCHOLARSHIPS[country] || UC_SCHOLARSHIPS['Global'];
+    if (!list || !list.length) { card.style.display = 'none'; return; }
+
+    document.getElementById('uc-scholarship-body').innerHTML = list.map(s => `
+        <div class="scholarship-item">
+            <div class="scholarship-icon">${s.icon}</div>
+            <div>
+                <div class="scholarship-name">${s.name}</div>
+                <div class="scholarship-desc">${s.desc}</div>
+                <span class="scholarship-value">${s.value}</span>
+            </div>
+        </div>`).join('');
+    card.style.display = '';
+}
+
+// Wire up country change handler
+document.getElementById('uc-country').addEventListener('change', function () {
+    updateUcCountryExtras(this.value);
+});
+
+// ============================================================
+// Auth
+// ============================================================
+const AUTH_KEY = 'arrow_auth';
+
+function authSave(data) { localStorage.setItem(AUTH_KEY, JSON.stringify(data)); }
+function authLoad()     { try { return JSON.parse(localStorage.getItem(AUTH_KEY)); } catch { return null; } }
+function authClear()    { localStorage.removeItem(AUTH_KEY); }
+
+function authUpdateUI() {
+    const data = authLoad();
+    const guestEl = document.getElementById('auth-widget-guest');
+    const userEl  = document.getElementById('auth-widget-user');
+    if (data && data.name) {
+        guestEl.style.display = 'none';
+        userEl.style.display  = '';
+        document.getElementById('auth-user-name').textContent  = data.name;
+        document.getElementById('auth-user-email').textContent = data.email;
+        document.getElementById('auth-avatar').textContent     = data.name.charAt(0).toUpperCase();
+    } else {
+        guestEl.style.display = '';
+        userEl.style.display  = 'none';
+    }
+}
+
+function openModal(panel) {
+    document.getElementById('auth-panel-login').style.display    = panel === 'login'    ? '' : 'none';
+    document.getElementById('auth-panel-register').style.display = panel === 'register' ? '' : 'none';
+    document.getElementById('login-error').style.display    = 'none';
+    document.getElementById('register-error').style.display = 'none';
+    document.getElementById('auth-modal').style.display = 'flex';
+    lucide.createIcons();
+}
+
+function closeModal() {
+    document.getElementById('auth-modal').style.display = 'none';
+}
+
+async function authFetch(url, body) {
+    const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.detail || 'Something went wrong.');
+    return json;
+}
+
+// Open/close handlers
+document.getElementById('open-login-btn').addEventListener('click',    () => openModal('login'));
+document.getElementById('open-register-btn').addEventListener('click', () => openModal('register'));
+document.getElementById('auth-modal-close').addEventListener('click',  closeModal);
+document.getElementById('auth-modal').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
+document.getElementById('switch-to-register').addEventListener('click', () => openModal('register'));
+document.getElementById('switch-to-login').addEventListener('click',    () => openModal('login'));
+
+// Password visibility toggles
+document.querySelectorAll('.pw-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const inp = document.getElementById(btn.dataset.target);
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+        btn.querySelector('i').setAttribute('data-lucide', inp.type === 'password' ? 'eye' : 'eye-off');
+        lucide.createIcons();
+    });
+});
+
+// Login form
+document.getElementById('login-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = document.getElementById('login-submit-btn');
+    const errEl = document.getElementById('login-error');
+    btn.textContent = 'Signing in…'; btn.disabled = true;
+    errEl.style.display = 'none';
+    try {
+        const data = await authFetch('/api/auth/login', {
+            email: document.getElementById('login-email').value.trim(),
+            password: document.getElementById('login-password').value,
+        });
+        authSave(data);
+        authUpdateUI();
+        closeModal();
+    } catch (err) {
+        errEl.textContent = err.message;
+        errEl.style.display = '';
+    } finally {
+        btn.textContent = 'Sign In'; btn.disabled = false;
+    }
+});
+
+// Register form
+document.getElementById('register-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = document.getElementById('register-submit-btn');
+    const errEl = document.getElementById('register-error');
+    btn.textContent = 'Creating account…'; btn.disabled = true;
+    errEl.style.display = 'none';
+    try {
+        const data = await authFetch('/api/auth/register', {
+            name:     document.getElementById('reg-name').value.trim(),
+            email:    document.getElementById('reg-email').value.trim(),
+            password: document.getElementById('reg-password').value,
+        });
+        authSave(data);
+        authUpdateUI();
+        closeModal();
+    } catch (err) {
+        errEl.textContent = err.message;
+        errEl.style.display = '';
+    } finally {
+        btn.textContent = 'Create Account'; btn.disabled = false;
+    }
+});
+
+// Logout
+document.getElementById('logout-btn').addEventListener('click', () => {
+    authClear();
+    authUpdateUI();
+});
 
 // ============================================================
 // Initialize
@@ -1552,6 +1912,11 @@ function renderUcResults(guide) {
 document.addEventListener('DOMContentLoaded', () => {
     lucide.createIcons();
     loadSubjects();
+    authUpdateUI();
+
+    // Initialise UC supplementary data for default country
+    const defaultCountry = document.getElementById('uc-country').value;
+    updateUcCountryExtras(defaultCountry);
 
     // Auto-load dashboard data on first visit
     setTimeout(() => {

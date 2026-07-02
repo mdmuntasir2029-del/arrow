@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, EmailStr
 from typing import List, Dict, Optional
 
 # ── Subject stats ─────────────────────────────────────────────────────────────
@@ -140,3 +140,18 @@ class DiagnosticResult(BaseModel):
     gap_type: str
     explanation: str
     remediation_tips: str
+
+# ── Auth ──────────────────────────────────────────────────────────────────────
+class RegisterRequest(BaseModel):
+    name: str = Field(..., min_length=2, max_length=120)
+    email: EmailStr
+    password: str = Field(..., min_length=6, max_length=128)
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+class AuthResponse(BaseModel):
+    token: str
+    name: str
+    email: str

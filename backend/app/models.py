@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Integer, Float, ForeignKey, Text, Boolean, DateTime
+from sqlalchemy import Column, String, Integer, Float, ForeignKey, Text, Boolean, DateTime, UniqueConstraint
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.core.database import Base
@@ -105,3 +105,14 @@ class DiagnosticExample(Base):
     subject_hint     = Column(String(100), nullable=True)   # "Physics", "Chemistry", etc.
     is_seed          = Column(Boolean, default=False)       # True = built-in example; False = user-uploaded
     created_at       = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class User(Base):
+    __tablename__ = "users"
+    __table_args__ = (UniqueConstraint("email", name="uq_users_email"),)
+
+    id           = Column(Integer, primary_key=True, autoincrement=True)
+    name         = Column(String(120), nullable=False)
+    email        = Column(String(254), nullable=False, index=True)
+    password_hash = Column(String(256), nullable=False)
+    created_at   = Column(DateTime(timezone=True), server_default=func.now())

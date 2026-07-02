@@ -1,18 +1,20 @@
 import os
-from fastapi import FastAPI, Depends, File, UploadFile, HTTPException, Header
+from fastapi import FastAPI, Depends, File, UploadFile, HTTPException, Header, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from typing import List, Optional
 
 from app.core.database import get_db, Base, engine
-from app.models import Subject, SubjectStats, UniversityEntry
+from app.models import Subject, SubjectStats, UniversityEntry, User
 from app.schemas import (
     SubjectSchema, SubjectStatsSchema, RecommendationRequest,
     RecommendationResponse, DiagnosticResult,
     UniversityEntrySchema, UniversityEntryCreate,
+    RegisterRequest, LoginRequest, AuthResponse,
 )
 from app.services.recommendation import get_recommendations_workflow
 from app.services.ocr_service import parse_transcript_with_llm, diagnose_handwritten_script_with_llm
+from app.services.auth_service import hash_password, verify_password, create_token, get_current_user
 
 ADMIN_KEY = os.getenv("ADMIN_KEY", "arrow-admin")
 
@@ -135,6 +137,31 @@ def get_recommendation(
         return response
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Recommendation computation failed: {str(e)}")
+
+
+# ── Auth ──────────────────────────────────────────────────────────────────────
+@app.post("/api/auth/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
+def register(body: RegisterRequest, db: Session = Depends(get_db)):
+    if db.query(User).filter(User.email == body.email).first():
+        raise HTTPException(status_code=409, detail="An account with this email already exists.")
+    user = User(name=body.name, email=body.email, password_hash=hash_password(body.password))
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return AuthResponse(token=create_token(user.id), name=user.name, email=user.email)
+
+
+@app.post("/api/auth/login", response_model=AuthResponse)
+def login(body: LoginRequest, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.email == body.email).first()
+    if not user or not verify_password(body.password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Incorrect email or password.")
+    return AuthResponse(token=create_token(user.id), name=user.name, email=user.email)
+
+
+@app.get("/api/auth/me", response_model=AuthResponse)
+def me(current_user: User = Depends(get_current_user)):
+    return AuthResponse(token="", name=current_user.name, email=current_user.email)
 
 
 # ── Admin: University CRUD ────────────────────────────────────────────────────
