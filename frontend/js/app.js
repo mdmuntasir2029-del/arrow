@@ -34,6 +34,20 @@ function switchTab(tabName) {
     appState.currentTab = tabName;
     activityLog('tab_visit', tabName);
 
+    // Update browser tab title
+    const tabTitleMap = {
+        home: 'Arrow',
+        dashboard: 'Subject Analytics — Arrow',
+        advisor: 'O Level Advisor — Arrow',
+        'al-advisor': 'A Level Advisor — Arrow',
+        'uni-checker': 'Check University Eligibility — Arrow',
+        diagnostics: 'Script Diagnostics — Arrow',
+        'ssc-advisor': 'HSC Advisor — Arrow',
+        'new-ssc-advisor': 'SSC Advisor — Arrow',
+        admin: 'Admin Panel — Arrow',
+    };
+    document.title = tabTitleMap[tabName] || 'Arrow';
+
     // Update header text — home tab has no header to keep the hero clean
     const titles = {
         home: ['', ''],
