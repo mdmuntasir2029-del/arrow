@@ -45,7 +45,7 @@
     --radius-xl: 24px;
 
     --font-primary: 'Inter', system-ui, -apple-system, sans-serif;
-    --font-display: 'Caveat', 'Outfit', system-ui, cursive;
+    --font-display: 'Kalam', 'Outfit', system-ui, cursive;
 
     --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
     --transition-base: 250ms cubic-bezier(0.4, 0, 0.2, 1);
@@ -2406,31 +2406,56 @@ a {
     color: var(--accent); font-weight: 600; font-size: inherit;
     padding: 0; text-decoration: underline; text-underline-offset: 2px;
 }
-.auth-link:hover { color: #a5b4fc; }
+.auth-link:hover { color: #22897a; }
 
 /* Sidebar auth widget */
-.auth-widget { display: flex; flex-direction: column; gap: 7px; margin-bottom: 2px; }
+.auth-widget { display: flex; flex-direction: column; gap: 8px; margin-bottom: 2px; }
 
-.auth-nav-btn {
+/* Primary Sign In button */
+.auth-signin-btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; padding: 11px 16px; border-radius: 10px;
+    font-size: .88rem; font-weight: 700; cursor: pointer;
+    border: none; transition: background .18s, transform .18s, box-shadow .18s;
+    background: #1a6b5c; color: #fff;
+    box-shadow: 0 4px 14px rgba(26,107,92,0.35);
+    letter-spacing: 0.01em;
+}
+.auth-signin-btn:hover {
+    background: #22897a;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(26,107,92,0.45);
+}
+.auth-signin-btn:active { transform: translateY(0); }
+
+/* "New here? Create an account" row */
+.auth-signup-row {
+    text-align: center;
+    font-size: .74rem;
+    color: #64748b;
+    margin: 0;
+    line-height: 1.6;
+}
+.auth-signup-link {
+    background: none; border: none; cursor: pointer;
+    color: #22897a; font-weight: 700; font-size: inherit;
+    padding: 0;
+    text-decoration: underline; text-underline-offset: 2px;
+    transition: color .15s;
+}
+.auth-signup-link:hover { color: #34b39a; }
+
+/* Ghost Sign Out button */
+.auth-nav-btn--ghost {
     display: flex; align-items: center; gap: 7px;
     width: 100%; padding: 8px 12px; border-radius: 9px;
-    font-size: .8rem; font-weight: 600; cursor: pointer;
-    border: none; transition: background .15s, color .15s;
-    background: var(--accent); color: #fff;
-}
-.auth-nav-btn:hover { background: #4338ca; }
-.auth-nav-btn--outline {
+    font-size: .8rem; font-weight: 500; cursor: pointer;
     background: transparent;
-    border: 1px solid rgba(99,102,241,.45);
-    color: var(--accent);
-}
-.auth-nav-btn--outline:hover { background: rgba(99,102,241,.1); }
-.auth-nav-btn--ghost {
-    background: transparent;
-    color: var(--text-secondary); font-weight: 500;
+    color: #94a3c0;
     border: 1px solid rgba(255,255,255,.08);
+    transition: background .15s, color .15s;
 }
-.auth-nav-btn--ghost:hover { background: rgba(255,255,255,.05); color: var(--text-primary); }
+.auth-nav-btn--ghost:hover { background: rgba(255,255,255,.05); color: #f0f4ff; }
 
 /* Logged-in user row */
 .auth-user-row {
@@ -2483,10 +2508,9 @@ h5 { font-size: 0.95rem; }
 .sidebar-footer { border-top-color: rgba(255, 255, 255, 0.07); }
 .sidebar-footer p { color: #475569; }
 
-/* Keep sidebar headings clean (not handwritten) */
-.sidebar h1, .sidebar h2, .sidebar h3, .sidebar h4, .sidebar h5 {
-    font-family: 'Outfit', system-ui, sans-serif;
-}
+/* Keep sidebar headings and logo clean (not handwritten) */
+.sidebar h1, .sidebar h2, .sidebar h3, .sidebar h4, .sidebar h5,
+.logo-wordmark { font-family: 'Outfit', system-ui, sans-serif; }
 
 /* ── Glass cards → white ── */
 .glass-card {
@@ -2562,16 +2586,7 @@ h5 { font-size: 0.95rem; }
 }
 .modal-card .form-input::placeholder { color: #94a3b8; opacity: 1; }
 
-/* Auth widget sidebar (stays dark context) */
-.auth-nav-btn { background: #1a6b5c; }
-.auth-nav-btn:hover { background: #22897a; }
-.auth-nav-btn--outline {
-    border-color: rgba(26, 107, 92, 0.5);
-    color: #22897a;
-}
-.auth-nav-btn--outline:hover { background: rgba(26, 107, 92, 0.12); }
-.auth-nav-btn--ghost { border-color: rgba(255, 255, 255, 0.1); color: #94a3c0; }
-.auth-nav-btn--ghost:hover { background: rgba(255, 255, 255, 0.06); color: #f0f4ff; }
+/* Auth widget sidebar — already using correct dark colours via class definitions above */
 .auth-user-row {
     background: rgba(255, 255, 255, 0.05);
     border-color: rgba(255, 255, 255, 0.09);
