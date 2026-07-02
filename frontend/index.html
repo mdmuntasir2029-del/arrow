@@ -17,7 +17,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
     <div class="app-container">
@@ -58,14 +58,15 @@
             <div class="sidebar-footer">
                 <!-- Auth widget -->
                 <div id="auth-widget-guest" class="auth-widget">
+                    <p class="auth-widget-label">Your Account</p>
                     <button class="auth-signin-btn" id="open-login-btn">
-                        <i data-lucide="log-in" style="width:16px;height:16px"></i>
+                        <i data-lucide="log-in" style="width:15px;height:15px"></i>
                         <span>Sign In</span>
                     </button>
-                    <p class="auth-signup-row">
-                        New here?
-                        <button class="auth-signup-link" id="open-register-btn">Create an account</button>
-                    </p>
+                    <button class="auth-signup-btn" id="open-register-btn">
+                        <i data-lucide="user-plus" style="width:14px;height:14px"></i>
+                        <span>Create Account</span>
+                    </button>
                 </div>
                 <div id="auth-widget-user" class="auth-widget" style="display:none">
                     <div class="auth-user-row">
@@ -984,6 +985,6 @@
         </main>
     </div>
 
-    <script src="js/app.js"></script>
+    <script src="js/app.js?v=3"></script>
 </body>
 </html>

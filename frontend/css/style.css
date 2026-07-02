@@ -2408,54 +2408,74 @@ a {
 }
 .auth-link:hover { color: #22897a; }
 
-/* Sidebar auth widget */
-.auth-widget { display: flex; flex-direction: column; gap: 8px; margin-bottom: 2px; }
+/* ── Sidebar auth widget ── */
+.auth-widget {
+    display: flex; flex-direction: column; gap: 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px;
+    padding: 14px 12px 12px;
+    margin-bottom: 4px;
+}
+
+.auth-widget-label {
+    font-size: .68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: #475569;
+    margin-bottom: 10px;
+    text-align: center;
+}
 
 /* Primary Sign In button */
 .auth-signin-btn {
     display: flex; align-items: center; justify-content: center; gap: 8px;
-    width: 100%; padding: 11px 16px; border-radius: 10px;
-    font-size: .88rem; font-weight: 700; cursor: pointer;
-    border: none; transition: background .18s, transform .18s, box-shadow .18s;
-    background: #1a6b5c; color: #fff;
-    box-shadow: 0 4px 14px rgba(26,107,92,0.35);
+    width: 100%; padding: 10px 14px; border-radius: 9px;
+    font-size: .85rem; font-weight: 700; cursor: pointer;
+    border: none; transition: background .18s, transform .15s, box-shadow .18s;
+    background: linear-gradient(135deg, #1a6b5c 0%, #1a5c8c 100%);
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(26,107,92,0.4);
     letter-spacing: 0.01em;
+    margin-bottom: 8px;
 }
 .auth-signin-btn:hover {
-    background: #22897a;
+    background: linear-gradient(135deg, #22897a 0%, #1e6daa 100%);
     transform: translateY(-1px);
-    box-shadow: 0 6px 20px rgba(26,107,92,0.45);
+    box-shadow: 0 6px 22px rgba(26,107,92,0.5);
 }
-.auth-signin-btn:active { transform: translateY(0); }
+.auth-signin-btn:active { transform: translateY(0); box-shadow: 0 2px 8px rgba(26,107,92,0.3); }
 
-/* "New here? Create an account" row */
-.auth-signup-row {
-    text-align: center;
-    font-size: .74rem;
-    color: #64748b;
-    margin: 0;
-    line-height: 1.6;
+/* Secondary Create Account button */
+.auth-signup-btn {
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    width: 100%; padding: 9px 14px; border-radius: 9px;
+    font-size: .82rem; font-weight: 600; cursor: pointer;
+    background: rgba(255,255,255,0.06);
+    color: #cbd5e1;
+    border: 1px solid rgba(255,255,255,0.12);
+    transition: background .18s, color .15s, border-color .15s;
+    margin-bottom: 0;
 }
-.auth-signup-link {
-    background: none; border: none; cursor: pointer;
-    color: #22897a; font-weight: 700; font-size: inherit;
-    padding: 0;
-    text-decoration: underline; text-underline-offset: 2px;
-    transition: color .15s;
+.auth-signup-btn:hover {
+    background: rgba(255,255,255,0.1);
+    color: #f0f6ff;
+    border-color: rgba(255,255,255,0.22);
 }
-.auth-signup-link:hover { color: #34b39a; }
 
 /* Ghost Sign Out button */
 .auth-nav-btn--ghost {
-    display: flex; align-items: center; gap: 7px;
+    display: flex; align-items: center; justify-content: center; gap: 7px;
     width: 100%; padding: 8px 12px; border-radius: 9px;
     font-size: .8rem; font-weight: 500; cursor: pointer;
     background: transparent;
     color: #94a3c0;
     border: 1px solid rgba(255,255,255,.08);
     transition: background .15s, color .15s;
+    margin-top: 6px;
 }
-.auth-nav-btn--ghost:hover { background: rgba(255,255,255,.05); color: #f0f4ff; }
+.auth-nav-btn--ghost:hover { background: rgba(255,255,255,.06); color: #f0f4ff; }
 
 /* Logged-in user row */
 .auth-user-row {
