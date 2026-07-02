@@ -117,7 +117,7 @@ async def upload_diagnostics(
         
     try:
         contents = await file.read()
-        analysis = diagnose_handwritten_script_with_llm(contents, file.filename)
+        analysis = diagnose_handwritten_script_with_llm(contents, file.filename, db=db)
         return analysis
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to diagnose script: {str(e)}")

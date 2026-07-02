@@ -52,10 +52,15 @@ function switchTab(tabName) {
         loadDashboardStats();
     }
 
-    // Pre-populate university checker rows on first visit
+    // Pre-populate university checker rows; rebuild if subjects loaded after initial visit
     if (tabName === 'uni-checker') {
-        const tbody = document.getElementById('uc-grades-body');
-        if (!tbody.children.length) {
+        const tbody  = document.getElementById('uc-grades-body');
+        const alSubs = appState.subjects.filter(s => s.level === 'A');
+        const firstSel = tbody.querySelector('.uc-code-sel');
+        const rowsEmpty   = !tbody.children.length;
+        const optsEmpty   = firstSel && firstSel.options.length <= 1 && alSubs.length > 0;
+        if (rowsEmpty || optsEmpty) {
+            tbody.innerHTML = '';
             addUcRow(); addUcRow(); addUcRow();
         }
     }
@@ -150,8 +155,22 @@ function loadFallbackSubjects() {
         { code: '3248', name: 'Urdu - Second Language', category: 'Languages', practical_workload: 1, reading_writing_load: 8, content_density: 6 },
         { code: '3015', name: 'French', category: 'Languages', practical_workload: 1, reading_writing_load: 8, content_density: 6 },
         { code: '3180', name: 'Arabic', category: 'Languages', practical_workload: 1, reading_writing_load: 8, content_density: 6 },
+        // A Level subjects (for university checker fallback)
+        { code: '9709', level: 'A', name: 'Mathematics', category: 'Mathematics', practical_workload: 1, reading_writing_load: 3, content_density: 9 },
+        { code: '9702', level: 'A', name: 'Physics', category: 'Sciences', practical_workload: 9, reading_writing_load: 5, content_density: 9 },
+        { code: '9701', level: 'A', name: 'Chemistry', category: 'Sciences', practical_workload: 9, reading_writing_load: 5, content_density: 9 },
+        { code: '9700', level: 'A', name: 'Biology', category: 'Sciences', practical_workload: 8, reading_writing_load: 6, content_density: 9 },
+        { code: '9618', level: 'A', name: 'Computer Science', category: 'Computer Science', practical_workload: 7, reading_writing_load: 4, content_density: 9 },
+        { code: '9708', level: 'A', name: 'Economics', category: 'Business', practical_workload: 1, reading_writing_load: 7, content_density: 9 },
+        { code: '9609', level: 'A', name: 'Business', category: 'Business', practical_workload: 2, reading_writing_load: 8, content_density: 8 },
+        { code: '9093', level: 'A', name: 'English Language', category: 'Languages', practical_workload: 1, reading_writing_load: 10, content_density: 5 },
+        { code: '9695', level: 'A', name: 'Literature in English', category: 'Humanities', practical_workload: 1, reading_writing_load: 10, content_density: 7 },
+        { code: '9706', level: 'A', name: 'Accounting', category: 'Business', practical_workload: 1, reading_writing_load: 4, content_density: 9 },
+        { code: '9231', level: 'A', name: 'Further Mathematics', category: 'Mathematics', practical_workload: 1, reading_writing_load: 3, content_density: 10 },
+        { code: '9489', level: 'A', name: 'History', category: 'Humanities', practical_workload: 1, reading_writing_load: 10, content_density: 8 },
+        { code: '9990', level: 'A', name: 'Psychology', category: 'Humanities', practical_workload: 3, reading_writing_load: 8, content_density: 8 },
     ];
-    // Stamp all fallback subjects as O Level (no A Level fallback in offline mode)
+    // Stamp remaining subjects (O Level entries above) as O Level
     appState.subjects = appState.subjects.map(s => ({...s, level: s.level || 'O'}));
     populateSubjectDropdown();
     populateAdvisorSubjects();
@@ -159,6 +178,7 @@ function loadFallbackSubjects() {
 
 function updateApiStatus(online) {
     const badge = document.getElementById('api-status-badge');
+    if (!badge) return;  // badge was removed from UI
     const indicator = badge.querySelector('.status-indicator');
     const text = badge.querySelector('.status-text');
     if (online) {

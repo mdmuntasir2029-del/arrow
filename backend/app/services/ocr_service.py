@@ -126,10 +126,53 @@ def parse_transcript_with_llm(image_bytes: bytes, filename: str) -> Tuple[Dict[s
         return {"Mathematics": "B", "English Language": "B", "Science": "A"}, 0.50
 
 
-def diagnose_handwritten_script_with_llm(image_bytes: bytes, filename: str) -> Dict[str, Any]:
+def _build_few_shot_block(db) -> str:
+    """
+    Queries up to 5 recent DiagnosticExample rows (mix of seed + user uploads)
+    and formats them as few-shot examples to inject into the system prompt.
+    Returns an empty string when db is None or the table is empty.
+    """
+    if db is None:
+        return ""
+    try:
+        from app.models import DiagnosticExample
+        rows = (
+            db.query(DiagnosticExample)
+            .order_by(DiagnosticExample.created_at.desc())
+            .limit(5)
+            .all()
+        )
+        if not rows:
+            return ""
+        parts = ["\n\nHere are recent examples of correctly completed analyses to guide your output format and depth:\n"]
+        for i, ex in enumerate(rows, 1):
+            parts.append(
+                f"--- Example {i} ---\n"
+                f"question_context: {ex.question_context}\n"
+                f"student_answer: {ex.student_answer}\n"
+                f"command_word: {ex.command_word}\n"
+                f"gap_type: {ex.gap_type}\n"
+                f"explanation: {ex.explanation}\n"
+                f"remediation_tips: {ex.remediation_tips}\n"
+            )
+        return "".join(parts)
+    except Exception as exc:
+        logger.warning(f"Could not fetch diagnostic examples: {exc}")
+        return ""
+
+
+def diagnose_handwritten_script_with_llm(
+    image_bytes: bytes,
+    filename: str,
+    db=None,
+) -> Dict[str, Any]:
     """
     Analyzes a photographed handwritten exam page.
     Classifies errors as Conceptual Gap or Structural Keyword gap per Cambridge criteria.
+
+    When db is supplied the function:
+      - injects up to 5 recent examples as few-shot context into the prompt
+      - persists the result as a new DiagnosticExample row for future analyses
     """
     client = _get_client()
 
@@ -154,16 +197,27 @@ def diagnose_handwritten_script_with_llm(image_bytes: bytes, filename: str) -> D
 
     try:
         b64, media_type = _image_to_base64(image_bytes, filename)
+        few_shot = _build_few_shot_block(db)
+
+        system_prompt = (
+            "You are a Senior Cambridge O Level / A Level Examiner with 20 years of marking experience.\n"
+            "Your role is to analyse photographed handwritten student exam responses and produce structured "
+            "diagnostic feedback that a student can act on immediately.\n\n"
+            "Gap type definitions:\n"
+            "  - 'Conceptual': the student has the wrong law, formula, or factual understanding.\n"
+            "  - 'Structural Keyword': the concept is correct but the answer is missing Cambridge "
+            "    mark-scheme keywords, required logical chain, or precise scientific language.\n\n"
+            "Always reference specific Cambridge mark-scheme language in your explanation.\n"
+            "Always make remediation_tips concrete and actionable — not generic study advice."
+            + few_shot
+        )
 
         prompt = (
-            "You are a Senior Cambridge O Level Examiner.\n"
             "Analyze this photographed handwritten student exam response carefully.\n\n"
             "Tasks:\n"
             "1. Transcribe the student's written answer verbatim.\n"
             "2. Identify the question topic and Cambridge command word (State / Describe / Explain / Discuss / Calculate).\n"
-            "3. Classify the gap type:\n"
-            "   - 'Conceptual': wrong law, formula, or factual error.\n"
-            "   - 'Structural Keyword': correct concept but missing Cambridge marking keywords or logical chain.\n"
+            "3. Classify the gap type (Conceptual or Structural Keyword — see system definitions).\n"
             "4. Write a detailed mark-loss explanation referencing Cambridge mark-scheme language.\n"
             "5. Give specific actionable remediation study tips.\n\n"
             "Return ONLY valid JSON (no markdown), exactly this shape:\n"
@@ -180,6 +234,7 @@ def diagnose_handwritten_script_with_llm(image_bytes: bytes, filename: str) -> D
         response = client.messages.create(
             model="claude-haiku-4-5-20251001",
             max_tokens=1024,
+            system=system_prompt,
             messages=[
                 {
                     "role": "user",
@@ -203,7 +258,27 @@ def diagnose_handwritten_script_with_llm(image_bytes: bytes, filename: str) -> D
             raw = raw.split("```")[1]
             if raw.startswith("json"):
                 raw = raw[4:]
-        return json.loads(raw.strip())
+        result = json.loads(raw.strip())
+
+        # Persist as a new few-shot example for future analyses
+        if db is not None:
+            try:
+                from app.models import DiagnosticExample
+                db.add(DiagnosticExample(
+                    question_context=result.get("question_context", ""),
+                    student_answer=result.get("student_answer", ""),
+                    command_word=result.get("command_word", ""),
+                    gap_type=result.get("gap_type", ""),
+                    explanation=result.get("explanation", ""),
+                    remediation_tips=result.get("remediation_tips", ""),
+                    is_seed=False,
+                ))
+                db.commit()
+            except Exception as save_err:
+                logger.warning(f"Could not save diagnostic example: {save_err}")
+                db.rollback()
+
+        return result
 
     except Exception as e:
         logger.error(f"Claude diagnostics error: {e}")

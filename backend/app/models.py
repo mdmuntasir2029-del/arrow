@@ -1,5 +1,6 @@
-from sqlalchemy import Column, String, Integer, Float, ForeignKey, Text
+from sqlalchemy import Column, String, Integer, Float, ForeignKey, Text, Boolean, DateTime
 from sqlalchemy.orm import relationship
+from sqlalchemy.sql import func
 from app.core.database import Base
 
 class Subject(Base):
@@ -84,3 +85,23 @@ class UniversityEntry(Base):
     #   ol_strong_json → ["Mathematics","Physics"]
     al_req_json   = Column(Text, nullable=False, default="[]")
     ol_strong_json = Column(Text, nullable=False, default="[]")
+
+
+class DiagnosticExample(Base):
+    """
+    Stores every completed script diagnostic as a few-shot training example.
+    On each new upload the most recent diverse examples are injected into the
+    Claude prompt, letting the model learn from past analyses without retraining.
+    """
+    __tablename__ = "diagnostic_examples"
+
+    id               = Column(Integer, primary_key=True, autoincrement=True)
+    question_context = Column(Text, nullable=False)
+    student_answer   = Column(Text, nullable=False)
+    command_word     = Column(String(50), nullable=False)
+    gap_type         = Column(String(50), nullable=False)   # "Conceptual" | "Structural Keyword"
+    explanation      = Column(Text, nullable=False)
+    remediation_tips = Column(Text, nullable=False)
+    subject_hint     = Column(String(100), nullable=True)   # "Physics", "Chemistry", etc.
+    is_seed          = Column(Boolean, default=False)       # True = built-in example; False = user-uploaded
+    created_at       = Column(DateTime(timezone=True), server_default=func.now())

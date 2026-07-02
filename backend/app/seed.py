@@ -1,6 +1,6 @@
 import json
 from app.core.database import Base, engine, SessionLocal
-from app.models import Subject, SubjectStats, SubjectPrerequisite, UniversityPathway, UniversityEntry
+from app.models import Subject, SubjectStats, SubjectPrerequisite, UniversityPathway, UniversityEntry, DiagnosticExample
 
 # ── O Level subjects ──────────────────────────────────────────────────────────
 # Codes verified against the official cambridgeinternational.org syllabus list.
@@ -202,6 +202,135 @@ def _build_stats(grade_map, base_entries):
     return rows
 
 
+def _seed_diagnostic_examples(db):
+    """
+    Seeds 12 high-quality base diagnostic examples covering common subjects,
+    command words, and both gap types. These give the AI a solid starting
+    context before any student scripts have been uploaded.
+    """
+    examples = [
+        # ── Physics ──────────────────────────────────────────────────────────
+        {
+            "question_context": "Physics 5054 Paper 2 — Explain why a swimming pool appears shallower than its actual depth when viewed from above.",
+            "student_answer": "Because light bends when it goes from water to air so the pool looks shallower.",
+            "command_word": "Explain",
+            "gap_type": "Structural Keyword",
+            "explanation": "The student correctly identifies refraction but omits the Cambridge mark-scheme chain: (1) light travels from a denser medium (water) to a less dense medium (air), (2) the speed of light increases, (3) light bends away from the normal at the boundary, (4) the refracted rays appear to originate from a raised virtual image. Without this step-by-step causal chain, the 'Explain' command word cannot be awarded full marks.",
+            "remediation_tips": "For any 'Explain' involving refraction: always state change in medium → change in speed → direction of bending relative to the normal → observable effect. Memorise: denser-to-less-dense means bending away from the normal.",
+            "subject_hint": "Physics",
+        },
+        {
+            "question_context": "Physics 5054 Paper 1 — Describe how increasing the length of a resistance wire affects its resistance.",
+            "student_answer": "Resistance increases because there are more atoms in the way for electrons to hit.",
+            "command_word": "Describe",
+            "gap_type": "Structural Keyword",
+            "explanation": "The student demonstrates conceptual understanding but uses informal language that Cambridge mark schemes do not credit. The required keywords are: 'greater number of charge carriers (electrons) collide with lattice ions per unit length', 'opposition to current flow increases proportionally'. The phrase 'atoms in the way' is not mark-scheme language and will not earn the point.",
+            "remediation_tips": "Replace informal language with mark-scheme vocabulary. For resistance: 'free electrons collide with vibrating lattice ions → transfer kinetic energy → impede current flow'. Resistance ∝ length is the key proportionality statement.",
+            "subject_hint": "Physics",
+        },
+        {
+            "question_context": "Physics 5054 Paper 2 — State the principle of conservation of momentum.",
+            "student_answer": "Momentum is always the same before and after a collision.",
+            "command_word": "State",
+            "gap_type": "Structural Keyword",
+            "explanation": "The student's answer is incomplete. Cambridge requires: 'The total momentum of a closed system remains constant provided no external forces act on it.' The student omits two critical qualifiers: (1) 'closed system / no external unbalanced force' and (2) the word 'total'. These are the specific marks on the mark scheme.",
+            "remediation_tips": "Learn definitions verbatim. For momentum conservation always include: TOTAL momentum, CLOSED system (or: no external resultant force), REMAINS CONSTANT (not 'stays the same'). Practise reciting the full definition.",
+            "subject_hint": "Physics",
+        },
+        # ── Chemistry ────────────────────────────────────────────────────────
+        {
+            "question_context": "Chemistry 5070 Paper 2 — Explain why reaction rate increases when concentration of hydrochloric acid is increased.",
+            "student_answer": "There are more acid particles so there are more collisions and the rate goes up.",
+            "command_word": "Explain",
+            "gap_type": "Structural Keyword",
+            "explanation": "Correct concept identified but the collision theory chain is incomplete. Full mark answer requires: higher concentration → more particles per unit volume → collision frequency per unit time increases → more successful collisions per unit time (i.e., collisions with energy ≥ activation energy) → faster rate. The student omits 'per unit time' and does not mention activation energy threshold or successful collisions.",
+            "remediation_tips": "For all rate-of-reaction 'Explain' answers follow this chain: particle density → collision frequency PER UNIT TIME → successful collisions (≥ Ea) → rate. Always write 'per unit time'; Cambridge examiners specifically credit this phrase.",
+            "subject_hint": "Chemistry",
+        },
+        {
+            "question_context": "Chemistry 5070 Paper 1 — Describe a chemical test to distinguish between saturated and unsaturated hydrocarbons.",
+            "student_answer": "Add bromine water — unsaturated ones decolourise it.",
+            "command_word": "Describe",
+            "gap_type": "Structural Keyword",
+            "explanation": "The student identifies the correct reagent and observation but omits essential procedural detail that Cambridge marks: (1) bromine water is orange/brown in colour, (2) unsaturated hydrocarbons decolourise it to colourless due to addition across the double bond, (3) saturated hydrocarbons show no colour change. Without stating the initial colour and the mechanism ('addition reaction across C=C'), the answer earns only 1 of 2 marks.",
+            "remediation_tips": "For chemical tests always state: (1) reagent and its initial appearance, (2) observation with saturated compound, (3) observation with unsaturated compound, (4) conclusion. Bromine water: orange → colourless = unsaturated confirmed.",
+            "subject_hint": "Chemistry",
+        },
+        {
+            "question_context": "Chemistry 5070 Paper 2 — Explain why sodium chloride has a high melting point.",
+            "student_answer": "Because it has strong ionic bonds which need a lot of energy to break.",
+            "command_word": "Explain",
+            "gap_type": "Structural Keyword",
+            "explanation": "The student correctly identifies ionic bonding but Cambridge requires structural specificity: (1) NaCl has a giant ionic lattice structure, (2) consisting of oppositely charged Na⁺ and Cl⁻ ions, (3) held by strong electrostatic forces of attraction in all directions throughout the lattice, (4) a large amount of energy is required to overcome these forces. Without referencing the 'giant lattice' and 'electrostatic attraction between oppositely charged ions', key marks are lost.",
+            "remediation_tips": "For any ionic solid melting point question: giant ionic lattice → strong electrostatic attraction between oppositely charged ions → acts in all directions → requires large energy input. Always specify 'electrostatic' (not just 'ionic bond').",
+            "subject_hint": "Chemistry",
+        },
+        # ── Biology ──────────────────────────────────────────────────────────
+        {
+            "question_context": "Biology 5090 Paper 2 — Explain how a high concentration of glucose in the blood is reduced by insulin.",
+            "student_answer": "Insulin converts glucose to glycogen and stores it in the liver, lowering blood glucose.",
+            "command_word": "Explain",
+            "gap_type": "Structural Keyword",
+            "explanation": "Partially correct but missing the receptor-response signalling chain Cambridge requires: (1) high blood glucose detected by β-cells in the islets of Langerhans in the pancreas, (2) insulin secreted into the bloodstream, (3) insulin binds to target cell receptors in liver and muscle cells, (4) cells increase uptake of glucose, (5) glucose converted to glycogen (glycogenesis) and stored. The student skips the detection and signalling steps which carry marks.",
+            "remediation_tips": "For insulin responses follow this chain: stimulus (high glucose) → receptor (pancreas β-cells) → coordinator (insulin released) → effector (liver/muscle cells) → response (glycogenesis). Never skip the detection step — it is always worth a mark.",
+            "subject_hint": "Biology",
+        },
+        {
+            "question_context": "Biology 5090 Paper 1 — State three ways in which aerobic respiration differs from anaerobic respiration.",
+            "student_answer": "Aerobic uses oxygen and makes more energy. Anaerobic doesn't use oxygen.",
+            "command_word": "State",
+            "gap_type": "Structural Keyword",
+            "explanation": "The student provides only two distinguishing points (oxygen use, relative energy yield) and conflates them into two sentences rather than three clear, distinct statements. Cambridge requires three separate contrasting points: (1) aerobic requires oxygen / anaerobic does not, (2) aerobic produces CO₂ and water / anaerobic produces lactic acid (animals) or ethanol + CO₂ (plants/yeast), (3) aerobic releases far more energy per glucose molecule (38 ATP) / anaerobic releases much less (2 ATP).",
+            "remediation_tips": "When 'State 3 differences', write exactly 3 numbered sentences in a comparison format: 'Aerobic... whereas anaerobic...'. Always include: (1) oxygen requirement, (2) products, (3) energy yield with values if possible (38 ATP vs 2 ATP).",
+            "subject_hint": "Biology",
+        },
+        {
+            "question_context": "Biology 5090 Paper 2 — Describe the process of osmosis.",
+            "student_answer": "Osmosis is when water moves from a high concentration to a low concentration through a membrane.",
+            "command_word": "Describe",
+            "gap_type": "Conceptual",
+            "explanation": "The student has confused osmosis with diffusion. Osmosis is NOT about concentration of water itself but about water potential. The correct definition requires: (1) net movement of water molecules, (2) from a region of higher water potential to a region of lower water potential, (3) through a partially permeable membrane. The student omits 'water potential' — a Cambridge-specific term — and writes 'concentration' which implies diffusion, leading to likely zero marks for this definition.",
+            "remediation_tips": "Osmosis MUST reference 'water potential', not 'concentration'. Definition: 'net movement of water molecules from a region of higher water potential to lower water potential through a partially permeable membrane'. Learn this exact wording.",
+            "subject_hint": "Biology",
+        },
+        # ── Mathematics ──────────────────────────────────────────────────────
+        {
+            "question_context": "Mathematics 4024 Paper 2 — A student was asked to describe the correlation shown in a scatter diagram and estimate the value of y when x = 15.",
+            "student_answer": "The graph shows positive correlation. When x is 15, y is about 42.",
+            "command_word": "Describe",
+            "gap_type": "Structural Keyword",
+            "explanation": "For 'Describe correlation', Cambridge expects (1) direction (positive/negative — correct here) AND (2) strength (strong/moderate/weak). Omitting the strength description loses one mark. For the estimation, the student should draw a line of best fit first and state explicitly 'reading from the line of best fit' — an unsupported estimate without this statement risks earning no credit for the method mark even if the value is close.",
+            "remediation_tips": "Correlation descriptions always need TWO components: direction + strength (e.g., 'strong positive correlation'). For scatter diagram readings: draw line of best fit first, then annotate on the diagram with dotted lines showing the reading. Write 'from line of best fit, y ≈ ...'.",
+            "subject_hint": "Mathematics",
+        },
+        # ── English Language ──────────────────────────────────────────────────
+        {
+            "question_context": "English Language 1123 Paper 1 — Question asks students to summarise five ways the writer suggests the river is dangerous.",
+            "student_answer": "The writer says the river is very fast and has big rocks. The current is strong and you can drown easily. Animals live there too.",
+            "command_word": "Summarise",
+            "gap_type": "Structural Keyword",
+            "explanation": "The student identifies only 4 points informally and does not use the summarising language Cambridge requires. Major issues: (1) points should be drawn DIRECTLY from the text with selective quotation or close paraphrase, (2) each point should be a distinct danger-specific idea, (3) the answer restates rather than summarises — 'you can drown easily' is inference not textual evidence, (4) 'Animals live there too' is vague and would not be credited as a danger-specific point without elaboration. Cambridge Summary questions award marks for each identifiable, text-based point up to the stated total.",
+            "remediation_tips": "For Summary questions: (1) re-read the question and underline the specific focus, (2) skim the text and highlight ONLY relevant points, (3) write each point as a clear statement beginning with 'The writer states/suggests/describes...', (4) do NOT add inference or opinion. Aim for slightly more points than required (6–7 if 5 needed) in case one is rejected.",
+            "subject_hint": "English Language",
+        },
+        # ── Computer Science ──────────────────────────────────────────────────
+        {
+            "question_context": "Computer Science 2210 Paper 2 — Explain the difference between a compiler and an interpreter.",
+            "student_answer": "A compiler translates the whole program at once and an interpreter does it line by line.",
+            "command_word": "Explain",
+            "gap_type": "Structural Keyword",
+            "explanation": "The student correctly identifies the core translation difference but fails to include the consequences that Cambridge marks: (1) compiler — translates entire source code to object code before execution, saves compiled code for repeated execution without re-translation, faster execution; (2) interpreter — translates and executes line by line, does not save object code, re-translates every run, easier for debugging (stops at error line). The answer earns only 1 of the available marks.",
+            "remediation_tips": "Compiler vs interpreter: always include OUTPUT (object code saved vs not saved), EXECUTION SPEED (compiled is faster), and DEBUGGING (interpreter easier — stops at first error). A complete answer needs: translation method + output format + execution characteristic.",
+            "subject_hint": "Computer Science",
+        },
+    ]
+
+    for ex in examples:
+        db.add(DiagnosticExample(is_seed=True, **ex))
+    db.commit()
+    print(f"Seeded {len(examples)} diagnostic examples.")
+
+
 def _seed_universities(db):
     from app.services.recommendation import UNIVERSITY_DB
     count = 0
@@ -275,6 +404,10 @@ def seed_database():
         # ── Universities (seed independently — can be empty after admin deletes) ─
         if not db.query(UniversityEntry).first():
             _seed_universities(db)
+
+        # ── Diagnostic examples (seed once; user uploads accumulate over time) ─
+        if not db.query(DiagnosticExample).first():
+            _seed_diagnostic_examples(db)
 
         print("Database seeding completed.")
     except Exception as e:
