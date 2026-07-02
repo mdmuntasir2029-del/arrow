@@ -25,8 +25,7 @@
         <aside class="sidebar">
             <div class="logo-area">
                 <div class="logo-glow"></div>
-                <i data-lucide="graduation-cap" class="logo-icon"></i>
-                <h2>Cambridge<span>Advisor</span></h2>
+                <h2 class="logo-wordmark"><span class="logo-arr">→</span>rrow</h2>
             </div>
             
             <nav class="nav-menu">
@@ -65,13 +64,9 @@
         <main class="main-content">
             <!-- Top bar -->
             <header class="top-bar">
-                <div class="welcome-msg">
-                    <h1 id="page-title">Welcome Back</h1>
-                    <p id="page-subtitle">Track trends, predict outcomes, optimize workload</p>
-                </div>
-                <div class="api-status" id="api-status-badge">
-                    <span class="status-indicator online"></span>
-                    <span class="status-text">Connected</span>
+                <div class="welcome-msg" id="page-header">
+                    <h1 id="page-title"></h1>
+                    <p id="page-subtitle"></p>
                 </div>
             </header>
 
@@ -94,16 +89,6 @@
                     </div>
                     <div class="hero-visual">
                         <div class="glowing-orb"></div>
-                        <div class="visual-card">
-                            <div class="card-header">
-                                <i data-lucide="activity" class="text-indigo"></i>
-                                <span>Stress Index Tracker</span>
-                            </div>
-                            <div class="stress-meter-mock">
-                                <div class="meter-bar"><div class="fill" style="width: 72%;"></div></div>
-                                <span class="status-warning">7.2/10 &bull; High Load Warning</span>
-                            </div>
-                        </div>
                     </div>
                 </div>
 
@@ -569,9 +554,13 @@
                             <div class="form-field">
                                 <label for="al-adv-country">University Destination:</label>
                                 <select id="al-adv-country" class="styled-select">
-                                    <option value="Bangladesh" selected>Bangladesh (BUET / DU / Private)</option>
-                                    <option value="UK">United Kingdom (Russell Group / Oxbridge)</option>
-                                    <option value="US">United States (Ivy League / Top 50)</option>
+                                    <option value="Bangladesh" selected>Bangladesh</option>
+                                    <option value="UK">United Kingdom</option>
+                                    <option value="US">United States</option>
+                                    <option value="Canada">Canada</option>
+                                    <option value="Australia">Australia</option>
+                                    <option value="Singapore">Singapore</option>
+                                    <option value="Germany">Germany</option>
                                     <option value="Global">International / Undecided</option>
                                 </select>
                             </div>
@@ -819,7 +808,11 @@
                                 <option value="Bangladesh">Bangladesh</option>
                                 <option value="UK">United Kingdom</option>
                                 <option value="US">United States</option>
-                                <option value="Global">Global</option>
+                                <option value="Canada">Canada</option>
+                                <option value="Australia">Australia</option>
+                                <option value="Singapore">Singapore</option>
+                                <option value="Germany">Germany</option>
+                                <option value="Global">Global / Undecided</option>
                             </select>
                         </div>
                     </div>

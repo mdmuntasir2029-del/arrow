@@ -33,18 +33,19 @@ function switchTab(tabName) {
 
     appState.currentTab = tabName;
 
-    // Update header text
+    // Update header text — home tab has no header to keep the hero clean
     const titles = {
-        home: ['Welcome Back', 'Track trends, predict outcomes, optimize workload'],
-        dashboard: ['Subject Analytics Dashboard', 'Global Cambridge O & A Level grade distribution tracking'],
-        advisor: ['O Level Selection Advisor', 'Build, audit, and optimize your O Level subject profile'],
-        'al-advisor': ['A Level Advisor & University Guide', 'Select A Levels, check HSC equivalence, and match universities'],
-        'uni-checker': ['University Admission Checker', 'Enter your A Level grades and find universities that match your profile'],
-        diagnostics: ['Script Diagnostics', 'Upload handwritten exam scripts for Cambridge keyword gap analysis'],
+        home: ['', ''],
+        dashboard: ['Subject Analytics', 'Year-on-year entry trends and grade distributions'],
+        advisor: ['O Level Advisor', 'Build, audit, and optimize your O Level subject profile'],
+        'al-advisor': ['A Level Advisor', 'Check HSC equivalence and match universities'],
+        'uni-checker': ['University Checker', 'Enter your A Level grades and match universities worldwide'],
+        diagnostics: ['Script Diagnostics', 'Upload handwritten exam scripts for keyword gap analysis'],
     };
-    const [title, subtitle] = titles[tabName] || ['Cambridge Advisor', ''];
+    const [title, subtitle] = titles[tabName] || ['', ''];
     document.getElementById('page-title').textContent = title;
     document.getElementById('page-subtitle').textContent = subtitle;
+    document.getElementById('page-header').style.display = (title === '') ? 'none' : '';
 
     // Load data when entering dashboard
     if (tabName === 'dashboard' && appState.subjects.length > 0) {
@@ -374,11 +375,39 @@ document.getElementById('db-region').addEventListener('change', loadDashboardSta
 // ============================================================
 // Advisor: Wizard Navigation
 // ============================================================
+function _hasValidGradeRow(tbodyId) {
+    return Array.from(document.querySelectorAll(`#${tbodyId} tr`)).some(tr => {
+        const name  = tr.querySelector('input')?.value?.trim();
+        const grade = tr.querySelector('select')?.value;
+        return name && grade;
+    });
+}
+
+function _showStepError(msg) {
+    let el = document.getElementById('wizard-step-error');
+    if (!el) {
+        el = document.createElement('div');
+        el.id = 'wizard-step-error';
+        el.className = 'step-error-msg';
+    }
+    el.textContent = msg;
+    const activeStep = document.querySelector('#tab-advisor .wizard-step.active');
+    if (activeStep) activeStep.prepend(el);
+    setTimeout(() => el.remove(), 3500);
+}
+
 function nextWizardStep(step) {
-    document.querySelectorAll('.wizard-step').forEach(ws => ws.classList.remove('active'));
+    // Gate step 1→2: at least one subject+grade must be entered
+    if (step === 2 && appState.wizardStep === 1) {
+        if (!_hasValidGradeRow('history-grades-body')) {
+            _showStepError('Please add at least one subject and grade before continuing.');
+            return;
+        }
+    }
+    document.querySelectorAll('#tab-advisor .wizard-step').forEach(ws => ws.classList.remove('active'));
     document.getElementById(`wizard-step-${step}`).classList.add('active');
 
-    document.querySelectorAll('.step-indicator').forEach(si => {
+    document.querySelectorAll('#tab-advisor .step-indicator').forEach(si => {
         const s = parseInt(si.dataset.step);
         si.classList.remove('active', 'done');
         if (s === step) si.classList.add('active');
@@ -951,7 +980,27 @@ document.getElementById('al-adv-career').addEventListener('change', () => {
 });
 
 // ── Wizard nav ──
+function _showAlStepError(msg) {
+    let el = document.getElementById('al-wizard-step-error');
+    if (!el) {
+        el = document.createElement('div');
+        el.id = 'al-wizard-step-error';
+        el.className = 'step-error-msg';
+    }
+    el.textContent = msg;
+    const activeStep = document.querySelector('#tab-al-advisor .wizard-step.active');
+    if (activeStep) activeStep.prepend(el);
+    setTimeout(() => el.remove(), 3500);
+}
+
 function nextAlStep(step) {
+    // Gate step 1→2: at least one O Level grade must be entered
+    if (step === 2 && document.querySelector('#al-wizard-step-1')?.classList.contains('active')) {
+        if (!_hasValidGradeRow('al-history-grades-body')) {
+            _showAlStepError('Please add at least one O Level result before continuing.');
+            return;
+        }
+    }
     document.querySelectorAll('#tab-al-advisor .wizard-step').forEach(ws => ws.classList.remove('active'));
     document.getElementById(`al-wizard-step-${step}`).classList.add('active');
     document.querySelectorAll('#tab-al-advisor .step-indicator').forEach(si => {
@@ -1403,6 +1452,16 @@ function renderUcResults(guide) {
         return;
     }
 
+    function scholarshipBadge(tierLevel, ucasStudent, ucasRequired) {
+        const surplus = ucasStudent - ucasRequired;
+        let label, cls;
+        if (tierLevel === 3)      { label = surplus >= 24 ? 'Scholarship: High (>70%)' : 'Scholarship: Moderate (30–70%)'; cls = surplus >= 24 ? 'schol-high' : 'schol-moderate'; }
+        else if (tierLevel === 2) { label = surplus >= 8  ? 'Scholarship: Moderate (30–70%)' : 'Scholarship: Low (10–30%)';  cls = surplus >= 8  ? 'schol-moderate' : 'schol-low'; }
+        else if (tierLevel === 1) { label = 'Scholarship: Very Low (<10%)'; cls = 'schol-very-low'; }
+        else                      { label = 'Scholarship: N/A'; cls = 'schol-na'; }
+        return `<span class="schol-badge ${cls}">${label}</span>`;
+    }
+
     [3, 2, 1, 0].forEach(level => {
         const unis = groups[level];
         if (!unis.length) return;
@@ -1436,7 +1495,6 @@ function renderUcResults(guide) {
                 </div>`;
             })() : '';
 
-            // Bridge suggestion box (Ineligible tier only)
             const bridgeBox = level === 0
                 ? `<div class="bridge-box">
                     <i data-lucide="lightbulb" style="width:14px;height:14px;flex-shrink:0;color:#f59e0b"></i>
@@ -1450,7 +1508,10 @@ function renderUcResults(guide) {
                         <span class="uni-card-name">${uni.name}</span>
                         <span class="uni-card-program">${uni.program} &bull; ${uni.country}</span>
                     </div>
-                    <span class="tier-badge tier-${t.cls}">${t.icon} ${t.label}</span>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:4px 0">
+                        <span class="tier-badge tier-${t.cls}">${t.icon} ${t.label}</span>
+                        ${level < 2 ? '' : scholarshipBadge(level, ucasStudent, ucasRequired)}
+                    </div>
                     <div class="uni-card-details">
                         ${ucasLine}
                         <div class="uni-req-row">${metPills}${gapPills}</div>

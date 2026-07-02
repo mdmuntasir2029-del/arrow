@@ -244,6 +244,201 @@ UNIVERSITY_DB: Dict[str, List[Dict]] = {
             "ol_strong": [],
         },
     ],
+    # ── Canada ──────────────────────────────────────────────────────────────────
+    "Engineering|Canada": [
+        {
+            "name": "University of Waterloo",
+            "program": "B.Eng Engineering",
+            "notes": "Ranked #1 in Canada for Engineering/CS. Strong co-op program. A Level Mathematics and Physics required. AIF (Admission Information Form) is critical.",
+            "al_req": [("9709","A"), ("9702","A")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+        {
+            "name": "University of Toronto / UBC",
+            "program": "B.Eng / B.ASc Engineering",
+            "notes": "Top-ranked global universities. A Level Maths and Physics at A or above. Competitive cut-offs — high school average equivalent of 90%+ expected.",
+            "al_req": [("9709","A"), ("9702","B")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+        {
+            "name": "McGill University",
+            "program": "B.Eng Engineering",
+            "notes": "Strong Montreal-based university with global recognition. A Level Maths and Physics at B minimum. Bilingual environment (English + French).",
+            "al_req": [("9709","B"), ("9702","B")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+    ],
+    "Computer Science|Canada": [
+        {
+            "name": "University of Waterloo CS",
+            "program": "B.CS Computer Science",
+            "notes": "Arguably the top CS school in Canada — world-class co-op placements at Google/Meta/Amazon. Mathematics A Level near-mandatory. Very competitive.",
+            "al_req": [("9709","A*"), ("9618","A")],
+            "ol_strong": ["Mathematics","Computer Science"],
+        },
+        {
+            "name": "UBC / University of Toronto CS",
+            "program": "B.Sc. Computer Science",
+            "notes": "Excellent CS programs with strong research and industry connections. A Level Mathematics required at A or above.",
+            "al_req": [("9709","A"), ("9618","B")],
+            "ol_strong": ["Mathematics"],
+        },
+    ],
+    "Medicine|Canada": [
+        {
+            "name": "University of Toronto / McGill Medicine",
+            "program": "MD (Doctor of Medicine)",
+            "notes": "Most Canadian MD programs require a completed undergraduate degree. A Level Biology and Chemistry at A needed for competitive undergraduate science pathway.",
+            "al_req": [("9700","A"), ("9701","A")],
+            "ol_strong": ["Biology","Chemistry"],
+        },
+    ],
+    "Business|Canada": [
+        {
+            "name": "Ivey Business School (UWO) / Rotman (UofT)",
+            "program": "HBA / BBA",
+            "notes": "Canada's leading business schools. Competitive entry. Mathematics A Level preferred. Strong high school average (90%+) required.",
+            "al_req": [("9708","B"), ("9709","B")],
+            "ol_strong": ["Economics","Mathematics"],
+        },
+    ],
+    # ── Australia ───────────────────────────────────────────────────────────────
+    "Engineering|Australia": [
+        {
+            "name": "University of Melbourne / UNSW",
+            "program": "B.Eng (Honours)",
+            "notes": "Group of Eight (Go8) universities — Australia's most prestigious. A Level Maths and Physics required. ATAR equivalent ~95+ expected.",
+            "al_req": [("9709","A"), ("9702","A")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+        {
+            "name": "Monash / Queensland / Adelaide",
+            "program": "B.Eng Engineering",
+            "notes": "Strong Go8 engineering programs with excellent industry partnerships and graduate employment. A Level Maths required at B+.",
+            "al_req": [("9709","B"), ("9702","B")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+    ],
+    "Computer Science|Australia": [
+        {
+            "name": "University of Melbourne / ANU",
+            "program": "B.Sc. Computing",
+            "notes": "Top-ranked Australian CS programs. Mathematics A Level required. ANU is particularly strong in cybersecurity and theoretical CS.",
+            "al_req": [("9709","A"), ("9618","B")],
+            "ol_strong": ["Mathematics","Computer Science"],
+        },
+        {
+            "name": "UNSW / QUT",
+            "program": "B.CS Computer Science",
+            "notes": "Strong industry-oriented CS programs in Sydney and Brisbane. Good tech ecosystem placement rates.",
+            "al_req": [("9709","B")],
+            "ol_strong": ["Mathematics"],
+        },
+    ],
+    "Medicine|Australia": [
+        {
+            "name": "University of Melbourne / Monash Medicine",
+            "program": "MBBS / MD",
+            "notes": "Highly competitive graduate-entry and undergraduate medicine. A Level Biology and Chemistry at A* or A. UCAT-ANZ or GAMSAT also required.",
+            "al_req": [("9700","A*"), ("9701","A")],
+            "ol_strong": ["Biology","Chemistry"],
+        },
+    ],
+    "Business|Australia": [
+        {
+            "name": "University of Melbourne / UNSW Business",
+            "program": "B.Com / BCom",
+            "notes": "Highly regarded Australian business programs with strong global alumni networks.",
+            "al_req": [("9708","B")],
+            "ol_strong": ["Economics","Mathematics"],
+        },
+    ],
+    # ── Singapore ───────────────────────────────────────────────────────────────
+    "Engineering|Singapore": [
+        {
+            "name": "National University of Singapore (NUS)",
+            "program": "B.Eng Engineering",
+            "notes": "Ranked Asia's top university. Highly competitive. A Level Maths and Physics at A or A*. Strong industry collaboration with global tech firms.",
+            "al_req": [("9709","A"), ("9702","A")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+        {
+            "name": "Nanyang Technological University (NTU)",
+            "program": "B.Eng Engineering",
+            "notes": "Asia's second-ranked engineering university. Strong focus on applied engineering and sustainability. Maths and Physics at A required.",
+            "al_req": [("9709","A"), ("9702","A")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+    ],
+    "Computer Science|Singapore": [
+        {
+            "name": "NUS School of Computing",
+            "program": "B.Comp Computer Science",
+            "notes": "Asia's top CS school. Internationally recognised — alumni in top Silicon Valley companies. A Level Mathematics at A*. Very competitive.",
+            "al_req": [("9709","A*"), ("9618","A")],
+            "ol_strong": ["Mathematics","Computer Science"],
+        },
+        {
+            "name": "NTU College of Computing",
+            "program": "B.Eng Computer Engineering",
+            "notes": "Strong applied CS and AI programs. Mathematics at A required. Generous scholarship schemes for international students.",
+            "al_req": [("9709","A"), ("9618","B")],
+            "ol_strong": ["Mathematics"],
+        },
+    ],
+    "Medicine|Singapore": [
+        {
+            "name": "NUS Yong Soo Lin School of Medicine",
+            "program": "MBBS",
+            "notes": "Asia's top medical school. Extremely competitive — Biology and Chemistry at A* expected. Interview and selection tests required.",
+            "al_req": [("9700","A*"), ("9701","A*")],
+            "ol_strong": ["Biology","Chemistry"],
+        },
+    ],
+    "Business|Singapore": [
+        {
+            "name": "NUS Business School",
+            "program": "B.Biz / BBA",
+            "notes": "Asia's top business school with strong global rankings and excellent finance/consulting placement.",
+            "al_req": [("9708","A"), ("9709","B")],
+            "ol_strong": ["Economics","Mathematics"],
+        },
+    ],
+    # ── Germany ─────────────────────────────────────────────────────────────────
+    "Engineering|Germany": [
+        {
+            "name": "TU Munich / RWTH Aachen",
+            "program": "B.Sc. Engineering",
+            "notes": "Two of Europe's top engineering universities. Tuition is nearly free (semester contribution ~€100-300). A Level Maths and Physics at B+. German language proficiency (B2) required for German-taught programmes; English-taught programmes available.",
+            "al_req": [("9709","A"), ("9702","B")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+        {
+            "name": "KIT / TU Berlin",
+            "program": "B.Sc. Engineering",
+            "notes": "Highly regarded German engineering universities with strong research profiles. Multiple English-taught programmes available at undergraduate level.",
+            "al_req": [("9709","B"), ("9702","B")],
+            "ol_strong": ["Mathematics","Physics"],
+        },
+    ],
+    "Computer Science|Germany": [
+        {
+            "name": "TU Munich / Saarland University (CS)",
+            "program": "B.Sc. Computer Science",
+            "notes": "Saarland's CS department is world-renowned for AI research. TU Munich has strong industry CS links. English-taught BSc programmes available. Near-zero tuition.",
+            "al_req": [("9709","A"), ("9618","B")],
+            "ol_strong": ["Mathematics","Computer Science"],
+        },
+    ],
+    "Medicine|Germany": [
+        {
+            "name": "Heidelberg / Charité Berlin Medicine",
+            "program": "M.D. (Medizin)",
+            "notes": "Germany's top medical institutions. Almost all programmes are German-taught; C1 German required. Near-zero tuition. Admissions via numerus clausus (NC) — equivalent of A*AA typically needed.",
+            "al_req": [("9700","A"), ("9701","A")],
+            "ol_strong": ["Biology","Chemistry"],
+        },
+    ],
 }
 
 

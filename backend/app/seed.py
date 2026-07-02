@@ -139,15 +139,58 @@ AL_BASE_ENTRIES = {
 }
 
 
+# COVID disruption factors relative to 2022 (reference year = 1.0).
+# 2020–2021: reduced exam sittings globally; 2023–2024: post-COVID rebound.
+_YEAR_FACTOR = {2020: 0.88, 2021: 0.91, 2022: 1.00, 2023: 1.05, 2024: 1.09, 2025: 1.12}
+
+# Per-subject annual compounding growth rate (applied from 2022 reference).
+# >1.0 = growing; <1.0 = declining.  Based on observable STEM vs humanities shifts.
+_SUBJ_GROWTH = {
+    "2210": 1.14, "9618": 1.12,  # Computer Science — explosive growth
+    "5090": 1.07, "9700": 1.07,  # Biology
+    "2281": 1.06, "9708": 1.05,  # Economics
+    "5014": 1.06,                 # Environmental Management
+    "4037": 1.05, "9231": 1.04,  # Add./Further Math
+    "5054": 1.04, "9702": 1.03,  # Physics
+    "5070": 1.04, "9701": 1.03,  # Chemistry
+    "4024": 1.03, "9709": 1.02,  # Mathematics
+    "1123": 1.02, "9093": 1.02,  # English
+    "7707": 1.03, "9706": 1.03,  # Accounting
+    "2058": 1.01, "2059": 1.01,  # Islamiyat / Pakistan Studies
+    "7094": 1.00, "3204": 0.99,  # Bangladesh/Bengali Studies
+    "9084": 1.01, "9694": 0.99,  # Law / Psychology
+    "9699": 1.01, "8021": 1.03,  # Sociology / Media Studies
+    "9489": 1.00, "9695": 1.00,  # History / English Lit
+    "9990": 1.02, "9609": 1.01,  # Psychology / Business
+    "8680": 0.99,                 # Languages
+    "2010": 0.93,                 # Classical Studies — declining
+    "3015": 0.92,                 # Literature (standalone)
+    "6130": 0.90,                 # Design Technology
+    "3180": 0.94,                 # Music
+    "2147": 0.95,                 # ICT legacy (being replaced by CS)
+    "6090": 0.97,                 # Art
+    "7100": 0.98,                 # Travel & Tourism
+    "7115": 0.98,
+    "2035": 0.93,                 # Spanish (small cohort)
+    "3247": 0.95, "3248": 0.95,  # Urdu
+    "2069": 1.01, "5129": 1.04,  # Sociology / CS variant
+    "2251": 1.03,
+}
+
+
 def _build_stats(grade_map, base_entries):
     rows = []
     for code, years in grade_map.items():
-        base = base_entries.get(code, 5000)
-        for i, year in enumerate(sorted(years)):
+        base   = base_entries.get(code, 5000)
+        growth = _SUBJ_GROWTH.get(code, 1.02)
+        for year in sorted(years):
             a_star, a_plus, b_plus, c_plus, d_plus, e_plus = years[year]
+            yf      = _YEAR_FACTOR.get(year, 1.0)
+            trend   = growth ** (year - 2022)          # compound from 2022 reference
+            count   = int(base * yf * trend)
             rows.append({
                 "subject_code": code, "year": year, "region": "Global",
-                "entry_count": int(base * (1 + 0.04 * i)),
+                "entry_count": max(500, count),
                 "grade_a_star_pct": round(a_star, 1),
                 "grade_a_pct":      round(a_plus  - a_star, 1),
                 "grade_b_pct":      round(b_plus  - a_plus,  1),
