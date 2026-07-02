@@ -1403,7 +1403,7 @@ document.getElementById('uc-check-btn').addEventListener('click', async () => {
     }
 
     const btn = document.getElementById('uc-check-btn');
-    btn.innerHTML = '<span class="loader"></span> Checking…';
+    btn.innerHTML = '<span class="loader"></span><span>Checking…</span>';
     btn.disabled  = true;
 
     const payload = {
@@ -1424,7 +1424,7 @@ document.getElementById('uc-check-btn').addEventListener('click', async () => {
         alert('Could not fetch results. Please check your connection.');
     }
 
-    btn.innerHTML = '<span>Check Universities</span><i data-lucide="search"></i>';
+    btn.innerHTML = '<i data-lucide="building-2"></i><span>Check Universities</span><i data-lucide="arrow-right"></i>';
     btn.disabled  = false;
     lucide.createIcons();
 });
