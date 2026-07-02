@@ -2917,7 +2917,8 @@ input::placeholder, textarea::placeholder { color: #94a3b8; opacity: 1; }
 .bd-uni-item.tier-elite { border-left-color: #1e4d8c; background: rgba(30,77,140,0.05); }
 .bd-uni-item.tier-strong{ border-left-color: #1a6b5c; }
 .bd-uni-item.tier-good  { border-left-color: #d97706; background: rgba(217,119,6,0.04); }
-.bd-uni-item.tier-private{ border-left-color: #94a3b8; background: rgba(148,163,184,0.06); }
+.bd-uni-item.tier-private    { border-left-color: #94a3b8; background: rgba(148,163,184,0.06); }
+.bd-uni-item.tier-accessible { border-left-color: #94a3b8; background: rgba(148,163,184,0.04); }
 .bd-uni-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; gap: 10px; }
 .bd-uni-name { font-weight: 700; color: #1e2028; }
 .bd-uni-badge {
@@ -2999,4 +3000,67 @@ input::placeholder, textarea::placeholder { color: #94a3b8; opacity: 1; }
     z-index: 10;
 }
 .main-content { padding-bottom: 32px; }
+
+/* ── Sidebar nav group labels ── */
+.nav-group-label {
+    font-size: .66rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    color: rgba(255,255,255,0.35);
+    padding: 16px 16px 5px;
+    user-select: none;
+}
+
+/* ── University Eligibility nav button (standalone, accent-styled) ── */
+.nav-btn--uni {
+    margin-top: 12px;
+    background: linear-gradient(135deg, rgba(26,107,92,0.18), rgba(30,77,140,0.12));
+    border: 1.5px solid rgba(26,107,92,0.22);
+    border-radius: 10px;
+}
+.nav-btn--uni:hover { background: linear-gradient(135deg, rgba(26,107,92,0.28), rgba(30,77,140,0.2)); }
+.nav-btn--uni.active { background: linear-gradient(135deg, #1a6b5c, #1e4d8c); }
+
+/* ── UC Curriculum chooser ── */
+.uc-curriculum-chooser {
+    background: #fff;
+    border-radius: 18px;
+    box-shadow: 0 4px 24px rgba(26,31,46,0.08);
+    padding: 32px 36px 28px;
+    margin-bottom: 24px;
+    text-align: center;
+}
+.uc-curric-pills {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+.uc-curric-pill {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 22px 30px;
+    border-radius: 14px;
+    border: 2px solid rgba(26,31,46,0.12);
+    background: #f8f5f0;
+    color: #1e2028;
+    cursor: pointer;
+    transition: all .2s;
+    min-width: 200px;
+    font-family: inherit;
+}
+.uc-curric-pill:hover {
+    border-color: #1a6b5c;
+    background: rgba(26,107,92,0.06);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(26,107,92,0.12);
+}
+.uc-curric-name { font-weight: 700; font-size: .97rem; }
+.uc-curric-desc { font-size: .78rem; color: #5a6477; text-align: center; }
+
+/* ── BD eligibility icon placeholder ── */
+.bd-elig-icon-placeholder { width: 1.6rem; flex-shrink: 0; }
 

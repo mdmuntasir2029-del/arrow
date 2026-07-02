@@ -17,7 +17,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="css/style.css?v=4">
+    <link rel="stylesheet" href="css/style.css?v=5">
 </head>
 <body>
     <div class="app-container">
@@ -33,6 +33,8 @@
                     <i data-lucide="home"></i>
                     <span>Home</span>
                 </button>
+
+                <div class="nav-group-label">Foreign Curriculum</div>
                 <button class="nav-btn" data-tab="dashboard">
                     <i data-lucide="bar-chart-2"></i>
                     <span>Subject Analytics</span>
@@ -45,21 +47,29 @@
                     <i data-lucide="graduation-cap"></i>
                     <span>A Level Advisor</span>
                 </button>
-                <button class="nav-btn" data-tab="uni-checker">
-                    <i data-lucide="building-2"></i>
-                    <span>University Checker</span>
-                </button>
-                <button class="nav-btn" data-tab="ssc-advisor">
-                    <i data-lucide="book-open"></i>
-                    <span>SSC Advisor</span>
-                </button>
-                <button class="nav-btn" data-tab="hsc-advisor">
-                    <i data-lucide="award"></i>
-                    <span>HSC Advisor</span>
-                </button>
                 <button class="nav-btn" data-tab="diagnostics">
                     <i data-lucide="file-check-2"></i>
                     <span>Script Diagnostics</span>
+                </button>
+
+                <div class="nav-group-label">National Curriculum</div>
+                <button class="nav-btn" data-tab="ssc-advisor">
+                    <i data-lucide="award"></i>
+                    <span>HSC Advisor</span>
+                </button>
+                <button class="nav-btn" data-tab="new-ssc-advisor">
+                    <i data-lucide="book-open"></i>
+                    <span>SSC Advisor</span>
+                </button>
+
+                <button class="nav-btn nav-btn--uni" data-tab="uni-checker">
+                    <i data-lucide="building-2"></i>
+                    <span>Check University Eligibility</span>
+                </button>
+
+                <button class="nav-btn" data-tab="admin" id="nav-admin-btn" style="display:none;margin-top:8px;opacity:.7">
+                    <i data-lucide="shield"></i>
+                    <span>Admin Panel</span>
                 </button>
             </nav>
             
@@ -931,100 +941,135 @@
                 </div>
             </section>
 
-            <!-- TAB: HSC ADVISOR -->
-            <section id="tab-hsc-advisor" class="tab-section">
+            <!-- TAB: NEW SSC ADVISOR (8th grade → SSC stream) -->
+            <section id="tab-new-ssc-advisor" class="tab-section">
                 <div class="bd-advisor-layout">
                     <!-- Left: Input -->
                     <div class="bd-input-panel glass-card">
                         <div class="bd-panel-header">
-                            <h3>HSC Grade Entry</h3>
-                            <p>Enter your SSC GPA and HSC results to get combined GPA, university eligibility, and international equivalence.</p>
-                        </div>
-
-                        <div class="form-group" style="margin-bottom:16px">
-                            <label class="form-label">SSC GPA (out of 5.00)</label>
-                            <input type="number" id="hsc-ssc-gpa" class="form-select" min="0" max="5" step="0.01" placeholder="e.g. 4.75" style="max-width:180px">
-                        </div>
-
-                        <div class="form-group" style="margin-bottom:20px">
-                            <label class="form-label">HSC Stream</label>
-                            <div class="bd-stream-pills" id="hsc-stream-pills">
-                                <button class="bd-stream-pill active" data-stream="Science">Science</button>
-                                <button class="bd-stream-pill" data-stream="Commerce">Commerce</button>
-                                <button class="bd-stream-pill" data-stream="Humanities">Humanities</button>
-                            </div>
+                            <h3>8th Grade / JSC Grade Entry</h3>
+                            <p>Enter your 8th grade (JSC / JDC) results. The advisor will analyse your strengths and recommend the best SSC stream for you.</p>
                         </div>
 
                         <div class="bd-grade-table-wrap">
                             <table class="bd-grade-table">
                                 <thead><tr><th>Subject</th><th>Grade</th></tr></thead>
-                                <tbody id="hsc-grade-body"></tbody>
+                                <tbody id="jsc-grade-body"></tbody>
                             </table>
                         </div>
 
-                        <button class="btn btn-primary btn-block" id="hsc-calculate-btn" style="margin-top:20px">
-                            <i data-lucide="sparkles"></i>&nbsp; Calculate &amp; Get University Matches
+                        <div class="form-group" style="margin-top:18px">
+                            <label class="form-label" style="margin-bottom:6px;display:block">Optional: Upload your JSC result sheet</label>
+                            <div class="upload-dropzone" id="jsc-dropzone" style="padding:16px 12px">
+                                <i data-lucide="upload-cloud" class="dropzone-icon" style="width:28px;height:28px"></i>
+                                <p style="font-size:.82rem">Drag result image here or <span>browse</span></p>
+                                <input type="file" id="jsc-file-input" accept="image/*,application/pdf" style="display:none">
+                                <span class="file-info" id="jsc-file-info"></span>
+                            </div>
+                        </div>
+
+                        <button class="btn btn-primary btn-block" id="jsc-calculate-btn" style="margin-top:18px">
+                            <i data-lucide="compass"></i>&nbsp; Analyse &amp; Recommend SSC Stream
                         </button>
                     </div>
 
                     <!-- Right: Results -->
-                    <div class="bd-results-panel" id="hsc-results-panel" style="display:none">
-                        <!-- Combined GPA card -->
+                    <div class="bd-results-panel" id="jsc-results-panel" style="display:none">
+                        <!-- GPA card -->
                         <div class="glass-card bd-gpa-card">
-                            <div class="bd-combined-row">
-                                <div class="bd-combined-item">
-                                    <div class="bd-gpa-number" id="hsc-gpa-value">0.00</div>
-                                    <div class="bd-gpa-label">HSC GPA / 5.00</div>
-                                </div>
-                                <div class="bd-combined-plus">+</div>
-                                <div class="bd-combined-item">
-                                    <div class="bd-gpa-number" id="hsc-ssc-display">0.00</div>
-                                    <div class="bd-gpa-label">SSC GPA / 5.00</div>
-                                </div>
-                                <div class="bd-combined-plus">=</div>
-                                <div class="bd-combined-item bd-combined-total">
-                                    <div class="bd-gpa-number" id="hsc-combined-value">0.00</div>
-                                    <div class="bd-gpa-label">Combined / 10.00</div>
-                                </div>
+                            <div class="bd-gpa-display">
+                                <div class="bd-gpa-number" id="jsc-gpa-value">0.00</div>
+                                <div class="bd-gpa-label">JSC / 8th Grade GPA <span style="opacity:.6;font-size:.75rem">/ 5.00</span></div>
                             </div>
-                            <div class="bd-gpa-bar-wrap" style="margin-top:14px">
-                                <div class="bd-gpa-bar-fill" id="hsc-combined-bar"></div>
+                            <div class="bd-gpa-bar-wrap">
+                                <div class="bd-gpa-bar-fill" id="jsc-gpa-bar"></div>
                             </div>
-                            <p class="bd-gpa-verdict" id="hsc-gpa-verdict"></p>
+                            <p class="bd-gpa-verdict" id="jsc-gpa-verdict"></p>
                         </div>
 
-                        <!-- University eligibility -->
+                        <!-- Stream recommendation -->
                         <div class="glass-card">
-                            <h4 style="margin-bottom:14px"><i data-lucide="building-2" style="width:16px;height:16px;vertical-align:-2px"></i> Bangladesh University Eligibility</h4>
-                            <div id="hsc-uni-eligibility" class="bd-uni-eligibility"></div>
+                            <h4 style="margin-bottom:14px"><i data-lucide="git-branch" style="width:16px;height:16px;vertical-align:-2px"></i> Recommended SSC Stream</h4>
+                            <div id="jsc-stream-rec" class="bd-recommendation-box" style="font-size:.9rem"></div>
                         </div>
 
-                        <!-- International equivalence -->
+                        <!-- Subject strengths -->
                         <div class="glass-card">
-                            <h4 style="margin-bottom:14px"><i data-lucide="globe" style="width:16px;height:16px;vertical-align:-2px"></i> Approximate International Equivalence</h4>
-                            <div id="hsc-intl-equivalence" class="bd-intl-equiv"></div>
+                            <h4 style="margin-bottom:14px"><i data-lucide="bar-chart-2" style="width:16px;height:16px;vertical-align:-2px"></i> Strength Analysis</h4>
+                            <div id="jsc-strength-breakdown" class="bd-subject-breakdown"></div>
                         </div>
 
-                        <!-- Advisor note -->
-                        <div class="glass-card explanation-banner">
-                            <div class="ai-header">
-                                <i data-lucide="message-square"></i>
-                                <h4>Advisor Note</h4>
-                            </div>
-                            <p id="hsc-advisor-note"></p>
+                        <!-- All 3 streams overview -->
+                        <div class="glass-card">
+                            <h4 style="margin-bottom:14px"><i data-lucide="layers" style="width:16px;height:16px;vertical-align:-2px"></i> Stream Comparison</h4>
+                            <div id="jsc-stream-comparison" class="bd-eligibility-list"></div>
                         </div>
                     </div>
                 </div>
             </section>
 
-            <!-- TAB: UNIVERSITY CHECKER -->
+            <!-- TAB: ADMIN PANEL -->
+            <section id="tab-admin" class="tab-section">
+                <div class="glass-card" style="margin-bottom:20px">
+                    <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px">
+                        <i data-lucide="shield" style="width:22px;height:22px;color:var(--accent)"></i>
+                        <h3 class="card-title" style="margin:0">Admin Panel</h3>
+                    </div>
+                    <div class="form-group" style="margin-bottom:14px;max-width:320px">
+                        <label class="form-label">Admin Key</label>
+                        <input type="password" id="admin-key-input" class="form-input" placeholder="Enter admin key to unlock" autocomplete="off">
+                    </div>
+                    <button class="btn btn-primary" id="admin-load-btn" style="margin-bottom:20px">
+                        <i data-lucide="refresh-cw" style="width:14px;height:14px"></i>&nbsp; Load Users
+                    </button>
+                    <div id="admin-error" class="error-msg" style="display:none;margin-bottom:12px"></div>
+                    <div id="admin-users-wrap" style="display:none">
+                        <p style="color:var(--text-secondary);font-size:.82rem;margin-bottom:12px" id="admin-user-count"></p>
+                        <div class="history-table-wrap">
+                            <table class="history-table" id="admin-users-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width:8%">#</th>
+                                        <th style="width:30%">Name</th>
+                                        <th>Email</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-users-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB: CHECK UNIVERSITY ELIGIBILITY -->
             <section id="tab-uni-checker" class="tab-section">
+
+                <!-- Curriculum selector -->
+                <div class="uc-curriculum-chooser" id="uc-curriculum-chooser">
+                    <h3 style="margin-bottom:8px;font-size:1.1rem;font-weight:700;color:#1e2028">Select Your Curriculum</h3>
+                    <p style="color:#5a6477;font-size:.86rem;margin-bottom:18px">This tool works for both Cambridge International (A Level) and Bangladesh National (HSC) students.</p>
+                    <div class="uc-curric-pills">
+                        <button class="uc-curric-pill" id="btn-curric-cambridge">
+                            <i data-lucide="globe-2" style="width:20px;height:20px"></i>
+                            <span class="uc-curric-name">Cambridge / International</span>
+                            <span class="uc-curric-desc">A Level grades → universities worldwide</span>
+                        </button>
+                        <button class="uc-curric-pill" id="btn-curric-national">
+                            <i data-lucide="flag" style="width:20px;height:20px"></i>
+                            <span class="uc-curric-name">Bangladesh National (HSC)</span>
+                            <span class="uc-curric-desc">SSC + HSC GPA → BD university eligibility</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Cambridge mode -->
+                <div id="uc-cambridge-mode" style="display:none">
 
                 <!-- Input card -->
                 <div class="glass-card" style="margin-bottom:24px">
                     <div style="margin-bottom:20px">
-                        <h3 class="card-title">University Admission Checker</h3>
-                        <p style="color:var(--text-secondary);margin-top:6px;font-size:.92rem;">Already completed your A Levels? Enter your grades below and instantly see which universities you qualify for — with real entry-requirement matching and likelihood scores.</p>
+                        <h3 class="card-title">Cambridge / International A Level Checker</h3>
+                        <p style="color:var(--text-secondary);margin-top:6px;font-size:.92rem;">Enter your A Level grades below and instantly see which universities you qualify for — with real entry-requirement matching and likelihood scores.</p>
                     </div>
 
                     <!-- Grade table -->
@@ -1080,7 +1125,6 @@
                                 <option value="Hong Kong">Hong Kong</option>
                                 <option value="Sweden">Sweden</option>
                                 <option value="China">China</option>
-                                <option value="Global">Global / Undecided</option>
                             </select>
                         </div>
                     </div>
@@ -1159,6 +1203,88 @@
                 </div>
                 </div>
 
+                <!-- National Curriculum (HSC) mode -->
+                <div id="uc-national-mode" style="display:none">
+                    <div class="bd-advisor-layout">
+                        <!-- Left: Input -->
+                        <div class="bd-input-panel glass-card">
+                            <div class="bd-panel-header">
+                                <h3>HSC Grade Entry</h3>
+                                <p>Enter your SSC GPA and HSC results to get combined GPA, university eligibility, and international equivalence.</p>
+                            </div>
+
+                            <div class="form-group" style="margin-bottom:16px">
+                                <label class="form-label">SSC GPA (out of 5.00)</label>
+                                <input type="number" id="uc-hsc-ssc-gpa" class="form-select" min="0" max="5" step="0.01" placeholder="e.g. 4.75" style="max-width:180px">
+                            </div>
+
+                            <div class="form-group" style="margin-bottom:20px">
+                                <label class="form-label">HSC Stream</label>
+                                <div class="bd-stream-pills" id="uc-hsc-stream-pills">
+                                    <button class="bd-stream-pill active" data-stream="Science">Science</button>
+                                    <button class="bd-stream-pill" data-stream="Commerce">Commerce</button>
+                                    <button class="bd-stream-pill" data-stream="Humanities">Humanities</button>
+                                </div>
+                            </div>
+
+                            <div class="bd-grade-table-wrap">
+                                <table class="bd-grade-table">
+                                    <thead><tr><th>Subject</th><th>Grade</th></tr></thead>
+                                    <tbody id="uc-hsc-grade-body"></tbody>
+                                </table>
+                            </div>
+
+                            <button class="btn btn-primary btn-block" id="uc-hsc-calculate-btn" style="margin-top:20px">
+                                <i data-lucide="sparkles"></i>&nbsp; Calculate &amp; Get University Matches
+                            </button>
+                        </div>
+
+                        <!-- Right: Results -->
+                        <div class="bd-results-panel" id="uc-hsc-results-panel" style="display:none">
+                            <div class="glass-card bd-gpa-card">
+                                <div class="bd-combined-row">
+                                    <div class="bd-combined-item">
+                                        <div class="bd-gpa-number" id="uc-hsc-gpa-value">0.00</div>
+                                        <div class="bd-gpa-label">HSC GPA / 5.00</div>
+                                    </div>
+                                    <div class="bd-combined-plus">+</div>
+                                    <div class="bd-combined-item">
+                                        <div class="bd-gpa-number" id="uc-hsc-ssc-display">0.00</div>
+                                        <div class="bd-gpa-label">SSC GPA / 5.00</div>
+                                    </div>
+                                    <div class="bd-combined-plus">=</div>
+                                    <div class="bd-combined-item bd-combined-total">
+                                        <div class="bd-gpa-number" id="uc-hsc-combined-value">0.00</div>
+                                        <div class="bd-gpa-label">Combined / 10.00</div>
+                                    </div>
+                                </div>
+                                <div class="bd-gpa-bar-wrap" style="margin-top:14px">
+                                    <div class="bd-gpa-bar-fill" id="uc-hsc-combined-bar"></div>
+                                </div>
+                                <p class="bd-gpa-verdict" id="uc-hsc-gpa-verdict"></p>
+                            </div>
+
+                            <div class="glass-card">
+                                <h4 style="margin-bottom:14px"><i data-lucide="building-2" style="width:16px;height:16px;vertical-align:-2px"></i> Bangladesh University Eligibility</h4>
+                                <div id="uc-hsc-uni-eligibility" class="bd-uni-eligibility"></div>
+                            </div>
+
+                            <div class="glass-card">
+                                <h4 style="margin-bottom:14px"><i data-lucide="globe" style="width:16px;height:16px;vertical-align:-2px"></i> Approximate International Equivalence</h4>
+                                <div id="uc-hsc-intl-equivalence" class="bd-intl-equiv"></div>
+                            </div>
+
+                            <div class="glass-card explanation-banner">
+                                <div class="ai-header">
+                                    <i data-lucide="message-square"></i>
+                                    <h4>Advisor Note</h4>
+                                </div>
+                                <p id="uc-hsc-advisor-note"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
             </section>
 
         </main>
@@ -1166,6 +1292,6 @@
 
     <div class="app-copyright">© 2025 Arrow &nbsp;·&nbsp; Muntasir Z. &amp; Rukunuzzaman &nbsp;·&nbsp; All rights reserved</div>
 
-    <script src="js/app.js?v=4"></script>
+    <script src="js/app.js?v=5"></script>
 </body>
 </html>

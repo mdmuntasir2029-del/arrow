@@ -32,15 +32,19 @@ function switchTab(tabName) {
     });
 
     appState.currentTab = tabName;
+    activityLog('tab_visit', tabName);
 
     // Update header text — home tab has no header to keep the hero clean
     const titles = {
         home: ['', ''],
         dashboard: ['Subject Analytics', 'Year-on-year entry trends and grade distributions'],
         advisor: ['O Level Advisor', 'Build, audit, and optimize your O Level subject profile'],
-        'al-advisor': ['A Level Advisor', 'Check HSC equivalence and match universities'],
-        'uni-checker': ['University Checker', 'Enter your A Level grades and match universities worldwide'],
+        'al-advisor': ['A Level Advisor', 'Check A Level equivalence and match universities'],
+        'uni-checker': ['Check University Eligibility', 'Enter your grades and match universities worldwide'],
         diagnostics: ['Script Diagnostics', 'Upload handwritten exam scripts for keyword gap analysis'],
+        'ssc-advisor': ['HSC Advisor', 'Analyse your SSC results and check HSC college eligibility'],
+        'new-ssc-advisor': ['SSC Advisor', 'Analyse your 8th grade results and find your best SSC stream'],
+        admin: ['Admin Panel', 'View registered users and system information'],
     };
     const [title, subtitle] = titles[tabName] || ['', ''];
     document.getElementById('page-title').textContent = title;
@@ -52,17 +56,11 @@ function switchTab(tabName) {
         loadDashboardStats();
     }
 
-    // Pre-populate university checker rows; rebuild if subjects loaded after initial visit
+    // University Checker: always reset to curriculum chooser on tab entry
     if (tabName === 'uni-checker') {
-        const tbody  = document.getElementById('uc-grades-body');
-        const alSubs = appState.subjects.filter(s => s.level === 'A');
-        const firstSel = tbody.querySelector('.uc-code-sel');
-        const rowsEmpty   = !tbody.children.length;
-        const optsEmpty   = firstSel && firstSel.options.length <= 1 && alSubs.length > 0;
-        if (rowsEmpty || optsEmpty) {
-            tbody.innerHTML = '';
-            addUcRow(); addUcRow(); addUcRow();
-        }
+        document.getElementById('uc-curriculum-chooser').style.display = '';
+        document.getElementById('uc-cambridge-mode').style.display = 'none';
+        document.getElementById('uc-national-mode').style.display = 'none';
     }
 
     // Reinitialize icons for new tab content
@@ -862,6 +860,8 @@ async function handleTranscriptFile(file) {
     infoEl.textContent = `Uploading: ${file.name} — extracting grades...`;
 
     const result = await apiUpload('/api/parser/transcript', file);
+    resourceStore('transcript', file.name);
+    activityLog('transcript_upload', file.name);
 
     if (result && result.parsed_subjects) {
         const subjects = result.parsed_subjects;
@@ -930,6 +930,8 @@ document.getElementById('run-diagnostic-btn').addEventListener('click', async ()
     const boardInput = document.querySelector('input[name="board_system"]:checked');
     const boardSystem = boardInput ? boardInput.value : 'cambridge_ol';
     let result = await apiUpload('/api/parser/diagnostics', appState.selectedDiagnosticFile, { board_system: boardSystem });
+    resourceStore('script', appState.selectedDiagnosticFile.name);
+    activityLog('script_upload', appState.selectedDiagnosticFile.name);
 
     // Fallback mock data
     if (!result) {
@@ -1702,14 +1704,14 @@ function renderSSCResults(gpa, subjectGrades) {
     // College eligibility
     const elig = document.getElementById('ssc-eligibility-list');
     const items = [
-        { icon: '🏫', name: 'Dhaka College / Rajshahi College (Top Govt.)', note: 'Requires GPA 5.0 in SSC. Highly competitive — limited seats.', status: gpa >= 5.0 ? 'elig-yes' : 'elig-no', label: gpa >= 5.0 ? 'Eligible' : 'GPA 5.0 required' },
-        { icon: '🎓', name: 'Notre Dame / Viqarunnisa / Govt. City College', note: 'Requires GPA 4.5–5.0. Apply early — very competitive intake.', status: gpa >= 4.5 ? 'elig-yes' : gpa >= 4.0 ? 'elig-maybe' : 'elig-no', label: gpa >= 4.5 ? 'Eligible' : gpa >= 4.0 ? 'Borderline' : 'GPA 4.5+ recommended' },
-        { icon: '🏛️', name: 'Government Colleges (District Level)', note: 'Generally requires GPA 3.5–4.5 depending on college and district.', status: gpa >= 3.5 ? 'elig-yes' : 'elig-maybe', label: gpa >= 3.5 ? 'Eligible' : 'Check local requirements' },
+        { icon: '', name: 'Dhaka College / Rajshahi College (Top Govt.)', note: 'Requires GPA 5.0 in SSC. Highly competitive — limited seats.', status: gpa >= 5.0 ? 'elig-yes' : 'elig-no', label: gpa >= 5.0 ? 'Eligible' : 'GPA 5.0 required' },
+        { icon: '', name: 'Notre Dame / Viqarunnisa / Govt. City College', note: 'Requires GPA 4.5–5.0. Apply early — very competitive intake.', status: gpa >= 4.5 ? 'elig-yes' : gpa >= 4.0 ? 'elig-maybe' : 'elig-no', label: gpa >= 4.5 ? 'Eligible' : gpa >= 4.0 ? 'Borderline' : 'GPA 4.5+ recommended' },
+        { icon: '', name: 'Government Colleges (District Level)', note: 'Generally requires GPA 3.5–4.5 depending on college and district.', status: gpa >= 3.5 ? 'elig-yes' : 'elig-maybe', label: gpa >= 3.5 ? 'Eligible' : 'Check local requirements' },
         { icon: '📚', name: 'Private Colleges (HSC)', note: 'Most private colleges accept GPA 2.0 and above. Various scholarship options available.', status: gpa >= 2.0 ? 'elig-yes' : 'elig-maybe', label: 'Generally Open' },
     ];
     elig.innerHTML = items.map(item =>
         `<div class="bd-eligibility-item">
-            <div class="bd-elig-icon">${item.icon}</div>
+            ${item.icon ? `<div class="bd-elig-icon">${item.icon}</div>` : '<div class="bd-elig-icon-placeholder"></div>'}
             <div class="bd-elig-info">
                 <div class="bd-elig-name">${item.name}</div>
                 <div class="bd-elig-note">${item.note}</div>
@@ -1722,19 +1724,39 @@ function renderSSCResults(gpa, subjectGrades) {
     lucide.createIcons();
 }
 
-// ── HSC Stream pills ──────────────────────────────────────────
+// ── UC Curriculum chooser ──────────────────────────────────────
+document.getElementById('btn-curric-cambridge').addEventListener('click', () => {
+    document.getElementById('uc-curriculum-chooser').style.display = 'none';
+    document.getElementById('uc-cambridge-mode').style.display = '';
+    document.getElementById('uc-national-mode').style.display = 'none';
+    const tbody  = document.getElementById('uc-grades-body');
+    const alSubs = appState.subjects.filter(s => s.level === 'A');
+    if (!tbody.children.length || (!tbody.querySelector('.uc-code-sel') && alSubs.length > 0)) {
+        tbody.innerHTML = '';
+        addUcRow(); addUcRow(); addUcRow();
+    }
+});
+
+document.getElementById('btn-curric-national').addEventListener('click', () => {
+    document.getElementById('uc-curriculum-chooser').style.display = 'none';
+    document.getElementById('uc-cambridge-mode').style.display = 'none';
+    document.getElementById('uc-national-mode').style.display = '';
+    buildUcHSCTable();
+});
+
+// ── HSC (inside UC) ──────────────────────────────────────────
 let hscStream = 'Science';
-document.querySelectorAll('#hsc-stream-pills .bd-stream-pill').forEach(btn => {
+document.querySelectorAll('#uc-hsc-stream-pills .bd-stream-pill').forEach(btn => {
     btn.addEventListener('click', () => {
-        document.querySelectorAll('#hsc-stream-pills .bd-stream-pill').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('#uc-hsc-stream-pills .bd-stream-pill').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         hscStream = btn.dataset.stream;
-        buildHSCTable();
+        buildUcHSCTable();
     });
 });
 
-function buildHSCTable() {
-    const tbody = document.getElementById('hsc-grade-body');
+function buildUcHSCTable() {
+    const tbody = document.getElementById('uc-hsc-grade-body');
     const subjects = [...HSC_SUBJECTS.compulsory, ...(HSC_SUBJECTS[hscStream] || [])];
     tbody.innerHTML = subjects.map(s => `
         <tr>
@@ -1743,14 +1765,14 @@ function buildHSCTable() {
         </tr>`).join('');
 }
 
-document.getElementById('hsc-calculate-btn').addEventListener('click', () => {
-    const sscGpa = parseFloat(document.getElementById('hsc-ssc-gpa').value);
+document.getElementById('uc-hsc-calculate-btn').addEventListener('click', () => {
+    const sscGpa = parseFloat(document.getElementById('uc-hsc-ssc-gpa').value);
     if (isNaN(sscGpa) || sscGpa < 0 || sscGpa > 5) {
         alert('Please enter a valid SSC GPA between 0.00 and 5.00.');
         return;
     }
 
-    const rows = document.querySelectorAll('#hsc-grade-body tr');
+    const rows = document.querySelectorAll('#uc-hsc-grade-body tr');
     const grades = [];
     const subjectGrades = [];
     rows.forEach(row => {
@@ -1765,13 +1787,13 @@ document.getElementById('hsc-calculate-btn').addEventListener('click', () => {
 });
 
 function renderHSCResults(sscGpa, hscGpa, subjectGrades) {
-    document.getElementById('hsc-results-panel').style.display = '';
+    document.getElementById('uc-hsc-results-panel').style.display = '';
     const combined = +(sscGpa + hscGpa).toFixed(2);
 
-    document.getElementById('hsc-gpa-value').textContent = hscGpa.toFixed(2);
-    document.getElementById('hsc-ssc-display').textContent = sscGpa.toFixed(2);
-    document.getElementById('hsc-combined-value').textContent = combined.toFixed(2);
-    document.getElementById('hsc-combined-bar').style.width = ((combined / 10) * 100) + '%';
+    document.getElementById('uc-hsc-gpa-value').textContent = hscGpa.toFixed(2);
+    document.getElementById('uc-hsc-ssc-display').textContent = sscGpa.toFixed(2);
+    document.getElementById('uc-hsc-combined-value').textContent = combined.toFixed(2);
+    document.getElementById('uc-hsc-combined-bar').style.width = ((combined / 10) * 100) + '%';
 
     const verdict = combined >= 10.0 ? 'Perfect combined GPA — eligible for every institution in Bangladesh and internationally competitive.' :
                     combined >= 9.5  ? 'Exceptional result. BUET, medical colleges and top public universities well within reach.' :
@@ -1779,14 +1801,14 @@ function renderHSCResults(sscGpa, hscGpa, subjectGrades) {
                     combined >= 8.0  ? 'Good combined GPA. Public universities and strong private options available.' :
                     combined >= 7.0  ? 'Average combined GPA. Private universities and some public options accessible.' :
                                        'Below average combined GPA. Scholarship opportunities at private universities; consider additional study.';
-    document.getElementById('hsc-gpa-verdict').textContent = verdict;
+    document.getElementById('uc-hsc-gpa-verdict').textContent = verdict;
 
     // University eligibility
     const gradeMap = {};
     subjectGrades.forEach(({ subj, grade }) => { gradeMap[subj] = grade; });
     const hasSubject = (req) => req.every(sub => Object.keys(gradeMap).some(k => k.toLowerCase().includes(sub.toLowerCase())));
 
-    const eligContainer = document.getElementById('hsc-uni-eligibility');
+    const eligContainer = document.getElementById('uc-hsc-uni-eligibility');
     eligContainer.innerHTML = HSC_BD_UNIVERSITIES.map(uni => {
         const streamOk = !uni.stream || hscStream === uni.stream;
         const subjOk   = !uni.subjects.length || hasSubject(uni.subjects);
@@ -1805,7 +1827,7 @@ function renderHSCResults(sscGpa, hscGpa, subjectGrades) {
     }).join('');
 
     // International equivalence
-    const intlContainer = document.getElementById('hsc-intl-equivalence');
+    const intlContainer = document.getElementById('uc-hsc-intl-equivalence');
     intlContainer.innerHTML = HSC_INTL_EQUIVALENCE.map(({ system, mapFn }) =>
         `<div class="bd-intl-row">
             <span class="bd-intl-system">${system}</span>
@@ -1814,7 +1836,7 @@ function renderHSCResults(sscGpa, hscGpa, subjectGrades) {
     ).join('');
 
     // Advisor note
-    const noteEl = document.getElementById('hsc-advisor-note');
+    const noteEl = document.getElementById('uc-hsc-advisor-note');
     const publicUnis = HSC_BD_UNIVERSITIES.filter(u => {
         const streamOk = !u.stream || hscStream === u.stream;
         const subjOk   = !u.subjects.length || hasSubject(u.subjects);
@@ -1826,13 +1848,114 @@ function renderHSCResults(sscGpa, hscGpa, subjectGrades) {
         noteEl.textContent = `Your combined GPA of ${combined.toFixed(2)} qualifies you for private university programmes. Consider targeting institutions with merit scholarships. For improvement, focused preparation on your weaker HSC subjects before the next series can significantly improve your options.`;
     }
 
-    document.getElementById('hsc-results-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById('uc-hsc-results-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
     lucide.createIcons();
 }
 
-// Initialise SSC and HSC tables on first load
+// ── New SSC Advisor (JSC / 8th grade → SSC stream) ───────────
+const JSC_SUBJECTS = [
+    'Bangla', 'English', 'Mathematics', 'Science',
+    'Bangladesh & World Digital Technology', 'Bangladesh & Global Studies',
+    'Religious Studies', 'Arts & Crafts / Physical Education',
+];
+
+function buildJSCTable() {
+    const tbody = document.getElementById('jsc-grade-body');
+    if (!tbody) return;
+    tbody.innerHTML = JSC_SUBJECTS.map(s => `
+        <tr>
+            <td>${s}</td>
+            <td>${buildGradeSelect(s)}</td>
+        </tr>`).join('');
+}
+
+document.getElementById('jsc-calculate-btn').addEventListener('click', () => {
+    const rows = document.querySelectorAll('#jsc-grade-body tr');
+    if (!rows.length) { alert('Please load the grade table first.'); return; }
+    const grades = [];
+    const subjectGrades = [];
+    rows.forEach(row => {
+        const subj = row.cells[0].textContent.trim();
+        const grade = row.querySelector('select').value;
+        grades.push(grade);
+        subjectGrades.push({ subj, grade });
+    });
+    const gpa = calculateGPA(grades);
+    renderJSCResults(gpa, subjectGrades);
+});
+
+function renderJSCResults(gpa, subjectGrades) {
+    document.getElementById('jsc-results-panel').style.display = '';
+    document.getElementById('jsc-gpa-value').textContent = gpa.toFixed(2);
+    document.getElementById('jsc-gpa-bar').style.width = ((gpa / 5) * 100) + '%';
+
+    const verdict = gpa >= 5.0 ? 'Golden GPA — all SSC streams are well within reach.' :
+                    gpa >= 4.5 ? 'Excellent result. Science stream is a strong option.' :
+                    gpa >= 4.0 ? 'Very good result. Good options across all streams.' :
+                    gpa >= 3.5 ? 'Good result. Commerce or Humanities will suit you well.' :
+                    gpa >= 3.0 ? 'Average result. Consider your interests carefully.' :
+                                 'Below average. Humanities is the most accessible path.';
+    document.getElementById('jsc-gpa-verdict').textContent = verdict;
+
+    const gmap = {};
+    subjectGrades.forEach(({ subj, grade }) => { gmap[subj] = SSC_GRADE_POINTS[grade] || 0; });
+    const mathPt  = gmap['Mathematics'] || 0;
+    const sciPt   = gmap['Science'] || 0;
+    const engPt   = gmap['English'] || 0;
+    const banglaPt = gmap['Bangla'] || 0;
+    const studiesPt = gmap['Bangladesh & Global Studies'] || 0;
+    const relPt   = gmap['Religious Studies'] || 0;
+
+    const sciTotal = (mathPt + sciPt + engPt) / 3;
+    const comTotal = (mathPt + engPt + studiesPt) / 3;
+    const humTotal = (banglaPt + studiesPt + relPt) / 3;
+
+    let recStream, recText;
+    if (sciTotal >= 4.0 && gpa >= 4.0) {
+        recStream = 'Science';
+        recText = 'Your Mathematics and Science grades show strong analytical aptitude — the Science stream unlocks Engineering, Medicine, Computer Science and research pathways. Keep building on these strengths in SSC.';
+    } else if (comTotal >= 3.5 || (gpa >= 3.5 && sciTotal < 4.0)) {
+        recStream = 'Commerce';
+        recText = 'Commerce is an excellent fit. Careers in Accounting, Finance, Business Administration and Economics await. Strong HSC Commerce results give access to IBA and top business programmes.';
+    } else {
+        recStream = 'Humanities';
+        recText = 'Humanities suits your current academic profile well. Pathways include Law, Political Science, History, Social Sciences and education. Strong communication skills are your key advantage.';
+    }
+    document.getElementById('jsc-stream-rec').innerHTML = `<strong>Recommended: ${recStream}</strong><br><span style="font-size:.88rem;opacity:.8">${recText}</span>`;
+
+    // Strength breakdown
+    const sorted = [...subjectGrades].sort((a,b) => (SSC_GRADE_POINTS[b.grade] || 0) - (SSC_GRADE_POINTS[a.grade] || 0));
+    document.getElementById('jsc-strength-breakdown').innerHTML = sorted.map(({ subj, grade }) =>
+        `<div class="bd-subject-row">
+            <span class="bd-subject-name">${subj}</span>
+            <span class="bd-subject-grade grade-badge-${gradeClass(grade)}">${grade}</span>
+         </div>`
+    ).join('');
+
+    // Stream comparison
+    const streams = [
+        { name: 'Science',     score: sciTotal, desc: 'Engineering, Medicine, Computer Science, Research' },
+        { name: 'Commerce',    score: comTotal, desc: 'Business, Accounting, Finance, Economics' },
+        { name: 'Humanities',  score: humTotal, desc: 'Law, Social Science, History, Political Science' },
+    ].sort((a,b) => b.score - a.score);
+
+    document.getElementById('jsc-stream-comparison').innerHTML = streams.map((s, i) =>
+        `<div class="bd-uni-item ${i === 0 ? 'tier-elite' : i === 1 ? 'tier-strong' : 'tier-accessible'}">
+            <div class="bd-uni-header">
+                <span class="bd-uni-name">${s.name}</span>
+                <span class="bd-uni-badge ${i === 0 ? 'bd-uni-eligible' : i === 1 ? 'bd-uni-maybe' : 'bd-uni-ineligible'}">${i === 0 ? 'Best Fit' : i === 1 ? 'Good Option' : 'Possible'}</span>
+            </div>
+            <div class="bd-uni-note">${s.desc}</div>
+         </div>`
+    ).join('');
+
+    document.getElementById('jsc-results-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    lucide.createIcons();
+}
+
+// Initialise tables on first load
 buildSSCTable();
-buildHSCTable();
+buildJSCTable();
 
 // ============================================================
 // University Checker — supplementary data & handlers
@@ -2175,6 +2298,41 @@ document.getElementById('uc-country').addEventListener('change', function () {
 });
 
 // ============================================================
+// Activity Log (user profiling — localStorage)
+// ============================================================
+const ACTIVITY_KEY = 'arrow_activity';
+
+function activityLog(action, detail = '') {
+    const auth = authLoad();
+    if (!auth) return;
+    try {
+        const log = JSON.parse(localStorage.getItem(ACTIVITY_KEY) || '[]');
+        log.unshift({ ts: new Date().toISOString(), user: auth.email, action, detail });
+        if (log.length > 200) log.length = 200;
+        localStorage.setItem(ACTIVITY_KEY, JSON.stringify(log));
+    } catch {}
+}
+
+function activityGetAll() {
+    try { return JSON.parse(localStorage.getItem(ACTIVITY_KEY) || '[]'); }
+    catch { return []; }
+}
+
+// Resource store (transcripts, scripts — stored as metadata references)
+const RESOURCES_KEY = 'arrow_resources';
+
+function resourceStore(type, name) {
+    const auth = authLoad();
+    if (!auth) return;
+    try {
+        const store = JSON.parse(localStorage.getItem(RESOURCES_KEY) || '[]');
+        store.unshift({ ts: new Date().toISOString(), user: auth.email, type, name });
+        if (store.length > 100) store.length = 100;
+        localStorage.setItem(RESOURCES_KEY, JSON.stringify(store));
+    } catch {}
+}
+
+// ============================================================
 // Auth
 // ============================================================
 const AUTH_KEY = 'arrow_auth';
@@ -2288,10 +2446,54 @@ document.getElementById('register-form').addEventListener('submit', async e => {
     }
 });
 
-// Logout
+// Logout with smooth fade
 document.getElementById('logout-btn').addEventListener('click', () => {
-    authClear();
-    authUpdateUI();
+    const userEl = document.getElementById('auth-widget-user');
+    userEl.style.transition = 'opacity .3s';
+    userEl.style.opacity = '0';
+    setTimeout(() => {
+        authClear();
+        authUpdateUI();
+        userEl.style.opacity = '';
+        userEl.style.transition = '';
+    }, 300);
+});
+
+// ============================================================
+// Admin Panel
+// ============================================================
+const ADMIN_PANEL_KEY = 'arrow_admin_unlocked';
+
+function adminRevealNav() {
+    document.getElementById('nav-admin-btn').style.display = '';
+}
+
+// Reveal admin nav if admin key was previously saved in session
+if (sessionStorage.getItem(ADMIN_PANEL_KEY)) adminRevealNav();
+
+document.getElementById('admin-load-btn').addEventListener('click', async () => {
+    const key = document.getElementById('admin-key-input').value.trim();
+    const errEl = document.getElementById('admin-error');
+    errEl.style.display = 'none';
+    try {
+        const res = await fetch('/admin/users', { headers: { 'x-admin-key': key } });
+        if (!res.ok) {
+            const j = await res.json().catch(() => ({}));
+            throw new Error(j.detail || 'Invalid admin key');
+        }
+        const users = await res.json();
+        sessionStorage.setItem(ADMIN_PANEL_KEY, '1');
+        adminRevealNav();
+
+        document.getElementById('admin-user-count').textContent = `${users.length} registered user${users.length !== 1 ? 's' : ''}`;
+        document.getElementById('admin-users-tbody').innerHTML = users.map(u =>
+            `<tr><td>${u.id}</td><td>${u.name}</td><td>${u.email}</td></tr>`
+        ).join('');
+        document.getElementById('admin-users-wrap').style.display = '';
+    } catch (err) {
+        errEl.textContent = err.message;
+        errEl.style.display = '';
+    }
 });
 
 // ============================================================

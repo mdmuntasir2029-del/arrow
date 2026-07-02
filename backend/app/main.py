@@ -168,6 +168,13 @@ def me(current_user: User = Depends(get_current_user)):
     return AuthResponse(token="", name=current_user.name, email=current_user.email)
 
 
+# ── Admin: Users list ─────────────────────────────────────────────────────────
+@app.get("/admin/users")
+def list_users(db: Session = Depends(get_db), _: None = Depends(verify_admin)):
+    users = db.query(User).order_by(User.id.asc()).all()
+    return [{"id": u.id, "name": u.name, "email": u.email} for u in users]
+
+
 # ── Admin: University CRUD ────────────────────────────────────────────────────
 @app.get("/admin/universities", response_model=List[UniversityEntrySchema])
 def list_universities(
