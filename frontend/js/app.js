@@ -91,9 +91,10 @@ async function apiFetch(endpoint, options = {}) {
     }
 }
 
-async function apiUpload(endpoint, file) {
+async function apiUpload(endpoint, file, extraFields = {}) {
     const formData = new FormData();
     formData.append('file', file);
+    Object.entries(extraFields).forEach(([k, v]) => formData.append(k, v));
     try {
         const res = await fetch(`${API_BASE}${endpoint}`, {
             method: 'POST',
@@ -227,15 +228,15 @@ function renderDashboardFromAPI(stats) {
     document.getElementById('stat-high-grades').textContent = avgHighGrades.toFixed(1) + '%';
     document.getElementById('stat-pass-rate').textContent = avgPassRate.toFixed(1) + '%';
 
-    // A*/A rate per year across all subjects
+    // Absolute entry counts per year
     const years = [...new Set(stats.map(s => s.year))].sort();
-    const aStarAByYear = years.map(yr => {
+    const entriesByYear = years.map(yr => {
         const yrStats = stats.filter(s => s.year === yr);
         if (!yrStats.length) return 0;
-        return +(yrStats.reduce((sum, s) => sum + s.grade_a_star_pct + s.grade_a_pct, 0) / yrStats.length).toFixed(1);
+        return yrStats.reduce((sum, s) => sum + (s.entry_count || 0), 0);
     });
 
-    renderEntryTrendChart(years, aStarAByYear);
+    renderEntryTrendChart(years, entriesByYear);
 
     // Grade dist for latest year (single subject or averaged)
     if (latestYear.length > 0) {
@@ -253,37 +254,39 @@ function renderDashboardFromAPI(stats) {
 
 function renderDashboardFallback(_subjectCode) {
     const allYears = [2020, 2021, 2022, 2023, 2024, 2025];
-    // Approximate A*/A rates per year (global average across subjects)
-    const aStarAByYear = { 2020: 31.2, 2021: 22.8, 2022: 18.5, 2023: 16.4, 2024: 15.9, 2025: 16.3 };
-    const aStarAData = allYears.map(yr => aStarAByYear[yr] || 18.0);
+    // Approximate global total O Level entries (all subjects) per year
+    const fallbackEntries = { 2020: 512000, 2021: 498000, 2022: 534000, 2023: 551000, 2024: 567000, 2025: 578000 };
+    const entryData = allYears.map(yr => fallbackEntries[yr] || 530000);
 
     document.getElementById('stat-entries').textContent = '88.5%';
     document.getElementById('stat-high-grades').textContent = '28.5%';
     document.getElementById('stat-pass-rate').textContent = '88.5%';
 
-    renderEntryTrendChart(allYears, aStarAData);
+    renderEntryTrendChart(allYears, entryData);
     renderGradeDistChart([12.5, 18.0, 20.0, 25.0, 15.0, 7.0]);
 }
 
-function renderEntryTrendChart(labels, yoyData) {
+function renderEntryTrendChart(labels, entryData) {
     const ctx = document.getElementById('entry-trend-chart').getContext('2d');
     if (appState.entryTrendChart) appState.entryTrendChart.destroy();
 
-    const barColors  = yoyData.map(v => v >= 0 ? 'rgba(16,185,129,0.75)' : 'rgba(239,68,68,0.70)');
-    const borderCols = yoyData.map(v => v >= 0 ? '#10b981' : '#ef4444');
-
     appState.entryTrendChart = new Chart(ctx, {
-        type: 'bar',
+        type: 'line',
         data: {
             labels,
             datasets: [{
-                label: 'A*/A Rate (%)',
-                data: yoyData,
-                backgroundColor: barColors,
-                borderColor: borderCols,
-                borderWidth: 1.5,
-                borderRadius: 5,
-                borderSkipped: false,
+                label: 'Student Entries',
+                data: entryData,
+                borderColor: '#1a6b5c',
+                backgroundColor: 'rgba(26,107,92,0.08)',
+                borderWidth: 2.5,
+                pointBackgroundColor: '#1a6b5c',
+                pointBorderColor: '#ffffff',
+                pointBorderWidth: 2,
+                pointRadius: 5,
+                pointHoverRadius: 7,
+                fill: true,
+                tension: 0.35,
             }],
         },
         options: {
@@ -302,7 +305,7 @@ function renderEntryTrendChart(labels, yoyData) {
                     callbacks: {
                         label: c => {
                             const v = c.parsed.y;
-                            return (v >= 0 ? '+' : '') + v.toFixed(1) + '% vs prior year';
+                            return `Entries: ${v.toLocaleString()}`;
                         },
                     },
                 },
@@ -313,11 +316,12 @@ function renderEntryTrendChart(labels, yoyData) {
                     ticks: { color: '#94a3b8', font: { size: 12 } },
                 },
                 y: {
+                    beginAtZero: false,
                     grid: { color: 'rgba(26,31,46,0.06)' },
                     ticks: {
                         color: '#94a3b8',
                         font: { size: 12 },
-                        callback: v => (v >= 0 ? '+' : '') + v + '%',
+                        callback: v => v >= 1000 ? (v / 1000).toFixed(0) + 'k' : v,
                     },
                 },
             },
@@ -904,6 +908,14 @@ function handleDiagnosticFile(file) {
     document.getElementById('diagnostic-file-info').textContent = `Selected: ${file.name}`;
 }
 
+// Board pill active state
+document.querySelectorAll('.board-pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+        document.querySelectorAll('.board-pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+    });
+});
+
 document.getElementById('run-diagnostic-btn').addEventListener('click', async () => {
     const btn = document.getElementById('run-diagnostic-btn');
 
@@ -915,7 +927,9 @@ document.getElementById('run-diagnostic-btn').addEventListener('click', async ()
     btn.innerHTML = '<span class="loader"></span> Analyzing Script...';
     btn.disabled = true;
 
-    let result = await apiUpload('/api/parser/diagnostics', appState.selectedDiagnosticFile);
+    const boardInput = document.querySelector('input[name="board_system"]:checked');
+    const boardSystem = boardInput ? boardInput.value : 'cambridge_ol';
+    let result = await apiUpload('/api/parser/diagnostics', appState.selectedDiagnosticFile, { board_system: boardSystem });
 
     // Fallback mock data
     if (!result) {
@@ -1550,6 +1564,275 @@ function renderUcResults(guide) {
     panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
     lucide.createIcons();
 }
+
+// ============================================================
+// SSC / HSC Advisor — Bangladesh National Curriculum
+// ============================================================
+
+const SSC_GRADE_POINTS = { 'A+': 5.0, 'A': 4.0, 'A-': 3.5, 'B': 3.0, 'C': 2.0, 'D': 1.0, 'F': 0.0 };
+
+const SSC_SUBJECTS = {
+    compulsory: ['Bangla', 'English', 'General Mathematics', 'Religion & Moral Education', 'Bangladesh & Global Studies (BGS)', 'ICT', 'Physical Education & Health'],
+    Science:    ['Physics', 'Chemistry', 'Higher Mathematics', 'Biology'],
+    Commerce:   ['Accounting', 'Business Organisation & Management', 'Finance & Banking'],
+    Humanities: ['Economics', 'Political Science / Civics', 'History / Geography'],
+    General:    ['Home Economics / Agriculture'],
+};
+
+const HSC_SUBJECTS = {
+    compulsory: ['Bangla', 'English', 'ICT'],
+    Science:    ['Physics', 'Chemistry', 'Mathematics', 'Biology'],
+    Commerce:   ['Accounting', 'Business Organisation & Management', 'Finance & Banking', 'Economics'],
+    Humanities: ['Economics', 'Political Science / Civics', 'History / Sociology', 'Geography'],
+};
+
+const HSC_BD_UNIVERSITIES = [
+    { name: 'BUET', tier: 'elite',   combined_min: 9.0, stream: 'Science',    subjects: ['Physics','Chemistry','Mathematics'], badge: 'Engineering', note: 'SSC+HSC combined ≥ 9.0 (no optional). Physics, Chemistry, Mathematics required. Highly competitive admission test (~1,100 seats).', eligible_label: 'Eligible for Admission Test' },
+    { name: 'Dhaka Medical (MBBS)', tier: 'elite',   combined_min: 9.0, stream: 'Science',    subjects: ['Biology','Chemistry'],             badge: 'Medicine',    note: 'Biology + Chemistry required. Combined GPA ≥ 9.0. Medical admission test. ~5,600 public MBBS seats nationally. Very competitive.', eligible_label: 'Eligible for Medical Test' },
+    { name: 'CUET / RUET / KUET',  tier: 'strong',  combined_min: 8.0, stream: 'Science',    subjects: ['Physics','Chemistry','Mathematics'], badge: 'Engineering', note: 'Public engineering universities in Chittagong, Rajshahi, Khulna. Combined ≥ 8.0 typical. Less competitive than BUET.', eligible_label: 'Eligible for Admission Test' },
+    { name: 'University of Dhaka (Science)', tier: 'strong', combined_min: 8.5, stream: 'Science', subjects: ['Physics','Chemistry'], badge: 'Science / CS', note: 'Faculty of Science and engineering departments. Individual dept cutoffs vary. Combined ≥ 8.5 typical.', eligible_label: 'Likely Eligible' },
+    { name: 'University of Dhaka (Commerce)', tier: 'strong', combined_min: 8.0, stream: null, subjects: [], badge: 'Business / IBA', note: 'IBA entrance test — all streams eligible. Very competitive. Faculty of Business Studies generally needs combined ≥ 8.0.', eligible_label: 'Likely Eligible' },
+    { name: 'University of Dhaka (Arts)', tier: 'strong', combined_min: 7.5, stream: 'Humanities', subjects: [], badge: 'Arts / Law', note: 'Faculty of Arts, Social Sciences, Law. Humanities stream preferred. Combined ≥ 7.5 typical.', eligible_label: 'Likely Eligible' },
+    { name: 'Chittagong / Rajshahi / Jahangirnagar University', tier: 'good', combined_min: 7.0, stream: null, subjects: [], badge: 'Public University', note: 'Reputed public universities with competitive admission tests. Combined ≥ 7.0 typically required.', eligible_label: 'Likely Eligible' },
+    { name: 'Private Medical Colleges (MBBS)', tier: 'good', combined_min: 8.0, stream: 'Science', subjects: ['Biology','Chemistry'], badge: 'Medicine', note: 'Biology + Chemistry required. Private MBBS colleges (e.g. Enam, Popular, Delta). Combined ≥ 8.0 typical. Higher tuition (~BDT 22–35 lakh total).', eligible_label: 'Eligible' },
+    { name: 'North South / BRAC / IUB', tier: 'private', combined_min: 6.0, stream: null, subjects: [], badge: 'Private University', note: 'Top private universities accept all streams. Own admission tests. NSU/BRAC/IUB are most selective (~combined ≥ 6.0). Merit scholarships available.', eligible_label: 'Eligible' },
+    { name: 'AIUB / UIU / EWU / DIU', tier: 'private', combined_min: 5.0, stream: null, subjects: [], badge: 'Private University', note: 'Strong private universities with technology and business focus. Open to all streams. Scholarship opportunities for GPA 5.0 holders.', eligible_label: 'Eligible' },
+    { name: 'MIST (Military Institute)', tier: 'strong', combined_min: 9.0, stream: 'Science', subjects: ['Physics','Chemistry','Mathematics'], badge: 'Engineering', note: 'Highly competitive engineering institution affiliated with Bangladesh Army. Science stream only. Combined ≥ 9.0 strongly preferred.', eligible_label: 'Check Eligibility' },
+];
+
+const HSC_INTL_EQUIVALENCE = [
+    { system: 'Cambridge A Level (UK)', mapFn: g => g >= 4.5 ? 'Approx. A–A*' : g >= 4.0 ? 'Approx. A–B' : g >= 3.5 ? 'Approx. B–C' : g >= 3.0 ? 'Approx. C–D' : 'Below C' },
+    { system: 'GPA 4.0 Scale (US)',     mapFn: g => g >= 4.5 ? '3.8–4.0 (A)' : g >= 4.0 ? '3.5–3.8 (A-)' : g >= 3.5 ? '3.0–3.5 (B)' : g >= 3.0 ? '2.5–3.0 (B-)' : '< 2.5' },
+    { system: 'ATAR / WACE (Australia)', mapFn: g => g >= 4.5 ? 'ATAR ~90–99' : g >= 4.0 ? 'ATAR ~75–89' : g >= 3.5 ? 'ATAR ~60–74' : g >= 3.0 ? 'ATAR ~50–59' : 'Below 50' },
+    { system: 'Indian Class 12 %',       mapFn: g => g >= 4.5 ? '~90–95%' : g >= 4.0 ? '~80–89%' : g >= 3.5 ? '~70–79%' : g >= 3.0 ? '~60–69%' : 'Below 60%' },
+];
+
+function calculateGPA(grades) {
+    if (!grades.length) return 0;
+    const total = grades.reduce((s, g) => s + (SSC_GRADE_POINTS[g] || 0), 0);
+    return +(total / grades.length).toFixed(2);
+}
+
+function gradeClass(g) {
+    return { 'A+':'aplus','A':'a','A-':'aminus','B':'b','C':'c','D':'d','F':'f' }[g] || 'f';
+}
+
+function buildGradeSelect(name) {
+    const opts = ['A+','A','A-','B','C','D','F'].map(g => `<option value="${g}">${g}</option>`).join('');
+    return `<select name="${name}">${opts}</select>`;
+}
+
+// ── SSC Stream pills ──────────────────────────────────────────
+let sscStream = 'Science';
+document.querySelectorAll('#ssc-stream-pills .bd-stream-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('#ssc-stream-pills .bd-stream-pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        sscStream = btn.dataset.stream;
+        buildSSCTable();
+    });
+});
+
+function buildSSCTable() {
+    const tbody = document.getElementById('ssc-grade-body');
+    const subjects = [...SSC_SUBJECTS.compulsory, ...(SSC_SUBJECTS[sscStream] || [])];
+    tbody.innerHTML = subjects.map(s => `
+        <tr>
+            <td>${s}</td>
+            <td>${buildGradeSelect(s)}</td>
+        </tr>`).join('');
+}
+
+document.getElementById('ssc-calculate-btn').addEventListener('click', () => {
+    const rows = document.querySelectorAll('#ssc-grade-body tr');
+    const grades = [];
+    const subjectGrades = [];
+    rows.forEach(row => {
+        const subj = row.cells[0].textContent.trim();
+        const grade = row.querySelector('select').value;
+        grades.push(grade);
+        subjectGrades.push({ subj, grade });
+    });
+
+    const gpa = calculateGPA(grades);
+    renderSSCResults(gpa, subjectGrades);
+});
+
+function renderSSCResults(gpa, subjectGrades) {
+    document.getElementById('ssc-results-panel').style.display = '';
+    document.getElementById('ssc-gpa-value').textContent = gpa.toFixed(2);
+    document.getElementById('ssc-gpa-bar').style.width = ((gpa / 5) * 100) + '%';
+
+    const verdict = gpa >= 5.0 ? 'Golden GPA — outstanding result. Top college admission secured.' :
+                    gpa >= 4.5 ? 'Excellent result. Eligible for the best government colleges.' :
+                    gpa >= 4.0 ? 'Very good result. Good college options available.' :
+                    gpa >= 3.5 ? 'Good result. Standard government college admission likely.' :
+                    gpa >= 3.0 ? 'Average result. Consider reviewing weaker subjects for HSC.' :
+                                 'Below average. Focus on improvement before HSC.';
+    document.getElementById('ssc-gpa-verdict').textContent = verdict;
+
+    // Subject breakdown
+    const breakdown = document.getElementById('ssc-subject-breakdown');
+    breakdown.innerHTML = subjectGrades.map(({ subj, grade }) =>
+        `<div class="bd-subject-row">
+            <span class="bd-subject-name">${subj}</span>
+            <span class="bd-subject-grade grade-badge-${gradeClass(grade)}">${grade}</span>
+         </div>`
+    ).join('');
+
+    // Stream recommendation
+    const gradeMap = {};
+    subjectGrades.forEach(({ subj, grade }) => { gradeMap[subj] = SSC_GRADE_POINTS[grade] || 0; });
+    const sciScore = ['Physics','Chemistry','Higher Mathematics','Biology'].reduce((s, sub) => s + (gradeMap[sub] || gradeMap['General Mathematics'] || 3), 0) / 4;
+
+    let rec;
+    if (sscStream === 'Science' && sciScore >= 4.0 && gpa >= 4.0) {
+        rec = '<strong>Continue Science</strong> for HSC. Your science subject performance supports Engineering, Medicine or Computer Science pathways. Aim to maintain or improve Physics and Mathematics grades.';
+    } else if (sscStream === 'Science' && gpa >= 3.0) {
+        rec = '<strong>Science or Commerce</strong> for HSC. If targeting engineering or medicine, continue Science and focus on improving your weaker science subjects. Commerce is also a viable option with strong career prospects.';
+    } else if (sscStream === 'Commerce') {
+        rec = `<strong>Continue Commerce</strong> for HSC. Your commerce background suits Accounting, Finance, Business Administration and Economics programmes. ${gpa >= 4.0 ? 'Strong grades — IBA and top business programmes are within reach.' : 'Focus on strengthening Accounting and Finance for better university options.'}`;
+    } else if (sscStream === 'Humanities') {
+        rec = `<strong>Continue Humanities</strong> for HSC. Suits Law, Political Science, Economics, Social Sciences and teaching careers. ${gpa >= 4.0 ? 'Strong GPA — Dhaka University and public university programmes are accessible.' : 'Target improvement in your core Humanities subjects.'}`;
+    } else {
+        rec = '<strong>Evaluate your interests</strong> — your GPA gives you options. Science suits those interested in technical fields; Commerce for business; Humanities for law and social sciences.';
+    }
+    document.getElementById('ssc-stream-recommendation').innerHTML = rec;
+
+    // College eligibility
+    const elig = document.getElementById('ssc-eligibility-list');
+    const items = [
+        { icon: '🏫', name: 'Dhaka College / Rajshahi College (Top Govt.)', note: 'Requires GPA 5.0 in SSC. Highly competitive — limited seats.', status: gpa >= 5.0 ? 'elig-yes' : 'elig-no', label: gpa >= 5.0 ? 'Eligible' : 'GPA 5.0 required' },
+        { icon: '🎓', name: 'Notre Dame / Viqarunnisa / Govt. City College', note: 'Requires GPA 4.5–5.0. Apply early — very competitive intake.', status: gpa >= 4.5 ? 'elig-yes' : gpa >= 4.0 ? 'elig-maybe' : 'elig-no', label: gpa >= 4.5 ? 'Eligible' : gpa >= 4.0 ? 'Borderline' : 'GPA 4.5+ recommended' },
+        { icon: '🏛️', name: 'Government Colleges (District Level)', note: 'Generally requires GPA 3.5–4.5 depending on college and district.', status: gpa >= 3.5 ? 'elig-yes' : 'elig-maybe', label: gpa >= 3.5 ? 'Eligible' : 'Check local requirements' },
+        { icon: '📚', name: 'Private Colleges (HSC)', note: 'Most private colleges accept GPA 2.0 and above. Various scholarship options available.', status: gpa >= 2.0 ? 'elig-yes' : 'elig-maybe', label: 'Generally Open' },
+    ];
+    elig.innerHTML = items.map(item =>
+        `<div class="bd-eligibility-item">
+            <div class="bd-elig-icon">${item.icon}</div>
+            <div class="bd-elig-info">
+                <div class="bd-elig-name">${item.name}</div>
+                <div class="bd-elig-note">${item.note}</div>
+            </div>
+            <span class="bd-elig-status ${item.status}">${item.label}</span>
+         </div>`
+    ).join('');
+
+    document.getElementById('ssc-results-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    lucide.createIcons();
+}
+
+// ── HSC Stream pills ──────────────────────────────────────────
+let hscStream = 'Science';
+document.querySelectorAll('#hsc-stream-pills .bd-stream-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('#hsc-stream-pills .bd-stream-pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        hscStream = btn.dataset.stream;
+        buildHSCTable();
+    });
+});
+
+function buildHSCTable() {
+    const tbody = document.getElementById('hsc-grade-body');
+    const subjects = [...HSC_SUBJECTS.compulsory, ...(HSC_SUBJECTS[hscStream] || [])];
+    tbody.innerHTML = subjects.map(s => `
+        <tr>
+            <td>${s}</td>
+            <td>${buildGradeSelect(s)}</td>
+        </tr>`).join('');
+}
+
+document.getElementById('hsc-calculate-btn').addEventListener('click', () => {
+    const sscGpa = parseFloat(document.getElementById('hsc-ssc-gpa').value);
+    if (isNaN(sscGpa) || sscGpa < 0 || sscGpa > 5) {
+        alert('Please enter a valid SSC GPA between 0.00 and 5.00.');
+        return;
+    }
+
+    const rows = document.querySelectorAll('#hsc-grade-body tr');
+    const grades = [];
+    const subjectGrades = [];
+    rows.forEach(row => {
+        const subj = row.cells[0].textContent.trim();
+        const grade = row.querySelector('select').value;
+        grades.push(grade);
+        subjectGrades.push({ subj, grade });
+    });
+
+    const hscGpa = calculateGPA(grades);
+    renderHSCResults(sscGpa, hscGpa, subjectGrades);
+});
+
+function renderHSCResults(sscGpa, hscGpa, subjectGrades) {
+    document.getElementById('hsc-results-panel').style.display = '';
+    const combined = +(sscGpa + hscGpa).toFixed(2);
+
+    document.getElementById('hsc-gpa-value').textContent = hscGpa.toFixed(2);
+    document.getElementById('hsc-ssc-display').textContent = sscGpa.toFixed(2);
+    document.getElementById('hsc-combined-value').textContent = combined.toFixed(2);
+    document.getElementById('hsc-combined-bar').style.width = ((combined / 10) * 100) + '%';
+
+    const verdict = combined >= 10.0 ? 'Perfect combined GPA — eligible for every institution in Bangladesh and internationally competitive.' :
+                    combined >= 9.5  ? 'Exceptional result. BUET, medical colleges and top public universities well within reach.' :
+                    combined >= 9.0  ? 'Excellent combined GPA. Eligible for most public university admission tests.' :
+                    combined >= 8.0  ? 'Good combined GPA. Public universities and strong private options available.' :
+                    combined >= 7.0  ? 'Average combined GPA. Private universities and some public options accessible.' :
+                                       'Below average combined GPA. Scholarship opportunities at private universities; consider additional study.';
+    document.getElementById('hsc-gpa-verdict').textContent = verdict;
+
+    // University eligibility
+    const gradeMap = {};
+    subjectGrades.forEach(({ subj, grade }) => { gradeMap[subj] = grade; });
+    const hasSubject = (req) => req.every(sub => Object.keys(gradeMap).some(k => k.toLowerCase().includes(sub.toLowerCase())));
+
+    const eligContainer = document.getElementById('hsc-uni-eligibility');
+    eligContainer.innerHTML = HSC_BD_UNIVERSITIES.map(uni => {
+        const streamOk = !uni.stream || hscStream === uni.stream;
+        const subjOk   = !uni.subjects.length || hasSubject(uni.subjects);
+        const gpaOk    = combined >= uni.combined_min;
+        const eligible = streamOk && subjOk && gpaOk;
+        const maybe    = !eligible && gpaOk && !streamOk;
+        const statusClass = eligible ? 'bd-uni-eligible' : maybe ? 'bd-uni-maybe' : 'bd-uni-ineligible';
+        const statusLabel = eligible ? uni.eligible_label : maybe ? 'Wrong stream' : combined < uni.combined_min ? `Need ${uni.combined_min} combined` : 'Not Eligible';
+        return `<div class="bd-uni-item tier-${uni.tier}">
+            <div class="bd-uni-header">
+                <span class="bd-uni-name">${uni.name}</span>
+                <span class="bd-uni-badge ${statusClass}">${statusLabel}</span>
+            </div>
+            <div class="bd-uni-note">${uni.note}</div>
+        </div>`;
+    }).join('');
+
+    // International equivalence
+    const intlContainer = document.getElementById('hsc-intl-equivalence');
+    intlContainer.innerHTML = HSC_INTL_EQUIVALENCE.map(({ system, mapFn }) =>
+        `<div class="bd-intl-row">
+            <span class="bd-intl-system">${system}</span>
+            <span class="bd-intl-equiv-val">${mapFn(hscGpa)}</span>
+         </div>`
+    ).join('');
+
+    // Advisor note
+    const noteEl = document.getElementById('hsc-advisor-note');
+    const publicUnis = HSC_BD_UNIVERSITIES.filter(u => {
+        const streamOk = !u.stream || hscStream === u.stream;
+        const subjOk   = !u.subjects.length || hasSubject(u.subjects);
+        return streamOk && subjOk && combined >= u.combined_min && u.tier !== 'private';
+    });
+    if (publicUnis.length > 0) {
+        noteEl.textContent = `Based on your combined GPA of ${combined.toFixed(2)}, you appear eligible for ${publicUnis.length} public university admission test(s). Admission tests are separate from GPA eligibility — prepare thoroughly for written exams. For international universities, HSC is recognised but many require additional English proficiency (IELTS/TOEFL) and may request SAT/other tests.`;
+    } else {
+        noteEl.textContent = `Your combined GPA of ${combined.toFixed(2)} qualifies you for private university programmes. Consider targeting institutions with merit scholarships. For improvement, focused preparation on your weaker HSC subjects before the next series can significantly improve your options.`;
+    }
+
+    document.getElementById('hsc-results-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    lucide.createIcons();
+}
+
+// Initialise SSC and HSC tables on first load
+buildSSCTable();
+buildHSCTable();
 
 // ============================================================
 // University Checker — supplementary data & handlers

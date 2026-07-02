@@ -1,5 +1,5 @@
 import os
-from fastapi import FastAPI, Depends, File, UploadFile, HTTPException, Header, status
+from fastapi import FastAPI, Depends, File, Form, UploadFile, HTTPException, Header, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from typing import List, Optional
@@ -108,18 +108,22 @@ async def upload_transcript(
 @app.post("/api/parser/diagnostics", response_model=DiagnosticResult)
 async def upload_diagnostics(
     file: UploadFile = File(...),
+    board_system: str = Form("cambridge_ol"),
     db: Session = Depends(get_db)
 ):
     """
     Ingests handwritten marked script pages and parses structural keyword gaps
     vs. core conceptual errors.
+    board_system: cambridge_ol | cambridge_al | bd_ssc | bd_hsc
     """
     if not file.content_type.startswith("image/"):
         raise HTTPException(status_code=400, detail="Please upload a photo/image of the handwritten script.")
-        
+
     try:
         contents = await file.read()
-        analysis = diagnose_handwritten_script_with_llm(contents, file.filename, db=db)
+        analysis = diagnose_handwritten_script_with_llm(
+            contents, file.filename, db=db, board_system=board_system
+        )
         return analysis
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to diagnose script: {str(e)}")

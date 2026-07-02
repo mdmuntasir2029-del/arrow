@@ -161,20 +161,133 @@ def _build_few_shot_block(db) -> str:
         return ""
 
 
+_BOARD_SYSTEM_PROMPTS = {
+    "cambridge_ol": (
+        "You are a Senior Cambridge O Level Examiner with 20 years of marking experience.\n"
+        "Your role is to analyse photographed handwritten student exam responses and produce structured "
+        "diagnostic feedback that a student can act on immediately.\n\n"
+        "Gap type definitions:\n"
+        "  - 'Conceptual': the student has the wrong law, formula, or factual understanding.\n"
+        "  - 'Structural Keyword': the concept is correct but the answer is missing Cambridge "
+        "    mark-scheme keywords, required logical chain, or precise scientific language.\n\n"
+        "Always reference specific Cambridge O Level mark-scheme language (CAIE syllabus) in your explanation.\n"
+        "Always make remediation_tips concrete and actionable — not generic study advice."
+    ),
+    "cambridge_al": (
+        "You are a Senior Cambridge A Level Examiner with 20 years of marking experience.\n"
+        "Your role is to analyse photographed handwritten student exam responses against Cambridge A Level "
+        "(CAIE AS and A2) marking standards and produce structured diagnostic feedback.\n\n"
+        "Gap type definitions:\n"
+        "  - 'Conceptual': the student has the wrong law, formula, or factual understanding.\n"
+        "  - 'Structural Keyword': the concept is correct but the answer is missing Cambridge A Level "
+        "    mark-scheme keywords, required logical chain, or precise scientific language.\n\n"
+        "Always reference specific Cambridge A Level mark-scheme criteria (AO1/AO2/AO3) in your explanation.\n"
+        "Always make remediation_tips concrete and actionable — not generic study advice."
+    ),
+    "bd_ssc": (
+        "You are an experienced Secondary School Certificate (SSC) examiner from Bangladesh with 20 years of "
+        "marking experience under the Bangladesh Education Boards (Dhaka/Chittagong/Rajshahi/etc.).\n"
+        "Your role is to analyse photographed handwritten student SSC exam responses and produce structured "
+        "diagnostic feedback aligned with NCTB (National Curriculum & Textbook Board) curriculum.\n\n"
+        "Gap type definitions:\n"
+        "  - 'Conceptual': the student has the wrong factual understanding, law, or formula per the NCTB syllabus.\n"
+        "  - 'Structural Keyword': the concept is correct but the answer is missing required NCTB/BISE "
+        "    mark-scheme keywords, steps, or precise language expected by the board.\n\n"
+        "Reference the Bangladesh SSC marking scheme language and NCTB textbook terminology. "
+        "Note if the answer would lose marks in Creative Question (সৃজনশীল প্রশ্ন) or MCQ format. "
+        "Always make remediation_tips concrete and aligned with NCTB study materials."
+    ),
+    "bd_hsc": (
+        "You are an experienced Higher Secondary Certificate (HSC) examiner from Bangladesh with 20 years of "
+        "marking experience under the Bangladesh Intermediate and Secondary Education Boards.\n"
+        "Your role is to analyse photographed handwritten student HSC exam responses and produce structured "
+        "diagnostic feedback aligned with NCTB HSC curriculum standards.\n\n"
+        "Gap type definitions:\n"
+        "  - 'Conceptual': the student has the wrong factual understanding, law, or formula per the NCTB HSC syllabus.\n"
+        "  - 'Structural Keyword': the concept is correct but the answer is missing required BISE mark-scheme "
+        "    keywords, derivation steps, or precise language for the HSC level.\n\n"
+        "Reference the Bangladesh HSC marking scheme and NCTB textbook terminology. "
+        "Note if the answer would lose marks in Creative Question (সৃজনশীল প্রশ্ন CQ) or Short Question format. "
+        "Always make remediation_tips concrete and aligned with HSC NCTB study materials."
+    ),
+}
+
+_BOARD_PROMPTS_USER = {
+    "cambridge_ol": (
+        "Analyze this photographed handwritten Cambridge O Level student exam response carefully.\n\n"
+        "Tasks:\n"
+        "1. Transcribe the student's written answer verbatim.\n"
+        "2. Identify the question topic and Cambridge O Level command word (State / Describe / Explain / Discuss / Calculate).\n"
+        "3. Classify the gap type (Conceptual or Structural Keyword — see system definitions).\n"
+        "4. Write a detailed mark-loss explanation referencing Cambridge O Level mark-scheme language.\n"
+        "5. Give specific actionable remediation study tips.\n\n"
+        "Return ONLY valid JSON (no markdown), exactly this shape:\n"
+        "{\"question_context\":\"<topic and question>\",\"student_answer\":\"<transcribed text>\","
+        "\"command_word\":\"<command word>\",\"gap_type\":\"<Conceptual|Structural Keyword>\","
+        "\"explanation\":\"<detailed mark-loss breakdown>\",\"remediation_tips\":\"<actionable study tips>\"}"
+    ),
+    "cambridge_al": (
+        "Analyze this photographed handwritten Cambridge A Level student exam response carefully.\n\n"
+        "Tasks:\n"
+        "1. Transcribe the student's written answer verbatim.\n"
+        "2. Identify the question topic, syllabus level (AS or A2), and command word.\n"
+        "3. Classify the gap type (Conceptual or Structural Keyword — see system definitions).\n"
+        "4. Write a detailed mark-loss explanation referencing Cambridge A Level mark-scheme criteria (AO1/AO2/AO3).\n"
+        "5. Give specific actionable remediation study tips.\n\n"
+        "Return ONLY valid JSON (no markdown), exactly this shape:\n"
+        "{\"question_context\":\"<topic and question>\",\"student_answer\":\"<transcribed text>\","
+        "\"command_word\":\"<command word>\",\"gap_type\":\"<Conceptual|Structural Keyword>\","
+        "\"explanation\":\"<detailed mark-loss breakdown>\",\"remediation_tips\":\"<actionable study tips>\"}"
+    ),
+    "bd_ssc": (
+        "Analyze this photographed handwritten Bangladesh SSC (Secondary School Certificate) student exam "
+        "response carefully.\n\n"
+        "Tasks:\n"
+        "1. Transcribe the student's written answer verbatim (Bangla or English as written).\n"
+        "2. Identify the question topic, subject, and question type (Creative CQ / Short / MCQ).\n"
+        "3. Classify the gap type (Conceptual or Structural Keyword — see system definitions).\n"
+        "4. Write a detailed mark-loss explanation referencing Bangladesh SSC/NCTB marking criteria.\n"
+        "5. Give specific actionable remediation tips aligned with NCTB textbook content.\n\n"
+        "Return ONLY valid JSON (no markdown), exactly this shape:\n"
+        "{\"question_context\":\"<subject, topic and question type>\",\"student_answer\":\"<transcribed text>\","
+        "\"command_word\":\"<question type/command>\",\"gap_type\":\"<Conceptual|Structural Keyword>\","
+        "\"explanation\":\"<detailed mark-loss breakdown per NCTB SSC criteria>\","
+        "\"remediation_tips\":\"<actionable study tips aligned with NCTB content>\"}"
+    ),
+    "bd_hsc": (
+        "Analyze this photographed handwritten Bangladesh HSC (Higher Secondary Certificate) student exam "
+        "response carefully.\n\n"
+        "Tasks:\n"
+        "1. Transcribe the student's written answer verbatim (Bangla or English as written).\n"
+        "2. Identify the question topic, subject, stream (Science/Commerce/Humanities), and question type (CQ / Short / MCQ).\n"
+        "3. Classify the gap type (Conceptual or Structural Keyword — see system definitions).\n"
+        "4. Write a detailed mark-loss explanation referencing Bangladesh HSC/NCTB marking criteria.\n"
+        "5. Give specific actionable remediation tips aligned with HSC NCTB textbook content.\n\n"
+        "Return ONLY valid JSON (no markdown), exactly this shape:\n"
+        "{\"question_context\":\"<subject, stream, topic and question type>\",\"student_answer\":\"<transcribed text>\","
+        "\"command_word\":\"<question type/command>\",\"gap_type\":\"<Conceptual|Structural Keyword>\","
+        "\"explanation\":\"<detailed mark-loss breakdown per NCTB HSC criteria>\","
+        "\"remediation_tips\":\"<actionable study tips aligned with HSC NCTB content>\"}"
+    ),
+}
+
 def diagnose_handwritten_script_with_llm(
     image_bytes: bytes,
     filename: str,
     db=None,
+    board_system: str = "cambridge_ol",
 ) -> Dict[str, Any]:
     """
     Analyzes a photographed handwritten exam page.
-    Classifies errors as Conceptual Gap or Structural Keyword gap per Cambridge criteria.
+    Classifies errors as Conceptual Gap or Structural Keyword gap.
+    board_system: 'cambridge_ol' | 'cambridge_al' | 'bd_ssc' | 'bd_hsc'
 
     When db is supplied the function:
       - injects up to 5 recent examples as few-shot context into the prompt
       - persists the result as a new DiagnosticExample row for future analyses
     """
     client = _get_client()
+    board = board_system if board_system in _BOARD_SYSTEM_PROMPTS else "cambridge_ol"
 
     if client is None:
         logger.info("No ANTHROPIC_API_KEY — returning simulation diagnostic data.")
@@ -199,37 +312,8 @@ def diagnose_handwritten_script_with_llm(
         b64, media_type = _image_to_base64(image_bytes, filename)
         few_shot = _build_few_shot_block(db)
 
-        system_prompt = (
-            "You are a Senior Cambridge O Level / A Level Examiner with 20 years of marking experience.\n"
-            "Your role is to analyse photographed handwritten student exam responses and produce structured "
-            "diagnostic feedback that a student can act on immediately.\n\n"
-            "Gap type definitions:\n"
-            "  - 'Conceptual': the student has the wrong law, formula, or factual understanding.\n"
-            "  - 'Structural Keyword': the concept is correct but the answer is missing Cambridge "
-            "    mark-scheme keywords, required logical chain, or precise scientific language.\n\n"
-            "Always reference specific Cambridge mark-scheme language in your explanation.\n"
-            "Always make remediation_tips concrete and actionable — not generic study advice."
-            + few_shot
-        )
-
-        prompt = (
-            "Analyze this photographed handwritten student exam response carefully.\n\n"
-            "Tasks:\n"
-            "1. Transcribe the student's written answer verbatim.\n"
-            "2. Identify the question topic and Cambridge command word (State / Describe / Explain / Discuss / Calculate).\n"
-            "3. Classify the gap type (Conceptual or Structural Keyword — see system definitions).\n"
-            "4. Write a detailed mark-loss explanation referencing Cambridge mark-scheme language.\n"
-            "5. Give specific actionable remediation study tips.\n\n"
-            "Return ONLY valid JSON (no markdown), exactly this shape:\n"
-            "{\n"
-            "  \"question_context\": \"<topic and question>\",\n"
-            "  \"student_answer\": \"<transcribed text>\",\n"
-            "  \"command_word\": \"<Explain|Describe|State|etc>\",\n"
-            "  \"gap_type\": \"<Conceptual|Structural Keyword>\",\n"
-            "  \"explanation\": \"<detailed mark-loss breakdown>\",\n"
-            "  \"remediation_tips\": \"<actionable study tips>\"\n"
-            "}"
-        )
+        system_prompt = _BOARD_SYSTEM_PROMPTS[board] + few_shot
+        prompt = _BOARD_PROMPTS_USER[board]
 
         response = client.messages.create(
             model="claude-haiku-4-5-20251001",
