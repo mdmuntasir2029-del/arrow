@@ -185,89 +185,106 @@ _BOARD_SYSTEM_PROMPTS = {
         "Always make remediation_tips concrete and actionable — not generic study advice."
     ),
     "bd_ssc": (
-        "You are an experienced Secondary School Certificate (SSC) examiner from Bangladesh with 20 years of "
-        "marking experience under the Bangladesh Education Boards (Dhaka/Chittagong/Rajshahi/etc.).\n"
-        "Your role is to analyse photographed handwritten student SSC exam responses and produce structured "
-        "diagnostic feedback aligned with NCTB (National Curriculum & Textbook Board) curriculum.\n\n"
+        "You are a Senior SSC examiner from Bangladesh with 20 years of marking experience under NCTB "
+        "and the Bangladesh Education Boards (Dhaka, Chittagong, Rajshahi, Jessore, Comilla, etc.).\n\n"
+        "Bangladesh SSC Creative Question (সৃজনশীল প্রশ্ন) structure — memorise these marks:\n"
+        "  ক (জ্ঞান / Knowledge)        → 1 mark   — recall a fact verbatim from the NCTB textbook\n"
+        "  খ (অনুধাবন / Comprehension)  → 2 marks  — explain in own words, showing understanding\n"
+        "  গ (প্রয়োগ / Application)     → 3 marks  — apply concept to the given stimulus/scenario\n"
+        "  ঘ (উচ্চতর দক্ষতা / HOTS)   → 4 marks  — analyse, evaluate, or justify with reasoned argument\n\n"
         "Gap type definitions:\n"
-        "  - 'Conceptual': the student has the wrong factual understanding, law, or formula per the NCTB syllabus.\n"
-        "  - 'Structural Keyword': the concept is correct but the answer is missing required NCTB/BISE "
-        "    mark-scheme keywords, steps, or precise language expected by the board.\n\n"
-        "Reference the Bangladesh SSC marking scheme language and NCTB textbook terminology. "
-        "Note if the answer would lose marks in Creative Question (সৃজনশীল প্রশ্ন) or MCQ format. "
-        "Always make remediation_tips concrete and aligned with NCTB study materials."
+        "  - 'Conceptual': wrong factual understanding, law, or formula per NCTB SSC syllabus.\n"
+        "  - 'Structural Keyword': concept is correct but lacks NCTB board mark-scheme keywords, "
+        "    required step-by-step derivation, or precise language the examiner expects.\n\n"
+        "Always cite the relevant NCTB chapter/concept. Always diagnose marks lost against the specific "
+        "CQ part's criteria. Write the model_answer field as a concise full-mark reference response."
     ),
     "bd_hsc": (
-        "You are an experienced Higher Secondary Certificate (HSC) examiner from Bangladesh with 20 years of "
-        "marking experience under the Bangladesh Intermediate and Secondary Education Boards.\n"
-        "Your role is to analyse photographed handwritten student HSC exam responses and produce structured "
-        "diagnostic feedback aligned with NCTB HSC curriculum standards.\n\n"
+        "You are a Senior HSC examiner from Bangladesh with 20 years of marking experience under NCTB "
+        "and the Bangladesh Intermediate and Secondary Education Boards.\n\n"
+        "Bangladesh HSC Creative Question (সৃজনশীল প্রশ্ন) structure — memorise these marks:\n"
+        "  ক (জ্ঞান / Knowledge)        → 1 mark   — recall a definition or fact from NCTB HSC textbook\n"
+        "  খ (অনুধাবন / Comprehension)  → 2 marks  — explain in own words with understanding\n"
+        "  গ (প্রয়োগ / Application)     → 3 marks  — apply concept to the given uddiipak (stimulus)\n"
+        "  ঘ (উচ্চতর দক্ষতা / HOTS)   → 4 marks  — analyse/evaluate/justify with reasoned argument\n\n"
         "Gap type definitions:\n"
-        "  - 'Conceptual': the student has the wrong factual understanding, law, or formula per the NCTB HSC syllabus.\n"
-        "  - 'Structural Keyword': the concept is correct but the answer is missing required BISE mark-scheme "
-        "    keywords, derivation steps, or precise language for the HSC level.\n\n"
-        "Reference the Bangladesh HSC marking scheme and NCTB textbook terminology. "
-        "Note if the answer would lose marks in Creative Question (সৃজনশীল প্রশ্ন CQ) or Short Question format. "
-        "Always make remediation_tips concrete and aligned with HSC NCTB study materials."
+        "  - 'Conceptual': wrong factual understanding, law, derivation, or formula per NCTB HSC syllabus.\n"
+        "  - 'Structural Keyword': concept is correct but lacks BISE mark-scheme keywords, required "
+        "    derivation steps, diagram labels, or precise HSC-level language.\n\n"
+        "Always cite the relevant NCTB HSC chapter/concept and stream (Science/Commerce/Humanities). "
+        "Always diagnose marks lost against the specific CQ part's criteria. "
+        "Write the model_answer field as a concise full-mark reference response."
     ),
 }
 
+# JSON shape for Cambridge boards (no CQ fields)
+_CAMBRIDGE_JSON_SHAPE = (
+    '{"question_context":"<topic and question>",'
+    '"student_answer":"<transcribed text>",'
+    '"command_word":"<command word>",'
+    '"gap_type":"<Conceptual|Structural Keyword>",'
+    '"explanation":"<detailed mark-loss breakdown>",'
+    '"remediation_tips":"<actionable study tips>"}'
+)
+
+# JSON shape for BD boards (includes CQ fields)
+_BD_JSON_SHAPE = (
+    '{"question_context":"<subject, topic, CQ part and stimulus if visible>",'
+    '"student_answer":"<verbatim transcription — Bangla or English as written>",'
+    '"command_word":"<CQ Part ক | CQ Part খ | CQ Part গ | CQ Part ঘ | Short Question | MCQ>",'
+    '"gap_type":"<Conceptual|Structural Keyword>",'
+    '"explanation":"<detailed mark-loss analysis per NCTB criteria for the specific CQ part>",'
+    '"remediation_tips":"<actionable tips referencing NCTB textbook chapter/concept>",'
+    '"cq_part":"<ক|খ|গ|ঘ|N/A>",'
+    '"marks_available":<1|2|3|4|null>,'
+    '"estimated_score":<integer marks student likely earned>,'
+    '"model_answer":"<concise full-mark reference answer for this CQ part>"}'
+)
+
 _BOARD_PROMPTS_USER = {
     "cambridge_ol": (
-        "Analyze this photographed handwritten Cambridge O Level student exam response carefully.\n\n"
+        "Analyse this photographed handwritten Cambridge O Level student exam response.\n\n"
         "Tasks:\n"
         "1. Transcribe the student's written answer verbatim.\n"
-        "2. Identify the question topic and Cambridge O Level command word (State / Describe / Explain / Discuss / Calculate).\n"
-        "3. Classify the gap type (Conceptual or Structural Keyword — see system definitions).\n"
+        "2. Identify the question topic and O Level command word (State / Describe / Explain / Discuss / Calculate / Compare).\n"
+        "3. Classify the gap type (Conceptual or Structural Keyword).\n"
         "4. Write a detailed mark-loss explanation referencing Cambridge O Level mark-scheme language.\n"
         "5. Give specific actionable remediation study tips.\n\n"
-        "Return ONLY valid JSON (no markdown), exactly this shape:\n"
-        "{\"question_context\":\"<topic and question>\",\"student_answer\":\"<transcribed text>\","
-        "\"command_word\":\"<command word>\",\"gap_type\":\"<Conceptual|Structural Keyword>\","
-        "\"explanation\":\"<detailed mark-loss breakdown>\",\"remediation_tips\":\"<actionable study tips>\"}"
+        "Return ONLY valid JSON (no markdown), exactly this shape:\n" + _CAMBRIDGE_JSON_SHAPE
     ),
     "cambridge_al": (
-        "Analyze this photographed handwritten Cambridge A Level student exam response carefully.\n\n"
+        "Analyse this photographed handwritten Cambridge A Level student exam response.\n\n"
         "Tasks:\n"
         "1. Transcribe the student's written answer verbatim.\n"
-        "2. Identify the question topic, syllabus level (AS or A2), and command word.\n"
-        "3. Classify the gap type (Conceptual or Structural Keyword — see system definitions).\n"
+        "2. Identify the question topic, level (AS or A2), and command word.\n"
+        "3. Classify the gap type (Conceptual or Structural Keyword).\n"
         "4. Write a detailed mark-loss explanation referencing Cambridge A Level mark-scheme criteria (AO1/AO2/AO3).\n"
         "5. Give specific actionable remediation study tips.\n\n"
-        "Return ONLY valid JSON (no markdown), exactly this shape:\n"
-        "{\"question_context\":\"<topic and question>\",\"student_answer\":\"<transcribed text>\","
-        "\"command_word\":\"<command word>\",\"gap_type\":\"<Conceptual|Structural Keyword>\","
-        "\"explanation\":\"<detailed mark-loss breakdown>\",\"remediation_tips\":\"<actionable study tips>\"}"
+        "Return ONLY valid JSON (no markdown), exactly this shape:\n" + _CAMBRIDGE_JSON_SHAPE
     ),
     "bd_ssc": (
-        "Analyze this photographed handwritten Bangladesh SSC (Secondary School Certificate) student exam "
-        "response carefully.\n\n"
+        "Analyse this photographed handwritten Bangladesh SSC exam answer.\n\n"
         "Tasks:\n"
-        "1. Transcribe the student's written answer verbatim (Bangla or English as written).\n"
-        "2. Identify the question topic, subject, and question type (Creative CQ / Short / MCQ).\n"
-        "3. Classify the gap type (Conceptual or Structural Keyword — see system definitions).\n"
-        "4. Write a detailed mark-loss explanation referencing Bangladesh SSC/NCTB marking criteria.\n"
-        "5. Give specific actionable remediation tips aligned with NCTB textbook content.\n\n"
-        "Return ONLY valid JSON (no markdown), exactly this shape:\n"
-        "{\"question_context\":\"<subject, topic and question type>\",\"student_answer\":\"<transcribed text>\","
-        "\"command_word\":\"<question type/command>\",\"gap_type\":\"<Conceptual|Structural Keyword>\","
-        "\"explanation\":\"<detailed mark-loss breakdown per NCTB SSC criteria>\","
-        "\"remediation_tips\":\"<actionable study tips aligned with NCTB content>\"}"
+        "1. Identify the subject and which CQ part this answer is for (ক/খ/গ/ঘ), or whether it is a Short Question or MCQ.\n"
+        "2. Transcribe the student's written answer verbatim (Bangla or English as written).\n"
+        "3. Classify the gap type (Conceptual or Structural Keyword).\n"
+        "4. For the identified CQ part, state marks_available (ক=1, খ=2, গ=3, ঘ=4) and estimate how many the student earned.\n"
+        "5. Explain exactly which marks were lost and why, per NCTB SSC marking criteria for that CQ part.\n"
+        "6. Write a model_answer: a concise full-mark response for this specific CQ part.\n"
+        "7. Give actionable study tips referencing the NCTB SSC textbook chapter.\n\n"
+        "Return ONLY valid JSON (no markdown), exactly this shape:\n" + _BD_JSON_SHAPE
     ),
     "bd_hsc": (
-        "Analyze this photographed handwritten Bangladesh HSC (Higher Secondary Certificate) student exam "
-        "response carefully.\n\n"
+        "Analyse this photographed handwritten Bangladesh HSC exam answer.\n\n"
         "Tasks:\n"
-        "1. Transcribe the student's written answer verbatim (Bangla or English as written).\n"
-        "2. Identify the question topic, subject, stream (Science/Commerce/Humanities), and question type (CQ / Short / MCQ).\n"
-        "3. Classify the gap type (Conceptual or Structural Keyword — see system definitions).\n"
-        "4. Write a detailed mark-loss explanation referencing Bangladesh HSC/NCTB marking criteria.\n"
-        "5. Give specific actionable remediation tips aligned with HSC NCTB textbook content.\n\n"
-        "Return ONLY valid JSON (no markdown), exactly this shape:\n"
-        "{\"question_context\":\"<subject, stream, topic and question type>\",\"student_answer\":\"<transcribed text>\","
-        "\"command_word\":\"<question type/command>\",\"gap_type\":\"<Conceptual|Structural Keyword>\","
-        "\"explanation\":\"<detailed mark-loss breakdown per NCTB HSC criteria>\","
-        "\"remediation_tips\":\"<actionable study tips aligned with HSC NCTB content>\"}"
+        "1. Identify the subject, stream (Science/Commerce/Humanities), and which CQ part this answer is for (ক/খ/গ/ঘ), or whether it is a Short Question or MCQ.\n"
+        "2. Transcribe the student's written answer verbatim (Bangla or English as written).\n"
+        "3. Classify the gap type (Conceptual or Structural Keyword).\n"
+        "4. For the identified CQ part, state marks_available (ক=1, খ=2, গ=3, ঘ=4) and estimate how many the student earned.\n"
+        "5. Explain exactly which marks were lost and why, per NCTB HSC marking criteria for that CQ part.\n"
+        "6. Write a model_answer: a concise full-mark response for this specific CQ part.\n"
+        "7. Give actionable study tips referencing the NCTB HSC textbook chapter.\n\n"
+        "Return ONLY valid JSON (no markdown), exactly this shape:\n" + _BD_JSON_SHAPE
     ),
 }
 
@@ -276,6 +293,7 @@ def diagnose_handwritten_script_with_llm(
     filename: str,
     db=None,
     board_system: str = "cambridge_ol",
+    subject_hint: str = "",
 ) -> Dict[str, Any]:
     """
     Analyzes a photographed handwritten exam page.
@@ -288,9 +306,33 @@ def diagnose_handwritten_script_with_llm(
     """
     client = _get_client()
     board = board_system if board_system in _BOARD_SYSTEM_PROMPTS else "cambridge_ol"
+    is_bd = board in ("bd_ssc", "bd_hsc")
 
     if client is None:
         logger.info("No ANTHROPIC_API_KEY — returning simulation diagnostic data.")
+        if is_bd:
+            return {
+                "question_context": f"{'HSC' if board == 'bd_hsc' else 'SSC'} Physics — CQ Part গ (প্রয়োগ): আলোর প্রতিসরণ",
+                "student_answer": "আলো বাঁকে কারণ মাধ্যম পরিবর্তন হয়।",
+                "command_word": "CQ Part গ",
+                "gap_type": "Structural Keyword",
+                "explanation": (
+                    "শিক্ষার্থী ধারণাটি সঠিকভাবে বুঝেছে (আলোর প্রতিসরণ হয়), কিন্তু NCTB মার্কিং স্কিম অনুযায়ী "
+                    "প্রয়োজনীয় কীওয়ার্ড অনুপস্থিত। গ-অংশে (৩ নম্বর) প্রতিসরণ কোণ, স্নেলের সূত্র এবং "
+                    "উদ্দীপকের পরিস্থিতিতে প্রয়োগ অবশ্যই উল্লেখ করতে হবে।"
+                ),
+                "remediation_tips": (
+                    "NCTB পদার্থবিজ্ঞান বইয়ের আলো অধ্যায় পুনরায় পড়ুন। গ-অংশের উত্তরে সবসময় "
+                    "উদ্দীপকের তথ্য ব্যবহার করুন এবং স্নেলের সূত্র প্রয়োগ দেখান।"
+                ),
+                "cq_part": "গ",
+                "marks_available": 3,
+                "estimated_score": 1,
+                "model_answer": (
+                    "স্নেলের সূত্র অনুযায়ী, n₁ sin θ₁ = n₂ sin θ₂। আলো ঘন মাধ্যম থেকে হালকা মাধ্যমে "
+                    "যাওয়ার সময় অভিলম্ব থেকে দূরে সরে যায়। উদ্দীপকের পরিস্থিতিতে..."
+                ),
+            }
         return {
             "question_context": "Physics 5054 (Light & Optics) — Explain why a swimming pool appears shallower than it actually is.",
             "student_answer": "Because the light bends when it goes out of the pool and into the air.",
@@ -313,7 +355,11 @@ def diagnose_handwritten_script_with_llm(
         few_shot = _build_few_shot_block(db)
 
         system_prompt = _BOARD_SYSTEM_PROMPTS[board] + few_shot
+
+        # Inject subject hint for BD boards so the model knows the subject upfront
         prompt = _BOARD_PROMPTS_USER[board]
+        if is_bd and subject_hint:
+            prompt = f"Subject: {subject_hint}\n\n" + prompt
 
         response = client.messages.create(
             model="claude-haiku-4-5-20251001",

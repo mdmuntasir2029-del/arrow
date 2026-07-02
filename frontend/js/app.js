@@ -922,11 +922,56 @@ function handleDiagnosticFile(file) {
     document.getElementById('diagnostic-file-info').textContent = `Selected: ${file.name}`;
 }
 
-// Board pill active state
+// ── BD subject lists ──
+const BD_SUBJECTS = {
+    bd_ssc: [
+        'Physics', 'Chemistry', 'Biology (Botany & Zoology)', 'Higher Mathematics',
+        'General Science', 'Bangla', 'English', 'Mathematics',
+        'Bangladesh & Global Studies (BGS)', 'ICT', 'Religion / Ethics',
+        'Accounting', 'Business Studies', 'Finance & Banking',
+        'History of Bangladesh & World Civilisation', 'Social Science', 'Civics', 'Economics',
+    ],
+    bd_hsc: [
+        'Physics', 'Chemistry', 'Biology', 'Higher Mathematics', 'ICT',
+        'Bangla', 'English',
+        'Accounting', 'Business Organisation & Management', 'Finance, Banking & Insurance',
+        'Production Management & Marketing', 'Economics',
+        'Civics', 'Logic', 'History', 'Social Welfare', 'Islamic History & Culture',
+    ],
+};
+
+function updateBdUI(board) {
+    const isBD = board === 'bd_ssc' || board === 'bd_hsc';
+    const subjectRow  = document.getElementById('bd-subject-row');
+    const cqRef       = document.getElementById('bd-cq-reference');
+    const placeholder = document.getElementById('diag-placeholder-text');
+
+    subjectRow.style.display = isBD ? '' : 'none';
+    cqRef.style.display      = isBD ? '' : 'none';
+
+    placeholder.textContent = isBD
+        ? 'Upload a handwritten SSC/HSC script to get CQ part scoring and a model answer'
+        : 'Upload a script to compile Cambridge keyword analysis and gap evaluation';
+
+    if (isBD) {
+        const sel = document.getElementById('bd-subject-select');
+        sel.innerHTML = '<option value="">— select subject (optional) —</option>' +
+            BD_SUBJECTS[board].map(s => `<option value="${s}">${s}</option>`).join('');
+    }
+}
+
+// Board pill active state + BD UI toggle
 document.querySelectorAll('.board-pill').forEach(pill => {
-    pill.addEventListener('click', () => {
+    pill.addEventListener('change', () => {
         document.querySelectorAll('.board-pill').forEach(p => p.classList.remove('active'));
         pill.classList.add('active');
+        const board = pill.querySelector('input[name="board_system"]').value;
+        updateBdUI(board);
+    });
+    // Also handle click on the label
+    pill.addEventListener('click', () => {
+        const board = pill.querySelector('input[name="board_system"]')?.value;
+        if (board) updateBdUI(board);
     });
 });
 
@@ -943,7 +988,11 @@ document.getElementById('run-diagnostic-btn').addEventListener('click', async ()
 
     const boardInput = document.querySelector('input[name="board_system"]:checked');
     const boardSystem = boardInput ? boardInput.value : 'cambridge_ol';
-    let result = await apiUpload('/api/parser/diagnostics', appState.selectedDiagnosticFile, { board_system: boardSystem });
+    const subjectHint = (boardSystem === 'bd_ssc' || boardSystem === 'bd_hsc')
+        ? (document.getElementById('bd-subject-select').value || '')
+        : '';
+    let result = await apiUpload('/api/parser/diagnostics', appState.selectedDiagnosticFile,
+        { board_system: boardSystem, subject_hint: subjectHint });
     resourceStore('script', appState.selectedDiagnosticFile.name);
     activityLog('script_upload', appState.selectedDiagnosticFile.name);
 
@@ -966,22 +1015,55 @@ document.getElementById('run-diagnostic-btn').addEventListener('click', async ()
     lucide.createIcons();
 });
 
+const CQ_PART_META = {
+    'ক': { label: 'ক · জ্ঞান', cls: 'cq-ka',  marks: 1 },
+    'খ': { label: 'খ · অনুধাবন', cls: 'cq-kha', marks: 2 },
+    'গ': { label: 'গ · প্রয়োগ',   cls: 'cq-ga',  marks: 3 },
+    'ঘ': { label: 'ঘ · উচ্চতর দক্ষতা', cls: 'cq-gha', marks: 4 },
+};
+
 function renderDiagnosticResults(result) {
     document.getElementById('diagnostic-placeholder').classList.add('hidden');
     document.getElementById('diagnostic-content').classList.remove('hidden');
 
-    document.getElementById('diag-question').textContent = result.question_context;
-    document.getElementById('diag-answer').textContent = `"${result.student_answer}"`;
-    document.getElementById('diag-command').textContent = result.command_word;
+    document.getElementById('diag-question').textContent    = result.question_context;
+    document.getElementById('diag-answer').textContent      = `"${result.student_answer}"`;
+    document.getElementById('diag-command').textContent     = result.command_word;
     document.getElementById('diag-explanation').textContent = result.explanation;
     document.getElementById('diag-remediation').textContent = result.remediation_tips;
 
     const badge = document.getElementById('diag-gap-badge');
     badge.textContent = result.gap_type;
-    if (result.gap_type === 'Conceptual') {
-        badge.className = 'badge badge-danger';
+    badge.className   = result.gap_type === 'Conceptual' ? 'badge badge-danger' : 'badge badge-warning';
+
+    // BD-specific: CQ part tag + marks estimate
+    const cqPartTag     = document.getElementById('diag-cq-part-tag');
+    const marksResult   = document.getElementById('diag-marks-result');
+    const modelWrap     = document.getElementById('diag-model-answer-wrap');
+    const modelAnswerEl = document.getElementById('diag-model-answer');
+
+    const part = result.cq_part && result.cq_part !== 'N/A' ? result.cq_part : null;
+    if (part && CQ_PART_META[part]) {
+        const meta = CQ_PART_META[part];
+        cqPartTag.textContent  = meta.label;
+        cqPartTag.className    = `cq-part-result-tag ${meta.cls}`;
+        cqPartTag.style.display = '';
+
+        const avail    = result.marks_available ?? meta.marks;
+        const scored   = result.estimated_score ?? '?';
+        marksResult.textContent  = `${scored}/${avail} marks`;
+        marksResult.className    = `cq-marks-result ${scored < avail ? 'cq-marks-low' : 'cq-marks-full'}`;
+        marksResult.style.display = '';
     } else {
-        badge.className = 'badge badge-warning';
+        cqPartTag.style.display  = 'none';
+        marksResult.style.display = 'none';
+    }
+
+    if (result.model_answer) {
+        modelAnswerEl.textContent = result.model_answer;
+        modelWrap.style.display   = '';
+    } else {
+        modelWrap.style.display = 'none';
     }
 }
 

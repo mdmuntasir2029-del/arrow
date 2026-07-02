@@ -116,12 +116,14 @@ async def upload_transcript(
 async def upload_diagnostics(
     file: UploadFile = File(...),
     board_system: str = Form("cambridge_ol"),
+    subject_hint: str = Form(""),
     db: Session = Depends(get_db)
 ):
     """
     Ingests handwritten marked script pages and parses structural keyword gaps
     vs. core conceptual errors.
     board_system: cambridge_ol | cambridge_al | bd_ssc | bd_hsc
+    subject_hint: optional subject name (e.g. "Physics", "Bangla") for BD boards
     """
     if not file.content_type.startswith("image/"):
         raise HTTPException(status_code=400, detail="Please upload a photo/image of the handwritten script.")
@@ -129,7 +131,8 @@ async def upload_diagnostics(
     try:
         contents = await file.read()
         analysis = diagnose_handwritten_script_with_llm(
-            contents, file.filename, db=db, board_system=board_system
+            contents, file.filename, db=db,
+            board_system=board_system, subject_hint=subject_hint,
         )
         return analysis
     except Exception as e:

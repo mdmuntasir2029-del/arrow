@@ -140,6 +140,11 @@ class DiagnosticResult(BaseModel):
     gap_type: str
     explanation: str
     remediation_tips: str
+    # BD national curriculum extras — None for Cambridge boards
+    cq_part: Optional[str] = None          # "ক" | "খ" | "গ" | "ঘ" | "N/A"
+    marks_available: Optional[int] = None  # 1 | 2 | 3 | 4
+    estimated_score: Optional[int] = None  # marks the student likely earned
+    model_answer: Optional[str] = None     # full-mark reference answer
 
 # ── Auth ──────────────────────────────────────────────────────────────────────
 class RegisterRequest(BaseModel):

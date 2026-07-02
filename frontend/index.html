@@ -17,7 +17,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="css/style.css?v=6">
+    <link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body>
     <div class="app-container">
@@ -855,8 +855,27 @@
                                 <label class="board-pill"><input type="radio" name="board_system" value="bd_hsc"><span>Bangladesh HSC</span></label>
                             </div>
                         </div>
-                        
-                        <div class="upload-dropzone" id="diagnostic-dropzone">
+
+                        <!-- BD: Subject selector (shown only for bd_ssc / bd_hsc) -->
+                        <div id="bd-subject-row" style="display:none;margin-top:14px">
+                            <span class="board-selector-label">Subject</span>
+                            <select id="bd-subject-select" class="styled-select" style="margin-top:6px;width:100%">
+                                <option value="">— select subject —</option>
+                            </select>
+                        </div>
+
+                        <!-- BD: CQ structure quick reference (shown only for bd_ssc / bd_hsc) -->
+                        <div id="bd-cq-reference" class="cq-reference-card" style="display:none;margin-top:14px">
+                            <div class="cq-ref-title">সৃজনশীল প্রশ্ন (CQ) Structure</div>
+                            <div class="cq-ref-rows">
+                                <div class="cq-ref-row"><span class="cq-part-tag cq-ka">ক</span><span class="cq-ref-label">জ্ঞান · Knowledge</span><span class="cq-ref-marks">1 mark</span></div>
+                                <div class="cq-ref-row"><span class="cq-part-tag cq-kha">খ</span><span class="cq-ref-label">অনুধাবন · Comprehension</span><span class="cq-ref-marks">2 marks</span></div>
+                                <div class="cq-ref-row"><span class="cq-part-tag cq-ga">গ</span><span class="cq-ref-label">প্রয়োগ · Application</span><span class="cq-ref-marks">3 marks</span></div>
+                                <div class="cq-ref-row"><span class="cq-part-tag cq-gha">ঘ</span><span class="cq-ref-label">উচ্চতর দক্ষতা · HOTS</span><span class="cq-ref-marks">4 marks</span></div>
+                            </div>
+                        </div>
+
+                        <div class="upload-dropzone" id="diagnostic-dropzone" style="margin-top:16px">
                             <i data-lucide="file-text" class="dropzone-icon"></i>
                             <p>Drag photographed script page here or <span>browse files</span></p>
                             <input type="file" id="diagnostic-file-input" accept="image/*" style="display: none;">
@@ -875,17 +894,23 @@
                     <div class="glass-card evaluation-pane" id="diagnostic-results-card">
                         <div class="pane-placeholder" id="diagnostic-placeholder">
                             <i data-lucide="activity"></i>
-                            <p>Upload a school script to compile Cambridge keyword analysis and gap evaluation</p>
+                            <p id="diag-placeholder-text">Upload a script to compile keyword analysis and gap evaluation</p>
                         </div>
 
                         <div class="evaluation-content hidden" id="diagnostic-content">
                             <div class="eval-header">
                                 <h3>Diagnostics Report</h3>
-                                <span class="badge" id="diag-gap-badge">Keyword Gap</span>
+                                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                                    <!-- BD: CQ part badge (hidden for Cambridge) -->
+                                    <span class="cq-part-result-tag" id="diag-cq-part-tag" style="display:none"></span>
+                                    <!-- BD: marks estimate (hidden for Cambridge) -->
+                                    <span class="cq-marks-result" id="diag-marks-result" style="display:none"></span>
+                                    <span class="badge" id="diag-gap-badge">Keyword Gap</span>
+                                </div>
                             </div>
 
                             <div class="eval-section">
-                                <span class="section-label">Context Question / Topic</span>
+                                <span class="section-label">Context / Question Topic</span>
                                 <div class="eval-box" id="diag-question">Refraction and light speed in varying mediums.</div>
                             </div>
 
@@ -895,7 +920,7 @@
                                     <div class="eval-box italics" id="diag-answer">"Light bends when it exits pool into the air."</div>
                                 </div>
                                 <div class="eval-section">
-                                    <span class="section-label">Identified Command Word</span>
+                                    <span class="section-label">Command Word / Question Type</span>
                                     <div class="eval-box badge-container">
                                         <span class="command-pill" id="diag-command">Explain</span>
                                     </div>
@@ -909,8 +934,14 @@
                                 </div>
                             </div>
 
+                            <!-- BD: Model answer (hidden for Cambridge) -->
+                            <div class="eval-section" id="diag-model-answer-wrap" style="display:none">
+                                <span class="section-label">Full-Mark Model Answer</span>
+                                <div class="eval-box model-answer-box" id="diag-model-answer"></div>
+                            </div>
+
                             <div class="eval-section">
-                                <span class="section-label">Aesthetic Study Tips / Remediation</span>
+                                <span class="section-label">Remediation &amp; Study Tips</span>
                                 <div class="eval-box remediation-box" id="diag-remediation">
                                     Study tips text.
                                 </div>
@@ -1339,6 +1370,6 @@
 
     <div class="app-copyright">© 2025 Arrow &nbsp;·&nbsp; Muntasir Z. &amp; Rukunuzzaman &nbsp;·&nbsp; All rights reserved</div>
 
-    <script src="js/app.js?v=6"></script>
+    <script src="js/app.js?v=7"></script>
 </body>
 </html>

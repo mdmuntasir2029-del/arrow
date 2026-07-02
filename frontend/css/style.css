@@ -2990,6 +2990,56 @@ input::placeholder, textarea::placeholder { color: #94a3b8; opacity: 1; }
     border-color: transparent;
 }
 
+/* ── BD SSC/HSC CQ reference card ── */
+.cq-reference-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    padding: 12px 14px;
+}
+.cq-ref-title {
+    font-size: .73rem;
+    font-weight: 600;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    margin-bottom: 10px;
+}
+.cq-ref-rows { display: flex; flex-direction: column; gap: 6px; }
+.cq-ref-row  { display: flex; align-items: center; gap: 10px; font-size: .82rem; }
+.cq-ref-label { flex: 1; color: var(--text-primary); }
+.cq-ref-marks { font-weight: 600; color: var(--accent); min-width: 52px; text-align: right; }
+
+/* CQ part tags (shared between reference card and result header) */
+.cq-part-tag, .cq-part-result-tag {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 28px; height: 28px; border-radius: 6px;
+    font-weight: 700; font-size: .88rem; flex-shrink: 0;
+}
+.cq-part-result-tag {
+    padding: 0 10px; height: 24px; font-size: .8rem; border-radius: 5px;
+}
+.cq-ka  { background: rgba(99,102,241,.22); color: #a5b4fc; }
+.cq-kha { background: rgba(16,185,129,.22); color: #6ee7b7; }
+.cq-ga  { background: rgba(245,158,11,.22); color: #fcd34d; }
+.cq-gha { background: rgba(239,68,68,.22);  color: #fca5a5; }
+
+/* Marks estimate badge in result header */
+.cq-marks-result {
+    font-size: .78rem; font-weight: 700;
+    padding: 3px 9px; border-radius: 5px;
+}
+.cq-marks-low  { background: rgba(239,68,68,.18);  color: #fca5a5; }
+.cq-marks-full { background: rgba(16,185,129,.18); color: #6ee7b7; }
+
+/* Model answer box */
+.model-answer-box {
+    border-left: 3px solid var(--accent);
+    background: rgba(26,107,92,.08);
+    font-size: .85rem; line-height: 1.7;
+    white-space: pre-wrap;
+}
+
 /* ── Copyright footer ── */
 .app-copyright {
     position: fixed;
