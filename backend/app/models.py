@@ -80,6 +80,7 @@ class UniversityEntry(Base):
     name         = Column(String, nullable=False)
     program      = Column(String, nullable=False)
     notes        = Column(Text,   nullable=False, default="")
+    website_url  = Column(String, nullable=True)
     # JSON-encoded arrays:
     #   al_req_json  → [["9709","A"], ["9702","B"]]
     #   ol_strong_json → ["Mathematics","Physics"]

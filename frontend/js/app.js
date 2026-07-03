@@ -1589,7 +1589,9 @@ function renderUcResults(guide) {
             recsEl.innerHTML += `
                 <div class="uni-card uni-card-${t.cls}">
                     <div class="uni-card-header">
-                        <span class="uni-card-name">${uni.name}</span>
+                        <a class="uni-card-name uni-card-name-link"
+                           href="${uni.website_url || 'https://www.google.com/search?q=' + encodeURIComponent(uni.name + ' university official website')}"
+                           target="_blank" rel="noopener noreferrer">${uni.name} <svg style="display:inline;width:11px;height:11px;vertical-align:middle;opacity:.55" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>
                         <span class="uni-card-program">${uni.program} &bull; ${uni.country}</span>
                     </div>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:4px 0">
@@ -2354,7 +2356,6 @@ function renderScholarshipCard(country) {
 
     document.getElementById('uc-scholarship-body').innerHTML = list.map(s => `
         <div class="scholarship-item">
-            <div class="scholarship-icon">${s.icon}</div>
             <div>
                 <div class="scholarship-name">${s.name}</div>
                 <div class="scholarship-desc">${s.desc}</div>

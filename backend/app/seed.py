@@ -617,6 +617,7 @@ def _seed_universities(db):
                 notes=u.get("notes", ""),
                 al_req_json=json.dumps(al_req),
                 ol_strong_json=json.dumps(u.get("ol_strong", [])),
+                website_url=u.get("website_url") or None,
             ))
             count += 1
     db.commit()

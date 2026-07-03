@@ -2180,6 +2180,8 @@ a {
 
 .uni-card-header { display: flex; flex-direction: column; gap: 0.2rem; }
 .uni-card-name { font-size: 1rem; font-weight: 600; color: #e2e8f5; }
+.uni-card-name-link { text-decoration: none; color: inherit; }
+.uni-card-name-link:hover { text-decoration: underline; opacity: .85; }
 .uni-card-program { font-size: 0.82rem; color: #64748b; }
 
 .likelihood-badge {
@@ -2792,6 +2794,7 @@ input::placeholder, textarea::placeholder { color: #94a3b8; opacity: 1; }
     border-color: rgba(26,31,46,0.1);
 }
 .uni-card-name { color: #1e2028; }
+.uni-card-name-link { color: inherit; }
 .uni-card-program { color: #5a6477; }
 .uni-notes { color: #5a6477; }
 

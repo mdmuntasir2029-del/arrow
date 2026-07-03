@@ -89,6 +89,7 @@ class UniversityOption(BaseModel):
     ucas_student: int = 0
     ucas_required: int = 0
     missing_subjects: List[str] = []
+    website_url: Optional[str] = None
 
 class UniversityGuide(BaseModel):
     career_track: str
@@ -119,6 +120,7 @@ class UniversityEntrySchema(BaseModel):
     notes: str
     al_req_json: str
     ol_strong_json: str
+    website_url: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -131,6 +133,7 @@ class UniversityEntryCreate(BaseModel):
     notes: str = ""
     al_req_json: str = "[]"
     ol_strong_json: str = "[]"
+    website_url: Optional[str] = None
 
 # ── Script diagnostics ────────────────────────────────────────────────────────
 class DiagnosticResult(BaseModel):

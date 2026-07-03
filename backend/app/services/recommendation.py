@@ -38,6 +38,7 @@ UNIVERSITY_DB: Dict[str, List[Dict]] = {
             "notes": "Bangladesh's most competitive engineering institution. Admission via BUET entrance test. A Level holders apply directly.",
             "al_req": [("9709","A"), ("9702","B"), ("9701","B")],
             "ol_strong": ["Mathematics","Physics","Chemistry"],
+            "website_url": "https://www.buet.ac.bd",
         },
         {
             "name": "KUET / RUET / CUET",
@@ -171,6 +172,7 @@ UNIVERSITY_DB: Dict[str, List[Dict]] = {
             "notes": "Bangladesh's most prestigious business school. Highly competitive IBA admission test. English and Math critical.",
             "al_req": [("9708","B"), ("9093","B")],
             "ol_strong": ["Economics","English Language","Mathematics"],
+            "website_url": "https://www.iba-du.edu",
         },
         {
             "name": "BRAC Business School / NSU BBA",
@@ -252,6 +254,7 @@ UNIVERSITY_DB: Dict[str, List[Dict]] = {
             "notes": "Ranked #1 in Canada for Engineering/CS. Strong co-op program. A Level Mathematics and Physics required. AIF (Admission Information Form) is critical.",
             "al_req": [("9709","A"), ("9702","A")],
             "ol_strong": ["Mathematics","Physics"],
+            "website_url": "https://uwaterloo.ca",
         },
         {
             "name": "University of Toronto / UBC",
@@ -266,6 +269,7 @@ UNIVERSITY_DB: Dict[str, List[Dict]] = {
             "notes": "Strong Montreal-based university with global recognition. A Level Maths and Physics at B minimum. Bilingual environment (English + French).",
             "al_req": [("9709","B"), ("9702","B")],
             "ol_strong": ["Mathematics","Physics"],
+            "website_url": "https://www.mcgill.ca",
         },
     ],
     "Computer Science|Canada": [
@@ -275,6 +279,7 @@ UNIVERSITY_DB: Dict[str, List[Dict]] = {
             "notes": "Arguably the top CS school in Canada — world-class co-op placements at Google/Meta/Amazon. Mathematics A Level near-mandatory. Very competitive.",
             "al_req": [("9709","A*"), ("9618","A")],
             "ol_strong": ["Mathematics","Computer Science"],
+            "website_url": "https://uwaterloo.ca",
         },
         {
             "name": "UBC / University of Toronto CS",
@@ -1360,6 +1365,7 @@ def build_university_guide(request: RecommendationRequest, db: Session) -> Unive
             ucas_student=ucas_stu,
             ucas_required=ucas_req,
             missing_subjects=hard_missing,
+            website_url=entry.website_url or None,
         ))
 
     # Sort: Safety first, Ineligible last
