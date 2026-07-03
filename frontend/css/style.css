@@ -3225,3 +3225,37 @@ input::placeholder, textarea::placeholder { color: #94a3b8; opacity: 1; }
 /* ── BD eligibility icon placeholder ── */
 .bd-elig-icon-placeholder { width: 1.6rem; flex-shrink: 0; }
 
+/* ── Admin user status badges ── */
+.user-status-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: .72rem;
+    font-weight: 600;
+    letter-spacing: .02em;
+}
+.user-status-badge.active    { background: rgba(26,107,92,.15); color: #34d399; }
+.user-status-badge.suspended { background: rgba(251,191,36,.15); color: #fbbf24; }
+.user-status-badge.banned    { background: rgba(239,68,68,.15);  color: #f87171; }
+
+/* ── Admin per-row action buttons ── */
+.admin-actions-cell { white-space: nowrap; }
+.admin-act-btn {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 5px;
+    font-size: .72rem;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    margin-right: 4px;
+    transition: opacity .15s;
+}
+.admin-act-btn:hover   { opacity: .8; }
+.admin-act-btn:disabled { opacity: .35; cursor: not-allowed; }
+.admin-act-btn.act-ban     { background: rgba(239,68,68,.18); color: #f87171; }
+.admin-act-btn.act-unban   { background: rgba(26,107,92,.18); color: #34d399; }
+.admin-act-btn.act-suspend   { background: rgba(251,191,36,.18); color: #fbbf24; }
+.admin-act-btn.act-unsuspend { background: rgba(26,107,92,.18);  color: #34d399; }
+.admin-act-btn.act-pw      { background: rgba(99,102,241,.18); color: #818cf8; }
+

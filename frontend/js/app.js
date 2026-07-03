@@ -13,7 +13,6 @@ const appState = {
     wizardStep: 1,
     selectedHistoryFile: null,
     selectedDiagnosticFile: null,
-    entryTrendChart: null,
     gradeDistChart: null,
 };
 
@@ -271,16 +270,6 @@ function renderDashboardFromAPI(stats) {
     document.getElementById('stat-high-grades').textContent = avgHighGrades.toFixed(1) + '%';
     document.getElementById('stat-pass-rate').textContent = avgPassRate.toFixed(1) + '%';
 
-    // Absolute entry counts per year
-    const years = [...new Set(stats.map(s => s.year))].sort();
-    const entriesByYear = years.map(yr => {
-        const yrStats = stats.filter(s => s.year === yr);
-        if (!yrStats.length) return 0;
-        return yrStats.reduce((sum, s) => sum + (s.entry_count || 0), 0);
-    });
-
-    renderEntryTrendChart(years, entriesByYear);
-
     // Grade dist for latest year (single subject or averaged)
     if (latestYear.length > 0) {
         const avg = (key) => latestYear.reduce((s, x) => s + x[key], 0) / latestYear.length;
@@ -296,80 +285,11 @@ function renderDashboardFromAPI(stats) {
 }
 
 function renderDashboardFallback(_subjectCode) {
-    const allYears = [2020, 2021, 2022, 2023, 2024, 2025];
-    // Approximate global total O Level entries (all subjects) per year
-    const fallbackEntries = { 2020: 512000, 2021: 498000, 2022: 534000, 2023: 551000, 2024: 567000, 2025: 578000 };
-    const entryData = allYears.map(yr => fallbackEntries[yr] || 530000);
-
     document.getElementById('stat-entries').textContent = '88.5%';
     document.getElementById('stat-high-grades').textContent = '28.5%';
     document.getElementById('stat-pass-rate').textContent = '88.5%';
 
-    renderEntryTrendChart(allYears, entryData);
     renderGradeDistChart([12.5, 18.0, 20.0, 25.0, 15.0, 7.0]);
-}
-
-function renderEntryTrendChart(labels, entryData) {
-    const ctx = document.getElementById('entry-trend-chart').getContext('2d');
-    if (appState.entryTrendChart) appState.entryTrendChart.destroy();
-
-    appState.entryTrendChart = new Chart(ctx, {
-        type: 'line',
-        data: {
-            labels,
-            datasets: [{
-                label: 'Student Entries',
-                data: entryData,
-                borderColor: '#1a6b5c',
-                backgroundColor: 'rgba(26,107,92,0.08)',
-                borderWidth: 2.5,
-                pointBackgroundColor: '#1a6b5c',
-                pointBorderColor: '#ffffff',
-                pointBorderWidth: 2,
-                pointRadius: 5,
-                pointHoverRadius: 7,
-                fill: true,
-                tension: 0.35,
-            }],
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: { display: false },
-                tooltip: {
-                    backgroundColor: '#ffffff',
-                    titleColor: '#1e2028',
-                    bodyColor: '#5a6477',
-                    borderColor: 'rgba(26,107,92,0.2)',
-                    borderWidth: 1,
-                    cornerRadius: 8,
-                    padding: 12,
-                    callbacks: {
-                        label: c => {
-                            const v = c.parsed.y;
-                            return `Entries: ${v.toLocaleString()}`;
-                        },
-                    },
-                },
-            },
-            scales: {
-                x: {
-                    grid: { display: false },
-                    ticks: { color: '#94a3b8', font: { size: 12 } },
-                },
-                y: {
-                    beginAtZero: false,
-                    grid: { color: 'rgba(26,31,46,0.06)' },
-                    ticks: {
-                        color: '#94a3b8',
-                        font: { size: 12 },
-                        callback: v => v >= 1000 ? (v / 1000).toFixed(0) + 'k' : v,
-                    },
-                },
-            },
-        },
-    });
 }
 
 function renderGradeDistChart(data) {
@@ -2422,7 +2342,8 @@ function renderNationalityCard(country) {
             <span class="nat-label">${r.label}</span>
             <div class="nat-bar-track"><div class="nat-bar-fill" style="width:${r.pct}%"></div></div>
             <span class="nat-pct">${r.pct}%</span>
-        </div>`).join('');
+        </div>`).join('') +
+        `<p style="font-size:.7rem;color:#64748b;margin-top:.75rem">Approximate figures based on UKCISA, IIE Open Doors, IRCC, IEAA, DAAD, and JASSO annual reports. Percentages are rounded and vary by institution.</p>`;
     card.style.display = '';
 }
 
@@ -2583,7 +2504,15 @@ document.getElementById('login-form').addEventListener('submit', async e => {
     }
 });
 
-// Register form
+// Register form — toggle city/district based on country
+document.getElementById('reg-country').addEventListener('change', function () {
+    const isBD = this.value === 'Bangladesh';
+    document.getElementById('reg-city').style.display = isBD ? 'none' : '';
+    document.getElementById('reg-district').style.display = isBD ? '' : 'none';
+    document.getElementById('reg-city-label').textContent = isBD ? 'District' : 'City';
+    if (!isBD) document.getElementById('reg-district').value = '';
+});
+
 document.getElementById('register-form').addEventListener('submit', async e => {
     e.preventDefault();
     const btn = document.getElementById('register-submit-btn');
@@ -2591,10 +2520,17 @@ document.getElementById('register-form').addEventListener('submit', async e => {
     btn.textContent = 'Creating account…'; btn.disabled = true;
     errEl.style.display = 'none';
     try {
+        const country = document.getElementById('reg-country').value;
+        const isBD = country === 'Bangladesh';
+        const city = isBD
+            ? document.getElementById('reg-district').value
+            : document.getElementById('reg-city').value.trim();
         const data = await authFetch('/api/auth/register', {
             name:     document.getElementById('reg-name').value.trim(),
             email:    document.getElementById('reg-email').value.trim(),
             password: document.getElementById('reg-password').value,
+            country,
+            city,
         });
         authSave(data);
         authUpdateUI();
@@ -2802,7 +2738,7 @@ async function loadAdminUsers() {
 
         if (users.length === 0) {
             document.getElementById('admin-users-tbody').innerHTML =
-                `<tr><td colspan="4" style="padding:0">
+                `<tr><td colspan="8" style="padding:0">
                   <div style="padding:16px 12px;font-size:.82rem;line-height:1.6;color:var(--text-secondary)">
                     <strong style="color:#fcd34d">Database is empty.</strong>
                     Every Railway redeploy wipes the SQLite file unless you attach a persistent volume or PostgreSQL.<br>
@@ -2815,7 +2751,27 @@ async function loadAdminUsers() {
                 const joined = u.created_at
                     ? new Date(u.created_at).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' })
                     : '—';
-                return `<tr><td>${u.id}</td><td>${u.name}</td><td>${u.email}</td><td>${joined}</td></tr>`;
+                const statusBadge = u.is_banned
+                    ? '<span class="user-status-badge banned">Banned</span>'
+                    : u.is_suspended
+                        ? '<span class="user-status-badge suspended">Suspended</span>'
+                        : '<span class="user-status-badge active">Active</span>';
+                const banLabel = u.is_banned ? 'Unban' : 'Ban';
+                const suspLabel = u.is_suspended ? 'Unsuspend' : 'Suspend';
+                return `<tr>
+                    <td>${u.id}</td>
+                    <td>${u.name}</td>
+                    <td>${u.email}</td>
+                    <td>${u.country || '—'}</td>
+                    <td>${u.city || '—'}</td>
+                    <td>${statusBadge}</td>
+                    <td>${joined}</td>
+                    <td class="admin-actions-cell">
+                        <button class="admin-act-btn ${u.is_banned ? 'act-unban' : 'act-ban'}" onclick="adminToggleBan(${u.id})">${banLabel}</button>
+                        <button class="admin-act-btn ${u.is_suspended ? 'act-unsuspend' : 'act-suspend'}" onclick="adminToggleSuspend(${u.id})" ${u.is_banned ? 'disabled' : ''}>${suspLabel}</button>
+                        <button class="admin-act-btn act-pw" onclick="adminSetPassword(${u.id}, '${u.name.replace(/'/g, "\\'").replace(/"/g, '\\"')}')">Set PW</button>
+                    </td>
+                </tr>`;
             }).join('');
         }
         document.getElementById('admin-users-wrap').style.display = '';
@@ -2826,6 +2782,49 @@ async function loadAdminUsers() {
 }
 
 document.getElementById('admin-refresh-btn').addEventListener('click', loadAdminUsers);
+
+async function adminToggleBan(userId) {
+    const auth = authLoad();
+    if (!auth) return;
+    try {
+        const res = await fetch(`/admin/users/${userId}/ban`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${auth.token}` },
+        });
+        if (!res.ok) throw new Error((await res.json()).detail || 'Request failed');
+        loadAdminUsers();
+    } catch (err) { alert('Error: ' + err.message); }
+}
+
+async function adminToggleSuspend(userId) {
+    const auth = authLoad();
+    if (!auth) return;
+    try {
+        const res = await fetch(`/admin/users/${userId}/suspend`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${auth.token}` },
+        });
+        if (!res.ok) throw new Error((await res.json()).detail || 'Request failed');
+        loadAdminUsers();
+    } catch (err) { alert('Error: ' + err.message); }
+}
+
+async function adminSetPassword(userId, userName) {
+    const newPw = prompt(`Set new password for ${userName}:`);
+    if (!newPw) return;
+    if (newPw.length < 6) { alert('Password must be at least 6 characters.'); return; }
+    const auth = authLoad();
+    if (!auth) return;
+    try {
+        const res = await fetch(`/admin/users/${userId}/set-password`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${auth.token}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ new_password: newPw }),
+        });
+        if (!res.ok) throw new Error((await res.json()).detail || 'Request failed');
+        alert('Password updated successfully.');
+    } catch (err) { alert('Error: ' + err.message); }
+}
 
 // ============================================================
 // Initialize

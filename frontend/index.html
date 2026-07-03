@@ -17,7 +17,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="css/style.css?v=15">
+    <link rel="stylesheet" href="css/style.css?v=16">
 </head>
 <body>
     <div class="app-container">
@@ -159,6 +159,58 @@
                                 <input class="form-input" id="reg-password" type="password" placeholder="••••••••" autocomplete="new-password" required minlength="6">
                                 <button type="button" class="pw-toggle" data-target="reg-password"><i data-lucide="eye" style="width:15px;height:15px"></i></button>
                             </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Country of residence</label>
+                            <select class="form-input" id="reg-country" required>
+                                <option value="">Select country…</option>
+                                <option value="Bangladesh">Bangladesh</option>
+                                <option value="Pakistan">Pakistan</option>
+                                <option value="India">India</option>
+                                <option value="Sri Lanka">Sri Lanka</option>
+                                <option value="Nepal">Nepal</option>
+                                <option value="Malaysia">Malaysia</option>
+                                <option value="Singapore">Singapore</option>
+                                <option value="United Arab Emirates">United Arab Emirates</option>
+                                <option value="Saudi Arabia">Saudi Arabia</option>
+                                <option value="United Kingdom">United Kingdom</option>
+                                <option value="United States">United States</option>
+                                <option value="Canada">Canada</option>
+                                <option value="Australia">Australia</option>
+                                <option value="Germany">Germany</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="reg-city-group">
+                            <label class="form-label" id="reg-city-label">City</label>
+                            <input class="form-input" id="reg-city" type="text" placeholder="Your city" autocomplete="address-level2">
+                            <select class="form-input" id="reg-district" style="display:none">
+                                <option value="">Select district…</option>
+                                <optgroup label="Dhaka Division">
+                                    <option>Dhaka</option><option>Faridpur</option><option>Gazipur</option><option>Gopalganj</option><option>Kishoreganj</option><option>Madaripur</option><option>Manikganj</option><option>Munshiganj</option><option>Narayanganj</option><option>Narsingdi</option><option>Rajbari</option><option>Shariatpur</option><option>Tangail</option>
+                                </optgroup>
+                                <optgroup label="Chattogram Division">
+                                    <option>Bandarban</option><option>Brahmanbaria</option><option>Chandpur</option><option>Chattogram</option><option>Cumilla</option><option>Cox's Bazar</option><option>Feni</option><option>Khagrachhari</option><option>Lakshmipur</option><option>Noakhali</option><option>Rangamati</option>
+                                </optgroup>
+                                <optgroup label="Rajshahi Division">
+                                    <option>Bogura</option><option>Chapai Nawabganj</option><option>Joypurhat</option><option>Naogaon</option><option>Natore</option><option>Pabna</option><option>Rajshahi</option><option>Sirajganj</option>
+                                </optgroup>
+                                <optgroup label="Rangpur Division">
+                                    <option>Dinajpur</option><option>Gaibandha</option><option>Kurigram</option><option>Lalmonirhat</option><option>Nilphamari</option><option>Panchagarh</option><option>Rangpur</option><option>Thakurgaon</option>
+                                </optgroup>
+                                <optgroup label="Khulna Division">
+                                    <option>Bagerhat</option><option>Chuadanga</option><option>Jashore</option><option>Jhenaidah</option><option>Khulna</option><option>Kushtia</option><option>Magura</option><option>Meherpur</option><option>Narail</option><option>Satkhira</option>
+                                </optgroup>
+                                <optgroup label="Barishal Division">
+                                    <option>Barguna</option><option>Barishal</option><option>Bhola</option><option>Jhalokathi</option><option>Patuakhali</option><option>Pirojpur</option>
+                                </optgroup>
+                                <optgroup label="Sylhet Division">
+                                    <option>Habiganj</option><option>Moulvibazar</option><option>Sunamganj</option><option>Sylhet</option>
+                                </optgroup>
+                                <optgroup label="Mymensingh Division">
+                                    <option>Jamalpur</option><option>Mymensingh</option><option>Netrokona</option><option>Sherpur</option>
+                                </optgroup>
+                            </select>
                         </div>
                         <p class="auth-error" id="register-error" style="display:none"></p>
                         <button class="btn btn-primary btn-full" type="submit" id="register-submit-btn">Create Account</button>
@@ -342,17 +394,11 @@
                     </div>
                 </div>
 
-                <!-- Charts row -->
-                <div class="charts-row">
-                    <div class="glass-card chart-container">
-                        <h3>Student Entries by Year (2020–2025)</h3>
-                        <canvas id="entry-trend-chart"></canvas>
-                    </div>
-                    <div class="glass-card chart-container">
-                        <h3>Grade Distribution Breakdown (2025)</h3>
-                        <canvas id="grade-dist-chart"></canvas>
-                        <p class="chart-source">Source: Cambridge International Education, <em>Cambridge O Level Results Statistics, June 2025</em>. www.cambridgeinternational.org</p>
-                    </div>
+                <!-- Grade distribution chart -->
+                <div class="glass-card chart-container">
+                    <h3>Grade Distribution Breakdown (2025)</h3>
+                    <canvas id="grade-dist-chart"></canvas>
+                    <p class="chart-source">Source: Cambridge International Education, <em>Cambridge O Level Results Statistics, June 2025</em>. www.cambridgeinternational.org</p>
                 </div>
             </section>
 
@@ -1141,10 +1187,14 @@
                             <table class="history-table" id="admin-users-table">
                                 <thead>
                                     <tr>
-                                        <th style="width:6%">#</th>
-                                        <th style="width:26%">Name</th>
-                                        <th style="width:36%">Email</th>
-                                        <th>Joined</th>
+                                        <th style="width:4%">#</th>
+                                        <th style="width:16%">Name</th>
+                                        <th style="width:22%">Email</th>
+                                        <th style="width:10%">Country</th>
+                                        <th style="width:10%">City / District</th>
+                                        <th style="width:8%">Status</th>
+                                        <th style="width:8%">Joined</th>
+                                        <th>Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody id="admin-users-tbody"></tbody>
@@ -1405,6 +1455,6 @@
 
     <div class="app-copyright">© 2025 Arrow &nbsp;·&nbsp; Muntasir Z. &amp; Rukunuzzaman &nbsp;·&nbsp; All rights reserved</div>
 
-    <script src="js/app.js?v=15"></script>
+    <script src="js/app.js?v=16"></script>
 </body>
 </html>

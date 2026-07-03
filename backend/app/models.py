@@ -111,8 +111,12 @@ class User(Base):
     __tablename__ = "users"
     __table_args__ = (UniqueConstraint("email", name="uq_users_email"),)
 
-    id           = Column(Integer, primary_key=True, autoincrement=True)
-    name         = Column(String(120), nullable=False)
-    email        = Column(String(254), nullable=False, index=True)
+    id            = Column(Integer, primary_key=True, autoincrement=True)
+    name          = Column(String(120), nullable=False)
+    email         = Column(String(254), nullable=False, index=True)
     password_hash = Column(String(256), nullable=False)
-    created_at   = Column(DateTime(timezone=True), server_default=func.now())
+    country       = Column(String(100), nullable=True)
+    city          = Column(String(100), nullable=True)
+    is_banned     = Column(Boolean, default=False, nullable=False)
+    is_suspended  = Column(Boolean, default=False, nullable=False)
+    created_at    = Column(DateTime(timezone=True), server_default=func.now())

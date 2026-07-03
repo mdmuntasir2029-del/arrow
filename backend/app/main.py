@@ -14,6 +14,7 @@ from app.schemas import (
     UniversityEntrySchema, UniversityEntryCreate,
     RegisterRequest, LoginRequest, AuthResponse,
     ForgotPasswordRequest, ResetPasswordRequest,
+    AdminSetPasswordRequest,
 )
 from app.services.recommendation import get_recommendations_workflow
 from app.services.ocr_service import parse_transcript_with_llm, diagnose_handwritten_script_with_llm
@@ -36,10 +37,41 @@ app = FastAPI(
     version="1.0.0"
 )
 
+def _run_column_migrations():
+    from sqlalchemy import text
+    pg = DATABASE_URL.startswith("postgresql")
+    stmts = (
+        [
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS country VARCHAR(100)",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS city VARCHAR(100)",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS is_banned BOOLEAN NOT NULL DEFAULT FALSE",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS is_suspended BOOLEAN NOT NULL DEFAULT FALSE",
+        ]
+        if pg
+        else [
+            "ALTER TABLE users ADD COLUMN country TEXT",
+            "ALTER TABLE users ADD COLUMN city TEXT",
+            "ALTER TABLE users ADD COLUMN is_banned INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE users ADD COLUMN is_suspended INTEGER NOT NULL DEFAULT 0",
+        ]
+    )
+    with engine.connect() as conn:
+        for stmt in stmts:
+            try:
+                conn.execute(text(stmt))
+                conn.commit()
+            except Exception:
+                try:
+                    conn.rollback()
+                except Exception:
+                    pass
+
+
 @app.on_event("startup")
 def on_startup():
     from app.seed import seed_database
     seed_database()
+    _run_column_migrations()
 
 # Enable CORS for Next.js development client
 app.add_middleware(
@@ -159,7 +191,13 @@ def get_recommendation(
 def register(body: RegisterRequest, db: Session = Depends(get_db)):
     if db.query(User).filter(User.email == body.email).first():
         raise HTTPException(status_code=409, detail="An account with this email already exists.")
-    user = User(name=body.name, email=body.email, password_hash=hash_password(body.password))
+    user = User(
+        name=body.name,
+        email=body.email,
+        password_hash=hash_password(body.password),
+        country=body.country or None,
+        city=body.city or None,
+    )
     db.add(user)
     db.commit()
     db.refresh(user)
@@ -171,6 +209,10 @@ def login(body: LoginRequest, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.email == body.email).first()
     if not user or not verify_password(body.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Incorrect email or password.")
+    if user.is_banned:
+        raise HTTPException(status_code=403, detail="Your account has been banned.")
+    if user.is_suspended:
+        raise HTTPException(status_code=403, detail="Your account has been suspended. Please contact support.")
     return AuthResponse(token=create_token(user.id), name=user.name, email=user.email)
 
 
@@ -216,10 +258,48 @@ def list_users(db: Session = Depends(get_db), _: None = Depends(verify_admin_use
             "id": u.id,
             "name": u.name,
             "email": u.email,
+            "country": u.country or "",
+            "city": u.city or "",
+            "is_banned": bool(u.is_banned),
+            "is_suspended": bool(u.is_suspended),
             "created_at": u.created_at.isoformat() if u.created_at else None,
         }
         for u in users
     ]
+
+
+@app.post("/admin/users/{user_id}/ban")
+def toggle_ban(user_id: int, db: Session = Depends(get_db), _: None = Depends(verify_admin_user)):
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    user.is_banned = not user.is_banned
+    if user.is_banned:
+        user.is_suspended = False
+    db.commit()
+    return {"id": user.id, "is_banned": bool(user.is_banned), "is_suspended": bool(user.is_suspended)}
+
+
+@app.post("/admin/users/{user_id}/suspend")
+def toggle_suspend(user_id: int, db: Session = Depends(get_db), _: None = Depends(verify_admin_user)):
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    if user.is_banned:
+        raise HTTPException(status_code=400, detail="Cannot suspend a banned user. Unban first.")
+    user.is_suspended = not user.is_suspended
+    db.commit()
+    return {"id": user.id, "is_banned": bool(user.is_banned), "is_suspended": bool(user.is_suspended)}
+
+
+@app.post("/admin/users/{user_id}/set-password")
+def admin_set_password(user_id: int, body: AdminSetPasswordRequest, db: Session = Depends(get_db), _: None = Depends(verify_admin_user)):
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    user.password_hash = hash_password(body.new_password)
+    db.commit()
+    return {"message": "Password updated."}
 
 
 @app.get("/admin/debug")
