@@ -17,7 +17,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="css/style.css?v=12">
+    <link rel="stylesheet" href="css/style.css?v=13">
 </head>
 <body>
     <div class="app-container">
@@ -1090,17 +1090,15 @@
             <!-- TAB: ADMIN PANEL -->
             <section id="tab-admin" class="tab-section">
                 <div class="glass-card" style="margin-bottom:20px">
-                    <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px">
-                        <i data-lucide="shield" style="width:22px;height:22px;color:var(--accent)"></i>
-                        <h3 class="card-title" style="margin:0">Admin Panel</h3>
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+                        <div style="display:flex;align-items:center;gap:14px">
+                            <i data-lucide="shield" style="width:22px;height:22px;color:var(--accent)"></i>
+                            <h3 class="card-title" style="margin:0">Admin Panel</h3>
+                        </div>
+                        <button class="btn btn-ghost" id="admin-refresh-btn" title="Refresh">
+                            <i data-lucide="refresh-cw" style="width:14px;height:14px"></i>
+                        </button>
                     </div>
-                    <div class="form-group" style="margin-bottom:14px;max-width:320px">
-                        <label class="form-label">Admin Key</label>
-                        <input type="password" id="admin-key-input" class="form-input" placeholder="Value of ADMIN_KEY env var (default: arrow-admin)" autocomplete="off">
-                    </div>
-                    <button class="btn btn-primary" id="admin-load-btn" style="margin-bottom:20px">
-                        <i data-lucide="refresh-cw" style="width:14px;height:14px"></i>&nbsp; Load Users
-                    </button>
                     <div id="admin-error" class="error-msg" style="display:none;margin-bottom:12px"></div>
                     <div id="admin-users-wrap" style="display:none">
                         <p style="color:var(--text-secondary);font-size:.82rem;margin-bottom:12px" id="admin-user-count"></p>
@@ -1372,6 +1370,6 @@
 
     <div class="app-copyright">© 2025 Arrow &nbsp;·&nbsp; Muntasir Z. &amp; Rukunuzzaman &nbsp;·&nbsp; All rights reserved</div>
 
-    <script src="js/app.js?v=12"></script>
+    <script src="js/app.js?v=13"></script>
 </body>
 </html>

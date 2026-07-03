@@ -1,7 +1,7 @@
 import os
 import secrets
 import time
-from fastapi import FastAPI, Depends, File, Form, UploadFile, HTTPException, Header, status
+from fastapi import FastAPI, Depends, File, Form, UploadFile, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from typing import List, Optional
@@ -23,11 +23,12 @@ from app.services.email_service import send_otp_email
 # In-memory OTP store: email → (code, expires_at_unix)
 _otp_store: dict = {}
 
-ADMIN_KEY = os.getenv("ADMIN_KEY", "arrow-admin")
+ADMIN_EMAILS = frozenset({"auraboy161@gmail.com", "mdmuntasir.2029@gmail.com"})
 
-def verify_admin(x_admin_key: str = Header(...)):
-    if x_admin_key != ADMIN_KEY:
-        raise HTTPException(status_code=403, detail="Invalid admin key")
+def verify_admin_user(current_user: User = Depends(get_current_user)) -> User:
+    if current_user.email not in ADMIN_EMAILS:
+        raise HTTPException(status_code=403, detail="Admin access denied.")
+    return current_user
 
 app = FastAPI(
     title="Cambridge Advisor API",
@@ -208,7 +209,7 @@ def reset_password(body: ResetPasswordRequest, db: Session = Depends(get_db)):
 
 # ── Admin: Users list ─────────────────────────────────────────────────────────
 @app.get("/admin/users")
-def list_users(db: Session = Depends(get_db), _: None = Depends(verify_admin)):
+def list_users(db: Session = Depends(get_db), _: None = Depends(verify_admin_user)):
     users = db.query(User).order_by(User.id.asc()).all()
     return [
         {
@@ -222,7 +223,7 @@ def list_users(db: Session = Depends(get_db), _: None = Depends(verify_admin)):
 
 
 @app.get("/admin/debug")
-def admin_debug(_: None = Depends(verify_admin)):
+def admin_debug(_: None = Depends(verify_admin_user)):
     safe_url = DATABASE_URL
     # Mask password in connection string if present
     if "@" in safe_url:
@@ -237,7 +238,7 @@ def list_universities(
     career_track: Optional[str] = None,
     destination: Optional[str] = None,
     db: Session = Depends(get_db),
-    _: None = Depends(verify_admin),
+    _: None = Depends(verify_admin_user),
 ):
     q = db.query(UniversityEntry)
     if career_track:
@@ -248,7 +249,7 @@ def list_universities(
 
 
 @app.get("/admin/universities/{entry_id}", response_model=UniversityEntrySchema)
-def get_university(entry_id: int, db: Session = Depends(get_db), _: None = Depends(verify_admin)):
+def get_university(entry_id: int, db: Session = Depends(get_db), _: None = Depends(verify_admin_user)):
     entry = db.query(UniversityEntry).filter(UniversityEntry.id == entry_id).first()
     if not entry:
         raise HTTPException(status_code=404, detail="University entry not found")
@@ -256,7 +257,7 @@ def get_university(entry_id: int, db: Session = Depends(get_db), _: None = Depen
 
 
 @app.post("/admin/universities", response_model=UniversityEntrySchema, status_code=201)
-def create_university(body: UniversityEntryCreate, db: Session = Depends(get_db), _: None = Depends(verify_admin)):
+def create_university(body: UniversityEntryCreate, db: Session = Depends(get_db), _: None = Depends(verify_admin_user)):
     entry = UniversityEntry(**body.model_dump())
     db.add(entry)
     db.commit()
@@ -265,7 +266,7 @@ def create_university(body: UniversityEntryCreate, db: Session = Depends(get_db)
 
 
 @app.put("/admin/universities/{entry_id}", response_model=UniversityEntrySchema)
-def update_university(entry_id: int, body: UniversityEntryCreate, db: Session = Depends(get_db), _: None = Depends(verify_admin)):
+def update_university(entry_id: int, body: UniversityEntryCreate, db: Session = Depends(get_db), _: None = Depends(verify_admin_user)):
     entry = db.query(UniversityEntry).filter(UniversityEntry.id == entry_id).first()
     if not entry:
         raise HTTPException(status_code=404, detail="University entry not found")
@@ -277,7 +278,7 @@ def update_university(entry_id: int, body: UniversityEntryCreate, db: Session = 
 
 
 @app.delete("/admin/universities/{entry_id}", status_code=204)
-def delete_university(entry_id: int, db: Session = Depends(get_db), _: None = Depends(verify_admin)):
+def delete_university(entry_id: int, db: Session = Depends(get_db), _: None = Depends(verify_admin_user)):
     entry = db.query(UniversityEntry).filter(UniversityEntry.id == entry_id).first()
     if not entry:
         raise HTTPException(status_code=404, detail="University entry not found")

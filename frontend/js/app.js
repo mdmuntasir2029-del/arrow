@@ -70,6 +70,11 @@ function switchTab(tabName) {
         loadDashboardStats();
     }
 
+    // Auto-load admin users when entering admin tab
+    if (tabName === 'admin') {
+        loadAdminUsers();
+    }
+
     // University Checker: always reset to curriculum chooser on tab entry
     if (tabName === 'uni-checker') {
         document.getElementById('uc-curriculum-chooser').style.display = '';
@@ -2468,6 +2473,7 @@ function resourceStore(type, name) {
 // Auth
 // ============================================================
 const AUTH_KEY = 'arrow_auth';
+const ADMIN_EMAILS = new Set(['auraboy161@gmail.com', 'mdmuntasir.2029@gmail.com']);
 
 function authSave(data) { localStorage.setItem(AUTH_KEY, JSON.stringify(data)); }
 function authLoad()     { try { return JSON.parse(localStorage.getItem(AUTH_KEY)); } catch { return null; } }
@@ -2477,15 +2483,18 @@ function authUpdateUI() {
     const data = authLoad();
     const guestEl = document.getElementById('auth-widget-guest');
     const userEl  = document.getElementById('auth-widget-user');
+    const adminBtn = document.getElementById('nav-admin-btn');
     if (data && data.name) {
         guestEl.style.display = 'none';
         userEl.style.display  = '';
         document.getElementById('auth-user-name').textContent  = data.name;
         document.getElementById('auth-user-email').textContent = data.email;
         document.getElementById('auth-avatar').textContent     = data.name.charAt(0).toUpperCase();
+        adminBtn.style.display = ADMIN_EMAILS.has(data.email) ? '' : 'none';
     } else {
         guestEl.style.display = '';
         userEl.style.display  = 'none';
+        adminBtn.style.display = 'none';
     }
 }
 
@@ -2738,24 +2747,30 @@ document.getElementById('logout-btn').addEventListener('click', () => {
 // ============================================================
 // Admin Panel
 // ============================================================
-document.getElementById('admin-load-btn').addEventListener('click', async () => {
-    const key = document.getElementById('admin-key-input').value.trim();
+async function loadAdminUsers() {
+    const auth = authLoad();
     const errEl = document.getElementById('admin-error');
     errEl.style.display = 'none';
+    if (!auth || !auth.token) {
+        errEl.textContent = 'You must be signed in to access the admin panel.';
+        errEl.style.display = '';
+        return;
+    }
     try {
-        const res = await fetch('/admin/users', { headers: { 'x-admin-key': key } });
+        const res = await fetch('/admin/users', {
+            headers: { 'Authorization': `Bearer ${auth.token}` },
+        });
         if (!res.ok) {
             const j = await res.json().catch(() => ({}));
-            const status = res.status;
-            if (status === 403) throw new Error('Admin key rejected (HTTP 403). Check the ADMIN_KEY value in your Railway environment variables.');
-            throw new Error(j.detail || `Server error (HTTP ${status})`);
+            throw new Error(j.detail || `Server error (HTTP ${res.status})`);
         }
         const users = await res.json();
 
-        // Fetch DB info for diagnostics
         let dbInfo = '';
         try {
-            const dbRes = await fetch('/admin/debug', { headers: { 'x-admin-key': key } });
+            const dbRes = await fetch('/admin/debug', {
+                headers: { 'Authorization': `Bearer ${auth.token}` },
+            });
             if (dbRes.ok) { const d = await dbRes.json(); dbInfo = ` · DB: ${d.db_url}`; }
         } catch {}
 
@@ -2768,11 +2783,7 @@ document.getElementById('admin-load-btn').addEventListener('click', async () => 
                   <div style="padding:16px 12px;font-size:.82rem;line-height:1.6;color:var(--text-secondary)">
                     <strong style="color:#fcd34d">Database is empty.</strong>
                     Every Railway redeploy wipes the SQLite file unless you attach a persistent volume or PostgreSQL.<br>
-                    <strong style="color:#f0f4ff">To fix on Railway:</strong>
-                    go to your service → <em>Variables</em> → add a
-                    <strong style="color:#6ee7b7">PostgreSQL</strong> addon
-                    (Railway dashboard → New → Database → PostgreSQL).
-                    Railway auto-sets <code>DATABASE_URL</code> and the app will use it automatically on next deploy.<br>
+                    <strong style="color:#f0f4ff">To fix:</strong> Railway dashboard → your service → Volumes → Add Volume → mount path <code>/data</code>.
                     Until then, register a new account on this deployment and it will appear here.
                   </div>
                 </td></tr>`;
@@ -2789,7 +2800,9 @@ document.getElementById('admin-load-btn').addEventListener('click', async () => 
         errEl.textContent = err.message;
         errEl.style.display = '';
     }
-});
+}
+
+document.getElementById('admin-refresh-btn').addEventListener('click', loadAdminUsers);
 
 // ============================================================
 // Initialize
