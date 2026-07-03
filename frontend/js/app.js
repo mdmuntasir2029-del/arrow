@@ -2731,17 +2731,10 @@ document.getElementById('profile-clear-files').addEventListener('click', () => {
     renderProfileFiles();
 });
 
-// Logout with smooth fade
+// Logout — clear auth then do a full page reload to reset all state
 document.getElementById('logout-btn').addEventListener('click', () => {
-    const userEl = document.getElementById('auth-widget-user');
-    userEl.style.transition = 'opacity .3s';
-    userEl.style.opacity = '0';
-    setTimeout(() => {
-        authClear();
-        authUpdateUI();
-        userEl.style.opacity = '';
-        userEl.style.transition = '';
-    }, 300);
+    authClear();
+    window.location.reload();
 });
 
 // ============================================================
