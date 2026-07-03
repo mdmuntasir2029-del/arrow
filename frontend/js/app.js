@@ -45,6 +45,7 @@ function switchTab(tabName) {
         'ssc-advisor': 'HSC Advisor — Arrow',
         'new-ssc-advisor': 'SSC Advisor — Arrow',
         admin: 'Admin Panel — Arrow',
+        profile: 'My Profile — Arrow',
     };
     document.title = tabTitleMap[tabName] || 'Arrow';
 
@@ -59,6 +60,7 @@ function switchTab(tabName) {
         'ssc-advisor': ['HSC Advisor', 'Analyse your SSC results and check HSC college eligibility'],
         'new-ssc-advisor': ['SSC Advisor', 'Analyse your 8th grade results and find your best SSC stream'],
         admin: ['Admin Panel', 'View registered users and system information'],
+        profile: ['My Profile', 'Activity log, uploaded files and personal details'],
     };
     const [title, subtitle] = titles[tabName] || ['', ''];
     document.getElementById('page-title').textContent = title;
@@ -73,6 +75,18 @@ function switchTab(tabName) {
     // Auto-load admin users when entering admin tab
     if (tabName === 'admin') {
         loadAdminUsers();
+    }
+
+    // Populate profile page when entering it
+    if (tabName === 'profile') {
+        const auth = authLoad();
+        if (auth) {
+            document.getElementById('profile-avatar-big').textContent = auth.name.charAt(0).toUpperCase();
+            document.getElementById('profile-name-big').textContent   = auth.name;
+            document.getElementById('profile-email-big').textContent  = auth.email;
+        }
+        switchProfileTab('profile-panel-activity');
+        renderProfileActivity();
     }
 
     // University Checker: always reset to curriculum chooser on tab entry
@@ -2594,7 +2608,7 @@ document.getElementById('register-form').addEventListener('submit', async e => {
 });
 
 // ============================================================
-// Profile Modal
+// Profile Page
 // ============================================================
 const PROFILE_TAB_NAMES = {
     home: 'Home',
@@ -2606,6 +2620,7 @@ const PROFILE_TAB_NAMES = {
     'ssc-advisor': 'HSC Advisor',
     'new-ssc-advisor': 'SSC Advisor',
     admin: 'Admin Panel',
+    profile: 'My Profile',
 };
 
 const PROFILE_ACTION_ICONS = {
@@ -2675,21 +2690,10 @@ function renderProfileFiles() {
     }).join('');
 }
 
-function openProfileModal() {
-    const auth = authLoad();
-    if (!auth) return;
-    document.getElementById('profile-avatar-big').textContent = auth.name.charAt(0).toUpperCase();
-    document.getElementById('profile-name-big').textContent   = auth.name;
-    document.getElementById('profile-email-big').textContent  = auth.email;
-    // Reset to activity tab
-    switchProfileTab('profile-panel-activity');
-    renderProfileActivity();
-    document.getElementById('profile-modal').style.display = 'flex';
-    lucide.createIcons();
-}
+const PROFILE_PANELS = ['profile-panel-activity', 'profile-panel-files', 'profile-panel-address'];
 
 function switchProfileTab(panelId) {
-    ['profile-panel-activity', 'profile-panel-files'].forEach(id => {
+    PROFILE_PANELS.forEach(id => {
         document.getElementById(id).style.display = id === panelId ? '' : 'none';
     });
     document.querySelectorAll('.profile-tab').forEach(btn => {
@@ -2697,19 +2701,45 @@ function switchProfileTab(panelId) {
     });
 }
 
-document.getElementById('profile-open-btn').addEventListener('click', openProfileModal);
-document.getElementById('profile-modal-close').addEventListener('click', () => {
-    document.getElementById('profile-modal').style.display = 'none';
+// Address persistence (per-user, stored in localStorage)
+const ADDR_KEY_PREFIX = 'arrow_addr_';
+function addrKey() { const a = authLoad(); return a ? ADDR_KEY_PREFIX + a.email : null; }
+function loadAddress() { try { return JSON.parse(localStorage.getItem(addrKey()) || '{}'); } catch { return {}; } }
+
+function renderProfileAddress() {
+    const a = loadAddress();
+    document.getElementById('addr-street').value  = a.street  || '';
+    document.getElementById('addr-city').value    = a.city    || '';
+    document.getElementById('addr-state').value   = a.state   || '';
+    document.getElementById('addr-zip').value     = a.zip     || '';
+    document.getElementById('addr-country').value = a.country || '';
+    document.getElementById('addr-saved-msg').style.display = 'none';
+}
+
+document.getElementById('profile-address-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const key = addrKey();
+    if (!key) return;
+    localStorage.setItem(key, JSON.stringify({
+        street:  document.getElementById('addr-street').value.trim(),
+        city:    document.getElementById('addr-city').value.trim(),
+        state:   document.getElementById('addr-state').value.trim(),
+        zip:     document.getElementById('addr-zip').value.trim(),
+        country: document.getElementById('addr-country').value.trim(),
+    }));
+    const msg = document.getElementById('addr-saved-msg');
+    msg.style.display = '';
+    setTimeout(() => { msg.style.display = 'none'; }, 3000);
 });
-document.getElementById('profile-modal').addEventListener('click', e => {
-    if (e.target === e.currentTarget) document.getElementById('profile-modal').style.display = 'none';
-});
+
+document.getElementById('profile-open-btn').addEventListener('click', () => switchTab('profile'));
 
 document.querySelectorAll('.profile-tab').forEach(btn => {
     btn.addEventListener('click', () => {
         switchProfileTab(btn.dataset.panel);
-        if (btn.dataset.panel === 'profile-panel-activity') renderProfileActivity();
-        else renderProfileFiles();
+        if (btn.dataset.panel === 'profile-panel-activity')   renderProfileActivity();
+        else if (btn.dataset.panel === 'profile-panel-files') renderProfileFiles();
+        else if (btn.dataset.panel === 'profile-panel-address') renderProfileAddress();
     });
 });
 
