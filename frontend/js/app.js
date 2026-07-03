@@ -2456,22 +2456,8 @@ function authUpdateUI() {
 function openModal(panel) {
     document.getElementById('auth-panel-login').style.display    = panel === 'login'    ? '' : 'none';
     document.getElementById('auth-panel-register').style.display = panel === 'register' ? '' : 'none';
-    document.getElementById('auth-panel-forgot').style.display   = panel === 'forgot'   ? '' : 'none';
     document.getElementById('login-error').style.display    = 'none';
     document.getElementById('register-error').style.display = 'none';
-    if (panel === 'forgot') {
-        // Reset forgot flow to step 1
-        document.getElementById('forgot-step-1').style.display = '';
-        document.getElementById('forgot-step-2').style.display = 'none';
-        document.getElementById('forgot-title').textContent = 'Reset your password';
-        document.getElementById('forgot-sub').textContent   = 'Enter your email and we\'ll send you a code';
-        document.getElementById('forgot-error-1').style.display = 'none';
-        document.getElementById('forgot-error-2').style.display = 'none';
-        document.getElementById('forgot-success').style.display = 'none';
-        document.getElementById('forgot-email').value = '';
-        document.getElementById('forgot-code').value  = '';
-        document.getElementById('forgot-newpw').value = '';
-    }
     document.getElementById('auth-modal').style.display = 'flex';
     lucide.createIcons();
 }
@@ -2498,8 +2484,6 @@ document.getElementById('auth-modal-close').addEventListener('click',  closeModa
 document.getElementById('auth-modal').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
 document.getElementById('switch-to-register').addEventListener('click', () => openModal('register'));
 document.getElementById('switch-to-login').addEventListener('click',    () => openModal('login'));
-document.getElementById('switch-to-forgot').addEventListener('click',             () => openModal('forgot'));
-document.getElementById('switch-to-login-from-forgot').addEventListener('click',  () => openModal('login'));
 
 // Password visibility toggles
 document.querySelectorAll('.pw-toggle').forEach(btn => {
@@ -2558,60 +2542,142 @@ document.getElementById('register-form').addEventListener('submit', async e => {
     }
 });
 
-// Forgot password — step 1: send OTP
-document.getElementById('forgot-send-btn').addEventListener('click', async () => {
-    const email = document.getElementById('forgot-email').value.trim();
-    const errEl = document.getElementById('forgot-error-1');
-    const btn   = document.getElementById('forgot-send-btn');
-    errEl.style.display = 'none';
-    if (!email) { errEl.textContent = 'Please enter your email address.'; errEl.style.display = ''; return; }
-    btn.textContent = 'Sending…'; btn.disabled = true;
-    try {
-        const res = await fetch('/api/auth/forgot-password', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email }),
-        });
-        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || 'Something went wrong.');
-        // Always move to step 2 (API doesn't reveal if email exists)
-        document.getElementById('forgot-step-1').style.display = 'none';
-        document.getElementById('forgot-step-2').style.display = '';
-        document.getElementById('forgot-title').textContent = 'Enter your code';
-        document.getElementById('forgot-sub').textContent   = `Check your inbox at ${email}`;
-        document.getElementById('forgot-code').focus();
-    } catch (err) {
-        errEl.textContent = err.message; errEl.style.display = '';
-    } finally {
-        btn.textContent = 'Send Code'; btn.disabled = false;
+// ============================================================
+// Profile Modal
+// ============================================================
+const PROFILE_TAB_NAMES = {
+    home: 'Home',
+    dashboard: 'Subject Analytics',
+    advisor: 'O Level Advisor',
+    'al-advisor': 'A Level Advisor',
+    'uni-checker': 'University Eligibility Check',
+    diagnostics: 'Script Diagnostics',
+    'ssc-advisor': 'HSC Advisor',
+    'new-ssc-advisor': 'SSC Advisor',
+    admin: 'Admin Panel',
+};
+
+const PROFILE_ACTION_ICONS = {
+    tab_visit:          '🔍',
+    script_upload:      '📄',
+    transcript_upload:  '📋',
+    transcript_file:    '📋',
+};
+
+function fmtTs(isoStr) {
+    const d   = new Date(isoStr);
+    const now = new Date();
+    const diffMs  = now - d;
+    const diffMin = Math.floor(diffMs / 60000);
+    const diffH   = Math.floor(diffMin / 60);
+    const diffD   = Math.floor(diffH / 24);
+    if (diffMin < 1)  return 'Just now';
+    if (diffMin < 60) return `${diffMin}m ago`;
+    if (diffH   < 24) return `${diffH}h ago`;
+    if (diffD   < 7)  return `${diffD}d ago`;
+    return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function renderProfileActivity() {
+    const auth = authLoad();
+    const list = document.getElementById('profile-activity-list');
+    const raw  = JSON.parse(localStorage.getItem(ACTIVITY_KEY) || '[]')
+                     .filter(e => e.user === auth?.email);
+    if (!raw.length) {
+        list.innerHTML = '<div class="profile-empty">No activity recorded yet.</div>';
+        return;
     }
+    list.innerHTML = raw.map(e => {
+        const icon   = PROFILE_ACTION_ICONS[e.action] || '•';
+        let   label  = e.action;
+        if (e.action === 'tab_visit')         label = `Visited ${PROFILE_TAB_NAMES[e.detail] || e.detail}`;
+        else if (e.action === 'script_upload')     label = `Uploaded script: ${e.detail}`;
+        else if (e.action === 'transcript_upload' || e.action === 'transcript_file') label = `Uploaded transcript: ${e.detail}`;
+        return `<div class="profile-log-item">
+            <span class="profile-log-icon">${icon}</span>
+            <span class="profile-log-label">${label}</span>
+            <span class="profile-log-ts">${fmtTs(e.ts)}</span>
+        </div>`;
+    }).join('');
+}
+
+function renderProfileFiles() {
+    const auth = authLoad();
+    const list = document.getElementById('profile-files-list');
+    const raw  = JSON.parse(localStorage.getItem(RESOURCES_KEY) || '[]')
+                     .filter(e => e.user === auth?.email);
+    if (!raw.length) {
+        list.innerHTML = '<div class="profile-empty">No files uploaded yet.</div>';
+        return;
+    }
+    list.innerHTML = raw.map(e => {
+        const icon = e.type === 'script' ? '📄' : '📋';
+        const typeLabel = e.type === 'script' ? 'Script' : 'Transcript';
+        return `<div class="profile-log-item">
+            <span class="profile-log-icon">${icon}</span>
+            <div class="profile-log-label">
+                <span class="profile-file-name">${e.name}</span>
+                <span class="profile-file-type">${typeLabel}</span>
+            </div>
+            <span class="profile-log-ts">${fmtTs(e.ts)}</span>
+        </div>`;
+    }).join('');
+}
+
+function openProfileModal() {
+    const auth = authLoad();
+    if (!auth) return;
+    document.getElementById('profile-avatar-big').textContent = auth.name.charAt(0).toUpperCase();
+    document.getElementById('profile-name-big').textContent   = auth.name;
+    document.getElementById('profile-email-big').textContent  = auth.email;
+    // Reset to activity tab
+    switchProfileTab('profile-panel-activity');
+    renderProfileActivity();
+    document.getElementById('profile-modal').style.display = 'flex';
+    lucide.createIcons();
+}
+
+function switchProfileTab(panelId) {
+    ['profile-panel-activity', 'profile-panel-files'].forEach(id => {
+        document.getElementById(id).style.display = id === panelId ? '' : 'none';
+    });
+    document.querySelectorAll('.profile-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.panel === panelId);
+    });
+}
+
+document.getElementById('profile-open-btn').addEventListener('click', openProfileModal);
+document.getElementById('profile-modal-close').addEventListener('click', () => {
+    document.getElementById('profile-modal').style.display = 'none';
+});
+document.getElementById('profile-modal').addEventListener('click', e => {
+    if (e.target === e.currentTarget) document.getElementById('profile-modal').style.display = 'none';
 });
 
-// Forgot password — step 2: verify code + set new password
-document.getElementById('forgot-reset-btn').addEventListener('click', async () => {
-    const email    = document.getElementById('forgot-email').value.trim();
-    const code     = document.getElementById('forgot-code').value.trim();
-    const password = document.getElementById('forgot-newpw').value;
-    const errEl    = document.getElementById('forgot-error-2');
-    const succEl   = document.getElementById('forgot-success');
-    const btn      = document.getElementById('forgot-reset-btn');
-    errEl.style.display = 'none'; succEl.style.display = 'none';
-    if (code.length !== 6) { errEl.textContent = 'Enter the 6-digit code from your email.'; errEl.style.display = ''; return; }
-    if (password.length < 6) { errEl.textContent = 'Password must be at least 6 characters.'; errEl.style.display = ''; return; }
-    btn.textContent = 'Updating…'; btn.disabled = true;
-    try {
-        const res = await fetch('/api/auth/reset-password', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, code, new_password: password }),
-        });
-        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || 'Invalid or expired code.');
-        succEl.textContent = 'Password updated! You can now sign in.';
-        succEl.style.display = '';
-        btn.style.display = 'none';
-        setTimeout(() => openModal('login'), 2000);
-    } catch (err) {
-        errEl.textContent = err.message; errEl.style.display = '';
-    } finally {
-        btn.textContent = 'Set New Password'; btn.disabled = false;
-    }
+document.querySelectorAll('.profile-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+        switchProfileTab(btn.dataset.panel);
+        if (btn.dataset.panel === 'profile-panel-activity') renderProfileActivity();
+        else renderProfileFiles();
+    });
+});
+
+document.getElementById('profile-clear-activity').addEventListener('click', () => {
+    const auth = authLoad();
+    if (!auth) return;
+    const remaining = JSON.parse(localStorage.getItem(ACTIVITY_KEY) || '[]')
+                          .filter(e => e.user !== auth.email);
+    localStorage.setItem(ACTIVITY_KEY, JSON.stringify(remaining));
+    renderProfileActivity();
+});
+
+document.getElementById('profile-clear-files').addEventListener('click', () => {
+    const auth = authLoad();
+    if (!auth) return;
+    const remaining = JSON.parse(localStorage.getItem(RESOURCES_KEY) || '[]')
+                          .filter(e => e.user !== auth.email);
+    localStorage.setItem(RESOURCES_KEY, JSON.stringify(remaining));
+    renderProfileFiles();
 });
 
 // Logout with smooth fade
