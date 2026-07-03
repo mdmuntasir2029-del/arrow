@@ -2080,14 +2080,11 @@ buildJSCTable();
         if (res.status === 401) {
             authClear();
             authUpdateUI();
-            // Brief banner so the user knows what happened
-            const banner = document.createElement('div');
-            banner.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);' +
-                'background:#1e2a3a;color:#fcd34d;border:1px solid #f59e0b;border-radius:10px;' +
-                'padding:10px 20px;font-size:.83rem;z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,.4)';
-            banner.textContent = 'Your session has expired or the database was reset — please sign in again.';
-            document.body.appendChild(banner);
-            setTimeout(() => banner.remove(), 5000);
+            // Open register panel so user can create a fresh account immediately
+            openModal('register');
+            const note = document.getElementById('register-error');
+            note.textContent = 'Your previous session expired (the server database was reset). Please create a new account to continue.';
+            note.style.display = '';
         }
     } catch { /* network offline — leave auth as-is */ }
 })();
@@ -2550,7 +2547,13 @@ document.getElementById('login-form').addEventListener('submit', async e => {
         authUpdateUI();
         closeModal();
     } catch (err) {
-        errEl.textContent = err.message;
+        errEl.textContent = err.message + ' ';
+        const regLink = document.createElement('button');
+        regLink.type = 'button';
+        regLink.className = 'auth-link auth-link--on-error';
+        regLink.textContent = 'Create a new account →';
+        regLink.addEventListener('click', () => openModal('register'));
+        errEl.appendChild(regLink);
         errEl.style.display = '';
     } finally {
         btn.textContent = 'Sign In'; btn.disabled = false;
