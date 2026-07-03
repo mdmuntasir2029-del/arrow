@@ -72,8 +72,11 @@ def _run_column_migrations():
 @app.on_event("startup")
 def on_startup():
     from app.seed import seed_database
-    seed_database()
+    # Migrations first so models with new columns can be queried during seeding.
+    # For fresh installs the ALTER TABLEs fail silently (tables don't exist yet);
+    # create_all inside seed_database() then builds them with the full schema.
     _run_column_migrations()
+    seed_database()
 
 # Enable CORS for Next.js development client
 app.add_middleware(
