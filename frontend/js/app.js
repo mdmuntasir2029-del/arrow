@@ -209,11 +209,23 @@ function updateApiStatus(online) {
 function populateSubjectDropdown() {
     const select = document.getElementById('db-subject');
     select.innerHTML = '<option value="">All Subjects</option>';
-    appState.subjects.forEach(s => {
-        const opt = document.createElement('option');
-        opt.value = s.code;
-        opt.textContent = `${s.name} (${s.code})`;
-        select.appendChild(opt);
+
+    const levels = [
+        { key: 'O', label: 'O Level' },
+        { key: 'A', label: 'A Level' },
+    ];
+    levels.forEach(({ key, label }) => {
+        const subs = appState.subjects.filter(s => s.level === key);
+        if (!subs.length) return;
+        const group = document.createElement('optgroup');
+        group.label = label;
+        subs.forEach(s => {
+            const opt = document.createElement('option');
+            opt.value = s.code;
+            opt.textContent = `${s.name} (${s.code})`;
+            group.appendChild(opt);
+        });
+        select.appendChild(group);
     });
 }
 

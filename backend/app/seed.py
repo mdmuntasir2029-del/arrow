@@ -33,6 +33,8 @@ O_LEVEL_SUBJECTS = [
     {"code":"3248","level":"O","name":"Urdu - Second Language","category":"Languages","practical_workload":1,"reading_writing_load":8,"content_density":6,"description":"Comprehension, translation and structured essay writing in Urdu."},
     {"code":"3015","level":"O","name":"French","category":"Languages","practical_workload":1,"reading_writing_load":8,"content_density":6,"description":"Practical French communication through listening, reading, writing and speaking."},
     {"code":"3180","level":"O","name":"Arabic","category":"Languages","practical_workload":1,"reading_writing_load":8,"content_density":6,"description":"Advanced reading, writing and comprehension in Modern Standard Arabic."},
+    {"code":"3205","level":"O","name":"Sinhala","category":"Languages","practical_workload":1,"reading_writing_load":9,"content_density":6,"description":"First Language Sinhala composition, comprehension and literary analysis for native speakers."},
+    {"code":"3207","level":"O","name":"Tamil","category":"Languages","practical_workload":1,"reading_writing_load":9,"content_density":6,"description":"First Language Tamil composition, comprehension and literary analysis for native speakers."},
 ]
 
 # ── A Level subjects ──────────────────────────────────────────────────────────
@@ -59,8 +61,8 @@ A_LEVEL_SUBJECTS = [
 ]
 
 # ── O Level grade statistics ──────────────────────────────────────────────────
-# SOURCE: Cambridge International Education official results statistics PDFs
-#   https://www.cambridgeinternational.org/…/cambridge-o-level/results-statistics/
+# SOURCE: Cambridge International Education, Cambridge O Level Results Statistics, June 2025.
+#   https://www.cambridgeinternational.org/Images/743256-cambridge-o-level-results-statistics-june-2025.pdf
 # June series, cumulative world totals, all years 2020-2025.
 # Format: [A*_cum%, A_or_above_cum%, B_or_above_cum%,
 #           C_or_above_cum%, D_or_above_cum%, E_or_above_cum%, pct_ungraded]
@@ -252,6 +254,12 @@ _OL_RAW = {
         2023: [46.8, 76.3, 89.6, 96.0, 98.4,  99.4, 0.6],
         2024: [52.7, 76.5, 88.3, 94.4, 97.4,  98.8, 1.2],
         2025: [47.3, 70.8, 86.1, 93.6, 96.8,  98.6, 1.4],
+    },
+    "3205": {  # Sinhala (First Language)
+        2025: [70.6, 91.3, 95.5, 99.0, 99.7, 100.0, 0.0],
+    },
+    "3207": {  # Tamil (First Language)
+        2025: [44.2, 70.8, 90.4, 96.7, 98.7,  99.3, 0.7],
     },
 }
 
