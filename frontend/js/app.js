@@ -208,7 +208,7 @@ function updateApiStatus(online) {
 // ============================================================
 function populateSubjectDropdown() {
     const select = document.getElementById('db-subject');
-    select.innerHTML = '<option value="">All Subjects</option>';
+    select.innerHTML = '';
 
     const levels = [
         { key: 'O', label: 'O Level' },
