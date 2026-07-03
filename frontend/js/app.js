@@ -2053,6 +2053,33 @@ function renderJSCResults(gpa, subjectGrades) {
 buildSSCTable();
 buildJSCTable();
 
+// Verify stored JWT against the live DB on every page load.
+// If the DB was wiped (Railway redeploy without a volume) the token
+// is still cryptographically valid but the user row is gone — the
+// /api/auth/me endpoint returns 401 in that case.  Clear and re-show
+// the login prompt so the user knows to register again.
+(async function verifyAuthOnLoad() {
+    const auth = authLoad();
+    if (!auth || !auth.token) return;
+    try {
+        const res = await fetch('/api/auth/me', {
+            headers: { 'Authorization': `Bearer ${auth.token}` },
+        });
+        if (res.status === 401) {
+            authClear();
+            authUpdateUI();
+            // Brief banner so the user knows what happened
+            const banner = document.createElement('div');
+            banner.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);' +
+                'background:#1e2a3a;color:#fcd34d;border:1px solid #f59e0b;border-radius:10px;' +
+                'padding:10px 20px;font-size:.83rem;z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,.4)';
+            banner.textContent = 'Your session has expired or the database was reset — please sign in again.';
+            document.body.appendChild(banner);
+            setTimeout(() => banner.remove(), 5000);
+        }
+    } catch { /* network offline — leave auth as-is */ }
+})();
+
 // ============================================================
 // University Checker — supplementary data & handlers
 // ============================================================
@@ -2722,10 +2749,18 @@ document.getElementById('admin-load-btn').addEventListener('click', async () => 
 
         if (users.length === 0) {
             document.getElementById('admin-users-tbody').innerHTML =
-                `<tr><td colspan="4" style="text-align:center;color:var(--text-secondary);padding:20px 0">
-                    No users in database. This usually means Railway redeployed and the SQLite file was wiped.
-                    Attach a Railway volume at <code>/data</code> for persistence.
-                 </td></tr>`;
+                `<tr><td colspan="4" style="padding:0">
+                  <div style="padding:16px 12px;font-size:.82rem;line-height:1.6;color:var(--text-secondary)">
+                    <strong style="color:#fcd34d">Database is empty.</strong>
+                    Every Railway redeploy wipes the SQLite file unless you attach a persistent volume or PostgreSQL.<br>
+                    <strong style="color:#f0f4ff">To fix on Railway:</strong>
+                    go to your service → <em>Variables</em> → add a
+                    <strong style="color:#6ee7b7">PostgreSQL</strong> addon
+                    (Railway dashboard → New → Database → PostgreSQL).
+                    Railway auto-sets <code>DATABASE_URL</code> and the app will use it automatically on next deploy.<br>
+                    Until then, register a new account on this deployment and it will appear here.
+                  </div>
+                </td></tr>`;
         } else {
             document.getElementById('admin-users-tbody').innerHTML = users.map(u => {
                 const joined = u.created_at
