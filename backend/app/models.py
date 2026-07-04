@@ -121,3 +121,20 @@ class User(Base):
     is_banned     = Column(Boolean, default=False, nullable=False)
     is_suspended  = Column(Boolean, default=False, nullable=False)
     created_at    = Column(DateTime(timezone=True), server_default=func.now())
+
+    activity_logs = relationship("ActivityLog", back_populates="user", cascade="all, delete-orphan")
+
+
+class ActivityLog(Base):
+    """Server-side analytics: every significant user action is recorded here."""
+    __tablename__ = "activity_logs"
+
+    id         = Column(Integer, primary_key=True, autoincrement=True)
+    user_id    = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=True)
+    event_type = Column(String(60), nullable=False, index=True)
+    event_data = Column(Text, nullable=True)   # JSON string with context (e.g. country searched, university name)
+    country    = Column(String(100), nullable=True)  # denormalised from user at log time
+    city       = Column(String(100), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    user = relationship("User", back_populates="activity_logs")

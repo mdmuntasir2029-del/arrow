@@ -922,6 +922,18 @@
 
             <!-- TAB: DIAGNOSTICS -->
             <section id="tab-diagnostics" class="tab-section">
+                <!-- Auth wall — shown when user is not signed in -->
+                <div class="auth-wall" id="diagnostics-auth-wall">
+                    <div class="auth-wall-inner">
+                        <div class="auth-wall-icon"><i data-lucide="lock-keyhole"></i></div>
+                        <h3>Sign in to access Script Diagnostics</h3>
+                        <p>Create a free Arrow account or sign in to upload and analyse handwritten exam scripts.</p>
+                        <div class="auth-wall-btns">
+                            <button class="btn btn-primary" onclick="openModal('login')">Sign In</button>
+                            <button class="btn btn-secondary" onclick="openModal('register')">Create Account</button>
+                        </div>
+                    </div>
+                </div>
                 <div class="diagnostics-layout">
                     <!-- Script Upload Side -->
                     <div class="glass-card drop-pane">
@@ -1202,10 +1214,45 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- Analytics Summary Card -->
+                <div class="glass-card" id="admin-analytics-card" style="display:none">
+                    <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px">
+                        <i data-lucide="bar-chart-2" style="width:22px;height:22px;color:var(--accent)"></i>
+                        <h3 class="card-title" style="margin:0">Usage Analytics</h3>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px">
+                        <div>
+                            <h4 style="font-size:.82rem;font-weight:600;color:var(--text-secondary);margin-bottom:10px;text-transform:uppercase;letter-spacing:.04em">Feature Usage</h4>
+                            <div id="analytics-feature-list" style="font-size:.84rem;line-height:2"></div>
+                        </div>
+                        <div>
+                            <h4 style="font-size:.82rem;font-weight:600;color:var(--text-secondary);margin-bottom:10px;text-transform:uppercase;letter-spacing:.04em">Geographic Distribution</h4>
+                            <div id="analytics-geo-list" style="font-size:.84rem;line-height:2"></div>
+                        </div>
+                        <div>
+                            <h4 style="font-size:.82rem;font-weight:600;color:var(--text-secondary);margin-bottom:10px;text-transform:uppercase;letter-spacing:.04em">Top Universities Searched</h4>
+                            <div id="analytics-uni-list" style="font-size:.84rem;line-height:2"></div>
+                        </div>
+                    </div>
+                    <p style="font-size:.78rem;color:var(--text-muted);margin-top:14px" id="analytics-total"></p>
+                </div>
             </section>
 
             <!-- TAB: CHECK UNIVERSITY ELIGIBILITY -->
             <section id="tab-uni-checker" class="tab-section">
+                <!-- Auth wall — shown when user is not signed in -->
+                <div class="auth-wall" id="uni-checker-auth-wall">
+                    <div class="auth-wall-inner">
+                        <div class="auth-wall-icon"><i data-lucide="lock-keyhole"></i></div>
+                        <h3>Sign in to check University Eligibility</h3>
+                        <p>Create a free Arrow account or sign in to search and match universities worldwide.</p>
+                        <div class="auth-wall-btns">
+                            <button class="btn btn-primary" onclick="openModal('login')">Sign In</button>
+                            <button class="btn btn-secondary" onclick="openModal('register')">Create Account</button>
+                        </div>
+                    </div>
+                </div>
 
                 <!-- Curriculum selector -->
                 <div class="uc-curriculum-chooser" id="uc-curriculum-chooser">
@@ -1455,6 +1502,39 @@
 
     <div class="app-copyright">© 2025 Arrow &nbsp;·&nbsp; Muntasir Z. &amp; Rukunuzzaman &nbsp;·&nbsp; All rights reserved</div>
 
-    <script src="js/app.js?v=16"></script>
+    <!-- Arrow AI Chat Widget -->
+    <div id="chat-widget">
+        <button id="chat-fab" title="Ask Arrow AI" aria-label="Open chat">
+            <i data-lucide="message-circle" id="chat-fab-icon-open"></i>
+            <i data-lucide="x" id="chat-fab-icon-close" style="display:none"></i>
+        </button>
+        <div id="chat-panel" style="display:none" role="dialog" aria-label="Arrow AI Chat">
+            <div id="chat-header">
+                <div style="display:flex;align-items:center;gap:10px">
+                    <div id="chat-avatar">A</div>
+                    <div>
+                        <div style="font-weight:700;font-size:.9rem">Arrow AI</div>
+                        <div style="font-size:.75rem;opacity:.75">Academic advisor · powered by Claude</div>
+                    </div>
+                </div>
+                <button id="chat-clear-btn" title="Clear chat" style="background:none;border:none;cursor:pointer;color:rgba(255,255,255,.7);padding:4px">
+                    <i data-lucide="trash-2" style="width:15px;height:15px"></i>
+                </button>
+            </div>
+            <div id="chat-messages" role="log" aria-live="polite"></div>
+            <div id="chat-auth-notice" style="display:none">
+                <p>Sign in to chat with Arrow AI.</p>
+                <button class="btn btn-primary" onclick="openModal('login');closeChatPanel()">Sign In</button>
+            </div>
+            <div id="chat-input-row">
+                <textarea id="chat-input" placeholder="Ask about subjects, universities, study abroad…" rows="1" maxlength="2000"></textarea>
+                <button id="chat-send-btn" title="Send" aria-label="Send message">
+                    <i data-lucide="send-horizontal"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js?v=17"></script>
 </body>
 </html>

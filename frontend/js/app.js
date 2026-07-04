@@ -88,6 +88,17 @@ function switchTab(tabName) {
         renderProfileActivity();
     }
 
+    // Auth gate — uni-checker and diagnostics require sign-in
+    const PROTECTED_TABS = ['uni-checker', 'diagnostics'];
+    if (PROTECTED_TABS.includes(tabName)) {
+        const loggedIn = !!authLoad();
+        _setAuthWall(tabName, !loggedIn);
+        if (!loggedIn) {
+            lucide.createIcons();
+            return; // skip feature-specific init
+        }
+    }
+
     // University Checker: always reset to curriculum chooser on tab entry
     if (tabName === 'uni-checker') {
         document.getElementById('uc-curriculum-chooser').style.display = '';
@@ -97,6 +108,12 @@ function switchTab(tabName) {
 
     // Reinitialize icons for new tab content
     lucide.createIcons();
+}
+
+function _setAuthWall(tabName, show) {
+    const wall = document.getElementById(`${tabName}-auth-wall`);
+    if (!wall) return;
+    wall.classList.toggle('visible', show);
 }
 
 // Bind sidebar buttons
@@ -121,14 +138,20 @@ async function apiFetch(endpoint, options = {}) {
     }
 }
 
-async function apiUpload(endpoint, file, extraFields = {}) {
+async function apiUpload(endpoint, file, extraFields = {}, withAuth = false) {
     const formData = new FormData();
     formData.append('file', file);
     Object.entries(extraFields).forEach(([k, v]) => formData.append(k, v));
+    const headers = {};
+    if (withAuth) {
+        const auth = authLoad();
+        if (auth?.token) headers['Authorization'] = `Bearer ${auth.token}`;
+    }
     try {
         const res = await fetch(`${API_BASE}${endpoint}`, {
             method: 'POST',
             body: formData,
+            headers,
         });
         if (!res.ok) throw new Error(`Upload error: ${res.status}`);
         return await res.json();
@@ -943,7 +966,7 @@ document.getElementById('run-diagnostic-btn').addEventListener('click', async ()
         ? (document.getElementById('bd-subject-select').value || '')
         : '';
     let result = await apiUpload('/api/parser/diagnostics', appState.selectedDiagnosticFile,
-        { board_system: boardSystem, subject_hint: subjectHint });
+        { board_system: boardSystem, subject_hint: subjectHint }, true);
     resourceStore('script', appState.selectedDiagnosticFile.name);
     activityLog('script_upload', appState.selectedDiagnosticFile.name);
 
@@ -1474,6 +1497,12 @@ document.getElementById('uc-check-btn').addEventListener('click', async () => {
 
     if (result && result.university_guide) {
         renderUcResults(result.university_guide);
+        // Track the search event and each matched university
+        const country = payload.destination_country;
+        activityLog('uni_checker_search', country, { country, career: payload.career_track });
+        (result.university_guide.recommendations || []).forEach(uni => {
+            activityLog('uni_search', uni.name, { name: uni.name, country, career: payload.career_track });
+        });
     } else {
         document.getElementById('uc-results-panel').style.display = 'none';
         alert('Could not fetch results. Please check your connection.');
@@ -2375,14 +2404,26 @@ document.getElementById('uc-country').addEventListener('change', function () {
 // ============================================================
 const ACTIVITY_KEY = 'arrow_activity';
 
-function activityLog(action, detail = '') {
+function activityLog(action, detail = '', extraData = {}) {
     const auth = authLoad();
-    if (!auth) return;
+    // Write to localStorage (profile activity view)
+    if (auth) {
+        try {
+            const log = JSON.parse(localStorage.getItem(ACTIVITY_KEY) || '[]');
+            log.unshift({ ts: new Date().toISOString(), user: auth.email, action, detail });
+            if (log.length > 200) log.length = 200;
+            localStorage.setItem(ACTIVITY_KEY, JSON.stringify(log));
+        } catch {}
+    }
+    // Post to backend analytics (fire-and-forget)
     try {
-        const log = JSON.parse(localStorage.getItem(ACTIVITY_KEY) || '[]');
-        log.unshift({ ts: new Date().toISOString(), user: auth.email, action, detail });
-        if (log.length > 200) log.length = 200;
-        localStorage.setItem(ACTIVITY_KEY, JSON.stringify(log));
+        const headers = { 'Content-Type': 'application/json' };
+        if (auth?.token) headers['Authorization'] = `Bearer ${auth.token}`;
+        fetch(`${API_BASE}/api/analytics/event`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ event_type: action, event_data: { detail, ...extraData } }),
+        }).catch(() => {});
     } catch {}
 }
 
@@ -2432,6 +2473,8 @@ function authUpdateUI() {
         userEl.style.display  = 'none';
         adminBtn.style.display = 'none';
     }
+    // Refresh auth walls for protected tabs so they hide on sign-in and show on sign-out
+    ['uni-checker', 'diagnostics'].forEach(t => _setAuthWall(t, !data));
 }
 
 function openModal(panel) {
@@ -2780,6 +2823,32 @@ async function loadAdminUsers() {
         errEl.textContent = err.message;
         errEl.style.display = '';
     }
+
+    // Load analytics summary
+    try {
+        const ar = await fetch('/admin/analytics', {
+            headers: { 'Authorization': `Bearer ${auth.token}` },
+        });
+        if (ar.ok) {
+            const ad = await ar.json();
+            const card = document.getElementById('admin-analytics-card');
+            card.style.display = '';
+
+            const fmt = (label, count) =>
+                `<div style="display:flex;justify-content:space-between;gap:8px"><span>${label}</span><strong>${count}</strong></div>`;
+
+            document.getElementById('analytics-feature-list').innerHTML =
+                (ad.feature_usage || []).slice(0, 12).map(x => fmt(x.event, x.count)).join('') || '<span style="color:var(--text-muted)">No data yet</span>';
+
+            document.getElementById('analytics-geo-list').innerHTML =
+                (ad.geo_distribution || []).slice(0, 12).map(x => fmt(x.country, x.count)).join('') || '<span style="color:var(--text-muted)">No data yet</span>';
+
+            document.getElementById('analytics-uni-list').innerHTML =
+                (ad.top_universities || []).slice(0, 12).map(x => fmt(x.name, x.count)).join('') || '<span style="color:var(--text-muted)">No data yet</span>';
+
+            document.getElementById('analytics-total').textContent = `Total tracked events: ${ad.total_events ?? 0}`;
+        }
+    } catch {}
 }
 
 document.getElementById('admin-refresh-btn').addEventListener('click', loadAdminUsers);
@@ -2844,3 +2913,131 @@ document.addEventListener('DOMContentLoaded', () => {
         renderDashboardFallback('4024');
     }, 500);
 });
+
+// ============================================================
+// Arrow AI Chat Widget
+// ============================================================
+(function () {
+    let chatHistory = [];  // [{role, content}]
+    let chatOpen = false;
+
+    const fab       = document.getElementById('chat-fab');
+    const panel     = document.getElementById('chat-panel');
+    const iconOpen  = document.getElementById('chat-fab-icon-open');
+    const iconClose = document.getElementById('chat-fab-icon-close');
+    const messages  = document.getElementById('chat-messages');
+    const input     = document.getElementById('chat-input');
+    const sendBtn   = document.getElementById('chat-send-btn');
+    const authNote  = document.getElementById('chat-auth-notice');
+    const inputRow  = document.getElementById('chat-input-row');
+    const clearBtn  = document.getElementById('chat-clear-btn');
+
+    function openChatPanel() {
+        chatOpen = true;
+        panel.style.display = 'flex';
+        panel.style.flexDirection = 'column';
+        iconOpen.style.display  = 'none';
+        iconClose.style.display = '';
+        _refreshChatAuth();
+        lucide.createIcons();
+        if (authLoad()) input.focus();
+    }
+
+    window.closeChatPanel = function () {
+        chatOpen = false;
+        panel.style.display = 'none';
+        iconOpen.style.display  = '';
+        iconClose.style.display = 'none';
+    };
+
+    fab.addEventListener('click', () => chatOpen ? closeChatPanel() : openChatPanel());
+
+    function _refreshChatAuth() {
+        const loggedIn = !!authLoad();
+        authNote.style.display  = loggedIn ? 'none' : '';
+        inputRow.style.display  = loggedIn ? '' : 'none';
+        if (!loggedIn && messages.children.length === 0) {
+            _appendMsg('assistant', 'Hello! Sign in to start chatting with Arrow AI about universities, subjects, and study abroad.');
+        }
+    }
+
+    // Re-check auth state when user signs in/out
+    const _origAuthUpdateUI = authUpdateUI;
+    authUpdateUI = function () {
+        _origAuthUpdateUI.apply(this, arguments);
+        if (chatOpen) _refreshChatAuth();
+    };
+
+    clearBtn.addEventListener('click', () => {
+        chatHistory = [];
+        messages.innerHTML = '';
+    });
+
+    function _appendMsg(role, text) {
+        const div = document.createElement('div');
+        div.className = `chat-msg ${role}`;
+        div.textContent = text;
+        messages.appendChild(div);
+        messages.scrollTop = messages.scrollHeight;
+        return div;
+    }
+
+    async function sendMessage() {
+        const auth = authLoad();
+        if (!auth) return;
+        const text = input.value.trim();
+        if (!text) return;
+
+        input.value = '';
+        input.style.height = 'auto';
+        sendBtn.disabled = true;
+
+        _appendMsg('user', text);
+        const thinkingEl = _appendMsg('thinking', 'Thinking…');
+
+        try {
+            const res = await fetch(`${API_BASE}/api/chat`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${auth.token}`,
+                },
+                body: JSON.stringify({ message: text, history: chatHistory }),
+            });
+            const data = await res.json().catch(() => ({}));
+            const reply = data.reply || (data.detail ? `Error: ${data.detail}` : 'Sorry, something went wrong.');
+            thinkingEl.remove();
+            _appendMsg('assistant', reply);
+            chatHistory.push({ role: 'user', content: text });
+            chatHistory.push({ role: 'assistant', content: reply });
+            if (chatHistory.length > 20) chatHistory = chatHistory.slice(-20);
+            activityLog('chat_message', text.slice(0, 80));
+        } catch (err) {
+            thinkingEl.textContent = 'Network error — please try again.';
+            thinkingEl.style.fontStyle = 'normal';
+        }
+
+        sendBtn.disabled = false;
+        input.focus();
+    }
+
+    sendBtn.addEventListener('click', sendMessage);
+    input.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+    });
+
+    // Auto-resize textarea
+    input.addEventListener('input', () => {
+        input.style.height = 'auto';
+        input.style.height = Math.min(input.scrollHeight, 100) + 'px';
+    });
+
+    // Show welcome message on first open if logged in
+    if (!messages.children.length) {
+        setTimeout(() => {
+            if (authLoad() && !messages.children.length) {
+                _appendMsg('assistant', 'Hi! I\'m Arrow AI. Ask me about universities, subject choices, studying abroad, or anything academic.');
+            }
+        }, 100);
+    }
+})();

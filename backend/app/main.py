@@ -7,18 +7,20 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 
 from app.core.database import get_db, Base, engine, DATABASE_URL
-from app.models import Subject, SubjectStats, UniversityEntry, User
+from app.models import Subject, SubjectStats, UniversityEntry, User, ActivityLog
 from app.schemas import (
     SubjectSchema, SubjectStatsSchema, RecommendationRequest,
     RecommendationResponse, DiagnosticResult,
     UniversityEntrySchema, UniversityEntryCreate,
     RegisterRequest, LoginRequest, AuthResponse,
     ForgotPasswordRequest, ResetPasswordRequest,
-    AdminSetPasswordRequest,
+    AdminSetPasswordRequest, AnalyticsEventRequest,
+    ChatRequest, ChatResponse,
 )
 from app.services.recommendation import get_recommendations_workflow
 from app.services.ocr_service import parse_transcript_with_llm, diagnose_handwritten_script_with_llm
-from app.services.auth_service import hash_password, verify_password, create_token, get_current_user
+from app.services.chat_service import chat_with_llm
+from app.services.auth_service import hash_password, verify_password, create_token, get_current_user, get_optional_user
 from app.services.email_service import send_otp_email
 
 # In-memory OTP store: email → (code, expires_at_unix)
@@ -155,7 +157,8 @@ async def upload_diagnostics(
     file: UploadFile = File(...),
     board_system: str = Form("cambridge_ol"),
     subject_hint: str = Form(""),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Ingests handwritten marked script pages and parses structural keyword gaps
@@ -369,6 +372,87 @@ def delete_university(entry_id: int, db: Session = Depends(get_db), _: None = De
         raise HTTPException(status_code=404, detail="University entry not found")
     db.delete(entry)
     db.commit()
+
+
+# ── Chat ──────────────────────────────────────────────────────────────────────
+@app.post("/api/chat", response_model=ChatResponse)
+def chat(
+    body: ChatRequest,
+    current_user: User = Depends(get_current_user),
+):
+    history = [{"role": t.role, "content": t.content} for t in body.history]
+    reply = chat_with_llm(body.message, history)
+    return ChatResponse(reply=reply)
+
+
+# ── Analytics ─────────────────────────────────────────────────────────────────
+@app.post("/api/analytics/event", status_code=204)
+def log_analytics_event(
+    body: AnalyticsEventRequest,
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_user),
+):
+    import json as _json
+    entry = ActivityLog(
+        user_id=current_user.id if current_user else None,
+        event_type=body.event_type,
+        event_data=_json.dumps(body.event_data) if body.event_data else None,
+        country=current_user.country if current_user else None,
+        city=current_user.city if current_user else None,
+    )
+    db.add(entry)
+    db.commit()
+
+
+@app.get("/admin/analytics")
+def get_analytics_summary(
+    db: Session = Depends(get_db),
+    _: User = Depends(verify_admin_user),
+):
+    import json as _json
+    from sqlalchemy import func, desc
+
+    feature_usage = (
+        db.query(ActivityLog.event_type, func.count(ActivityLog.id).label("cnt"))
+        .group_by(ActivityLog.event_type)
+        .order_by(desc("cnt"))
+        .all()
+    )
+
+    geo_dist = (
+        db.query(ActivityLog.country, func.count(ActivityLog.id).label("cnt"))
+        .filter(ActivityLog.country.isnot(None))
+        .group_by(ActivityLog.country)
+        .order_by(desc("cnt"))
+        .limit(30)
+        .all()
+    )
+
+    uni_rows = (
+        db.query(ActivityLog.event_data)
+        .filter(ActivityLog.event_type == "uni_search")
+        .all()
+    )
+    uni_counts: dict = {}
+    for (data,) in uni_rows:
+        try:
+            name = _json.loads(data or "{}").get("name", "")
+            if name:
+                uni_counts[name] = uni_counts.get(name, 0) + 1
+        except Exception:
+            pass
+
+    total = db.query(func.count(ActivityLog.id)).scalar()
+
+    return {
+        "total_events": total,
+        "feature_usage": [{"event": e, "count": c} for e, c in feature_usage],
+        "geo_distribution": [{"country": c, "count": n} for c, n in geo_dist],
+        "top_universities": sorted(
+            [{"name": n, "count": c} for n, c in uni_counts.items()],
+            key=lambda x: -x["count"],
+        )[:20],
+    }
 
 
 # ── Frontend ──────────────────────────────────────────────────────────────────

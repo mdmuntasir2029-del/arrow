@@ -176,3 +176,20 @@ class ResetPasswordRequest(BaseModel):
     email: EmailStr
     code: str = Field(..., min_length=6, max_length=6)
     new_password: str = Field(..., min_length=6, max_length=128)
+
+# ── Analytics ─────────────────────────────────────────────────────────────────
+class AnalyticsEventRequest(BaseModel):
+    event_type: str = Field(..., max_length=60)
+    event_data: Optional[Dict] = None
+
+# ── Chat ──────────────────────────────────────────────────────────────────────
+class ChatTurn(BaseModel):
+    role: str  # "user" | "assistant"
+    content: str
+
+class ChatRequest(BaseModel):
+    message: str = Field(..., min_length=1, max_length=2000)
+    history: List[ChatTurn] = []
+
+class ChatResponse(BaseModel):
+    reply: str
