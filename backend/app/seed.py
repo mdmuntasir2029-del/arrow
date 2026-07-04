@@ -604,24 +604,41 @@ def _seed_diagnostic_examples(db):
 
 def _seed_universities(db):
     from app.services.recommendation import UNIVERSITY_DB
-    count = 0
+
+    # Remove stale grouped entries (names with " / " were split into individual entries)
+    deleted = db.query(UniversityEntry).filter(UniversityEntry.name.contains(" / ")).delete(synchronize_session=False)
+    if deleted:
+        db.commit()
+        print(f"Removed {deleted} legacy grouped university entries.")
+
+    count_added = count_updated = 0
     for key, unis in UNIVERSITY_DB.items():
         career_track, destination = key.split("|")
         for u in unis:
             al_req = [[code, grade] for code, grade in u.get("al_req", [])]
-            db.add(UniversityEntry(
+            existing = db.query(UniversityEntry).filter_by(
                 career_track=career_track,
                 destination=destination,
                 name=u["name"],
-                program=u["program"],
-                notes=u.get("notes", ""),
-                al_req_json=json.dumps(al_req),
-                ol_strong_json=json.dumps(u.get("ol_strong", [])),
-                website_url=u.get("website_url") or None,
-            ))
-            count += 1
+            ).first()
+            if existing:
+                existing.website_url = u.get("website_url") or None
+                existing.notes = u.get("notes", existing.notes)
+                count_updated += 1
+            else:
+                db.add(UniversityEntry(
+                    career_track=career_track,
+                    destination=destination,
+                    name=u["name"],
+                    program=u["program"],
+                    notes=u.get("notes", ""),
+                    al_req_json=json.dumps(al_req),
+                    ol_strong_json=json.dumps(u.get("ol_strong", [])),
+                    website_url=u.get("website_url") or None,
+                ))
+                count_added += 1
     db.commit()
-    print(f"Seeded {count} university entries.")
+    print(f"University entries: {count_added} added, {count_updated} updated.")
 
 
 def seed_database():
@@ -682,9 +699,8 @@ def seed_database():
                 db.add(UniversityPathway(**pw))
             db.commit()
 
-        # ── Universities (seed independently — can be empty after admin deletes) ─
-        if not db.query(UniversityEntry).first():
-            _seed_universities(db)
+        # ── Universities — always run to add new entries and clean up grouped ones ─
+        _seed_universities(db)
 
         # ── Diagnostic examples (seed once; user uploads accumulate over time) ─
         if not db.query(DiagnosticExample).first():
