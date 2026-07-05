@@ -3628,6 +3628,46 @@ input::placeholder, textarea::placeholder { color: #94a3b8; opacity: 1; }
     align-self: flex-start;
 }
 
+/* Markdown rendering inside assistant chat bubbles */
+.chat-msg.assistant p { margin: 0 0 8px; }
+.chat-msg.assistant p:last-child { margin-bottom: 0; }
+.chat-msg.assistant strong.chat-h {
+    display: block;
+    margin: 8px 0 4px;
+    font-size: .92rem;
+    color: var(--text-primary);
+}
+.chat-msg.assistant strong.chat-h:first-child { margin-top: 0; }
+.chat-msg.assistant .chat-ul {
+    margin: 4px 0 8px 16px;
+    padding: 0;
+}
+.chat-msg.assistant .chat-ul li { margin-bottom: 3px; }
+.chat-msg.assistant code {
+    font-family: 'Courier New', monospace;
+    font-size: .82rem;
+    background: rgba(0,0,0,0.06);
+    padding: 1px 5px;
+    border-radius: 4px;
+}
+.chat-msg.assistant pre {
+    background: rgba(0,0,0,0.07);
+    border-radius: 6px;
+    padding: 10px 12px;
+    overflow-x: auto;
+    margin: 6px 0;
+}
+.chat-msg.assistant pre code {
+    background: none;
+    padding: 0;
+    font-size: .8rem;
+}
+.chat-hr {
+    border: none;
+    border-top: 1px solid var(--border-color);
+    margin: 8px 0;
+}
+
 #chat-auth-notice {
     padding: 20px 16px;
     text-align: center;

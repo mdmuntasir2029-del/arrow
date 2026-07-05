@@ -3208,10 +3208,55 @@ document.addEventListener('DOMContentLoaded', () => {
         messages.innerHTML = '';
     });
 
+    function _mdToHtml(md) {
+        // Escape HTML entities first (XSS safe)
+        let s = md
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+        // Fenced code blocks
+        s = s.replace(/```(?:\w+)?\n?([\s\S]*?)```/g,
+            (_, c) => `<pre><code>${c.trim()}</code></pre>`);
+        // Inline code
+        s = s.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+        // Headers (any level → bold heading)
+        s = s.replace(/^#{1,6} (.+)$/gm, '<strong class="chat-h">$1</strong>');
+        // Bold + italic, bold, italic (no cross-line matching)
+        s = s.replace(/\*\*\*([^*\n]+)\*\*\*/g, '<strong><em>$1</em></strong>');
+        s = s.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+        s = s.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+        // Horizontal rules
+        s = s.replace(/^---+$/gm, '<hr class="chat-hr">');
+        // Unordered lists
+        s = s.replace(/((?:^[-*] .+(?:\n|$))+)/gm, m => {
+            const items = m.trim().split('\n')
+                .map(l => `<li>${l.replace(/^[-*] /, '')}</li>`).join('');
+            return `<ul class="chat-ul">${items}</ul>`;
+        });
+        // Ordered lists
+        s = s.replace(/((?:^\d+\. .+(?:\n|$))+)/gm, m => {
+            const items = m.trim().split('\n')
+                .map(l => `<li>${l.replace(/^\d+\. /, '')}</li>`).join('');
+            return `<ol class="chat-ul">${items}</ol>`;
+        });
+        // Wrap non-block-level content in <p>, double-newlines = new paragraph
+        s = s.split(/\n{2,}/).map(block => {
+            block = block.trim();
+            if (!block) return '';
+            if (/^<(?:ul|ol|pre|hr)/.test(block) || /^<strong class="chat-h"/.test(block)) return block;
+            return `<p>${block.replace(/\n/g, '<br>')}</p>`;
+        }).join('');
+        return s;
+    }
+
     function _appendMsg(role, text) {
         const div = document.createElement('div');
         div.className = `chat-msg ${role}`;
-        div.textContent = text;
+        if (role === 'assistant') {
+            div.innerHTML = _mdToHtml(text);
+        } else {
+            div.textContent = text;
+        }
         messages.appendChild(div);
         messages.scrollTop = messages.scrollHeight;
         return div;
