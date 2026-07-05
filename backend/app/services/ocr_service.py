@@ -746,8 +746,8 @@ def diagnose_handwritten_script_with_llm(
                     system_prompt = system_prompt + "\n\n" + ctx
 
         response = client.messages.create(
-            model="claude-haiku-4-5-20251001",
-            max_tokens=1024,
+            model="claude-sonnet-4-6",
+            max_tokens=2048,
             system=system_prompt,
             messages=[
                 {
