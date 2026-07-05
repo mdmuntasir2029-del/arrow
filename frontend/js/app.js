@@ -958,12 +958,12 @@ function updateBoardUI(board) {
 
     if (isBD) {
         const sel = document.getElementById('bd-subject-select');
-        sel.innerHTML = '<option value="">— select subject (optional) —</option>' +
+        sel.innerHTML = '<option value="">— select a subject —</option>' +
             BD_SUBJECTS[board].map(s => `<option value="${s}">${s}</option>`).join('');
     }
     if (isCambridge) {
         const sel = document.getElementById('cambridge-subject-select');
-        sel.innerHTML = '<option value="">— select subject (optional) —</option>' +
+        sel.innerHTML = '<option value="">— select a subject —</option>' +
             CAMBRIDGE_SUBJECTS[board].map(s => `<option value="${s}">${s}</option>`).join('');
     }
 }

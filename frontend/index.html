@@ -17,7 +17,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="css/style.css?v=21">
+    <link rel="stylesheet" href="css/style.css?v=22">
 </head>
 <body>
     <div class="app-container">
@@ -115,8 +115,7 @@
                 <!-- Login panel -->
                 <div id="auth-panel-login">
                     <div class="modal-header">
-                        <div class="modal-icon"><i data-lucide="lock" style="width:22px;height:22px"></i></div>
-                        <h3 class="modal-title">Welcome back</h3>
+                        <h2 class="logo-wordmark" style="font-size:1.6rem;margin-bottom:6px"><span class="logo-arr">→</span>rrow</h2>
                         <p class="modal-sub">Sign in to your Arrow account</p>
                     </div>
                     <form id="login-form" autocomplete="on">
@@ -1078,9 +1077,9 @@
 
                         <!-- Cambridge: Subject selector (shown for cambridge_ol / cambridge_al) -->
                         <div id="cambridge-subject-row" style="margin-top:14px">
-                            <span class="board-selector-label">Subject <span style="opacity:.6;font-weight:400;font-size:.8rem">(optional — improves accuracy)</span></span>
+                            <span class="board-selector-label">Subject</span>
                             <select id="cambridge-subject-select" class="styled-select" style="margin-top:6px;width:100%">
-                                <option value="">— select subject (optional) —</option>
+                                <option value="">— select a subject —</option>
                                 <option value="Physics 5054">Physics 5054</option>
                                 <option value="Chemistry 5070">Chemistry 5070</option>
                                 <option value="Biology 5090">Biology 5090</option>
@@ -1102,7 +1101,7 @@
                         <div id="bd-subject-row" style="display:none;margin-top:14px">
                             <span class="board-selector-label">Subject</span>
                             <select id="bd-subject-select" class="styled-select" style="margin-top:6px;width:100%">
-                                <option value="">— select subject —</option>
+                                <option value="">— select a subject —</option>
                             </select>
                         </div>
 
@@ -1709,6 +1708,6 @@
         </div>
     </div>
 
-    <script src="js/app.js?v=22"></script>
+    <script src="js/app.js?v=23"></script>
 </body>
 </html>
