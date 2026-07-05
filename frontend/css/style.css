@@ -2908,25 +2908,33 @@ h5 { font-size: 0.95rem; }
 .form-select:focus { border-color: #1a6b5c; box-shadow: 0 0 0 3px rgba(26, 107, 92, 0.12); }
 .form-select option { background: #ffffff; color: #1e2028; }
 
-/* ── Auth modal card → white ── */
+/* ── Auth modal card → dark navy ── */
 .modal-card {
-    background: #ffffff;
-    border-color: rgba(26, 31, 46, 0.1);
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
+    background: #1a1f2e;
+    border-color: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
 }
-.modal-close:hover { background: rgba(26, 31, 46, 0.07); color: #1e2028; }
+.modal-close { color: #94a3c0; }
+.modal-close:hover { background: rgba(255, 255, 255, 0.07); color: #f0f4ff; }
+.modal-title { color: #f0f4ff; }
+.modal-sub { color: #94a3c0; }
+.modal-card .form-label { color: #94a3c0; }
 
 /* Auth form inputs inside modal */
 .modal-card .form-input {
-    background: #f8f5f0;
-    border-color: rgba(26, 31, 46, 0.15);
-    color: #1e2028;
+    background: #252b3b;
+    border-color: rgba(255, 255, 255, 0.1);
+    color: #f0f4ff;
 }
 .modal-card .form-input:focus {
-    border-color: #1a6b5c;
-    box-shadow: 0 0 0 3px rgba(26, 107, 92, 0.12);
+    border-color: #22897a;
+    box-shadow: 0 0 0 3px rgba(34, 137, 122, 0.15);
 }
-.modal-card .form-input::placeholder { color: #94a3b8; opacity: 1; }
+.modal-card .form-input::placeholder { color: #6b7a9b; opacity: 1; }
+.modal-card .forgot-link,
+.modal-card .auth-switch-link { color: #22897a; }
+.modal-card .auth-switch-link:hover,
+.modal-card .forgot-link:hover { color: #2aab99; }
 
 /* Auth widget sidebar — already using correct dark colours via class definitions above */
 .auth-user-row {
