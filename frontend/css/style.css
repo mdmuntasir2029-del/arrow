@@ -424,6 +424,12 @@ a {
     border-color: rgba(248, 113, 113, 0.3);
 }
 
+.badge-info {
+    background: rgba(3, 105, 161, 0.1);
+    color: var(--accent-info);
+    border-color: rgba(3, 105, 161, 0.25);
+}
+
 /* ============================================================
    Buttons
    ============================================================ */
@@ -1859,6 +1865,144 @@ a {
 
 .remediation-box {
     border-left: 3px solid var(--accent-success);
+}
+
+/* MCQ results table */
+.mcq-table-wrap {
+    overflow-x: auto;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+}
+
+.mcq-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .84rem;
+}
+
+.mcq-table thead th {
+    background: var(--bg-tertiary);
+    color: var(--text-secondary);
+    font-size: .75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    padding: 9px 12px;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.mcq-table tbody tr {
+    border-top: 1px solid var(--border-color);
+}
+
+.mcq-table tbody tr:hover {
+    background: var(--bg-tertiary);
+}
+
+.mcq-table td {
+    padding: 10px 12px;
+    vertical-align: top;
+    line-height: 1.5;
+}
+
+.mcq-q-no {
+    font-weight: 700;
+    color: var(--text-primary);
+    white-space: nowrap;
+}
+
+.mcq-answer-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    font-weight: 700;
+    font-size: .82rem;
+}
+
+.mcq-answer-pill.selected-wrong {
+    background: rgba(220,38,38,.12);
+    color: var(--accent-danger);
+    border: 1.5px solid rgba(220,38,38,.3);
+}
+
+.mcq-answer-pill.selected-correct {
+    background: rgba(22,163,74,.12);
+    color: var(--accent-success);
+    border: 1.5px solid rgba(22,163,74,.3);
+}
+
+.mcq-answer-pill.correct-answer {
+    background: rgba(22,163,74,.12);
+    color: var(--accent-success);
+    border: 1.5px solid var(--accent-success);
+    font-weight: 800;
+}
+
+.mcq-result-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: .75rem;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 20px;
+    white-space: nowrap;
+}
+
+.mcq-result-badge.correct {
+    background: rgba(22,163,74,.1);
+    color: var(--accent-success);
+}
+
+.mcq-result-badge.wrong {
+    background: rgba(220,38,38,.1);
+    color: var(--accent-danger);
+}
+
+.mcq-explanation {
+    color: var(--text-secondary);
+    font-size: .82rem;
+    line-height: 1.5;
+}
+
+/* Multi-page diagnostic results */
+.diag-page-separator {
+    border-top: 1px solid var(--border-color);
+    margin-top: 24px;
+    padding-top: 20px;
+}
+
+.diag-page-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.diag-page-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: .75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    background: var(--accent-primary);
+    color: #fff;
+    white-space: nowrap;
+}
+
+.diag-page-filename {
+    font-size: .8rem;
+    color: var(--text-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 /* Loading spinners */

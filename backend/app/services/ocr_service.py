@@ -1,4 +1,5 @@
 import os
+import re
 import json
 import base64
 import logging
@@ -9,17 +10,37 @@ logger = logging.getLogger(__name__)
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
 
 _GRADE_MAP = {
+    # Cambridge / IGCSE letter grades
     "a+": "A*", "a*": "A*",
-    "a": "A",
-    "b": "B",
-    "c": "C",
-    "d": "D",
-    "e": "E", "f": "E", "u": "E",
+    "a":  "A",  "a-": "B",
+    "b+": "B",  "b":  "B",  "b-": "C",
+    "c+": "C",  "c":  "C",  "c-": "D",
+    "d+": "D",  "d":  "D",
+    "e":  "E",  "f":  "E",  "g": "E", "u": "E",
+    # GCSE numeric grades 9–1
+    "9": "A*", "8": "A*", "7": "A", "6": "B",
+    "5": "C",  "4": "C",  "3": "D", "2": "E", "1": "E",
 }
 
 def _normalise_grade(raw: str) -> str:
     """Map any local/LLM grade string to a Cambridge A*–E letter."""
-    return _GRADE_MAP.get(str(raw).strip().lower(), raw.strip())
+    s = str(raw).strip()
+    mapped = _GRADE_MAP.get(s.lower())
+    if mapped:
+        return mapped
+    # Numeric GPA on Bangladesh / South Asian 5.0 scale
+    try:
+        val = float(s)
+        if 0.0 <= val <= 5.0:
+            if val >= 5.0:   return "A*"
+            if val >= 4.0:   return "A"
+            if val >= 3.5:   return "B"
+            if val >= 3.0:   return "C"
+            if val >= 2.0:   return "D"
+            return "E"
+    except ValueError:
+        pass
+    return s
 _client = None
 
 def _get_client():
@@ -46,6 +67,50 @@ def _image_to_base64(image_bytes: bytes, filename: str) -> Tuple[str, str]:
     return base64.standard_b64encode(image_bytes).decode("utf-8"), media_type
 
 
+_TRANSCRIPT_SYSTEM = (
+    "You are an expert academic transcript parser specialising in South Asian "
+    "and international school report cards. Your only job is to extract every "
+    "academic subject and its final grade from the image and return a JSON object. "
+    "Never omit subjects. Never add subjects that are not in the image."
+)
+
+_TRANSCRIPT_PROMPT = """\
+Extract ALL academic subjects and their FINAL/ANNUAL/CUMULATIVE grades from this transcript or report card.
+
+## TRANSCRIPT FORMATS YOU MAY SEE
+- Bangladesh JSC/SSC national curriculum: subject names in Bangla, grade letters A+/A/A-/B/C/D/F or GPA on a 5.0 scale
+- Cambridge O Level / IGCSE: English subject names, grades A*–G
+- GCSE / British format: percentage marks or number grades 9–1
+- General report card: percentage marks, letter grades, or GPA
+
+## EXTRACTION RULES
+1. Extract EVERY academic subject row — leave nothing out.
+2. Use the FINAL / ANNUAL / TOTAL / CUMULATIVE grade column.
+   If multiple columns exist (Term 1, Term 2, Final Exam, Annual), use the "Final" or "Annual" column.
+3. Translate Bangla subject names to English:
+   বাংলা → Bangla | গণিত → Mathematics | ইংরেজি → English Language |
+   বিজ্ঞান → Science | সমাজ বিজ্ঞান / সামাজিক বিজ্ঞান → Social Science |
+   পদার্থবিজ্ঞান → Physics | রসায়ন → Chemistry | জীববিজ্ঞান → Biology |
+   তথ্য ও যোগাযোগ প্রযুক্তি / আইসিটি → ICT | অর্থনীতি → Economics |
+   ব্যবসায় উদ্যোগ → Business Studies | হিসাববিজ্ঞান → Accounting |
+   ইতিহাস → History | ভূগোল → Geography | ধর্ম / ইসলাম শিক্ষা → Religious Studies
+4. If a subject appears as multiple papers (e.g. Bangla-1 + Bangla-2), combine and report it ONCE.
+5. SKIP: student name, class/section, roll number, attendance, remarks, total/average rows,
+   religious practice rows (Salat, Prayer), co-curricular activities, blank rows.
+
+## GRADE CONVERSION — convert everything to Cambridge A*–E:
+  Letter grades:  A+ or A*=A*  |  A=A  |  A-=B  |  B+=B  |  B=B  |  B-=C  |  C=C  |  D=D  |  F or U or G=E
+  GPA (5.0 scale): 5.00=A*  |  4.00–4.99=A  |  3.50–3.99=B  |  3.00–3.49=C  |  2.00–2.99=D  |  <2.00=E
+  Percentage:  90–100%=A*  |  80–89%=A  |  70–79%=B  |  60–69%=C  |  50–59%=D  |  <50%=E
+  GCSE numbers: 9=A*  |  8=A*  |  7=A  |  6=B  |  5=C  |  4=C  |  3=D  |  1–2=E
+
+## OUTPUT FORMAT
+Return ONLY a valid JSON object — no markdown, no explanation text — where each key is the subject name
+in English and each value is the mapped Cambridge grade (A*, A, B, C, D, or E).
+Example: {"Mathematics": "A*", "English Language": "B", "Physics": "A", "Chemistry": "A*"}
+"""
+
+
 def parse_transcript_with_llm(image_bytes: bytes, filename: str) -> Tuple[Dict[str, str], float]:
     """
     Parses a photo or scan of a school transcript/report card.
@@ -63,35 +128,14 @@ def parse_transcript_with_llm(image_bytes: bytes, filename: str) -> Tuple[Dict[s
             "Computer Studies": "B",
         }, 0.0  # confidence 0 signals simulation
 
+    raw = ""
     try:
         b64, media_type = _image_to_base64(image_bytes, filename)
 
-        prompt = (
-            "You are an academic transcript parser for a school report card.\n\n"
-            "TASK: Extract only the academic subjects and their FINAL grades from the main grade table.\n\n"
-            "STRICT RULES:\n"
-            "- Only include rows that are actual academic subjects (e.g. Mathematics, English, Physics, Biology, etc.).\n"
-            "- DO NOT include: student name, class, section, academic year, examination type, attendance rows, "
-            "  remarks, total rows, religious practice rows (e.g. Salat/Prayer), co-curricular rows, "
-            "  or any non-academic metadata.\n"
-            "- If a subject has multiple papers (e.g. Bangla-1 and Bangla-2), report the subject ONCE using "
-            "  its combined/overall final grade, not each paper separately.\n"
-            "- Use the rightmost final 'Grade' column as the grade source.\n\n"
-            "GRADE MAPPING — convert the school's local grades to Cambridge O Level scale:\n"
-            "  A+ (90-100%%) → A*\n"
-            "  A  (80-89%%)  → A\n"
-            "  B  (70-79%%)  → B\n"
-            "  C  (60-69%%)  → C\n"
-            "  D  (50-59%%)  → D\n"
-            "  F  (0-49%%)   → E\n\n"
-            "Return ONLY a valid JSON object — no markdown, no extra text — where each key is the subject name "
-            "and each value is the mapped Cambridge grade letter.\n"
-            "Example: {\"Mathematics\": \"A*\", \"English\": \"B\", \"Physics\": \"A*\"}"
-        )
-
         response = client.messages.create(
             model="claude-haiku-4-5-20251001",
-            max_tokens=512,
+            max_tokens=1024,
+            system=_TRANSCRIPT_SYSTEM,
             messages=[
                 {
                     "role": "user",
@@ -104,26 +148,31 @@ def parse_transcript_with_llm(image_bytes: bytes, filename: str) -> Tuple[Dict[s
                                 "data": b64,
                             },
                         },
-                        {"type": "text", "text": prompt},
+                        {"type": "text", "text": _TRANSCRIPT_PROMPT},
                     ],
                 }
             ],
         )
 
         raw = response.content[0].text.strip()
-        # Strip any accidental markdown fences
-        if raw.startswith("```"):
-            raw = raw.split("```")[1]
-            if raw.startswith("json"):
-                raw = raw[4:]
-        parsed = json.loads(raw.strip())
-        # Normalise to Cambridge grade letters regardless of what the model returned
-        parsed = {k: _normalise_grade(v) for k, v in parsed.items()}
-        return parsed, 0.97
+        # Strip markdown fences if the model wraps its output
+        raw = re.sub(r"```(?:json)?", "", raw).strip().rstrip("`").strip()
+        # Find the outermost JSON object in case the model adds surrounding text
+        m = re.search(r"\{[\s\S]*\}", raw)
+        if m:
+            raw = m.group(0)
+        parsed = json.loads(raw)
+        # Normalise all grades through our map; drop any empty keys
+        result = {k.strip(): _normalise_grade(v) for k, v in parsed.items() if k and v}
+        logger.info(f"Transcript parse: extracted {len(result)} subjects from {filename}")
+        return result, 0.97
 
+    except json.JSONDecodeError as e:
+        logger.error(f"Transcript JSON decode error: {e} | raw={raw!r:.200}")
+        return {}, 0.50
     except Exception as e:
-        logger.error(f"Claude transcript parse error: {e}")
-        return {"Mathematics": "B", "English Language": "B", "Science": "A"}, 0.50
+        logger.error(f"Transcript parse error: {e}")
+        return {}, 0.50
 
 
 def _build_few_shot_block(db) -> str:
@@ -160,6 +209,292 @@ def _build_few_shot_block(db) -> str:
         logger.warning(f"Could not fetch diagnostic examples: {exc}")
         return ""
 
+
+# ── Cambridge subject-specific context injected into system prompt ─────────────
+_CAMBRIDGE_SUBJECT_CONTEXT = {
+    "Physics 5054": (
+        "Subject context — Cambridge O Level Physics 5054: Motion & Forces, Energy, States of Matter, "
+        "Thermal Physics, Wave Properties, Light (refraction/reflection/lenses), Sound, "
+        "Magnetism, Electricity (series/parallel circuits, Ohm's law), Electromagnetic Induction, "
+        "Nuclear Physics. Common MCQ traps: Fleming's left-hand rule direction, "
+        "series vs parallel effects on current/voltage/resistance, real vs apparent depth, "
+        "ionising radiation properties (α/β/γ), nuclear notation (proton number vs mass number), "
+        "speed of waves in different media."
+    ),
+    "Chemistry 5070": (
+        "Subject context — Cambridge O Level Chemistry 5070: Atomic Structure (protons/neutrons/electrons, "
+        "isotopes, electron shells, ions), Bonding (ionic/covalent/metallic, dot-and-cross), "
+        "Stoichiometry (moles, empirical formula, %composition), Electrochemistry (anode/cathode "
+        "products, electrolysis of molten vs aqueous), Energetics (exo/endothermic), "
+        "Kinetics (collision theory, factors affecting rate), Equilibrium (Le Chatelier), "
+        "Acids/Bases/Salts (pH, neutralisation, indicators, salt preparation), Redox "
+        "(oxidation state, oxidising/reducing agents), Metals (reactivity series, extraction), "
+        "Organic (alkanes/alkenes/alcohols/carboxylic acids, addition/substitution). "
+        "MCQ traps: oxidation state calculation, ionic equation writing, test for ions/gases, "
+        "electrolysis electrode products in aqueous solution, isoelectronic species."
+    ),
+    "Biology 5090": (
+        "Subject context — Cambridge O Level Biology 5090: Cell Structure (plant vs animal), "
+        "Diffusion/Osmosis/Active Transport, Enzymes (lock-and-key, denaturation), "
+        "Photosynthesis (chlorophyll, light reaction, Calvin cycle summary), "
+        "Respiration (aerobic: C₆H₁₂O₆+O₂→CO₂+H₂O+ATP; anaerobic), "
+        "Transport in plants (xylem/phloem, transpiration, stomata), "
+        "Transport in animals (heart, double circulation, blood components), "
+        "Excretion (kidney: ultrafiltration, selective reabsorption), "
+        "Nervous system (neurone types, reflex arc), Hormones (insulin/glucagon/ADH), "
+        "Reproduction (mitosis vs meiosis), Genetics (Mendelian, codominance, sex linkage), "
+        "Ecology (food chains, nutrient cycles, population). "
+        "MCQ traps: active transport vs diffusion direction, mitosis vs meiosis stages, "
+        "heart valve timing, codominance phenotype ratio, sex-linked inheritance."
+    ),
+    "Mathematics 4024": (
+        "Subject context — Cambridge O Level Mathematics 4024: Number (standard form, "
+        "significant figures, upper/lower bounds, ratio, percentage, surds), "
+        "Algebra (expand/factorise, quadratic formula, simultaneous equations, "
+        "inequalities, sequences, functions), Coordinate Geometry (gradient, midpoint, "
+        "perpendicular lines), Geometry (angle properties, similar/congruent triangles, "
+        "circle theorems), Mensuration (arc/sector, surface area/volume of 3D solids), "
+        "Trigonometry (SOH-CAH-TOA, sine rule, cosine rule, bearings, 3D problems), "
+        "Statistics (mean/median/mode, cumulative frequency, quartiles, box plots), "
+        "Probability (combined events, Venn diagrams, tree diagrams), "
+        "Vectors (column vectors, magnitude, parallel/midpoint), Matrices (2×2 operations, "
+        "determinant, inverse, transformations). "
+        "MCQ traps: rounding to sf vs dp, probability of AND (multiply) vs OR (add), "
+        "transformation matrices, intersecting chords theorem."
+    ),
+    "Additional Mathematics 4037": (
+        "Subject context — Cambridge O Level Additional Mathematics 4037: Functions "
+        "(domain/range, composite f∘g, inverse f⁻¹), Quadratics (discriminant, completing "
+        "the square), Binomial theorem (nCr, general term), Exponentials & Logarithms "
+        "(laws of logs, change of base, solving exponential equations), Coordinate Geometry "
+        "(equation of circle, tangent to circle), Trigonometry (exact values, identities: "
+        "sin²+cos²=1, double angle formulae, R sin(x+α) form, general solutions), "
+        "Differentiation (chain/product/quotient rules, stationary points, increasing/decreasing "
+        "functions, connected rates of change), Integration (indefinite, definite, by substitution, "
+        "area between curves), Kinematics (v=dx/dt, a=dv/dt, displacement/velocity graphs)."
+    ),
+    "English Language 1123": (
+        "Subject context — Cambridge O Level English Language 1123: Paper 1 Reading comprehension "
+        "(inference with textual support, summary in own words, vocabulary in context). "
+        "Paper 2 Directed writing (formal letter, report, speech, article — must use correct "
+        "structural features for the genre) and Continuous writing (narrative/descriptive). "
+        "Common errors: inference without quoting/referencing the text, paraphrase instead of "
+        "genuine summary, missing structural features (salutation/sign-off for letter; "
+        "heading/recommendations for report; rhetorical devices for speech), vague vocabulary."
+    ),
+    "Computer Science 2210": (
+        "Subject context — Cambridge O Level Computer Science 2210: Data Representation "
+        "(binary↔denary↔hex conversion, 2's complement negatives, BCD, ASCII/Unicode, "
+        "image: pixel/bit-depth/resolution, sound: sampling rate/bit-depth, compression: "
+        "lossy vs lossless), Hardware (CPU components: CU/ALU/registers/cache/buses, "
+        "fetch-execute cycle, RAM/ROM/Flash/HDD/SSD trade-offs, I/O devices), "
+        "Networks (star/bus/mesh topologies, client-server vs P2P, TCP/IP, HTTP/FTP/SMTP, "
+        "firewall/encryption/digital certificate), Software (OS functions, translation: "
+        "compiler vs interpreter vs assembler, HLL vs assembly), "
+        "Algorithm Design (pseudocode conventions, flowcharts, trace tables, linear/binary "
+        "search, bubble/merge sort, Big O), Programming (data types, sequence/selection/iteration, "
+        "procedures/functions, arrays), Boolean Logic (truth tables, AND/OR/NOT/NAND/NOR/XOR gates, "
+        "logic expressions, simplification), Database (entity-relationship, SQL SELECT/INSERT). "
+        "MCQ traps: RAM vs ROM purpose, bus width vs clock speed effects, 2's complement range, "
+        "NAND/NOR as universal gates."
+    ),
+    "Economics 2281": (
+        "Subject context — Cambridge O Level Economics 2281: Basic economic problem (scarcity, "
+        "opportunity cost, PPC), Demand & Supply (factors shifting curves, price mechanism, "
+        "market equilibrium), Elasticity (PED=ΔQ%/ΔP%; YED; XED; PES — elastic/inelastic/unitary), "
+        "Market failure (externalities: positive/negative; public goods; merit/demerit goods), "
+        "Government intervention (taxes, subsidies, price controls, regulations), "
+        "Money & Banking (functions of money, commercial vs central bank, credit creation), "
+        "Inflation (CPI measurement, demand-pull vs cost-push, effects, policies), "
+        "National income (GDP methods: income/output/expenditure; GNI; GDP vs living standards), "
+        "Business cycle (boom/recession/slump/recovery), Employment (types of unemployment), "
+        "International trade (comparative advantage, protectionism — tariffs/quotas/subsidies), "
+        "Balance of payments (current account deficit/surplus), Exchange rates (appreciation/depreciation). "
+        "MCQ traps: movement along vs shift of curve, PED calculation sign, comparative advantage "
+        "calculation, real vs nominal GDP."
+    ),
+    "Business Studies 7115": (
+        "Subject context — Cambridge O Level Business Studies 7115: Business activity "
+        "(primary/secondary/tertiary sectors, entrepreneurship), Ownership types (sole trader, "
+        "partnership, private/public limited company — Ltd/PLC, cooperative, franchise), "
+        "Business aims (profit, growth, survival, market share), Stakeholders (internal/external, "
+        "conflicting objectives), Business finance (internal: retained profit; external: bank loan, "
+        "debentures, share issue; working capital cycle; cash flow forecasts), "
+        "HR (recruitment process, training: on-the-job/off-the-job/induction, "
+        "motivation theories: Taylor/Maslow/Herzberg, payment methods: time/piece/bonus/profit-share, "
+        "leadership styles: autocratic/democratic/laissez-faire), "
+        "Marketing (4Ps: product/price/place/promotion; market research: primary/secondary; "
+        "market segmentation; product life cycle; Boston Matrix), "
+        "Operations (methods of production: job/batch/flow/cell; capacity utilisation; quality: "
+        "TQM/quality circles/benchmarking; lean production: JIT/kaizen)."
+    ),
+    "Accounting 7707": (
+        "Subject context — Cambridge O Level Accounting 7707: Double-entry bookkeeping "
+        "(debit=increase asset/expense/decrease liability; credit=opposite), "
+        "Books of prime entry (journals, day books), Ledger (control accounts, trial balance), "
+        "Income statement (gross profit=revenue−CoGS; net profit=gross−expenses), "
+        "Statement of financial position (non-current assets+current assets = equity+liabilities), "
+        "Depreciation (straight-line: (cost−residual)/useful life; reducing balance: %×book value; "
+        "accumulated depreciation), Accruals & prepayments (matching concept), "
+        "Bad debts & provisions, Bank reconciliation, "
+        "Partnership accounts (profit-sharing ratio, interest on capital/drawings, partners' current accounts), "
+        "Company accounts (ordinary shares, preference shares, dividends, retained profit, "
+        "share premium, debentures), Cash flow forecast, "
+        "Ratio analysis (gross profit margin, net profit margin, ROCE, current ratio, quick/acid-test ratio, "
+        "inventory turnover, trade receivables/payables days)."
+    ),
+    "History 2147": (
+        "Subject context — Cambridge O Level History 2147: Skills assessed: source analysis "
+        "(origin, purpose, value, limitation), causation/consequence, change/continuity, "
+        "similarity/difference, historical significance. Common syllabus options include "
+        "20th century international relations (WWI causes/MAIN, Versailles Treaty, League of Nations, "
+        "WWII causes, Cold War origins/Berlin/Korea/Cuba, UN), decolonisation, and regional options. "
+        "Command words: Describe (list facts with specific detail), Explain (causes/effects with evidence), "
+        "How far do you agree (argue both sides with evidence, reach a supported judgment)."
+    ),
+    "Geography 2217": (
+        "Subject context — Cambridge O Level Geography 2217: Population (distribution density, "
+        "DTM stages, migration push/pull factors, population policies), Settlement (hierarchy, "
+        "urbanisation, CBD functions, urban land-use models, squatter settlements), "
+        "Agriculture (types: subsistence/commercial; intensive/extensive; shifting/sedentary; "
+        "problems: soil erosion/drought; Green Revolution), Industry (location factors: raw materials/"
+        "labour/transport/market; NICs; globalisation), Energy (fossil fuels, HEP, nuclear, "
+        "renewables — advantages/disadvantages), Water (supply/demand, flooding causes/effects/management), "
+        "Plate tectonics (plate boundaries: constructive/destructive/conservative; earthquakes/volcanoes), "
+        "Rivers (erosion: hydraulic action/abrasion/attrition/solution; landforms: V-valley/waterfall/"
+        "meander/oxbow/floodplain/delta), Coasts (erosion vs deposition landforms; management: "
+        "hard/soft engineering), Weather & Climate (tropical/temperate), Ecosystems (tropical rainforest/hot desert). "
+        "Skills: describe pattern from map/data; explain process (mechanism not just list)."
+    ),
+    # A Level subjects
+    "Physics 9702": (
+        "Subject context — Cambridge A Level Physics 9702: AS: SI units/uncertainty, "
+        "Kinematics (suvat, projectiles), Dynamics (Newton's laws, momentum, impulse), "
+        "Forces (equilibrium, moments, density/pressure), Work/Energy/Power, "
+        "Waves (superposition, diffraction, stationary waves, Doppler), "
+        "Electric fields (Coulomb's law, field patterns, potential), Capacitance, "
+        "Current of electricity (I=nAvq, resistivity), D.C. circuits (Kirchhoff's laws, "
+        "potential divider, Wheatstone bridge), Particle physics (quarks, leptons, hadrons). "
+        "A2 additional: Circular motion, SHM (x=A cos ωt, a=−ω²x), Gravitational fields (Keplerian orbits), "
+        "Thermal physics (ideal gas laws, specific heat/latent heat), Magnetic fields (F=BIL, F=BQv), "
+        "Electromagnetic induction (Faraday/Lenz laws, transformers), Alternating currents (rms, impedance), "
+        "Quantum physics (photoelectric effect, de Broglie, energy levels, line spectra), "
+        "Nuclear physics (binding energy, radioactive decay, nuclear reactions). "
+        "AO1=Knowledge; AO2=Application; AO3=Analysis/Synthesis."
+    ),
+    "Chemistry 9701": (
+        "Subject context — Cambridge A Level Chemistry 9701: AS: Atomic structure (shells/subshells/"
+        "orbitals, ionisation energies), Bonding (ionic/covalent/metallic/intermolecular — van der Waals/"
+        "dipole-dipole/H-bond; VSEPR shape), States of matter (ideal gas equation, lattice structures), "
+        "Energetics (ΔHf/ΔHc/ΔHneut, Hess's law, bond enthalpy), Kinetics (rate, activation energy, "
+        "Arrhenius equation), Equilibrium (Kc, Le Chatelier, Haber/Contact processes), "
+        "Redox, Halogen chemistry, Group II chemistry, "
+        "Organic AS (nomenclature, isomerism, mechanisms: free radical/electrophilic addition/nucleophilic "
+        "substitution/electrophilic substitution). "
+        "A2 additional: Entropy (ΔS, ΔG=ΔH−TΔS, spontaneity), Electrode potentials (Ecell=E°cathode−E°anode), "
+        "Further kinetics (orders from graphs/data, rate equations, mechanisms), "
+        "Further equilibria (Kp, Kw, pH, buffer calculations), Transition metals "
+        "(oxidation states, complex ions, colour, catalysis), "
+        "Organic A2 (carbonyl chemistry, aromatic compounds, amines, amino acids, polymers, "
+        "multi-step synthesis)."
+    ),
+    "Biology 9700": (
+        "Subject context — Cambridge A Level Biology 9700: AS: Cell structure (ultrastructure, "
+        "microscopy magnification), Biological molecules (amino acids/proteins: primary→quaternary; "
+        "monosaccharides→polysaccharides; fatty acids/triglycerides; DNA/RNA structure), "
+        "Enzymes (Michaelis-Menten, inhibition: competitive/non-competitive), "
+        "Cell membranes (fluid mosaic model, channel/carrier/pump proteins), "
+        "Cell division (mitosis, meiotic stages), Transport in plants & animals, "
+        "Gas exchange (surface area:volume ratio), Infectious diseases, Immunity (humoral/cell-mediated). "
+        "A2: Respiration (glycolysis, link reaction, Krebs, oxidative phosphorylation, ATP yield), "
+        "Photosynthesis (light-dependent: Z-scheme, photolysis; light-independent: Calvin cycle, RuBisCO), "
+        "Homeostasis (blood glucose: insulin/glucagon; temperature; osmoregulation: kidney detail), "
+        "Coordination (nervous: resting/action potential, synapses; endocrine: hormones), "
+        "Inherited change (chi-squared test, Hardy-Weinberg, linkage, epistasis), "
+        "Selection and evolution (natural/artificial/sexual), "
+        "Biotechnology (PCR, gel electrophoresis, recombinant DNA, CRISPR, cloning)."
+    ),
+    "Mathematics 9709": (
+        "Subject context — Cambridge A Level Mathematics 9709: Pure 1 (AS): Functions "
+        "(domain/range, composite, inverse, modulus), Quadratics, Coordinate geometry (circles), "
+        "Circular measure (radians, arc/sector), Trigonometry (exact values, identities, equations), "
+        "Series (AP/GP, binomial expansion (1+x)ⁿ), Differentiation (polynomials, stationary points, "
+        "second derivative), Integration (polynomials, definite, area). "
+        "Pure 2 (AS cont.): Polynomials (factor/remainder theorem), Logarithms/exponentials, "
+        "Trigonometry (secant/cosecant/cotangent, double angle, R sin(x+α)), "
+        "Numerical methods, Differentiation (chain/product/quotient, implicit), "
+        "Integration (by parts, by substitution, partial fractions). "
+        "Pure 3 (A2): Complex numbers (Argand diagram, modulus-argument), Vectors (3D, planes), "
+        "Differential equations. Mechanics (AS): Kinematics (suvat), Newton's laws, Friction. "
+        "Statistics (AS): Probability (conditional, Bayes' theorem), Binomial/Normal distributions, "
+        "Hypothesis testing (t-test, chi-squared). "
+        "Common MCQ/error traps: sign errors in integration, forgetting +C, "
+        "log laws (ln(ab)=lna+lnb ≠ lna·lnb), P(A∩B) vs P(A∪B)."
+    ),
+    "Computer Science 9618": (
+        "Subject context — Cambridge A Level Computer Science 9618: AS: Data representation "
+        "(floating point, normalisation, rounding errors), Communication and networking "
+        "(OSI model, TCP/IP, switching types, protocols — HTTP/FTP/SMTP/POP/IMAP/SSH, "
+        "hardware: hub/switch/router/bridge), Hardware (Von Neumann vs Harvard, pipelining, "
+        "RISC vs CISC, interrupt handling, DMA), Software (OS functions: process management, "
+        "memory management, file system; virtual machines; compilers: lexical/syntax/semantic/code generation), "
+        "Security (symmetric/asymmetric encryption, SSL/TLS, firewall, proxy, intrusion detection), "
+        "Ethics (data privacy, intellectual property, Computer Misuse Act), "
+        "Algorithm design (pseudocode, sorting: bubble/merge/insertion/quick; searching: linear/binary; "
+        "Big O complexity), Data structures (arrays, records, linked lists, stacks, queues, trees, hash tables). "
+        "A2: Programming paradigms (procedural, OOP: encapsulation/inheritance/polymorphism; "
+        "functional: map/filter/fold; declarative: Prolog), "
+        "Recursion (base case, stack frames), File organisation (serial/sequential/random), "
+        "Databases (relational model, normalisation 1NF/2NF/3NF, SQL, ACID, transaction management), "
+        "AI (machine learning types, neural networks, natural language processing, expert systems)."
+    ),
+    "Economics 9708": (
+        "Subject context — Cambridge A Level Economics 9708: Microeconomics: Basic concepts (scarcity/PPC/"
+        "opportunity cost), Demand/supply (price mechanism, elasticities: PED/YED/XED/PES and "
+        "determinants), Consumer theory (utility maximisation, indifference curves, budget lines, "
+        "substitution/income effects), Theory of the firm (production in SR/LR; costs: TC/AC/MC; "
+        "economies/diseconomies of scale; market structures: perfect competition/monopoly/monopolistic "
+        "competition/oligopoly — kinked demand curve, game theory, collusion), "
+        "Labour market (MRP theory, monopsony, trade union effects, wage differentials), "
+        "Market failure (externalities, public goods, asymmetric information, inequality: Lorenz/Gini), "
+        "Government microeconomic policy (taxes, subsidies, price controls, regulation, competition policy). "
+        "Macroeconomics: National income (circular flow, GDP measurement: expenditure/income/output, "
+        "GNI, real vs nominal), AD-AS (Keynesian vs classical, short-run vs long-run), "
+        "Money (quantity theory MV=PT, monetarism), Monetary policy (interest rates, money supply), "
+        "Fiscal policy (multiplier, budget deficit, government debt), "
+        "Supply-side policies, International trade (absolute/comparative advantage, protectionism, "
+        "trade creation/diversion — customs union), Balance of payments (current/capital/financial accounts, "
+        "Marshall-Lerner condition, J-curve), Exchange rate systems (fixed vs floating, managed float, PPP), "
+        "Economic development (HDI indicators, development strategies, aid vs trade)."
+    ),
+    "Business 9609": (
+        "Subject context — Cambridge A Level Business 9609: Business objectives (profit maximisation vs "
+        "satisficing vs stakeholder theory, SMART objectives), Strategic analysis (SWOT, PEST, Porter's "
+        "Five Forces, Boston Matrix, Ansoff Matrix, product life cycle), "
+        "Finance (investment appraisal: NPV/ARR/payback; ratio analysis: profitability/liquidity/efficiency/"
+        "gearing; sources of finance: internal/external/short-term/long-term; cash flow management; "
+        "budgeting: zero-based/incremental; variance analysis), "
+        "HR management (HRM vs personnel management, motivation: Maslow/Herzberg/McGregor X&Y/Vroom, "
+        "financial vs non-financial motivation, leadership: autocratic/democratic/laissez-faire/situational, "
+        "organisational structure: tall vs flat, centralisation vs decentralisation, delayering), "
+        "Marketing (market research, segmentation/targeting/positioning, "
+        "marketing mix 7Ps for services, pricing strategies, product development process, "
+        "digital marketing), Operations (capacity planning, lean production: JIT/kaizen/TQM, "
+        "quality management, supply chain management, outsourcing, location decisions)."
+    ),
+    "English Language 9093": (
+        "Subject context — Cambridge A Level English Language 9093: Paper 1 Reading (detailed "
+        "close reading, inference with textual evidence, summary and synthesis, vocabulary in context, "
+        "comparison of two texts for content/style/purpose). "
+        "Paper 2 Writing (transactional/directed writing with specific audience/purpose/form — "
+        "must use correct structural features; creative/argumentative writing). "
+        "Paper 3 (A2) Language study (language change over time, regional/social dialects and varieties, "
+        "discourse analysis: coherence/cohesion/register, child language acquisition). "
+        "Key skills: nuanced inference (quote + analyse + infer), stylistic analysis "
+        "(identify technique + quote + explain effect + link to purpose/audience), "
+        "precise and varied vocabulary, controlled argument structure."
+    ),
+}
 
 _BOARD_SYSTEM_PROMPTS = {
     "cambridge_ol": (
@@ -217,14 +552,34 @@ _BOARD_SYSTEM_PROMPTS = {
     ),
 }
 
-# JSON shape for Cambridge boards (no CQ fields)
+# JSON shape for MCQ papers
+_MCQ_JSON_SHAPE = (
+    '{"question_context":"<subject code + worksheet or paper title if visible>",'
+    '"question_type":"MCQ",'
+    '"student_answer":"MCQ paper — answer key below",'
+    '"command_word":"MCQ",'
+    '"gap_type":"Mixed",'
+    '"explanation":"<2-3 sentence summary of the main concepts and topics tested in these questions>",'
+    '"remediation_tips":"<targeted study tips for the key concepts tested, especially tricky ones>",'
+    '"score_estimate":null,'
+    '"total_questions":<integer count of MCQ questions visible>,'
+    '"mcq_analysis":['
+    '{"question_no":1,"correct_answer":"<A|B|C|D>",'
+    '"brief_explanation":"<2-3 sentences: state why the correct answer is correct using the relevant concept/law/fact, '
+    'then briefly note why each wrong option is incorrect>"}'
+    ']}'
+)
+
+# JSON shape for Cambridge structured Q&A papers
 _CAMBRIDGE_JSON_SHAPE = (
     '{"question_context":"<topic and question>",'
+    '"question_type":"Structured",'
     '"student_answer":"<transcribed text>",'
-    '"command_word":"<command word>",'
+    '"command_word":"<command word: State|Describe|Explain|Calculate|Compare|Define|Suggest|Show>",'
     '"gap_type":"<Conceptual|Structural Keyword>",'
     '"explanation":"<detailed mark-loss breakdown>",'
-    '"remediation_tips":"<actionable study tips>"}'
+    '"remediation_tips":"<actionable study tips>",'
+    '"score_estimate":null,"total_questions":null,"mcq_analysis":null}'
 )
 
 # JSON shape for BD boards (includes CQ fields)
@@ -241,27 +596,51 @@ _BD_JSON_SHAPE = (
     '"model_answer":"<concise full-mark reference answer for this CQ part>"}'
 )
 
+_CAMBRIDGE_OL_USER_PROMPT = (
+    "Analyse this photographed Cambridge O Level student exam page.\n\n"
+    "STEP 1 — Identify the question format:\n"
+    "  • MCQ paper: Questions show lettered options A B C D.\n"
+    "  • Structured Q&A paper: Questions require written prose or calculation answers.\n\n"
+    "STEP 2 — Output the correct JSON:\n\n"
+    "IF MCQ PAPER — For EACH numbered question visible in the image:\n"
+    "  a. Read the question and all four options carefully.\n"
+    "  b. Determine the correct answer using your Cambridge O Level syllabus knowledge.\n"
+    "  c. Write 2-3 sentences: explain WHY the correct answer is correct (cite the specific concept, "
+    "law, or calculation), then briefly state why each of the other three options is incorrect.\n"
+    "Return ONLY valid JSON (no markdown), exactly this shape:\n" + _MCQ_JSON_SHAPE + "\n\n"
+    "IF STRUCTURED Q&A PAPER:\n"
+    "  1. Transcribe the student's written answer verbatim.\n"
+    "  2. Identify the question topic and command word (State / Describe / Explain / Calculate / Compare / Define / Suggest / Show).\n"
+    "  3. Classify the gap type: Conceptual (wrong understanding) or Structural Keyword (right idea, missing mark-scheme language).\n"
+    "  4. Write a detailed mark-loss explanation referencing Cambridge O Level mark-scheme language.\n"
+    "  5. Give specific actionable remediation study tips.\n"
+    "Return ONLY valid JSON (no markdown), exactly this shape:\n" + _CAMBRIDGE_JSON_SHAPE
+)
+
+_CAMBRIDGE_AL_USER_PROMPT = (
+    "Analyse this photographed Cambridge A Level student exam page.\n\n"
+    "STEP 1 — Identify the question format:\n"
+    "  • MCQ paper: Questions show lettered options A B C D.\n"
+    "  • Structured Q&A paper: Questions require written prose or calculation answers.\n\n"
+    "STEP 2 — Output the correct JSON:\n\n"
+    "IF MCQ PAPER — For EACH numbered question visible in the image:\n"
+    "  a. Read the question and all four options carefully.\n"
+    "  b. Determine the correct answer using your Cambridge A Level syllabus knowledge.\n"
+    "  c. Write 2-3 sentences: explain WHY the correct answer is correct (referencing the relevant "
+    "AO1/AO2/AO3 concept or calculation), then briefly state why each of the other three options is incorrect.\n"
+    "Return ONLY valid JSON (no markdown), exactly this shape:\n" + _MCQ_JSON_SHAPE + "\n\n"
+    "IF STRUCTURED Q&A PAPER:\n"
+    "  1. Transcribe the student's written answer verbatim.\n"
+    "  2. Identify the question topic, AS or A2 level, and command word.\n"
+    "  3. Classify the gap type: Conceptual (wrong understanding) or Structural Keyword (right idea, missing mark-scheme language).\n"
+    "  4. Write a detailed mark-loss explanation referencing Cambridge A Level mark-scheme criteria (AO1/AO2/AO3).\n"
+    "  5. Give specific actionable remediation study tips.\n"
+    "Return ONLY valid JSON (no markdown), exactly this shape:\n" + _CAMBRIDGE_JSON_SHAPE
+)
+
 _BOARD_PROMPTS_USER = {
-    "cambridge_ol": (
-        "Analyse this photographed handwritten Cambridge O Level student exam response.\n\n"
-        "Tasks:\n"
-        "1. Transcribe the student's written answer verbatim.\n"
-        "2. Identify the question topic and O Level command word (State / Describe / Explain / Discuss / Calculate / Compare).\n"
-        "3. Classify the gap type (Conceptual or Structural Keyword).\n"
-        "4. Write a detailed mark-loss explanation referencing Cambridge O Level mark-scheme language.\n"
-        "5. Give specific actionable remediation study tips.\n\n"
-        "Return ONLY valid JSON (no markdown), exactly this shape:\n" + _CAMBRIDGE_JSON_SHAPE
-    ),
-    "cambridge_al": (
-        "Analyse this photographed handwritten Cambridge A Level student exam response.\n\n"
-        "Tasks:\n"
-        "1. Transcribe the student's written answer verbatim.\n"
-        "2. Identify the question topic, level (AS or A2), and command word.\n"
-        "3. Classify the gap type (Conceptual or Structural Keyword).\n"
-        "4. Write a detailed mark-loss explanation referencing Cambridge A Level mark-scheme criteria (AO1/AO2/AO3).\n"
-        "5. Give specific actionable remediation study tips.\n\n"
-        "Return ONLY valid JSON (no markdown), exactly this shape:\n" + _CAMBRIDGE_JSON_SHAPE
-    ),
+    "cambridge_ol": _CAMBRIDGE_OL_USER_PROMPT,
+    "cambridge_al": _CAMBRIDGE_AL_USER_PROMPT,
     "bd_ssc": (
         "Analyse this photographed handwritten Bangladesh SSC exam answer.\n\n"
         "Tasks:\n"
@@ -356,10 +735,15 @@ def diagnose_handwritten_script_with_llm(
 
         system_prompt = _BOARD_SYSTEM_PROMPTS[board] + few_shot
 
-        # Inject subject hint for BD boards so the model knows the subject upfront
+        # Inject subject context for both Cambridge and BD boards
         prompt = _BOARD_PROMPTS_USER[board]
-        if is_bd and subject_hint:
-            prompt = f"Subject: {subject_hint}\n\n" + prompt
+        if subject_hint:
+            if is_bd:
+                prompt = f"Subject: {subject_hint}\n\n" + prompt
+            else:
+                ctx = _CAMBRIDGE_SUBJECT_CONTEXT.get(subject_hint, "")
+                if ctx:
+                    system_prompt = system_prompt + "\n\n" + ctx
 
         response = client.messages.create(
             model="claude-haiku-4-5-20251001",

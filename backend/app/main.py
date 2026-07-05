@@ -460,7 +460,10 @@ def get_analytics_summary(
 def read_root():
     index_path = FRONTEND_DIR / "index.html"
     if index_path.exists():
-        return FileResponse(str(index_path))
+        return FileResponse(
+            str(index_path),
+            headers={"Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "no-cache"},
+        )
     return {"status": "healthy", "service": "Cambridge O Level Advisor API"}
 
 # Mount the frontend directory static files at root.

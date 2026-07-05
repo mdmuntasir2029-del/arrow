@@ -148,6 +148,11 @@ class DiagnosticResult(BaseModel):
     marks_available: Optional[int] = None  # 1 | 2 | 3 | 4
     estimated_score: Optional[int] = None  # marks the student likely earned
     model_answer: Optional[str] = None     # full-mark reference answer
+    # MCQ / question-type extras
+    question_type: Optional[str] = None    # "MCQ" | "Structured"
+    mcq_analysis: Optional[List] = None    # list of {question_no, student_selected, correct_answer, is_correct, brief_explanation}
+    score_estimate: Optional[str] = None   # "3 out of 5"
+    total_questions: Optional[int] = None
 
 # ── Auth ──────────────────────────────────────────────────────────────────────
 class RegisterRequest(BaseModel):

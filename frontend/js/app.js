@@ -12,7 +12,7 @@ const appState = {
     currentTab: 'home',
     wizardStep: 1,
     selectedHistoryFile: null,
-    selectedDiagnosticFile: null,
+    selectedDiagnosticFiles: [],
     gradeDistChart: null,
 };
 
@@ -885,18 +885,26 @@ diagnosticDropzone.addEventListener('dragleave', () => diagnosticDropzone.classL
 diagnosticDropzone.addEventListener('drop', e => {
     e.preventDefault();
     diagnosticDropzone.classList.remove('drag-over');
-    if (e.dataTransfer.files.length) handleDiagnosticFile(e.dataTransfer.files[0]);
+    if (e.dataTransfer.files.length) handleDiagnosticFiles(e.dataTransfer.files);
 });
 diagnosticFileInput.addEventListener('change', () => {
-    if (diagnosticFileInput.files.length) handleDiagnosticFile(diagnosticFileInput.files[0]);
+    if (diagnosticFileInput.files.length) handleDiagnosticFiles(diagnosticFileInput.files);
 });
 
-function handleDiagnosticFile(file) {
-    appState.selectedDiagnosticFile = file;
-    document.getElementById('diagnostic-file-info').textContent = `Selected: ${file.name}`;
+function handleDiagnosticFiles(fileList) {
+    const files = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+    if (!files.length) { alert('Please select image files only.'); return; }
+    if (files.length > 4) { alert('Maximum 4 pages at a time. Only the first 4 will be used.'); files.splice(4); }
+    appState.selectedDiagnosticFiles = files;
+    const info = document.getElementById('diagnostic-file-info');
+    if (files.length === 1) {
+        info.textContent = `Selected: ${files[0].name}`;
+    } else {
+        info.textContent = `${files.length} pages selected: ${files.map(f => f.name).join(', ')}`;
+    }
 }
 
-// ── BD subject lists ──
+// ── Subject lists ──────────────────────────────────────────────────────────────
 const BD_SUBJECTS = {
     bd_ssc: [
         'Physics', 'Chemistry', 'Biology (Botany & Zoology)', 'Higher Mathematics',
@@ -914,77 +922,119 @@ const BD_SUBJECTS = {
     ],
 };
 
-function updateBdUI(board) {
-    const isBD = board === 'bd_ssc' || board === 'bd_hsc';
-    const subjectRow  = document.getElementById('bd-subject-row');
+const CAMBRIDGE_SUBJECTS = {
+    cambridge_ol: [
+        'Physics 5054', 'Chemistry 5070', 'Biology 5090',
+        'Mathematics 4024', 'Additional Mathematics 4037',
+        'English Language 1123', 'Computer Science 2210',
+        'Economics 2281', 'Business Studies 7115', 'Accounting 7707',
+        'History 2147', 'Geography 2217', 'Combined Science 5129',
+        'Islamiyat 2058',
+    ],
+    cambridge_al: [
+        'Physics 9702', 'Chemistry 9701', 'Biology 9700',
+        'Mathematics 9709', 'Further Mathematics 9231',
+        'English Language 9093', 'Computer Science 9618',
+        'Economics 9708', 'Business 9609', 'History 9489',
+        'Psychology 9990', 'Sociology 9699', 'Law 9084',
+    ],
+};
+
+function updateBoardUI(board) {
+    const isBD        = board === 'bd_ssc' || board === 'bd_hsc';
+    const isCambridge = board === 'cambridge_ol' || board === 'cambridge_al';
+    const bdRow       = document.getElementById('bd-subject-row');
+    const cambRow     = document.getElementById('cambridge-subject-row');
     const cqRef       = document.getElementById('bd-cq-reference');
     const placeholder = document.getElementById('diag-placeholder-text');
 
-    subjectRow.style.display = isBD ? '' : 'none';
-    cqRef.style.display      = isBD ? '' : 'none';
+    bdRow.style.display    = isBD ? '' : 'none';
+    cambRow.style.display  = isCambridge ? '' : 'none';
+    cqRef.style.display    = isBD ? '' : 'none';
 
     placeholder.textContent = isBD
         ? 'Upload a handwritten SSC/HSC script to get CQ part scoring and a model answer'
-        : 'Upload a script to compile Cambridge keyword analysis and gap evaluation';
+        : 'Upload a script — MCQ or structured — for keyword gap analysis';
 
     if (isBD) {
         const sel = document.getElementById('bd-subject-select');
         sel.innerHTML = '<option value="">— select subject (optional) —</option>' +
             BD_SUBJECTS[board].map(s => `<option value="${s}">${s}</option>`).join('');
     }
+    if (isCambridge) {
+        const sel = document.getElementById('cambridge-subject-select');
+        sel.innerHTML = '<option value="">— select subject (optional) —</option>' +
+            CAMBRIDGE_SUBJECTS[board].map(s => `<option value="${s}">${s}</option>`).join('');
+    }
 }
 
-// Board pill active state + BD UI toggle
+// Board pill active state + board-specific UI toggle
 document.querySelectorAll('.board-pill').forEach(pill => {
     pill.addEventListener('change', () => {
         document.querySelectorAll('.board-pill').forEach(p => p.classList.remove('active'));
         pill.classList.add('active');
         const board = pill.querySelector('input[name="board_system"]').value;
-        updateBdUI(board);
+        updateBoardUI(board);
     });
-    // Also handle click on the label
     pill.addEventListener('click', () => {
         const board = pill.querySelector('input[name="board_system"]')?.value;
-        if (board) updateBdUI(board);
+        if (board) updateBoardUI(board);
     });
 });
 
+// Show subject dropdown for the default board on page load
+updateBoardUI('cambridge_ol');
+
+const _DIAG_FALLBACK = {
+    question_context: 'Physics 5054 (Light & Optics) — Explain why a swimming pool appears shallower than it actually is.',
+    student_answer: 'Because the light bends when it goes out of the pool and into the air.',
+    question_type: 'Structured',
+    command_word: 'Explain',
+    gap_type: 'Structural Keyword',
+    explanation: 'The student demonstrates correct conceptual awareness (light refracts), but fails to meet Cambridge keyword requirements for an "Explain" response. A full-mark answer must reference: change in medium density, light speed variation, bending away from the normal, and formation of a virtual image.',
+    remediation_tips: 'Practice structuring "Explain" answers by always stating the cause → mechanism → observable effect chain. For refraction, always reference refractive index change and normal line.',
+};
+
 document.getElementById('run-diagnostic-btn').addEventListener('click', async () => {
     const btn = document.getElementById('run-diagnostic-btn');
+    const files = appState.selectedDiagnosticFiles;
 
-    if (!appState.selectedDiagnosticFile) {
-        alert('Please upload a handwritten script image first.');
+    if (!files.length) {
+        alert('Please upload at least one script image first.');
         return;
     }
 
-    btn.innerHTML = '<span class="loader"></span> Analyzing Script...';
-    btn.disabled = true;
-
-    const boardInput = document.querySelector('input[name="board_system"]:checked');
+    const boardInput  = document.querySelector('input[name="board_system"]:checked');
     const boardSystem = boardInput ? boardInput.value : 'cambridge_ol';
-    const subjectHint = (boardSystem === 'bd_ssc' || boardSystem === 'bd_hsc')
+    const isBD        = boardSystem === 'bd_ssc' || boardSystem === 'bd_hsc';
+    const subjectHint = isBD
         ? (document.getElementById('bd-subject-select').value || '')
-        : '';
-    let result = await apiUpload('/api/parser/diagnostics', appState.selectedDiagnosticFile,
-        { board_system: boardSystem, subject_hint: subjectHint }, true);
-    resourceStore('script', appState.selectedDiagnosticFile.name);
-    activityLog('script_upload', appState.selectedDiagnosticFile.name);
+        : (document.getElementById('cambridge-subject-select').value || '');
 
-    // Fallback mock data
-    if (!result) {
-        result = {
-            question_context: 'Physics 5054 (Light & Optics) — Explain why a swimming pool appears shallower than it actually is.',
-            student_answer: 'Because the light bends when it goes out of the pool and into the air.',
-            command_word: 'Explain',
-            gap_type: 'Structural Keyword',
-            explanation: 'The student demonstrates correct conceptual awareness (light refracts), but fails to meet Cambridge keyword requirements for an "Explain" response. A full-mark answer must reference: change in medium density, light speed variation, bending away from the normal, and formation of a virtual image.',
-            remediation_tips: 'Practice structuring "Explain" answers by always stating the cause → mechanism → observable effect chain. For refraction, always reference refractive index change and normal line.',
-        };
+    if (!subjectHint) {
+        alert('Please select a subject before evaluating.');
+        return;
     }
 
-    renderDiagnosticResults(result);
+    btn.innerHTML = '<span class="loader"></span> Analyzing Script…';
+    btn.disabled = true;
+    const params = { board_system: boardSystem, subject_hint: subjectHint };
 
-    btn.innerHTML = '<i data-lucide="sparkles"></i><span>Evaluate Exam Technique</span>';
+    // Upload all files in parallel (max 4)
+    const results = await Promise.all(
+        files.map(f => apiUpload('/api/parser/diagnostics', f, params, true)
+                        .then(r => r || _DIAG_FALLBACK))
+    );
+
+    files.forEach(f => { resourceStore('script', f.name); activityLog('script_upload', f.name); });
+
+    if (files.length === 1) {
+        renderDiagnosticResults(results[0]);
+    } else {
+        renderMultiDiagnosticResults(results, files.map(f => f.name));
+    }
+
+    btn.innerHTML = '<i data-lucide="sparkles"></i><span>Evaluate</span>';
     btn.disabled = false;
     lucide.createIcons();
 });
@@ -1000,45 +1050,163 @@ function renderDiagnosticResults(result) {
     document.getElementById('diagnostic-placeholder').classList.add('hidden');
     document.getElementById('diagnostic-content').classList.remove('hidden');
 
+    // Always-visible fields
     document.getElementById('diag-question').textContent    = result.question_context;
-    document.getElementById('diag-answer').textContent      = `"${result.student_answer}"`;
-    document.getElementById('diag-command').textContent     = result.command_word;
-    document.getElementById('diag-explanation').textContent = result.explanation;
     document.getElementById('diag-remediation').textContent = result.remediation_tips;
 
     const badge = document.getElementById('diag-gap-badge');
-    badge.textContent = result.gap_type;
+    badge.textContent = result.gap_type || '';
     badge.className   = result.gap_type === 'Conceptual' ? 'badge badge-danger' : 'badge badge-warning';
 
-    // BD-specific: CQ part tag + marks estimate
-    const cqPartTag     = document.getElementById('diag-cq-part-tag');
-    const marksResult   = document.getElementById('diag-marks-result');
-    const modelWrap     = document.getElementById('diag-model-answer-wrap');
-    const modelAnswerEl = document.getElementById('diag-model-answer');
+    const isMCQ = result.question_type === 'MCQ';
 
+    // MCQ: show only the answer table — hide all other sections
+    document.getElementById('diag-eval-header').style.display        = isMCQ ? 'none' : '';
+    document.getElementById('diag-context-section').style.display    = isMCQ ? 'none' : '';
+    document.getElementById('diag-remediation-section').style.display = isMCQ ? 'none' : '';
+    document.getElementById('diag-mcq-block').style.display           = isMCQ ? '' : 'none';
+    document.getElementById('diag-structured-block').style.display    = isMCQ ? 'none' : '';
+
+    if (isMCQ) {
+        const tbody = document.getElementById('diag-mcq-tbody');
+        tbody.innerHTML = '';
+        const questions = result.mcq_analysis || [];
+        questions.forEach(q => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="mcq-q-no">Q${q.question_no}</td>
+                <td><span class="mcq-answer-pill correct-answer">${q.correct_answer}</span></td>
+                <td class="mcq-explanation">${q.brief_explanation || ''}</td>`;
+            tbody.appendChild(tr);
+        });
+    } else {
+        // Structured Q&A fields
+        document.getElementById('diag-answer').textContent      = `"${result.student_answer}"`;
+        document.getElementById('diag-command').textContent     = result.command_word;
+        document.getElementById('diag-explanation').textContent = result.explanation;
+
+        // BD-specific: CQ part tag + marks estimate
+        const cqPartTag     = document.getElementById('diag-cq-part-tag');
+        const marksResult   = document.getElementById('diag-marks-result');
+        const modelWrap     = document.getElementById('diag-model-answer-wrap');
+        const modelAnswerEl = document.getElementById('diag-model-answer');
+
+        const part = result.cq_part && result.cq_part !== 'N/A' ? result.cq_part : null;
+        if (part && CQ_PART_META[part]) {
+            const meta = CQ_PART_META[part];
+            cqPartTag.textContent   = meta.label;
+            cqPartTag.className     = `cq-part-result-tag ${meta.cls}`;
+            cqPartTag.style.display = '';
+            const avail = result.marks_available ?? meta.marks;
+            const scored = result.estimated_score ?? '?';
+            marksResult.textContent   = `${scored}/${avail} marks`;
+            marksResult.className     = `cq-marks-result ${scored < avail ? 'cq-marks-low' : 'cq-marks-full'}`;
+            marksResult.style.display = '';
+        } else {
+            cqPartTag.style.display   = 'none';
+            marksResult.style.display = 'none';
+        }
+
+        if (result.model_answer) {
+            modelAnswerEl.textContent = result.model_answer;
+            modelWrap.style.display   = '';
+        } else {
+            modelWrap.style.display = 'none';
+        }
+    }
+}
+
+// Build a self-contained HTML string for one diagnostic result (used in multi-page view)
+function buildDiagnosticHTML(result) {
+    const isMCQ = result.question_type === 'MCQ';
+    const esc = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+    const gapClass = result.gap_type === 'Conceptual' ? 'badge-danger' : 'badge-warning';
+    const badgeHtml = isMCQ
+        ? `<span class="badge badge-info">MCQ · ${(result.mcq_analysis || []).length} Q</span>`
+        : `<span class="badge ${gapClass}">${esc(result.gap_type)}</span>`;
+
+    if (isMCQ) {
+        const rows = (result.mcq_analysis || []).map(q =>
+            `<tr>
+                <td class="mcq-q-no">Q${q.question_no}</td>
+                <td><span class="mcq-answer-pill correct-answer">${esc(q.correct_answer)}</span></td>
+                <td class="mcq-explanation">${esc(q.brief_explanation)}</td>
+             </tr>`
+        ).join('');
+        return `
+            <div class="eval-section">
+                <span class="section-label">Answer Key &amp; Explanations
+                    <span class="badge badge-info" style="margin-left:8px">MCQ · ${(result.mcq_analysis || []).length} Q</span>
+                </span>
+                <div class="mcq-table-wrap">
+                    <table class="mcq-table">
+                        <thead><tr><th style="width:40px">Q</th><th style="width:80px">Answer</th><th>Explanation</th></tr></thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                </div>
+            </div>`;
+    }
+
+    let bdExtras = '';
     const part = result.cq_part && result.cq_part !== 'N/A' ? result.cq_part : null;
-    if (part && CQ_PART_META[part]) {
-        const meta = CQ_PART_META[part];
-        cqPartTag.textContent  = meta.label;
-        cqPartTag.className    = `cq-part-result-tag ${meta.cls}`;
-        cqPartTag.style.display = '';
-
-        const avail    = result.marks_available ?? meta.marks;
-        const scored   = result.estimated_score ?? '?';
-        marksResult.textContent  = `${scored}/${avail} marks`;
-        marksResult.className    = `cq-marks-result ${scored < avail ? 'cq-marks-low' : 'cq-marks-full'}`;
-        marksResult.style.display = '';
-    } else {
-        cqPartTag.style.display  = 'none';
-        marksResult.style.display = 'none';
+    if (part) {
+        const meta = CQ_PART_META[part] || {};
+        const avail = result.marks_available ?? meta.marks ?? '?';
+        const scored = result.estimated_score ?? '?';
+        bdExtras = `<span class="cq-part-result-tag ${meta.cls || ''}">${meta.label || part}</span>
+                    <span class="cq-marks-result ${scored < avail ? 'cq-marks-low' : 'cq-marks-full'}">${scored}/${avail} marks</span>`;
     }
+    const modelSection = result.model_answer
+        ? `<div class="eval-section"><span class="section-label">Full-Mark Model Answer</span>
+           <div class="eval-box model-answer-box">${esc(result.model_answer)}</div></div>` : '';
 
-    if (result.model_answer) {
-        modelAnswerEl.textContent = result.model_answer;
-        modelWrap.style.display   = '';
-    } else {
-        modelWrap.style.display = 'none';
-    }
+    return `
+        <div class="eval-header">
+            <h3 style="font-size:.95rem">Diagnostics Report</h3>
+            ${badgeHtml}
+        </div>
+        <div class="eval-section">
+            <span class="section-label">Context / Question Topic</span>
+            <div class="eval-box">${esc(result.question_context)}</div>
+        </div>
+        <div class="eval-grid-rows" style="margin-top:12px">
+            <div class="eval-section">
+                <span class="section-label">Transcribed Answer</span>
+                <div class="eval-box italics">"${esc(result.student_answer)}"</div>
+            </div>
+            <div class="eval-section">
+                <span class="section-label">Command Word / Question Type</span>
+                <div class="eval-box badge-container">${bdExtras}<span class="command-pill">${esc(result.command_word)}</span></div>
+            </div>
+        </div>
+        <div class="eval-section">
+            <span class="section-label">Examiner Gap Explanation</span>
+            <div class="eval-box explanation-box">${esc(result.explanation)}</div>
+        </div>
+        ${modelSection}
+        <div class="eval-section">
+            <span class="section-label">Remediation &amp; Study Tips</span>
+            <div class="eval-box remediation-box">${esc(result.remediation_tips)}</div>
+        </div>`;
+}
+
+// Render 2-4 page results into the multi-results container
+function renderMultiDiagnosticResults(results, filenames) {
+    document.getElementById('diagnostic-placeholder').classList.add('hidden');
+    document.getElementById('diagnostic-content').classList.add('hidden');
+    const multi = document.getElementById('diag-multi-results');
+    multi.style.display = '';
+
+    multi.innerHTML = results.map((result, i) => `
+        <div class="${i > 0 ? 'diag-page-separator' : ''}">
+            <div class="diag-page-label">
+                <span class="diag-page-badge">Page ${i + 1}</span>
+                <span class="diag-page-filename">${filenames[i] || ''}</span>
+            </div>
+            ${buildDiagnosticHTML(result)}
+        </div>`
+    ).join('');
 }
 
 // ============================================================

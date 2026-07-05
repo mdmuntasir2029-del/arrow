@@ -17,7 +17,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="css/style.css?v=16">
+    <link rel="stylesheet" href="css/style.css?v=21">
 </head>
 <body>
     <div class="app-container">
@@ -297,7 +297,132 @@
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Country</label>
-                                <input class="form-input" id="addr-country" type="text" placeholder="Country">
+                                <select class="form-input" id="addr-country">
+                                    <option value="">Select country…</option>
+                                    <option>Afghanistan</option>
+                                    <option>Albania</option>
+                                    <option>Algeria</option>
+                                    <option>Andorra</option>
+                                    <option>Angola</option>
+                                    <option>Argentina</option>
+                                    <option>Armenia</option>
+                                    <option>Australia</option>
+                                    <option>Austria</option>
+                                    <option>Azerbaijan</option>
+                                    <option>Bahrain</option>
+                                    <option>Bangladesh</option>
+                                    <option>Belarus</option>
+                                    <option>Belgium</option>
+                                    <option>Bolivia</option>
+                                    <option>Bosnia and Herzegovina</option>
+                                    <option>Brazil</option>
+                                    <option>Brunei</option>
+                                    <option>Bulgaria</option>
+                                    <option>Cambodia</option>
+                                    <option>Cameroon</option>
+                                    <option>Canada</option>
+                                    <option>Chile</option>
+                                    <option>China</option>
+                                    <option>Colombia</option>
+                                    <option>Croatia</option>
+                                    <option>Cuba</option>
+                                    <option>Cyprus</option>
+                                    <option>Czech Republic</option>
+                                    <option>Denmark</option>
+                                    <option>Dominican Republic</option>
+                                    <option>Ecuador</option>
+                                    <option>Egypt</option>
+                                    <option>Ethiopia</option>
+                                    <option>Finland</option>
+                                    <option>France</option>
+                                    <option>Georgia</option>
+                                    <option>Germany</option>
+                                    <option>Ghana</option>
+                                    <option>Greece</option>
+                                    <option>Guatemala</option>
+                                    <option>Hong Kong</option>
+                                    <option>Hungary</option>
+                                    <option>Iceland</option>
+                                    <option>India</option>
+                                    <option>Indonesia</option>
+                                    <option>Iran</option>
+                                    <option>Iraq</option>
+                                    <option>Ireland</option>
+                                    <option>Israel</option>
+                                    <option>Italy</option>
+                                    <option>Jamaica</option>
+                                    <option>Japan</option>
+                                    <option>Jordan</option>
+                                    <option>Kazakhstan</option>
+                                    <option>Kenya</option>
+                                    <option>Kuwait</option>
+                                    <option>Kyrgyzstan</option>
+                                    <option>Laos</option>
+                                    <option>Latvia</option>
+                                    <option>Lebanon</option>
+                                    <option>Libya</option>
+                                    <option>Lithuania</option>
+                                    <option>Luxembourg</option>
+                                    <option>Macau</option>
+                                    <option>Malaysia</option>
+                                    <option>Maldives</option>
+                                    <option>Malta</option>
+                                    <option>Mexico</option>
+                                    <option>Moldova</option>
+                                    <option>Mongolia</option>
+                                    <option>Morocco</option>
+                                    <option>Myanmar</option>
+                                    <option>Nepal</option>
+                                    <option>Netherlands</option>
+                                    <option>New Zealand</option>
+                                    <option>Nigeria</option>
+                                    <option>North Korea</option>
+                                    <option>Norway</option>
+                                    <option>Oman</option>
+                                    <option>Pakistan</option>
+                                    <option>Palestine</option>
+                                    <option>Panama</option>
+                                    <option>Peru</option>
+                                    <option>Philippines</option>
+                                    <option>Poland</option>
+                                    <option>Portugal</option>
+                                    <option>Qatar</option>
+                                    <option>Romania</option>
+                                    <option>Russia</option>
+                                    <option>Saudi Arabia</option>
+                                    <option>Serbia</option>
+                                    <option>Singapore</option>
+                                    <option>Slovakia</option>
+                                    <option>Slovenia</option>
+                                    <option>Somalia</option>
+                                    <option>South Africa</option>
+                                    <option>South Korea</option>
+                                    <option>Spain</option>
+                                    <option>Sri Lanka</option>
+                                    <option>Sudan</option>
+                                    <option>Sweden</option>
+                                    <option>Switzerland</option>
+                                    <option>Syria</option>
+                                    <option>Taiwan</option>
+                                    <option>Tajikistan</option>
+                                    <option>Tanzania</option>
+                                    <option>Thailand</option>
+                                    <option>Tunisia</option>
+                                    <option>Turkey</option>
+                                    <option>Turkmenistan</option>
+                                    <option>Uganda</option>
+                                    <option>Ukraine</option>
+                                    <option>United Arab Emirates</option>
+                                    <option>United Kingdom</option>
+                                    <option>United States</option>
+                                    <option>Uruguay</option>
+                                    <option>Uzbekistan</option>
+                                    <option>Venezuela</option>
+                                    <option>Vietnam</option>
+                                    <option>Yemen</option>
+                                    <option>Zimbabwe</option>
+                                    <option>Other</option>
+                                </select>
                             </div>
                         </div>
                         <button class="btn btn-primary" type="submit">
@@ -951,6 +1076,28 @@
                             </div>
                         </div>
 
+                        <!-- Cambridge: Subject selector (shown for cambridge_ol / cambridge_al) -->
+                        <div id="cambridge-subject-row" style="margin-top:14px">
+                            <span class="board-selector-label">Subject <span style="opacity:.6;font-weight:400;font-size:.8rem">(optional — improves accuracy)</span></span>
+                            <select id="cambridge-subject-select" class="styled-select" style="margin-top:6px;width:100%">
+                                <option value="">— select subject (optional) —</option>
+                                <option value="Physics 5054">Physics 5054</option>
+                                <option value="Chemistry 5070">Chemistry 5070</option>
+                                <option value="Biology 5090">Biology 5090</option>
+                                <option value="Mathematics 4024">Mathematics 4024</option>
+                                <option value="Additional Mathematics 4037">Additional Mathematics 4037</option>
+                                <option value="English Language 1123">English Language 1123</option>
+                                <option value="Computer Science 2210">Computer Science 2210</option>
+                                <option value="Economics 2281">Economics 2281</option>
+                                <option value="Business Studies 7115">Business Studies 7115</option>
+                                <option value="Accounting 7707">Accounting 7707</option>
+                                <option value="History 2147">History 2147</option>
+                                <option value="Geography 2217">Geography 2217</option>
+                                <option value="Combined Science 5129">Combined Science 5129</option>
+                                <option value="Islamiyat 2058">Islamiyat 2058</option>
+                            </select>
+                        </div>
+
                         <!-- BD: Subject selector (shown only for bd_ssc / bd_hsc) -->
                         <div id="bd-subject-row" style="display:none;margin-top:14px">
                             <span class="board-selector-label">Subject</span>
@@ -972,28 +1119,31 @@
 
                         <div class="upload-dropzone" id="diagnostic-dropzone" style="margin-top:16px">
                             <i data-lucide="file-text" class="dropzone-icon"></i>
-                            <p>Drag photographed script page here or <span>browse files</span></p>
-                            <input type="file" id="diagnostic-file-input" accept="image/*" style="display: none;">
+                            <p>Drag up to 4 script pages here or <span>browse files</span></p>
+                            <p style="font-size:.75rem;opacity:.6;margin-top:2px">Images only · max 4 pages per analysis</p>
+                            <input type="file" id="diagnostic-file-input" accept="image/*" multiple style="display: none;">
                             <span class="file-info" id="diagnostic-file-info"></span>
                         </div>
                         
                         <div class="diagnostic-actions">
                             <button class="btn btn-primary btn-block" id="run-diagnostic-btn">
                                 <i data-lucide="sparkles"></i>
-                                <span>Evaluate Exam Technique</span>
+                                <span>Evaluate</span>
                             </button>
                         </div>
                     </div>
 
                     <!-- Assessment Feedback Side -->
                     <div class="glass-card evaluation-pane" id="diagnostic-results-card">
+                        <!-- Multi-page results (injected dynamically for 2-4 files) -->
+                        <div id="diag-multi-results" style="display:none"></div>
                         <div class="pane-placeholder" id="diagnostic-placeholder">
                             <i data-lucide="activity"></i>
                             <p id="diag-placeholder-text">Upload a script to compile keyword analysis and gap evaluation</p>
                         </div>
 
                         <div class="evaluation-content hidden" id="diagnostic-content">
-                            <div class="eval-header">
+                            <div class="eval-header" id="diag-eval-header">
                                 <h3>Diagnostics Report</h3>
                                 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
                                     <!-- BD: CQ part badge (hidden for Cambridge) -->
@@ -1004,38 +1154,62 @@
                                 </div>
                             </div>
 
-                            <div class="eval-section">
+                            <!-- Hidden for MCQ: paper context -->
+                            <div class="eval-section" id="diag-context-section">
                                 <span class="section-label">Context / Question Topic</span>
-                                <div class="eval-box" id="diag-question">Refraction and light speed in varying mediums.</div>
+                                <div class="eval-box" id="diag-question">—</div>
                             </div>
 
-                            <div class="eval-grid-rows">
+                            <!-- MCQ results block (shown for MCQ papers) -->
+                            <div id="diag-mcq-block" style="display:none">
                                 <div class="eval-section">
-                                    <span class="section-label">Transcribed Answer</span>
-                                    <div class="eval-box italics" id="diag-answer">"Light bends when it exits pool into the air."</div>
-                                </div>
-                                <div class="eval-section">
-                                    <span class="section-label">Command Word / Question Type</span>
-                                    <div class="eval-box badge-container">
-                                        <span class="command-pill" id="diag-command">Explain</span>
+                                    <span class="section-label">Answer Key &amp; Explanations</span>
+                                    <div class="mcq-table-wrap">
+                                        <table class="mcq-table">
+                                            <thead>
+                                                <tr>
+                                                    <th style="width:40px">Q</th>
+                                                    <th style="width:80px">Answer</th>
+                                                    <th>Explanation</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="diag-mcq-tbody"></tbody>
+                                        </table>
                                     </div>
                                 </div>
                             </div>
 
-                            <div class="eval-section">
-                                <span class="section-label">Examiner Gap Explanation</span>
-                                <div class="eval-box explanation-box" id="diag-explanation">
-                                    Explanation text detailing missing links.
+                            <!-- Structured Q&A sections (hidden for MCQ papers) -->
+                            <div id="diag-structured-block">
+                                <div class="eval-grid-rows">
+                                    <div class="eval-section">
+                                        <span class="section-label">Transcribed Answer</span>
+                                        <div class="eval-box italics" id="diag-answer">"Light bends when it exits pool into the air."</div>
+                                    </div>
+                                    <div class="eval-section">
+                                        <span class="section-label">Command Word / Question Type</span>
+                                        <div class="eval-box badge-container">
+                                            <span class="command-pill" id="diag-command">Explain</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="eval-section">
+                                    <span class="section-label">Examiner Gap Explanation</span>
+                                    <div class="eval-box explanation-box" id="diag-explanation">
+                                        Explanation text detailing missing links.
+                                    </div>
+                                </div>
+
+                                <!-- BD: Model answer (hidden for Cambridge) -->
+                                <div class="eval-section" id="diag-model-answer-wrap" style="display:none">
+                                    <span class="section-label">Full-Mark Model Answer</span>
+                                    <div class="eval-box model-answer-box" id="diag-model-answer"></div>
                                 </div>
                             </div>
 
-                            <!-- BD: Model answer (hidden for Cambridge) -->
-                            <div class="eval-section" id="diag-model-answer-wrap" style="display:none">
-                                <span class="section-label">Full-Mark Model Answer</span>
-                                <div class="eval-box model-answer-box" id="diag-model-answer"></div>
-                            </div>
-
-                            <div class="eval-section">
+                            <!-- Hidden for MCQ: remediation -->
+                            <div class="eval-section" id="diag-remediation-section">
                                 <span class="section-label">Remediation &amp; Study Tips</span>
                                 <div class="eval-box remediation-box" id="diag-remediation">
                                     Study tips text.
@@ -1535,6 +1709,6 @@
         </div>
     </div>
 
-    <script src="js/app.js?v=17"></script>
+    <script src="js/app.js?v=22"></script>
 </body>
 </html>
