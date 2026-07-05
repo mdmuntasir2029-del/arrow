@@ -1074,11 +1074,30 @@ function renderMCQQuiz(questions, containerEl, pfx) {
                         </button>`).join('')}
                 </div>
                 <div class="mcq-quiz-explanation" id="${pfx}-exp-${i}" style="display:none">${_esc(q.explanation)}</div>
+                <div class="mcq-ask-row">
+                    <button class="mcq-ask-btn" data-pfx="${pfx}" data-qi="${i}">Ask Arrow about this question</button>
+                </div>
             </div>`).join('')}`;
 }
 
 // Single delegated listener on the results card handles all MCQ buttons
 document.getElementById('diagnostic-results-card').addEventListener('click', e => {
+    // "Ask Arrow" button
+    const askBtn = e.target.closest('.mcq-ask-btn');
+    if (askBtn) {
+        const card = askBtn.closest('.mcq-quiz-card');
+        const pfx = card.dataset.pfx;
+        const qi  = parseInt(card.dataset.qi);
+        const q   = (_mcqStore[pfx] || [])[qi];
+        if (!q) return;
+        const opts = ['A','B','C','D']
+            .map(l => `${l}: ${(q.options||{})[l]||''}`)
+            .join(' | ');
+        const msg = `MCQ Q${q.question_no}: "${q.question_text}" — Options: ${opts}. Can you explain why ${q.correct_answer} is the correct answer and clarify the concept?`;
+        if (typeof window._chatAskQuestion === 'function') window._chatAskQuestion(msg);
+        return;
+    }
+
     const btn = e.target.closest('.mcq-opt-btn');
     if (!btn) return;
     const card = btn.closest('.mcq-quiz-card');
@@ -3256,4 +3275,13 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }, 100);
     }
+
+    // Exposed so MCQ "Ask Arrow" buttons can trigger a pre-formed question
+    window._chatAskQuestion = function(text) {
+        openChatPanel();
+        setTimeout(() => {
+            input.value = text;
+            sendMessage();
+        }, 150);
+    };
 })();

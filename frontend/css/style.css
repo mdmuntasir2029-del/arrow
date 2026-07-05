@@ -1981,6 +1981,27 @@ a {
     color: var(--text-secondary);
 }
 
+.mcq-ask-row {
+    margin-top: 10px;
+    display: flex;
+    justify-content: flex-end;
+}
+.mcq-ask-btn {
+    font-size: .78rem;
+    font-weight: 600;
+    padding: 5px 13px;
+    border-radius: 20px;
+    border: 1.5px solid var(--accent);
+    background: transparent;
+    color: var(--accent);
+    cursor: pointer;
+    transition: background .15s, color .15s;
+}
+.mcq-ask-btn:hover {
+    background: var(--accent);
+    color: #fff;
+}
+
 /* Multi-page diagnostic results */
 .diag-page-separator {
     border-top: 1px solid var(--border-color);
