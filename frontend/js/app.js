@@ -1010,18 +1010,20 @@ document.getElementById('run-diagnostic-btn').addEventListener('click', async ()
     btn.disabled = true;
     const params = { board_system: boardSystem, subject_hint: subjectHint };
 
-    // Upload all files in parallel (max 4)
-    const results = await Promise.all(
-        files.map(f => apiUpload('/api/parser/diagnostics', f, params, true))
-    );
-
-    // If any page failed, show error and stop
-    if (results.some(r => !r)) {
-        btn.innerHTML = '<i data-lucide="sparkles"></i><span>Evaluate</span>';
-        btn.disabled = false;
-        lucide.createIcons();
-        alert('Analysis failed — the server could not process the image. Please try again.');
-        return;
+    // Process pages sequentially — avoids duplicate responses from concurrent API calls
+    const results = [];
+    for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        if (files.length > 1) btn.innerHTML = `<span class="loader"></span> Analyzing page ${i + 1} of ${files.length}…`;
+        const r = await apiUpload('/api/parser/diagnostics', f, params, true);
+        if (!r) {
+            btn.innerHTML = '<i data-lucide="sparkles"></i><span>Evaluate</span>';
+            btn.disabled = false;
+            lucide.createIcons();
+            alert(`Analysis failed for ${f.name} — the server could not process the image. Please try again.`);
+            return;
+        }
+        results.push(r);
     }
 
     files.forEach(f => { resourceStore('script', f.name); activityLog('script_upload', f.name); });
