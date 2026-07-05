@@ -985,16 +985,6 @@ document.querySelectorAll('.board-pill').forEach(pill => {
 // Show subject dropdown for the default board on page load
 updateBoardUI('cambridge_ol');
 
-const _DIAG_FALLBACK = {
-    question_context: 'Physics 5054 (Light & Optics) — Explain why a swimming pool appears shallower than it actually is.',
-    student_answer: 'Because the light bends when it goes out of the pool and into the air.',
-    question_type: 'Structured',
-    command_word: 'Explain',
-    gap_type: 'Structural Keyword',
-    explanation: 'The student demonstrates correct conceptual awareness (light refracts), but fails to meet Cambridge keyword requirements for an "Explain" response. A full-mark answer must reference: change in medium density, light speed variation, bending away from the normal, and formation of a virtual image.',
-    remediation_tips: 'Practice structuring "Explain" answers by always stating the cause → mechanism → observable effect chain. For refraction, always reference refractive index change and normal line.',
-};
-
 document.getElementById('run-diagnostic-btn').addEventListener('click', async () => {
     const btn = document.getElementById('run-diagnostic-btn');
     const files = appState.selectedDiagnosticFiles;
@@ -1022,9 +1012,17 @@ document.getElementById('run-diagnostic-btn').addEventListener('click', async ()
 
     // Upload all files in parallel (max 4)
     const results = await Promise.all(
-        files.map(f => apiUpload('/api/parser/diagnostics', f, params, true)
-                        .then(r => r || _DIAG_FALLBACK))
+        files.map(f => apiUpload('/api/parser/diagnostics', f, params, true))
     );
+
+    // If any page failed, show error and stop
+    if (results.some(r => !r)) {
+        btn.innerHTML = '<i data-lucide="sparkles"></i><span>Evaluate</span>';
+        btn.disabled = false;
+        lucide.createIcons();
+        alert('Analysis failed — the server could not process the image. Please try again.');
+        return;
+    }
 
     files.forEach(f => { resourceStore('script', f.name); activityLog('script_upload', f.name); });
 

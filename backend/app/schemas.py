@@ -141,8 +141,8 @@ class DiagnosticResult(BaseModel):
     student_answer: str
     command_word: str
     gap_type: str
-    explanation: str
-    remediation_tips: str
+    explanation: Optional[str] = None
+    remediation_tips: Optional[str] = None
     # BD national curriculum extras — None for Cambridge boards
     cq_part: Optional[str] = None          # "ক" | "খ" | "গ" | "ঘ" | "N/A"
     marks_available: Optional[int] = None  # 1 | 2 | 3 | 4
