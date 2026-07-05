@@ -552,21 +552,23 @@ _BOARD_SYSTEM_PROMPTS = {
     ),
 }
 
-# JSON shape for MCQ papers
+# JSON shape for MCQ papers — includes full question text + all options for interactive quiz
 _MCQ_JSON_SHAPE = (
     '{"question_context":"<subject code + worksheet or paper title if visible>",'
     '"question_type":"MCQ",'
-    '"student_answer":"MCQ paper — answer key below",'
+    '"student_answer":"MCQ paper — interactive quiz below",'
     '"command_word":"MCQ",'
     '"gap_type":"Mixed",'
-    '"explanation":"<2-3 sentence summary of the main concepts and topics tested in these questions>",'
-    '"remediation_tips":"<targeted study tips for the key concepts tested, especially tricky ones>",'
+    '"explanation":null,'
+    '"remediation_tips":null,'
     '"score_estimate":null,'
     '"total_questions":<integer count of MCQ questions visible>,'
     '"mcq_analysis":['
-    '{"question_no":1,"correct_answer":"<A|B|C|D>",'
-    '"brief_explanation":"<2-3 sentences: state why the correct answer is correct using the relevant concept/law/fact, '
-    'then briefly note why each wrong option is incorrect>"}'
+    '{"question_no":1,'
+    '"question_text":"<full question text copied word-for-word from the paper>",'
+    '"options":{"A":"<option A text>","B":"<option B text>","C":"<option C text>","D":"<option D text>"},'
+    '"correct_answer":"<A|B|C|D>",'
+    '"explanation":"<why the correct answer is right; then for each wrong option, one sentence on why it is wrong>"}'
     ']}'
 )
 
@@ -597,16 +599,17 @@ _BD_JSON_SHAPE = (
 )
 
 _CAMBRIDGE_OL_USER_PROMPT = (
-    "Analyse this photographed Cambridge O Level student exam page.\n\n"
+    "Analyse this photographed Cambridge O Level exam page.\n\n"
     "STEP 1 — Identify the question format:\n"
     "  • MCQ paper: Questions show lettered options A B C D.\n"
     "  • Structured Q&A paper: Questions require written prose or calculation answers.\n\n"
     "STEP 2 — Output the correct JSON:\n\n"
     "IF MCQ PAPER — For EACH numbered question visible in the image:\n"
-    "  a. Read the question and all four options carefully.\n"
-    "  b. Determine the correct answer using your Cambridge O Level syllabus knowledge.\n"
-    "  c. Write 2-3 sentences: explain WHY the correct answer is correct (cite the specific concept, "
-    "law, or calculation), then briefly state why each of the other three options is incorrect.\n"
+    "  a. Copy the full question text word-for-word.\n"
+    "  b. Copy each option (A, B, C, D) word-for-word.\n"
+    "  c. Determine the correct answer using Cambridge O Level syllabus knowledge.\n"
+    "  d. Explain why the correct answer is right (cite the concept/law/calculation), "
+    "then one sentence each on why A, B, C, D (the wrong ones) are incorrect.\n"
     "Return ONLY valid JSON (no markdown), exactly this shape:\n" + _MCQ_JSON_SHAPE + "\n\n"
     "IF STRUCTURED Q&A PAPER:\n"
     "  1. Transcribe the student's written answer verbatim.\n"
@@ -618,16 +621,17 @@ _CAMBRIDGE_OL_USER_PROMPT = (
 )
 
 _CAMBRIDGE_AL_USER_PROMPT = (
-    "Analyse this photographed Cambridge A Level student exam page.\n\n"
+    "Analyse this photographed Cambridge A Level exam page.\n\n"
     "STEP 1 — Identify the question format:\n"
     "  • MCQ paper: Questions show lettered options A B C D.\n"
     "  • Structured Q&A paper: Questions require written prose or calculation answers.\n\n"
     "STEP 2 — Output the correct JSON:\n\n"
     "IF MCQ PAPER — For EACH numbered question visible in the image:\n"
-    "  a. Read the question and all four options carefully.\n"
-    "  b. Determine the correct answer using your Cambridge A Level syllabus knowledge.\n"
-    "  c. Write 2-3 sentences: explain WHY the correct answer is correct (referencing the relevant "
-    "AO1/AO2/AO3 concept or calculation), then briefly state why each of the other three options is incorrect.\n"
+    "  a. Copy the full question text word-for-word.\n"
+    "  b. Copy each option (A, B, C, D) word-for-word.\n"
+    "  c. Determine the correct answer using Cambridge A Level syllabus knowledge.\n"
+    "  d. Explain why the correct answer is right (referencing the relevant AO1/AO2/AO3 concept or calculation), "
+    "then one sentence each on why the wrong options are incorrect.\n"
     "Return ONLY valid JSON (no markdown), exactly this shape:\n" + _MCQ_JSON_SHAPE + "\n\n"
     "IF STRUCTURED Q&A PAPER:\n"
     "  1. Transcribe the student's written answer verbatim.\n"

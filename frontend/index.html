@@ -17,7 +17,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="css/style.css?v=23">
+    <link rel="stylesheet" href="css/style.css?v=24">
 </head>
 <body>
     <div class="app-container">
@@ -1159,24 +1159,8 @@
                                 <div class="eval-box" id="diag-question">—</div>
                             </div>
 
-                            <!-- MCQ results block (shown for MCQ papers) -->
-                            <div id="diag-mcq-block" style="display:none">
-                                <div class="eval-section">
-                                    <span class="section-label">Answer Key &amp; Explanations</span>
-                                    <div class="mcq-table-wrap">
-                                        <table class="mcq-table">
-                                            <thead>
-                                                <tr>
-                                                    <th style="width:40px">Q</th>
-                                                    <th style="width:80px">Answer</th>
-                                                    <th>Explanation</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody id="diag-mcq-tbody"></tbody>
-                                        </table>
-                                    </div>
-                                </div>
-                            </div>
+                            <!-- MCQ interactive quiz (rendered by JS) -->
+                            <div id="diag-mcq-block" style="display:none"></div>
 
                             <!-- Structured Q&A sections (hidden for MCQ papers) -->
                             <div id="diag-structured-block">
@@ -1708,6 +1692,6 @@
         </div>
     </div>
 
-    <script src="js/app.js?v=23"></script>
+    <script src="js/app.js?v=24"></script>
 </body>
 </html>

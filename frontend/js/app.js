@@ -1046,13 +1046,80 @@ const CQ_PART_META = {
     'ঘ': { label: 'ঘ · উচ্চতর দক্ষতা', cls: 'cq-gha', marks: 4 },
 };
 
+// ── MCQ Interactive Quiz ──────────────────────────────────────────────────────
+
+// Per-prefix question store so multi-page works independently
+const _mcqStore = {};
+
+function _esc(s) {
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function renderMCQQuiz(questions, containerEl, pfx) {
+    _mcqStore[pfx] = questions;
+    containerEl.innerHTML = `
+        <div class="mcq-quiz-header">
+            <span class="section-label" style="margin:0">MCQ Quiz</span>
+            <span class="mcq-score-badge" id="${pfx}-score">0 / ${questions.length}</span>
+        </div>
+        ${questions.map((q, i) => `
+            <div class="mcq-quiz-card" data-pfx="${pfx}" data-qi="${i}">
+                <div class="mcq-quiz-qno">Q${q.question_no}</div>
+                <p class="mcq-quiz-text">${_esc(q.question_text)}</p>
+                <div class="mcq-quiz-options">
+                    ${['A','B','C','D'].map(letter => `
+                        <button class="mcq-opt-btn" data-pfx="${pfx}" data-qi="${i}" data-letter="${letter}">
+                            <span class="mcq-opt-letter">${letter}</span>
+                            <span class="mcq-opt-text">${_esc((q.options || {})[letter] || '')}</span>
+                        </button>`).join('')}
+                </div>
+                <div class="mcq-quiz-explanation" id="${pfx}-exp-${i}" style="display:none">${_esc(q.explanation)}</div>
+            </div>`).join('')}`;
+}
+
+// Single delegated listener on the results card handles all MCQ buttons
+document.getElementById('diagnostic-results-card').addEventListener('click', e => {
+    const btn = e.target.closest('.mcq-opt-btn');
+    if (!btn) return;
+    const card = btn.closest('.mcq-quiz-card');
+    if (card.classList.contains('answered')) return;
+
+    const pfx = btn.dataset.pfx;
+    const qi  = parseInt(btn.dataset.qi);
+    const q   = (_mcqStore[pfx] || [])[qi];
+    if (!q) return;
+
+    const selected  = btn.dataset.letter;
+    const isCorrect = selected === q.correct_answer;
+
+    card.classList.add('answered', isCorrect ? 'answered-correct' : 'answered-wrong');
+    card.querySelectorAll('.mcq-opt-btn').forEach(b => {
+        b.disabled = true;
+        if (b.dataset.letter === q.correct_answer) b.classList.add('mcq-opt-correct');
+        if (b.dataset.letter === selected && !isCorrect) b.classList.add('mcq-opt-wrong');
+    });
+
+    const expEl = document.getElementById(`${pfx}-exp-${qi}`);
+    if (expEl) expEl.style.display = '';
+
+    // Update score badge
+    const scoreEl = document.getElementById(`${pfx}-score`);
+    if (scoreEl) {
+        const cards = document.querySelectorAll(`.mcq-quiz-card[data-pfx="${pfx}"]`);
+        const correct = Array.from(cards).filter(c => c.classList.contains('answered-correct')).length;
+        const total   = (_mcqStore[pfx] || []).length;
+        scoreEl.textContent = `${correct} / ${total}`;
+        if (correct === total) scoreEl.classList.add('perfect');
+    }
+});
+
 function renderDiagnosticResults(result) {
     document.getElementById('diagnostic-placeholder').classList.add('hidden');
     document.getElementById('diagnostic-content').classList.remove('hidden');
 
-    // Always-visible fields
-    document.getElementById('diag-question').textContent    = result.question_context;
-    document.getElementById('diag-remediation').textContent = result.remediation_tips;
+    // Always-visible fields (populated even for MCQ in case we need them)
+    document.getElementById('diag-question').textContent    = result.question_context || '';
+    document.getElementById('diag-remediation').textContent = result.remediation_tips || '';
 
     const badge = document.getElementById('diag-gap-badge');
     badge.textContent = result.gap_type || '';
@@ -1060,25 +1127,14 @@ function renderDiagnosticResults(result) {
 
     const isMCQ = result.question_type === 'MCQ';
 
-    // MCQ: show only the answer table — hide all other sections
-    document.getElementById('diag-eval-header').style.display        = isMCQ ? 'none' : '';
-    document.getElementById('diag-context-section').style.display    = isMCQ ? 'none' : '';
+    document.getElementById('diag-eval-header').style.display         = isMCQ ? 'none' : '';
+    document.getElementById('diag-context-section').style.display     = isMCQ ? 'none' : '';
     document.getElementById('diag-remediation-section').style.display = isMCQ ? 'none' : '';
     document.getElementById('diag-mcq-block').style.display           = isMCQ ? '' : 'none';
     document.getElementById('diag-structured-block').style.display    = isMCQ ? 'none' : '';
 
     if (isMCQ) {
-        const tbody = document.getElementById('diag-mcq-tbody');
-        tbody.innerHTML = '';
-        const questions = result.mcq_analysis || [];
-        questions.forEach(q => {
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td class="mcq-q-no">Q${q.question_no}</td>
-                <td><span class="mcq-answer-pill correct-answer">${q.correct_answer}</span></td>
-                <td class="mcq-explanation">${q.brief_explanation || ''}</td>`;
-            tbody.appendChild(tr);
-        });
+        renderMCQQuiz(result.mcq_analysis || [], document.getElementById('diag-mcq-block'), 'single');
     } else {
         // Structured Q&A fields
         document.getElementById('diag-answer').textContent      = `"${result.student_answer}"`;
@@ -1126,26 +1182,9 @@ function buildDiagnosticHTML(result) {
         ? `<span class="badge badge-info">MCQ · ${(result.mcq_analysis || []).length} Q</span>`
         : `<span class="badge ${gapClass}">${esc(result.gap_type)}</span>`;
 
+    // MCQ: return a placeholder div; caller must call renderMCQQuiz on it
     if (isMCQ) {
-        const rows = (result.mcq_analysis || []).map(q =>
-            `<tr>
-                <td class="mcq-q-no">Q${q.question_no}</td>
-                <td><span class="mcq-answer-pill correct-answer">${esc(q.correct_answer)}</span></td>
-                <td class="mcq-explanation">${esc(q.brief_explanation)}</td>
-             </tr>`
-        ).join('');
-        return `
-            <div class="eval-section">
-                <span class="section-label">Answer Key &amp; Explanations
-                    <span class="badge badge-info" style="margin-left:8px">MCQ · ${(result.mcq_analysis || []).length} Q</span>
-                </span>
-                <div class="mcq-table-wrap">
-                    <table class="mcq-table">
-                        <thead><tr><th style="width:40px">Q</th><th style="width:80px">Answer</th><th>Explanation</th></tr></thead>
-                        <tbody>${rows}</tbody>
-                    </table>
-                </div>
-            </div>`;
+        return `<div class="mcq-quiz-page-placeholder" data-page-mcq="1"></div>`;
     }
 
     let bdExtras = '';
@@ -1204,9 +1243,18 @@ function renderMultiDiagnosticResults(results, filenames) {
                 <span class="diag-page-badge">Page ${i + 1}</span>
                 <span class="diag-page-filename">${filenames[i] || ''}</span>
             </div>
-            ${buildDiagnosticHTML(result)}
+            <div id="multi-page-${i}">${buildDiagnosticHTML(result)}</div>
         </div>`
     ).join('');
+
+    // Render interactive MCQ quiz into each MCQ page placeholder
+    results.forEach((result, i) => {
+        if (result.question_type === 'MCQ') {
+            const pageEl = document.getElementById(`multi-page-${i}`);
+            const placeholder = pageEl && pageEl.querySelector('[data-page-mcq]');
+            if (placeholder) renderMCQQuiz(result.mcq_analysis || [], placeholder, `p${i}`);
+        }
+    });
 }
 
 // ============================================================

@@ -1867,106 +1867,118 @@ a {
     border-left: 3px solid var(--accent-success);
 }
 
-/* MCQ results table */
-.mcq-table-wrap {
-    overflow-x: auto;
-    border-radius: 8px;
-    border: 1px solid var(--border-color);
+/* ── MCQ Interactive Quiz ──────────────────────────────────── */
+.mcq-quiz-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
 }
-
-.mcq-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: .84rem;
-}
-
-.mcq-table thead th {
-    background: var(--bg-tertiary);
-    color: var(--text-secondary);
-    font-size: .75rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: .04em;
-    padding: 9px 12px;
-    text-align: left;
-    white-space: nowrap;
-}
-
-.mcq-table tbody tr {
-    border-top: 1px solid var(--border-color);
-}
-
-.mcq-table tbody tr:hover {
-    background: var(--bg-tertiary);
-}
-
-.mcq-table td {
-    padding: 10px 12px;
-    vertical-align: top;
-    line-height: 1.5;
-}
-
-.mcq-q-no {
+.mcq-score-badge {
+    font-size: .78rem;
     font-weight: 700;
-    color: var(--text-primary);
-    white-space: nowrap;
+    background: rgba(3,105,161,0.1);
+    color: #0369a1;
+    border: 1px solid rgba(3,105,161,0.2);
+    border-radius: 999px;
+    padding: 3px 12px;
+    transition: background .2s, color .2s;
 }
-
-.mcq-answer-pill {
-    display: inline-flex;
+.mcq-score-badge.perfect {
+    background: rgba(16,185,129,0.12);
+    color: #059669;
+    border-color: rgba(16,185,129,0.3);
+}
+.mcq-quiz-card {
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 12px;
+    transition: border-color .2s;
+}
+.mcq-quiz-card.answered-correct { border-color: rgba(16,185,129,0.4); }
+.mcq-quiz-card.answered-wrong   { border-color: rgba(239,68,68,0.35); }
+.mcq-quiz-qno {
+    font-size: .72rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+}
+.mcq-quiz-text {
+    font-size: .88rem;
+    line-height: 1.55;
+    color: var(--text-primary);
+    margin: 0 0 14px;
+}
+.mcq-quiz-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+.mcq-opt-btn {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 10px 12px;
+    background: var(--bg-tertiary);
+    border: 1.5px solid var(--border-color);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: .83rem;
+    text-align: left;
+    color: var(--text-primary);
+    transition: border-color .15s, background .15s;
+    line-height: 1.4;
+    width: 100%;
+}
+.mcq-opt-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: rgba(26,107,92,0.07);
+}
+.mcq-opt-btn:disabled { cursor: default; }
+.mcq-opt-letter {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border-color);
+    display: flex;
     align-items: center;
     justify-content: center;
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
     font-weight: 700;
-    font-size: .82rem;
-}
-
-.mcq-answer-pill.selected-wrong {
-    background: rgba(220,38,38,.12);
-    color: var(--accent-danger);
-    border: 1.5px solid rgba(220,38,38,.3);
-}
-
-.mcq-answer-pill.selected-correct {
-    background: rgba(22,163,74,.12);
-    color: var(--accent-success);
-    border: 1.5px solid rgba(22,163,74,.3);
-}
-
-.mcq-answer-pill.correct-answer {
-    background: rgba(22,163,74,.12);
-    color: var(--accent-success);
-    border: 1.5px solid var(--accent-success);
-    font-weight: 800;
-}
-
-.mcq-result-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-size: .75rem;
-    font-weight: 600;
-    padding: 3px 8px;
-    border-radius: 20px;
-    white-space: nowrap;
-}
-
-.mcq-result-badge.correct {
-    background: rgba(22,163,74,.1);
-    color: var(--accent-success);
-}
-
-.mcq-result-badge.wrong {
-    background: rgba(220,38,38,.1);
-    color: var(--accent-danger);
-}
-
-.mcq-explanation {
+    font-size: .73rem;
     color: var(--text-secondary);
-    font-size: .82rem;
-    line-height: 1.5;
+    background: transparent;
+}
+.mcq-opt-btn.mcq-opt-correct {
+    border-color: #10b981;
+    background: rgba(16,185,129,0.09);
+}
+.mcq-opt-btn.mcq-opt-correct .mcq-opt-letter {
+    background: #10b981;
+    border-color: #10b981;
+    color: #fff;
+}
+.mcq-opt-btn.mcq-opt-wrong {
+    border-color: #ef4444;
+    background: rgba(239,68,68,0.08);
+}
+.mcq-opt-btn.mcq-opt-wrong .mcq-opt-letter {
+    background: #ef4444;
+    border-color: #ef4444;
+    color: #fff;
+}
+.mcq-quiz-explanation {
+    margin-top: 12px;
+    padding: 11px 14px;
+    background: var(--bg-tertiary);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 6px 6px 0;
+    font-size: .83rem;
+    line-height: 1.55;
+    color: var(--text-secondary);
 }
 
 /* Multi-page diagnostic results */
