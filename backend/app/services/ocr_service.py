@@ -751,7 +751,7 @@ def diagnose_handwritten_script_with_llm(
 
         response = client.messages.create(
             model="claude-sonnet-4-6",
-            max_tokens=2048,
+            max_tokens=8192,
             system=system_prompt,
             messages=[
                 {
@@ -772,11 +772,13 @@ def diagnose_handwritten_script_with_llm(
         )
 
         raw = response.content[0].text.strip()
-        if raw.startswith("```"):
-            raw = raw.split("```")[1]
-            if raw.startswith("json"):
-                raw = raw[4:]
-        result = json.loads(raw.strip())
+        # Strip markdown fences in any format
+        raw = re.sub(r"```(?:json)?", "", raw).strip().rstrip("`").strip()
+        # Extract the outermost JSON object
+        m = re.search(r"\{[\s\S]*\}", raw)
+        if m:
+            raw = m.group(0)
+        result = json.loads(raw)
 
         # Persist as a new few-shot example for future analyses
         if db is not None:
@@ -800,18 +802,4 @@ def diagnose_handwritten_script_with_llm(
 
     except Exception as e:
         logger.error(f"Claude diagnostics error: {e}")
-        return {
-            "question_context": "Chemistry 5070 — Describe how reaction rate changes as concentration increases.",
-            "student_answer": "It speeds up because there are more molecules.",
-            "command_word": "Describe",
-            "gap_type": "Structural Keyword",
-            "explanation": (
-                "The student states the rate increases, but a 'Describe' response requires mechanistic detail: "
-                "higher concentration → more particles per unit volume → greater collision frequency per unit time → "
-                "more successful collisions per second → faster rate."
-            ),
-            "remediation_tips": (
-                "In kinetics, always express rate changes in terms of 'collision frequency per unit time' and "
-                "'successful collisions'. Avoid vague phrases like 'more molecules' without linking to collision theory."
-            ),
-        }
+        raise
