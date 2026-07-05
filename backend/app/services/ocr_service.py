@@ -119,14 +119,7 @@ def parse_transcript_with_llm(image_bytes: bytes, filename: str) -> Tuple[Dict[s
     client = _get_client()
 
     if client is None:
-        logger.info("No ANTHROPIC_API_KEY — returning simulation transcript data.")
-        return {
-            "Mathematics": "A",
-            "English Language": "B",
-            "Science": "A",
-            "History": "C",
-            "Computer Studies": "B",
-        }, 0.0  # confidence 0 signals simulation
+        raise RuntimeError("ANTHROPIC_API_KEY is not configured — cannot parse transcript.")
 
     raw = ""
     try:
@@ -169,10 +162,10 @@ def parse_transcript_with_llm(image_bytes: bytes, filename: str) -> Tuple[Dict[s
 
     except json.JSONDecodeError as e:
         logger.error(f"Transcript JSON decode error: {e} | raw={raw!r:.200}")
-        return {}, 0.50
+        raise
     except Exception as e:
         logger.error(f"Transcript parse error: {e}")
-        return {}, 0.50
+        raise
 
 
 def _build_few_shot_block(db) -> str:
@@ -692,46 +685,7 @@ def diagnose_handwritten_script_with_llm(
     is_bd = board in ("bd_ssc", "bd_hsc")
 
     if client is None:
-        logger.info("No ANTHROPIC_API_KEY — returning simulation diagnostic data.")
-        if is_bd:
-            return {
-                "question_context": f"{'HSC' if board == 'bd_hsc' else 'SSC'} Physics — CQ Part গ (প্রয়োগ): আলোর প্রতিসরণ",
-                "student_answer": "আলো বাঁকে কারণ মাধ্যম পরিবর্তন হয়।",
-                "command_word": "CQ Part গ",
-                "gap_type": "Structural Keyword",
-                "explanation": (
-                    "শিক্ষার্থী ধারণাটি সঠিকভাবে বুঝেছে (আলোর প্রতিসরণ হয়), কিন্তু NCTB মার্কিং স্কিম অনুযায়ী "
-                    "প্রয়োজনীয় কীওয়ার্ড অনুপস্থিত। গ-অংশে (৩ নম্বর) প্রতিসরণ কোণ, স্নেলের সূত্র এবং "
-                    "উদ্দীপকের পরিস্থিতিতে প্রয়োগ অবশ্যই উল্লেখ করতে হবে।"
-                ),
-                "remediation_tips": (
-                    "NCTB পদার্থবিজ্ঞান বইয়ের আলো অধ্যায় পুনরায় পড়ুন। গ-অংশের উত্তরে সবসময় "
-                    "উদ্দীপকের তথ্য ব্যবহার করুন এবং স্নেলের সূত্র প্রয়োগ দেখান।"
-                ),
-                "cq_part": "গ",
-                "marks_available": 3,
-                "estimated_score": 1,
-                "model_answer": (
-                    "স্নেলের সূত্র অনুযায়ী, n₁ sin θ₁ = n₂ sin θ₂। আলো ঘন মাধ্যম থেকে হালকা মাধ্যমে "
-                    "যাওয়ার সময় অভিলম্ব থেকে দূরে সরে যায়। উদ্দীপকের পরিস্থিতিতে..."
-                ),
-            }
-        return {
-            "question_context": "Physics 5054 (Light & Optics) — Explain why a swimming pool appears shallower than it actually is.",
-            "student_answer": "Because the light bends when it goes out of the pool and into the air.",
-            "command_word": "Explain",
-            "gap_type": "Structural Keyword",
-            "explanation": (
-                "The student has the correct conceptual understanding (light refracts), but fails to meet "
-                "Cambridge keyword requirements for an 'Explain' command word. A full-mark response must reference: "
-                "change in medium density, light speed increasing in air, bending away from the normal, "
-                "and formation of a virtual image that appears raised."
-            ),
-            "remediation_tips": (
-                "Structure 'Explain' answers as: cause → mechanism → observable effect. "
-                "For refraction always name the refractive index change and the direction of bending relative to the normal."
-            ),
-        }
+        raise RuntimeError("ANTHROPIC_API_KEY is not configured — cannot analyse script.")
 
     try:
         b64, media_type = _image_to_base64(image_bytes, filename)
