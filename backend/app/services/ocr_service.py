@@ -68,46 +68,88 @@ def _image_to_base64(image_bytes: bytes, filename: str) -> Tuple[str, str]:
 
 
 _TRANSCRIPT_SYSTEM = (
-    "You are an expert academic transcript parser specialising in South Asian "
-    "and international school report cards. Your only job is to extract every "
-    "academic subject and its final grade from the image and return a JSON object. "
-    "Never omit subjects. Never add subjects that are not in the image."
+    "You are an expert academic transcript and result-slip parser with deep familiarity with South Asian, "
+    "British, and international school assessment systems. You excel at reading low-quality scans, "
+    "handwritten grades, rotated text, and multi-column tables. "
+    "Your only job is to extract every academic subject and its final grade and return a JSON object. "
+    "Never omit a subject visible in the image. Never invent subjects not in the image. "
+    "When a grade is partially legible, make your best inference rather than skipping the subject."
 )
 
 _TRANSCRIPT_PROMPT = """\
-Extract ALL academic subjects and their FINAL/ANNUAL/CUMULATIVE grades from this transcript or report card.
+Extract ALL academic subjects and their FINAL grades from this transcript, report card, or result slip.
 
-## TRANSCRIPT FORMATS YOU MAY SEE
-- Bangladesh JSC/SSC national curriculum: subject names in Bangla, grade letters A+/A/A-/B/C/D/F or GPA on a 5.0 scale
-- Cambridge O Level / IGCSE: English subject names, grades A*–G
-- GCSE / British format: percentage marks or number grades 9–1
-- General report card: percentage marks, letter grades, or GPA
+## DOCUMENT TYPES YOU MAY SEE
+- Bangladesh JSC / SSC / HSC result sheet: Bangla subject names, GPA on 5.0 scale or letter grades A+/A/A-/B/C/D/F
+- Bangladesh school report card: term marks (1st/2nd/Annual) — use the Annual/Final column
+- Cambridge O Level / IGCSE result slip: subject codes + names, grades A*–G or U
+- Cambridge A Level result slip: subject names, grades A*–E or U
+- GCSE (UK): percentage marks or numeric grades 9–1
+- Indian CBSE / ICSE: subjects + marks out of 100 or percentages
+- Pakistani Matric / FSc / O Level: subjects + marks or letter grades
+- Sri Lankan O Level / A Level: subject names + grades
+- General school report card: any combination of above
 
-## EXTRACTION RULES
-1. Extract EVERY academic subject row — leave nothing out.
-2. Use the FINAL / ANNUAL / TOTAL / CUMULATIVE grade column.
-   If multiple columns exist (Term 1, Term 2, Final Exam, Annual), use the "Final" or "Annual" column.
-3. Translate Bangla subject names to English:
-   বাংলা → Bangla | গণিত → Mathematics | ইংরেজি → English Language |
-   বিজ্ঞান → Science | সমাজ বিজ্ঞান / সামাজিক বিজ্ঞান → Social Science |
-   পদার্থবিজ্ঞান → Physics | রসায়ন → Chemistry | জীববিজ্ঞান → Biology |
-   তথ্য ও যোগাযোগ প্রযুক্তি / আইসিটি → ICT | অর্থনীতি → Economics |
-   ব্যবসায় উদ্যোগ → Business Studies | হিসাববিজ্ঞান → Accounting |
-   ইতিহাস → History | ভূগোল → Geography | ধর্ম / ইসলাম শিক্ষা → Religious Studies
-4. If a subject appears as multiple papers (e.g. Bangla-1 + Bangla-2), combine and report it ONCE.
-5. SKIP: student name, class/section, roll number, attendance, remarks, total/average rows,
-   religious practice rows (Salat, Prayer), co-curricular activities, blank rows.
+## STEP 1 — IDENTIFY THE GRADE COLUMN
+Before extracting, scan the column headers. The correct column to use (in priority order):
+  Annual Total > Final Exam > Cumulative > Grand Total > Year End > Overall
+  If only one grade column exists, use it.
+  NEVER use: Term 1 only, Term 2 only, CA/Continuous Assessment only (unless it is the only column).
 
-## GRADE CONVERSION — convert everything to Cambridge A*–E:
-  Letter grades:  A+ or A*=A*  |  A=A  |  A-=B  |  B+=B  |  B=B  |  B-=C  |  C=C  |  D=D  |  F or U or G=E
-  GPA (5.0 scale): 5.00=A*  |  4.00–4.99=A  |  3.50–3.99=B  |  3.00–3.49=C  |  2.00–2.99=D  |  <2.00=E
-  Percentage:  90–100%=A*  |  80–89%=A  |  70–79%=B  |  60–69%=C  |  50–59%=D  |  <50%=E
-  GCSE numbers: 9=A*  |  8=A*  |  7=A  |  6=B  |  5=C  |  4=C  |  3=D  |  1–2=E
+## STEP 2 — EXTRACT EVERY SUBJECT ROW
+Extract ALL academic subject rows. Include every subject even if the grade looks low or unusual.
+
+## STEP 3 — TRANSLATE BANGLA SUBJECT NAMES TO ENGLISH
+  বাংলা / বাংলা ১ম / বাংলা ২য় → Bangla
+  ইংরেজি / ইংরেজি ১ম / ইংরেজি ২য় → English Language
+  গণিত → Mathematics
+  উচ্চতর গণিত → Additional Mathematics
+  পদার্থবিজ্ঞান / পদার্থ → Physics
+  রসায়ন → Chemistry
+  জীববিজ্ঞান / জীব বিজ্ঞান → Biology
+  বিজ্ঞান / সাধারণ বিজ্ঞান → Science
+  তথ্য ও যোগাযোগ প্রযুক্তি / আইসিটি / ICT → ICT
+  অর্থনীতি → Economics
+  হিসাববিজ্ঞান / হিসাব বিজ্ঞান → Accounting
+  ব্যবসায় উদ্যোগ / ব্যবসায় শিক্ষা → Business Studies
+  পৌরনীতি ও নাগরিকতা → Civics
+  বাংলাদেশ ও বিশ্বপরিচয় → Bangladesh & Global Studies
+  সমাজ বিজ্ঞান / সামাজিক বিজ্ঞান → Social Science
+  ইতিহাস → History
+  ভূগোল / ভূগোল ও পরিবেশ → Geography
+  ধর্ম / ইসলাম শিক্ষা / ইসলাম ও নৈতিক শিক্ষা → Religious Studies
+  কৃষি শিক্ষা → Agriculture
+  গার্হস্থ্য বিজ্ঞান → Home Science
+  শারীরিক শিক্ষা → Physical Education
+  চারু ও কারুকলা → Fine Arts
+  আরবি → Arabic
+
+## STEP 4 — HANDLE MULTI-PAPER SUBJECTS
+If a subject appears as multiple papers or sittings (e.g. Bangla 1st Paper + Bangla 2nd Paper,
+English Language 1123/12 + 1123/22), combine them and report the subject ONCE using the combined
+or average grade. For Cambridge subjects, use the subject name without the paper code.
+
+## STEP 5 — SKIP NON-ACADEMIC ROWS
+SKIP: student name, class, section, roll number, registration number, attendance, date,
+remarks/comments, total/average/aggregate rows, religious practice (Salat, Namaz, Prayer),
+co-curricular / extracurricular activities, conduct/behaviour grades, physical education
+(unless it is a graded academic subject in that board's syllabus).
+
+## STEP 6 — CONVERT ALL GRADES TO CAMBRIDGE A*–E SCALE
+  Letter grades:    A+ or A* → A*  |  A → A  |  A- → B  |  B+ → B  |  B → B  |  B- → C
+                    C+ → C  |  C → C  |  C- → D  |  D → D  |  F / U / G → E
+  GPA (5.0 scale):  5.00 → A*  |  4.00–4.99 → A  |  3.50–3.99 → B  |  3.00–3.49 → C
+                    2.00–2.99 → D  |  < 2.00 → E
+  Percentage / marks out of 100:
+                    90–100 → A*  |  80–89 → A  |  70–79 → B  |  60–69 → C  |  50–59 → D  |  < 50 → E
+  GCSE numeric:     9 → A*  |  8 → A*  |  7 → A  |  6 → B  |  5 → C  |  4 → C  |  3 → D  |  1–2 → E
+  Cambridge O/A Level grades A*–E: keep as-is (already on the target scale)
+  Cambridge U (ungraded): → E
 
 ## OUTPUT FORMAT
-Return ONLY a valid JSON object — no markdown, no explanation text — where each key is the subject name
-in English and each value is the mapped Cambridge grade (A*, A, B, C, D, or E).
-Example: {"Mathematics": "A*", "English Language": "B", "Physics": "A", "Chemistry": "A*"}
+Return ONLY a valid JSON object — no markdown fences, no explanation — where each key is the
+English subject name and each value is the converted Cambridge grade letter (A*, A, B, C, D, or E).
+Example: {"Mathematics": "A*", "English Language": "B", "Physics": "A", "Chemistry": "A*", "Biology": "B"}
 """
 
 
@@ -126,8 +168,8 @@ def parse_transcript_with_llm(image_bytes: bytes, filename: str) -> Tuple[Dict[s
         b64, media_type = _image_to_base64(image_bytes, filename)
 
         response = client.messages.create(
-            model="claude-haiku-4-5-20251001",
-            max_tokens=1024,
+            model="claude-sonnet-4-6",
+            max_tokens=2048,
             system=_TRANSCRIPT_SYSTEM,
             messages=[
                 {
