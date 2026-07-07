@@ -874,34 +874,77 @@ async function handleTranscriptFile(file) {
 }
 
 // ============================================================
-// File Upload: Diagnostics
+// File Upload: Diagnostics — 4 individual page slots
 // ============================================================
-const diagnosticDropzone = document.getElementById('diagnostic-dropzone');
-const diagnosticFileInput = document.getElementById('diagnostic-file-input');
+const _diagSlotFiles = [null, null, null, null];
 
-diagnosticDropzone.addEventListener('click', () => diagnosticFileInput.click());
-diagnosticDropzone.addEventListener('dragover', e => { e.preventDefault(); diagnosticDropzone.classList.add('drag-over'); });
-diagnosticDropzone.addEventListener('dragleave', () => diagnosticDropzone.classList.remove('drag-over'));
-diagnosticDropzone.addEventListener('drop', e => {
-    e.preventDefault();
-    diagnosticDropzone.classList.remove('drag-over');
-    if (e.dataTransfer.files.length) handleDiagnosticFiles(e.dataTransfer.files);
-});
-diagnosticFileInput.addEventListener('change', () => {
-    if (diagnosticFileInput.files.length) handleDiagnosticFiles(diagnosticFileInput.files);
-});
+function _diagSyncState() {
+    appState.selectedDiagnosticFiles = _diagSlotFiles.filter(Boolean);
+}
 
-function handleDiagnosticFiles(fileList) {
-    const files = Array.from(fileList).filter(f => f.type.startsWith('image/'));
-    if (!files.length) { alert('Please select image files only.'); return; }
-    if (files.length > 4) { alert('Maximum 4 pages at a time. Only the first 4 will be used.'); files.splice(4); }
-    appState.selectedDiagnosticFiles = files;
-    const info = document.getElementById('diagnostic-file-info');
-    if (files.length === 1) {
-        info.textContent = `Selected: ${files[0].name}`;
-    } else {
-        info.textContent = `${files.length} pages selected: ${files.map(f => f.name).join(', ')}`;
-    }
+function _diagSetSlot(idx, file) {
+    if (!file || !file.type.startsWith('image/')) { alert('Please select an image file.'); return; }
+    _diagSlotFiles[idx] = file;
+
+    const slot  = document.getElementById(`diag-slot-${idx}`);
+    const thumb = document.getElementById(`diag-slot-thumb-${idx}`);
+    const clear = document.getElementById(`diag-slot-clear-${idx}`);
+    const body  = slot.querySelector('.diag-slot-body');
+
+    const reader = new FileReader();
+    reader.onload = e => {
+        thumb.src = e.target.result;
+        thumb.style.display = 'block';
+        body.style.display  = 'none';
+        clear.style.display = 'flex';
+        slot.classList.add('diag-slot-filled');
+    };
+    reader.readAsDataURL(file);
+    _diagSyncState();
+}
+
+function _diagClearSlot(idx) {
+    _diagSlotFiles[idx] = null;
+
+    const slot  = document.getElementById(`diag-slot-${idx}`);
+    const thumb = document.getElementById(`diag-slot-thumb-${idx}`);
+    const clear = document.getElementById(`diag-slot-clear-${idx}`);
+    const body  = slot.querySelector('.diag-slot-body');
+    const input = document.getElementById(`diag-slot-input-${idx}`);
+
+    thumb.src = '';
+    thumb.style.display = 'none';
+    body.style.display  = '';
+    clear.style.display = 'none';
+    slot.classList.remove('diag-slot-filled', 'drag-over');
+    input.value = '';
+    _diagSyncState();
+}
+
+for (let i = 0; i < 4; i++) {
+    const slot  = document.getElementById(`diag-slot-${i}`);
+    const input = document.getElementById(`diag-slot-input-${i}`);
+    const clear = document.getElementById(`diag-slot-clear-${i}`);
+
+    slot.addEventListener('click', e => {
+        if (e.target.closest('.diag-slot-clear')) return;
+        input.click();
+    });
+    input.addEventListener('change', () => {
+        if (input.files[0]) _diagSetSlot(i, input.files[0]);
+    });
+    clear.addEventListener('click', e => {
+        e.stopPropagation();
+        _diagClearSlot(i);
+    });
+    slot.addEventListener('dragover',  e => { e.preventDefault(); slot.classList.add('drag-over'); });
+    slot.addEventListener('dragleave', ()  => slot.classList.remove('drag-over'));
+    slot.addEventListener('drop', e => {
+        e.preventDefault();
+        slot.classList.remove('drag-over');
+        const f = e.dataTransfer.files[0];
+        if (f) _diagSetSlot(i, f);
+    });
 }
 
 // ── Subject lists ──────────────────────────────────────────────────────────────

@@ -1076,6 +1076,117 @@ a {
     border-top: 1px solid var(--border-subtle);
 }
 
+/* ── Diagnostic page slots ── */
+.diag-slots {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+}
+
+.diag-slot {
+    position: relative;
+    aspect-ratio: 3/4;
+    border: 1.5px dashed var(--border-color);
+    border-radius: 8px;
+    background: var(--bg-secondary);
+    cursor: pointer;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color .15s, background .15s;
+}
+
+.diag-slot:hover {
+    border-color: var(--accent-primary-light);
+    background: var(--bg-tertiary);
+}
+
+.diag-slot.drag-over {
+    border-color: var(--accent-primary-light);
+    border-style: solid;
+    background: rgba(34,137,122,.08);
+}
+
+.diag-slot-num {
+    position: absolute;
+    top: 7px;
+    left: 8px;
+    font-size: .65rem;
+    font-weight: 800;
+    font-family: 'Courier New', monospace;
+    color: #fff;
+    background: var(--accent-primary);
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+    line-height: 1;
+}
+
+.diag-slot-body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    pointer-events: none;
+}
+
+.diag-slot-icon {
+    width: 24px;
+    height: 24px;
+    color: var(--text-secondary);
+    opacity: .5;
+}
+
+.diag-slot-hint {
+    font-size: .68rem;
+    color: var(--text-secondary);
+    opacity: .7;
+}
+
+.diag-slot-thumb {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 6px;
+}
+
+.diag-slot-clear {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: rgba(0,0,0,.55);
+    color: #fff;
+    border: none;
+    font-size: .8rem;
+    line-height: 1;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    z-index: 3;
+    transition: background .12s;
+}
+
+.diag-slot-clear:hover { background: rgba(220,38,38,.8); }
+
+.diag-slot.diag-slot-filled {
+    border-style: solid;
+    border-color: var(--accent-primary);
+}
+
+@media (max-width: 480px) {
+    .diag-slots { grid-template-columns: repeat(2, 1fr); }
+}
+
 /* Upload Dropzone */
 .upload-dropzone {
     display: flex;

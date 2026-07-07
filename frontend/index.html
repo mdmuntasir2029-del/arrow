@@ -17,7 +17,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="css/style.css?v=26">
+    <link rel="stylesheet" href="css/style.css?v=27">
 </head>
 <body>
     <div class="app-container">
@@ -1116,12 +1116,47 @@
                             </div>
                         </div>
 
-                        <div class="upload-dropzone" id="diagnostic-dropzone" style="margin-top:16px">
-                            <i data-lucide="file-text" class="dropzone-icon"></i>
-                            <p>Drag up to 4 script pages here or <span>browse files</span></p>
-                            <p style="font-size:.75rem;opacity:.6;margin-top:2px">Images only · max 4 pages per analysis</p>
-                            <input type="file" id="diagnostic-file-input" accept="image/*" multiple style="display: none;">
-                            <span class="file-info" id="diagnostic-file-info"></span>
+                        <div class="diag-slots" style="margin-top:16px">
+                            <div class="diag-slot" id="diag-slot-0" data-slot="0">
+                                <input type="file" id="diag-slot-input-0" accept="image/*" style="display:none">
+                                <span class="diag-slot-num">1</span>
+                                <div class="diag-slot-body">
+                                    <i data-lucide="image-plus" class="diag-slot-icon"></i>
+                                    <span class="diag-slot-hint">Add page</span>
+                                </div>
+                                <img class="diag-slot-thumb" id="diag-slot-thumb-0" style="display:none" alt="">
+                                <button class="diag-slot-clear" id="diag-slot-clear-0" data-slot="0" style="display:none" aria-label="Remove page 1">×</button>
+                            </div>
+                            <div class="diag-slot" id="diag-slot-1" data-slot="1">
+                                <input type="file" id="diag-slot-input-1" accept="image/*" style="display:none">
+                                <span class="diag-slot-num">2</span>
+                                <div class="diag-slot-body">
+                                    <i data-lucide="image-plus" class="diag-slot-icon"></i>
+                                    <span class="diag-slot-hint">Add page</span>
+                                </div>
+                                <img class="diag-slot-thumb" id="diag-slot-thumb-1" style="display:none" alt="">
+                                <button class="diag-slot-clear" id="diag-slot-clear-1" data-slot="1" style="display:none" aria-label="Remove page 2">×</button>
+                            </div>
+                            <div class="diag-slot" id="diag-slot-2" data-slot="2">
+                                <input type="file" id="diag-slot-input-2" accept="image/*" style="display:none">
+                                <span class="diag-slot-num">3</span>
+                                <div class="diag-slot-body">
+                                    <i data-lucide="image-plus" class="diag-slot-icon"></i>
+                                    <span class="diag-slot-hint">Add page</span>
+                                </div>
+                                <img class="diag-slot-thumb" id="diag-slot-thumb-2" style="display:none" alt="">
+                                <button class="diag-slot-clear" id="diag-slot-clear-2" data-slot="2" style="display:none" aria-label="Remove page 3">×</button>
+                            </div>
+                            <div class="diag-slot" id="diag-slot-3" data-slot="3">
+                                <input type="file" id="diag-slot-input-3" accept="image/*" style="display:none">
+                                <span class="diag-slot-num">4</span>
+                                <div class="diag-slot-body">
+                                    <i data-lucide="image-plus" class="diag-slot-icon"></i>
+                                    <span class="diag-slot-hint">Add page</span>
+                                </div>
+                                <img class="diag-slot-thumb" id="diag-slot-thumb-3" style="display:none" alt="">
+                                <button class="diag-slot-clear" id="diag-slot-clear-3" data-slot="3" style="display:none" aria-label="Remove page 4">×</button>
+                            </div>
                         </div>
                         
                         <div class="diagnostic-actions">
@@ -1692,6 +1727,6 @@
         </div>
     </div>
 
-    <script src="js/app.js?v=28"></script>
+    <script src="js/app.js?v=29"></script>
 </body>
 </html>
