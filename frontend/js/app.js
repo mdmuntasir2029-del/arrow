@@ -134,8 +134,10 @@ function _showAccountStatusModal(message) {
 
 async function apiFetch(endpoint, options = {}) {
     try {
+        const auth = authLoad();
+        const authHeader = auth?.token ? { 'Authorization': `Bearer ${auth.token}` } : {};
         const res = await fetch(`${API_BASE}${endpoint}`, {
-            headers: { 'Content-Type': 'application/json', ...options.headers },
+            headers: { 'Content-Type': 'application/json', ...authHeader, ...options.headers },
             ...options,
         });
         if (res.status === 403) {
@@ -865,7 +867,7 @@ async function handleTranscriptFile(file) {
     const infoEl = document.getElementById('transcript-file-info');
     infoEl.textContent = `Uploading: ${file.name} — extracting grades...`;
 
-    const result = await apiUpload('/api/parser/transcript', file);
+    const result = await apiUpload('/api/parser/transcript', file, {}, true);
     resourceStore('transcript', file.name);
     activityLog('transcript_upload', file.name);
 
@@ -1442,7 +1444,7 @@ alTranscriptFileInput.addEventListener('change', () => { if (alTranscriptFileInp
 async function handleAlTranscriptFile(file) {
     const infoEl = document.getElementById('al-transcript-file-info');
     infoEl.textContent = `Uploading: ${file.name} — extracting grades...`;
-    const result = await apiUpload('/api/parser/transcript', file);
+    const result = await apiUpload('/api/parser/transcript', file, {}, true);
     if (result && result.parsed_subjects) {
         const subjects = result.parsed_subjects;
         const count = Object.keys(subjects).length;
