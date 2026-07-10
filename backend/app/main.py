@@ -132,7 +132,8 @@ def get_stats(
 @app.post("/api/parser/transcript")
 async def upload_transcript(
     file: UploadFile = File(...),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
 ):
     """
     Extracts grades and subject entities from uploaded transcripts (PDFs/Images).
@@ -182,7 +183,8 @@ async def upload_diagnostics(
 @app.post("/api/recommend", response_model=RecommendationResponse)
 def get_recommendation(
     request: RecommendationRequest,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
 ):
     """
     Core recommendations engine matching input vectors to Cambridge paths.
