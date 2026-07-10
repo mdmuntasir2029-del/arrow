@@ -822,8 +822,8 @@ a {
 }
 
 .feature-icon {
-    width: 48px;
-    height: 48px;
+    width: 56px;
+    height: 56px;
     border-radius: var(--radius-md);
     background: var(--gradient-primary);
     display: flex;
@@ -833,9 +833,10 @@ a {
 }
 
 .feature-icon i {
-    width: 24px;
-    height: 24px;
+    width: 32px;
+    height: 32px;
     color: white;
+    stroke-width: 1.75;
 }
 
 .feature-card h3 {
@@ -1088,7 +1089,7 @@ a {
     aspect-ratio: 3/4;
     border: 1.5px dashed var(--border-color);
     border-radius: 8px;
-    background: var(--bg-secondary);
+    background: var(--bg-card);
     cursor: pointer;
     overflow: hidden;
     display: flex;
@@ -1098,14 +1099,18 @@ a {
 }
 
 .diag-slot:hover {
-    border-color: var(--accent-primary-light);
-    background: var(--bg-tertiary);
+    border-color: var(--accent-primary);
+    border-style: solid;
+    background: var(--bg-secondary);
 }
+
+.diag-slot:hover .diag-slot-icon { opacity: .7; color: #fff; }
+.diag-slot:hover .diag-slot-hint  { color: rgba(255,255,255,.6); opacity: 1; }
 
 .diag-slot.drag-over {
     border-color: var(--accent-primary-light);
     border-style: solid;
-    background: rgba(34,137,122,.08);
+    background: var(--bg-secondary);
 }
 
 .diag-slot-num {
@@ -1139,13 +1144,15 @@ a {
     width: 24px;
     height: 24px;
     color: var(--text-secondary);
-    opacity: .5;
+    opacity: .4;
+    transition: color .15s, opacity .15s;
 }
 
 .diag-slot-hint {
     font-size: .68rem;
     color: var(--text-secondary);
-    opacity: .7;
+    opacity: .6;
+    transition: color .15s, opacity .15s;
 }
 
 .diag-slot-thumb {
