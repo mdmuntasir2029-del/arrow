@@ -124,12 +124,25 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
 // ============================================================
 // API Helpers
 // ============================================================
+function _showAccountStatusModal(message) {
+    const modal = document.getElementById('account-status-modal');
+    const msg   = document.getElementById('account-status-message');
+    if (!modal || !msg) { alert(message); return; }
+    msg.textContent = message;
+    modal.style.display = 'flex';
+}
+
 async function apiFetch(endpoint, options = {}) {
     try {
         const res = await fetch(`${API_BASE}${endpoint}`, {
             headers: { 'Content-Type': 'application/json', ...options.headers },
             ...options,
         });
+        if (res.status === 403) {
+            const data = await res.json().catch(() => ({}));
+            _showAccountStatusModal(data.detail || 'Access denied. Please contact the admin.');
+            return null;
+        }
         if (!res.ok) throw new Error(`API error: ${res.status}`);
         return await res.json();
     } catch (err) {
@@ -153,6 +166,11 @@ async function apiUpload(endpoint, file, extraFields = {}, withAuth = false) {
             body: formData,
             headers,
         });
+        if (res.status === 403) {
+            const data = await res.json().catch(() => ({}));
+            _showAccountStatusModal(data.detail || 'Access denied. Please contact the admin.');
+            return null;
+        }
         if (!res.ok) throw new Error(`Upload error: ${res.status}`);
         return await res.json();
     } catch (err) {
