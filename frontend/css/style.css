@@ -832,7 +832,7 @@ a {
     margin-bottom: 1.25rem;
 }
 
-.feature-icon i {
+.feature-icon svg {
     width: 32px;
     height: 32px;
     color: white;
