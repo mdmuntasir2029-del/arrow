@@ -1263,13 +1263,15 @@ a {
     overflow-x: auto;
 }
 
-#history-grades-table {
+#history-grades-table,
+#al-history-grades-table {
     width: 100%;
     border-collapse: separate;
     border-spacing: 0;
 }
 
-#history-grades-table thead th {
+#history-grades-table thead th,
+#al-history-grades-table thead th {
     text-align: left;
     padding: 0.75rem 1rem;
     font-size: 0.78rem;
@@ -1280,21 +1282,26 @@ a {
     border-bottom: 1px solid var(--border-color);
 }
 
-#history-grades-table thead th:first-child {
+#history-grades-table thead th:first-child,
+#al-history-grades-table thead th:first-child {
     border-radius: var(--radius-sm) 0 0 0;
 }
 
-#history-grades-table thead th:last-child {
+#history-grades-table thead th:last-child,
+#al-history-grades-table thead th:last-child {
     border-radius: 0 var(--radius-sm) 0 0;
 }
 
-#history-grades-table tbody td {
+#history-grades-table tbody td,
+#al-history-grades-table tbody td {
     padding: 0.65rem 1rem;
     border-bottom: 1px solid var(--border-subtle);
 }
 
 #history-grades-table input,
-#history-grades-table select {
+#history-grades-table select,
+#al-history-grades-table input,
+#al-history-grades-table select {
     background: var(--bg-tertiary);
     color: var(--text-primary);
     border: 1px solid var(--border-color);
@@ -1308,7 +1315,9 @@ a {
 }
 
 #history-grades-table input:focus,
-#history-grades-table select:focus {
+#history-grades-table select:focus,
+#al-history-grades-table input:focus,
+#al-history-grades-table select:focus {
     border-color: var(--accent-primary);
 }
 
