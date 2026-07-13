@@ -90,6 +90,7 @@ class UniversityOption(BaseModel):
     ucas_required: int = 0
     missing_subjects: List[str] = []
     website_url: Optional[str] = None
+    qs_rank: Optional[str] = None  # e.g. "144", "601-610", "1401+", or None if unranked
 
 class UniversityGuide(BaseModel):
     career_track: str

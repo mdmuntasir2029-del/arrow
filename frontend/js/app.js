@@ -1816,6 +1816,31 @@ function renderAlResults(result) {
     lucide.createIcons();
 }
 
+// ── University match cards: QS rank badge + country flag background ─────────
+const _UNI_CARD_COUNTRY_ISO = {
+    'Bangladesh': 'BD', 'UK': 'GB', 'US': 'US', 'Canada': 'CA', 'Australia': 'AU',
+    'Singapore': 'SG', 'Germany': 'DE', 'Japan': 'JP', 'South Korea': 'KR',
+    'New Zealand': 'NZ', 'Malaysia': 'MY', 'UAE': 'AE', 'Netherlands': 'NL',
+    'Ireland': 'IE', 'Hong Kong': 'HK', 'Sweden': 'SE', 'China': 'CN',
+};
+
+function _countryFlagEmoji(country) {
+    const iso = _UNI_CARD_COUNTRY_ISO[country];
+    if (!iso) return '';
+    return [...iso].map(c => String.fromCodePoint(0x1F1E6 + c.charCodeAt(0) - 65)).join('');
+}
+
+function _uniCardFlagBg(country) {
+    const flag = _countryFlagEmoji(country);
+    return flag ? `<span class="uni-card-flag-bg" aria-hidden="true">${flag}</span>` : '';
+}
+
+function _qsRankBadgeHtml(qsRank) {
+    return qsRank
+        ? `<span class="qs-rank-mini">QS #${_esc(qsRank)}</span>`
+        : `<span class="qs-rank-mini qs-rank-mini-unranked">Unranked</span>`;
+}
+
 function renderUniversityGuide(guide) {
     const panel = document.getElementById('al-university-guide-panel');
     panel.style.display = '';
@@ -1838,9 +1863,10 @@ function renderUniversityGuide(guide) {
         const missingPills= uni.requirements_missing.map(r => `<span class="req-pill missing">&#10007; ${r}</span>`).join('');
         recsEl.innerHTML += `
             <div class="uni-card">
+                ${_uniCardFlagBg(uni.country)}
                 <div class="uni-card-header">
                     <span class="uni-card-name">${uni.name}</span>
-                    <span class="uni-card-program">${uni.program} &bull; ${uni.country}</span>
+                    <span class="uni-card-program">${uni.program} &bull; ${uni.country} ${_qsRankBadgeHtml(uni.qs_rank)}</span>
                 </div>
                 <span class="likelihood-badge likelihood-${uni.likelihood_level}">${uni.likelihood}</span>
                 <div class="uni-card-details">
@@ -2167,11 +2193,12 @@ function renderUcResults(guide) {
 
             recsEl.innerHTML += `
                 <div class="uni-card uni-card-${t.cls}">
+                    ${_uniCardFlagBg(uni.country)}
                     <div class="uni-card-header">
                         <a class="uni-card-name uni-card-name-link"
                            href="${uni.website_url || 'https://www.google.com/search?q=' + encodeURIComponent(uni.name + ' university official website')}"
                            target="_blank" rel="noopener noreferrer">${uni.name} <svg style="display:inline;width:11px;height:11px;vertical-align:middle;opacity:.55" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>
-                        <span class="uni-card-program">${uni.program} &bull; ${uni.country}</span>
+                        <span class="uni-card-program">${uni.program} &bull; ${uni.country} ${_qsRankBadgeHtml(uni.qs_rank)}</span>
                     </div>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:4px 0">
                         <span class="tier-badge tier-${t.cls}">${t.icon} ${t.label}</span>

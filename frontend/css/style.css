@@ -2979,6 +2979,8 @@ a {
 .uni-recommendations { display: flex; flex-direction: column; gap: 1rem; }
 
 .uni-card {
+    position: relative;
+    overflow: hidden;
     background: rgba(255,255,255,0.03);
     border: 1px solid rgba(148,163,192,0.12);
     border-radius: 12px;
@@ -2989,11 +2991,47 @@ a {
     align-items: start;
 }
 
+/* Keep every real content child above the decorative flag background */
+.uni-card > *:not(.uni-card-flag-bg) {
+    position: relative;
+    z-index: 1;
+}
+
+.uni-card-flag-bg {
+    position: absolute;
+    top: 50%;
+    right: -22px;
+    transform: translateY(-50%) rotate(-8deg);
+    font-size: 9rem;
+    line-height: 1;
+    opacity: 0.14;
+    z-index: 0;
+    pointer-events: none;
+}
+
 .uni-card-header { display: flex; flex-direction: column; gap: 0.2rem; }
 .uni-card-name { font-size: 1rem; font-weight: 600; color: #e2e8f5; }
 .uni-card-name-link { text-decoration: none; color: inherit; }
 .uni-card-name-link:hover { text-decoration: underline; opacity: .85; }
-.uni-card-program { font-size: 0.82rem; color: #64748b; }
+.uni-card-program { font-size: 0.82rem; color: #64748b; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+.qs-rank-mini {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    background: rgba(26,107,92,0.15);
+    color: #22897a;
+    border: 1px solid rgba(26,107,92,0.3);
+    white-space: nowrap;
+}
+
+.qs-rank-mini-unranked {
+    background: rgba(148,163,192,0.14);
+    color: #94a3b8;
+    border-color: rgba(148,163,192,0.28);
+}
 
 .likelihood-badge {
     padding: 0.3rem 0.8rem;

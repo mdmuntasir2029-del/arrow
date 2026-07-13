@@ -2523,6 +2523,56 @@ def _compute_likelihood(uni: Dict, al_grade_map: Dict[str, str]) -> tuple:
     return tier[0], tier[1], met, [], [], ucas_student, ucas_required
 
 
+_QS_NAME_STOPWORDS = {"of", "and", "the", "&", "for", "at"}
+
+def _qs_normalize(name: str) -> str:
+    import re
+    # Replace punctuation with a space (not delete) so "University,Bangladesh"
+    # (no space after comma — a QS source-data quirk) still normalizes to
+    # "university bangladesh", matching "University, Bangladesh" elsewhere.
+    collapsed = re.sub(r"[^\w\s]", " ", name)
+    return re.sub(r"\s+", " ", collapsed).strip().lower()
+
+def _qs_acronym(name: str) -> str:
+    import re
+    words = re.split(r"[\s,\-]+", name)
+    return "".join(w[0].upper() for w in words if w and w[0].isalpha() and w.lower() not in _QS_NAME_STOPWORDS)
+
+def _lookup_qs_rank(db: Session, university_name: str):
+    """
+    Best-effort name match against the QS World University Rankings directory.
+    Returns the QS rank string (e.g. "144", "601-610", "1401+") or None if the
+    university isn't in the top-1501 QS-ranked list.
+
+    Tries, in order: exact (normalized) match, match after stripping a trailing
+    "(NSU)"-style parenthetical, then an acronym match (e.g. "BUET" against
+    "Bangladesh University of Engineering and Technology") — handles the many
+    entries in the recommendation database that use a short/abbreviated name.
+    """
+    import re
+    from app.models import QsUniversity
+
+    name = (university_name or "").strip()
+    if not name:
+        return None
+
+    stripped = re.sub(r"\s*\([^)]*\)\s*$", "", name).strip()
+    norm_candidates = {_qs_normalize(name), _qs_normalize(stripped)}
+
+    rows = db.query(QsUniversity.name, QsUniversity.rank).all()
+    for qs_name, qs_rank in rows:
+        if _qs_normalize(qs_name) in norm_candidates:
+            return qs_rank
+
+    target_acronym = stripped.replace(" ", "").upper()
+    if target_acronym.isalpha() and 2 <= len(target_acronym) <= 8:
+        for qs_name, qs_rank in rows:
+            if _qs_acronym(qs_name) == target_acronym:
+                return qs_rank
+
+    return None
+
+
 def build_university_guide(request: RecommendationRequest, db: Session) -> UniversityGuide:
     import json as _json
     from app.models import UniversityEntry, Subject as SubjectModel
@@ -2597,6 +2647,7 @@ def build_university_guide(request: RecommendationRequest, db: Session) -> Unive
             ucas_required=ucas_req,
             missing_subjects=hard_missing,
             website_url=entry.website_url or None,
+            qs_rank=_lookup_qs_rank(db, entry.name),
         ))
 
     # Sort: Safety first, Ineligible last
