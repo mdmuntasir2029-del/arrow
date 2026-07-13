@@ -41,6 +41,7 @@ function switchTab(tabName) {
         'al-advisor': 'A Level Advisor — Arrow',
         'uni-checker': 'Check University Eligibility — Arrow',
         diagnostics: 'Script Diagnostics — Arrow',
+        'notes-quiz': 'Notes → Questions — Arrow',
         'ssc-advisor': 'HSC Advisor — Arrow',
         'new-ssc-advisor': 'SSC Advisor — Arrow',
         admin: 'Admin Panel — Arrow',
@@ -56,6 +57,7 @@ function switchTab(tabName) {
         'al-advisor': ['A Level Advisor', 'Check A Level equivalence and match universities'],
         'uni-checker': ['Check University Eligibility', 'Enter your grades and match universities worldwide'],
         diagnostics: ['Script Diagnostics', 'Upload handwritten exam scripts for keyword gap analysis'],
+        'notes-quiz': ['Notes → Questions', 'Turn your handwritten notes into an AI-generated practice quiz'],
         'ssc-advisor': ['HSC Advisor', 'Analyse your SSC results and check HSC college eligibility'],
         'new-ssc-advisor': ['SSC Advisor', 'Analyse your 8th grade results and find your best SSC stream'],
         admin: ['Admin Panel', 'View registered users and system information'],
@@ -88,8 +90,8 @@ function switchTab(tabName) {
         renderProfileActivity();
     }
 
-    // Auth gate — uni-checker and diagnostics require sign-in
-    const PROTECTED_TABS = ['uni-checker', 'diagnostics'];
+    // Auth gate — uni-checker, diagnostics and notes-quiz require sign-in
+    const PROTECTED_TABS = ['uni-checker', 'diagnostics', 'notes-quiz'];
     if (PROTECTED_TABS.includes(tabName)) {
         const loggedIn = !!authLoad();
         _setAuthWall(tabName, !loggedIn);
@@ -104,6 +106,7 @@ function switchTab(tabName) {
         document.getElementById('uc-curriculum-chooser').style.display = '';
         document.getElementById('uc-cambridge-mode').style.display = 'none';
         document.getElementById('uc-national-mode').style.display = 'none';
+        if (!qsDirState.loaded) loadQsUniversities(true);
     }
 
     // Reinitialize icons for new tab content
@@ -153,7 +156,7 @@ async function apiFetch(endpoint, options = {}) {
     }
 }
 
-async function apiUpload(endpoint, file, extraFields = {}, withAuth = false) {
+async function apiUpload(endpoint, file, extraFields = {}, withAuth = false, signal = null) {
     const formData = new FormData();
     formData.append('file', file);
     Object.entries(extraFields).forEach(([k, v]) => formData.append(k, v));
@@ -167,6 +170,7 @@ async function apiUpload(endpoint, file, extraFields = {}, withAuth = false) {
             method: 'POST',
             body: formData,
             headers,
+            ...(signal ? { signal } : {}),
         });
         if (res.status === 403) {
             const data = await res.json().catch(() => ({}));
@@ -176,7 +180,7 @@ async function apiUpload(endpoint, file, extraFields = {}, withAuth = false) {
         if (!res.ok) throw new Error(`Upload error: ${res.status}`);
         return await res.json();
     } catch (err) {
-        console.error(`Upload failed: ${endpoint}`, err);
+        if (err.name !== 'AbortError') console.error(`Upload failed: ${endpoint}`, err);
         return null;
     }
 }
@@ -968,23 +972,6 @@ for (let i = 0; i < 4; i++) {
 }
 
 // ── Subject lists ──────────────────────────────────────────────────────────────
-const BD_SUBJECTS = {
-    bd_ssc: [
-        'Physics', 'Chemistry', 'Biology (Botany & Zoology)', 'Higher Mathematics',
-        'General Science', 'Bangla', 'English', 'Mathematics',
-        'Bangladesh & Global Studies (BGS)', 'ICT', 'Religion / Ethics',
-        'Accounting', 'Business Studies', 'Finance & Banking',
-        'History of Bangladesh & World Civilisation', 'Social Science', 'Civics', 'Economics',
-    ],
-    bd_hsc: [
-        'Physics', 'Chemistry', 'Biology', 'Higher Mathematics', 'ICT',
-        'Bangla', 'English',
-        'Accounting', 'Business Organisation & Management', 'Finance, Banking & Insurance',
-        'Production Management & Marketing', 'Economics',
-        'Civics', 'Logic', 'History', 'Social Welfare', 'Islamic History & Culture',
-    ],
-};
-
 const CAMBRIDGE_SUBJECTS = {
     cambridge_ol: [
         'Physics 5054', 'Chemistry 5070', 'Biology 5090',
@@ -1004,31 +991,10 @@ const CAMBRIDGE_SUBJECTS = {
 };
 
 function updateBoardUI(board) {
-    const isBD        = board === 'bd_ssc' || board === 'bd_hsc';
-    const isCambridge = board === 'cambridge_ol' || board === 'cambridge_al';
-    const bdRow       = document.getElementById('bd-subject-row');
-    const cambRow     = document.getElementById('cambridge-subject-row');
-    const cqRef       = document.getElementById('bd-cq-reference');
-    const placeholder = document.getElementById('diag-placeholder-text');
-
-    bdRow.style.display    = isBD ? '' : 'none';
-    cambRow.style.display  = isCambridge ? '' : 'none';
-    cqRef.style.display    = isBD ? '' : 'none';
-
-    placeholder.textContent = isBD
-        ? 'Upload a handwritten SSC/HSC script to get CQ part scoring and a model answer'
-        : 'Upload a script — MCQ or structured — for keyword gap analysis';
-
-    if (isBD) {
-        const sel = document.getElementById('bd-subject-select');
-        sel.innerHTML = '<option value="">— select a subject —</option>' +
-            BD_SUBJECTS[board].map(s => `<option value="${s}">${s}</option>`).join('');
-    }
-    if (isCambridge) {
-        const sel = document.getElementById('cambridge-subject-select');
-        sel.innerHTML = '<option value="">— select a subject —</option>' +
-            CAMBRIDGE_SUBJECTS[board].map(s => `<option value="${s}">${s}</option>`).join('');
-    }
+    const sel = document.getElementById('cambridge-subject-select');
+    sel.innerHTML = '<option value="">— select a subject —</option>' +
+        (CAMBRIDGE_SUBJECTS[board] || CAMBRIDGE_SUBJECTS.cambridge_ol)
+            .map(s => `<option value="${s}">${s}</option>`).join('');
 }
 
 // Board pill active state + board-specific UI toggle
@@ -1048,8 +1014,26 @@ document.querySelectorAll('.board-pill').forEach(pill => {
 // Show subject dropdown for the default board on page load
 updateBoardUI('cambridge_ol');
 
+// Tracks the in-flight evaluation so the Stop button can abort it between pages
+let _diagAbortController = null;
+
+function _resetDiagnosticButtons() {
+    const btn = document.getElementById('run-diagnostic-btn');
+    const stopBtn = document.getElementById('stop-diagnostic-btn');
+    btn.innerHTML = '<i data-lucide="sparkles"></i><span>Evaluate</span>';
+    btn.disabled = false;
+    stopBtn.classList.add('hidden');
+    _diagAbortController = null;
+    lucide.createIcons();
+}
+
+document.getElementById('stop-diagnostic-btn').addEventListener('click', () => {
+    if (_diagAbortController) _diagAbortController.abort();
+});
+
 document.getElementById('run-diagnostic-btn').addEventListener('click', async () => {
     const btn = document.getElementById('run-diagnostic-btn');
+    const stopBtn = document.getElementById('stop-diagnostic-btn');
     const files = appState.selectedDiagnosticFiles;
 
     if (!files.length) {
@@ -1059,10 +1043,7 @@ document.getElementById('run-diagnostic-btn').addEventListener('click', async ()
 
     const boardInput  = document.querySelector('input[name="board_system"]:checked');
     const boardSystem = boardInput ? boardInput.value : 'cambridge_ol';
-    const isBD        = boardSystem === 'bd_ssc' || boardSystem === 'bd_hsc';
-    const subjectHint = isBD
-        ? (document.getElementById('bd-subject-select').value || '')
-        : (document.getElementById('cambridge-subject-select').value || '');
+    const subjectHint = document.getElementById('cambridge-subject-select').value || '';
 
     if (!subjectHint) {
         alert('Please select a subject before evaluating.');
@@ -1071,52 +1052,76 @@ document.getElementById('run-diagnostic-btn').addEventListener('click', async ()
 
     btn.innerHTML = '<span class="loader"></span> Analyzing Script…';
     btn.disabled = true;
+    stopBtn.classList.remove('hidden');
+    lucide.createIcons();
+    _diagAbortController = new AbortController();
+    const signal = _diagAbortController.signal;
     const params = { board_system: boardSystem, subject_hint: subjectHint };
 
-    // Process pages sequentially — avoids duplicate responses from concurrent API calls
+    // Process pages sequentially — avoids duplicate responses from concurrent API calls,
+    // and lets Stop take effect between pages.
     const results = [];
     for (let i = 0; i < files.length; i++) {
+        if (signal.aborted) break;
         const f = files[i];
         if (files.length > 1) btn.innerHTML = `<span class="loader"></span> Analyzing page ${i + 1} of ${files.length}…`;
-        const r = await apiUpload('/api/parser/diagnostics', f, params, true);
+        const r = await apiUpload('/api/parser/diagnostics', f, params, true, signal);
+        if (signal.aborted) break;
         if (!r) {
-            btn.innerHTML = '<i data-lucide="sparkles"></i><span>Evaluate</span>';
-            btn.disabled = false;
-            lucide.createIcons();
+            _resetDiagnosticButtons();
             alert(`Analysis failed for ${f.name} — the server could not process the image. Please try again.`);
             return;
         }
         results.push(r);
     }
 
-    files.forEach(f => { resourceStore('script', f.name); activityLog('script_upload', f.name); });
+    _resetDiagnosticButtons();
 
-    if (files.length === 1) {
+    if (!results.length) return; // stopped before any page finished — nothing to show
+
+    const finishedFiles = files.slice(0, results.length);
+    finishedFiles.forEach(f => { resourceStore('script', f.name); activityLog('script_upload', f.name); });
+
+    if (results.length === 1) {
         renderDiagnosticResults(results[0]);
     } else {
-        renderMultiDiagnosticResults(results, files.map(f => f.name));
+        renderMultiDiagnosticResults(results, finishedFiles.map(f => f.name));
     }
-
-    btn.innerHTML = '<i data-lucide="sparkles"></i><span>Evaluate</span>';
-    btn.disabled = false;
-    lucide.createIcons();
 });
 
-const CQ_PART_META = {
-    'ক': { label: 'ক · জ্ঞান', cls: 'cq-ka',  marks: 1 },
-    'খ': { label: 'খ · অনুধাবন', cls: 'cq-kha', marks: 2 },
-    'গ': { label: 'গ · প্রয়োগ',   cls: 'cq-ga',  marks: 3 },
-    'ঘ': { label: 'ঘ · উচ্চতর দক্ষতা', cls: 'cq-gha', marks: 4 },
-};
+// ── Lightweight formatting for LLM-generated feedback text ───────────────────
+
+function _esc(s) {
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// Converts a verbatim transcription into HTML, preserving the student's original line breaks.
+function _formatAnswer(s) {
+    return _esc(s).replace(/\n/g, '<br>');
+}
+
+// Converts markdown-ish LLM output (**bold**, blank-line paragraphs, "- " bullet lists,
+// preserved line breaks) into safe HTML for explanation / remediation text.
+function _formatText(s) {
+    if (!s) return '';
+    let escaped = _esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    const blocks = escaped.split(/\n\s*\n/);
+    return blocks.map(block => {
+        const lines = block.split('\n').filter(l => l.trim() !== '');
+        if (!lines.length) return '';
+        const isList = lines.every(l => /^\s*[-•]\s+/.test(l));
+        if (isList) {
+            return '<ul>' + lines.map(l => `<li>${l.replace(/^\s*[-•]\s+/, '')}</li>`).join('') + '</ul>';
+        }
+        return `<p>${lines.join('<br>')}</p>`;
+    }).join('');
+}
 
 // ── MCQ Interactive Quiz ──────────────────────────────────────────────────────
 
 // Per-prefix question store so multi-page works independently
 const _mcqStore = {};
-
-function _esc(s) {
-    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
+const _structStore = {};
 
 function renderMCQQuiz(questions, containerEl, pfx) {
     _mcqStore[pfx] = questions;
@@ -1136,16 +1141,56 @@ function renderMCQQuiz(questions, containerEl, pfx) {
                             <span class="mcq-opt-text">${_esc((q.options || {})[letter] || '')}</span>
                         </button>`).join('')}
                 </div>
-                <div class="mcq-quiz-explanation" id="${pfx}-exp-${i}" style="display:none">${_esc(q.explanation)}</div>
+                <div class="mcq-quiz-explanation" id="${pfx}-exp-${i}" style="display:none">${_formatText(q.explanation)}</div>
                 <div class="mcq-ask-row">
                     <button class="mcq-ask-btn" data-pfx="${pfx}" data-qi="${i}">Ask Arrow about this question</button>
                 </div>
             </div>`).join('')}`;
 }
 
-// Single delegated listener on the results card handles all MCQ buttons
+// ── Structured Q&A per-question cards ─────────────────────────────────────────
+
+function renderStructuredQuiz(questions, containerEl, pfx) {
+    _structStore[pfx] = questions;
+    if (!questions.length) {
+        containerEl.innerHTML = '<div class="eval-box">No answered questions were detected on this page.</div>';
+        return;
+    }
+    containerEl.innerHTML = `
+        <div class="mcq-quiz-header">
+            <span class="section-label" style="margin:0">Question-by-Question Breakdown</span>
+            <span class="mcq-score-badge">${questions.length} Q</span>
+        </div>
+        ${questions.map((q, i) => `
+            <div class="mcq-quiz-card structured-card" data-pfx="${pfx}" data-qi="${i}">
+                <div class="structured-card-header">
+                    <span class="mcq-quiz-qno">Q${q.question_no}${q.question_topic ? ' · ' + _esc(q.question_topic) : ''}</span>
+                    <div class="structured-card-tags">
+                        ${q.command_word ? `<span class="command-pill">${_esc(q.command_word)}</span>` : ''}
+                        <span class="badge ${q.gap_type === 'Conceptual' ? 'badge-danger' : 'badge-warning'}">${_esc(q.gap_type || '')}</span>
+                    </div>
+                </div>
+                <div class="eval-section">
+                    <span class="section-label">Transcribed Answer</span>
+                    <div class="eval-box italics">"${_formatAnswer(q.student_answer)}"</div>
+                </div>
+                <div class="eval-section">
+                    <span class="section-label">Examiner Gap Explanation</span>
+                    <div class="eval-box explanation-box">${_formatText(q.explanation)}</div>
+                </div>
+                <div class="eval-section">
+                    <span class="section-label">Remediation &amp; Study Tips</span>
+                    <div class="eval-box remediation-box">${_formatText(q.remediation_tips)}</div>
+                </div>
+                <div class="mcq-ask-row">
+                    <button class="structured-ask-btn" data-pfx="${pfx}" data-qi="${i}">Ask Arrow about this question</button>
+                </div>
+            </div>`).join('')}`;
+}
+
+// Single delegated listener on the results card handles all MCQ + structured buttons
 document.getElementById('diagnostic-results-card').addEventListener('click', e => {
-    // "Ask Arrow" button
+    // MCQ "Ask Arrow" button
     const askBtn = e.target.closest('.mcq-ask-btn');
     if (askBtn) {
         const card = askBtn.closest('.mcq-quiz-card');
@@ -1157,6 +1202,22 @@ document.getElementById('diagnostic-results-card').addEventListener('click', e =
             .map(l => `${l}: ${(q.options||{})[l]||''}`)
             .join(' | ');
         const msg = `MCQ Q${q.question_no}: "${q.question_text}" — Options: ${opts}. Can you explain why ${q.correct_answer} is the correct answer and clarify the concept?`;
+        if (typeof window._chatAskQuestion === 'function') window._chatAskQuestion(msg);
+        return;
+    }
+
+    // Structured "Ask Arrow" button
+    const structAskBtn = e.target.closest('.structured-ask-btn');
+    if (structAskBtn) {
+        const card = structAskBtn.closest('.structured-card');
+        const pfx = card.dataset.pfx;
+        const qi  = parseInt(card.dataset.qi);
+        const q   = (_structStore[pfx] || [])[qi];
+        if (!q) return;
+        const msg = `Structured question${q.question_topic ? ` on "${q.question_topic}"` : ''}`
+            + `${q.command_word ? ` (command word: ${q.command_word})` : ''}: my answer was "${q.student_answer}". `
+            + `The examiner flagged this as a ${q.gap_type} gap: ${q.explanation} `
+            + `Can you help me understand this and how to answer it fully next time?`;
         if (typeof window._chatAskQuestion === 'function') window._chatAskQuestion(msg);
         return;
     }
@@ -1199,117 +1260,39 @@ function renderDiagnosticResults(result) {
     document.getElementById('diagnostic-placeholder').classList.add('hidden');
     document.getElementById('diagnostic-content').classList.remove('hidden');
 
-    // Always-visible fields (populated even for MCQ in case we need them)
-    document.getElementById('diag-question').textContent    = result.question_context || '';
-    document.getElementById('diag-remediation').textContent = result.remediation_tips || '';
-
-    const badge = document.getElementById('diag-gap-badge');
-    badge.textContent = result.gap_type || '';
-    badge.className   = result.gap_type === 'Conceptual' ? 'badge badge-danger' : 'badge badge-warning';
+    document.getElementById('diag-question').textContent = result.question_context || '';
 
     const isMCQ = result.question_type === 'MCQ';
+    const count = isMCQ ? (result.mcq_analysis || []).length : (result.structured_analysis || []).length;
+    document.getElementById('diag-type-badge').textContent = `${isMCQ ? 'MCQ' : 'Structured'} · ${count} Q`;
 
-    document.getElementById('diag-eval-header').style.display         = isMCQ ? 'none' : '';
-    document.getElementById('diag-context-section').style.display     = isMCQ ? 'none' : '';
-    document.getElementById('diag-remediation-section').style.display = isMCQ ? 'none' : '';
-    document.getElementById('diag-mcq-block').style.display           = isMCQ ? '' : 'none';
-    document.getElementById('diag-structured-block').style.display    = isMCQ ? 'none' : '';
+    document.getElementById('diag-mcq-block').style.display        = isMCQ ? '' : 'none';
+    document.getElementById('diag-structured-block').style.display = isMCQ ? 'none' : '';
 
     if (isMCQ) {
         renderMCQQuiz(result.mcq_analysis || [], document.getElementById('diag-mcq-block'), 'single');
     } else {
-        // Structured Q&A fields
-        document.getElementById('diag-answer').textContent      = `"${result.student_answer}"`;
-        document.getElementById('diag-command').textContent     = result.command_word;
-        document.getElementById('diag-explanation').textContent = result.explanation;
-
-        // BD-specific: CQ part tag + marks estimate
-        const cqPartTag     = document.getElementById('diag-cq-part-tag');
-        const marksResult   = document.getElementById('diag-marks-result');
-        const modelWrap     = document.getElementById('diag-model-answer-wrap');
-        const modelAnswerEl = document.getElementById('diag-model-answer');
-
-        const part = result.cq_part && result.cq_part !== 'N/A' ? result.cq_part : null;
-        if (part && CQ_PART_META[part]) {
-            const meta = CQ_PART_META[part];
-            cqPartTag.textContent   = meta.label;
-            cqPartTag.className     = `cq-part-result-tag ${meta.cls}`;
-            cqPartTag.style.display = '';
-            const avail = result.marks_available ?? meta.marks;
-            const scored = result.estimated_score ?? '?';
-            marksResult.textContent   = `${scored}/${avail} marks`;
-            marksResult.className     = `cq-marks-result ${scored < avail ? 'cq-marks-low' : 'cq-marks-full'}`;
-            marksResult.style.display = '';
-        } else {
-            cqPartTag.style.display   = 'none';
-            marksResult.style.display = 'none';
-        }
-
-        if (result.model_answer) {
-            modelAnswerEl.textContent = result.model_answer;
-            modelWrap.style.display   = '';
-        } else {
-            modelWrap.style.display = 'none';
-        }
+        renderStructuredQuiz(result.structured_analysis || [], document.getElementById('diag-structured-block'), 'single');
     }
 }
 
-// Build a self-contained HTML string for one diagnostic result (used in multi-page view)
+// Build a self-contained HTML string for one diagnostic result (used in multi-page view).
+// Returns a header + context box + a placeholder the caller fills via renderMCQQuiz/renderStructuredQuiz.
 function buildDiagnosticHTML(result) {
     const isMCQ = result.question_type === 'MCQ';
     const esc = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-
-    const gapClass = result.gap_type === 'Conceptual' ? 'badge-danger' : 'badge-warning';
-    const badgeHtml = isMCQ
-        ? `<span class="badge badge-info">MCQ · ${(result.mcq_analysis || []).length} Q</span>`
-        : `<span class="badge ${gapClass}">${esc(result.gap_type)}</span>`;
-
-    // MCQ: return a placeholder div; caller must call renderMCQQuiz on it
-    if (isMCQ) {
-        return `<div class="mcq-quiz-page-placeholder" data-page-mcq="1"></div>`;
-    }
-
-    let bdExtras = '';
-    const part = result.cq_part && result.cq_part !== 'N/A' ? result.cq_part : null;
-    if (part) {
-        const meta = CQ_PART_META[part] || {};
-        const avail = result.marks_available ?? meta.marks ?? '?';
-        const scored = result.estimated_score ?? '?';
-        bdExtras = `<span class="cq-part-result-tag ${meta.cls || ''}">${meta.label || part}</span>
-                    <span class="cq-marks-result ${scored < avail ? 'cq-marks-low' : 'cq-marks-full'}">${scored}/${avail} marks</span>`;
-    }
-    const modelSection = result.model_answer
-        ? `<div class="eval-section"><span class="section-label">Full-Mark Model Answer</span>
-           <div class="eval-box model-answer-box">${esc(result.model_answer)}</div></div>` : '';
+    const count = isMCQ ? (result.mcq_analysis || []).length : (result.structured_analysis || []).length;
 
     return `
         <div class="eval-header">
             <h3 style="font-size:.95rem">Diagnostics Report</h3>
-            ${badgeHtml}
+            <span class="badge badge-info">${isMCQ ? 'MCQ' : 'Structured'} · ${count} Q</span>
         </div>
         <div class="eval-section">
             <span class="section-label">Context / Question Topic</span>
             <div class="eval-box">${esc(result.question_context)}</div>
         </div>
-        <div class="eval-grid-rows" style="margin-top:12px">
-            <div class="eval-section">
-                <span class="section-label">Transcribed Answer</span>
-                <div class="eval-box italics">"${esc(result.student_answer)}"</div>
-            </div>
-            <div class="eval-section">
-                <span class="section-label">Command Word / Question Type</span>
-                <div class="eval-box badge-container">${bdExtras}<span class="command-pill">${esc(result.command_word)}</span></div>
-            </div>
-        </div>
-        <div class="eval-section">
-            <span class="section-label">Examiner Gap Explanation</span>
-            <div class="eval-box explanation-box">${esc(result.explanation)}</div>
-        </div>
-        ${modelSection}
-        <div class="eval-section">
-            <span class="section-label">Remediation &amp; Study Tips</span>
-            <div class="eval-box remediation-box">${esc(result.remediation_tips)}</div>
-        </div>`;
+        <div class="diag-page-quiz-placeholder" data-page-quiz="1"></div>`;
 }
 
 // Render 2-4 page results into the multi-results container
@@ -1329,15 +1312,182 @@ function renderMultiDiagnosticResults(results, filenames) {
         </div>`
     ).join('');
 
-    // Render interactive MCQ quiz into each MCQ page placeholder
+    // Render the interactive MCQ quiz or structured breakdown into each page placeholder
     results.forEach((result, i) => {
+        const pageEl = document.getElementById(`multi-page-${i}`);
+        const placeholder = pageEl && pageEl.querySelector('[data-page-quiz]');
+        if (!placeholder) return;
         if (result.question_type === 'MCQ') {
-            const pageEl = document.getElementById(`multi-page-${i}`);
-            const placeholder = pageEl && pageEl.querySelector('[data-page-mcq]');
-            if (placeholder) renderMCQQuiz(result.mcq_analysis || [], placeholder, `p${i}`);
+            renderMCQQuiz(result.mcq_analysis || [], placeholder, `p${i}`);
+        } else {
+            renderStructuredQuiz(result.structured_analysis || [], placeholder, `p${i}`);
         }
     });
 }
+
+// ============================================================
+// Notes → Questions (AI-generated practice quiz from handwritten notes)
+// ============================================================
+
+let _notesFiles = [];
+
+function _renderNotesFileList() {
+    const list = document.getElementById('notes-file-list');
+    list.innerHTML = _notesFiles.map((f, i) => `
+        <div class="notes-file-chip">
+            <span>${_esc(f.name)}</span>
+            <button type="button" data-idx="${i}" class="notes-file-remove" aria-label="Remove file">×</button>
+        </div>`).join('');
+}
+
+document.getElementById('notes-dropzone').addEventListener('click', () => {
+    document.getElementById('notes-file-input').click();
+});
+document.getElementById('notes-file-input').addEventListener('change', e => {
+    _notesFiles = [..._notesFiles, ...Array.from(e.target.files || [])].slice(0, 4);
+    _renderNotesFileList();
+    e.target.value = '';
+});
+document.getElementById('notes-dropzone').addEventListener('dragover', e => {
+    e.preventDefault();
+    document.getElementById('notes-dropzone').classList.add('drag-over');
+});
+document.getElementById('notes-dropzone').addEventListener('dragleave', () => {
+    document.getElementById('notes-dropzone').classList.remove('drag-over');
+});
+document.getElementById('notes-dropzone').addEventListener('drop', e => {
+    e.preventDefault();
+    document.getElementById('notes-dropzone').classList.remove('drag-over');
+    const dropped = Array.from(e.dataTransfer.files || []).filter(f => f.type.startsWith('image/'));
+    _notesFiles = [..._notesFiles, ...dropped].slice(0, 4);
+    _renderNotesFileList();
+});
+document.getElementById('notes-file-list').addEventListener('click', e => {
+    const btn = e.target.closest('.notes-file-remove');
+    if (!btn) return;
+    _notesFiles.splice(parseInt(btn.dataset.idx), 1);
+    _renderNotesFileList();
+});
+
+const _notesQuizStore = { questions: [] };
+
+document.getElementById('generate-notes-quiz-btn').addEventListener('click', async () => {
+    const btn = document.getElementById('generate-notes-quiz-btn');
+    if (!_notesFiles.length) {
+        alert('Please upload at least one photo of your notes first.');
+        return;
+    }
+
+    const subjectHint = document.getElementById('notes-subject-input').value.trim();
+    const count = document.getElementById('notes-count-select').value;
+
+    btn.innerHTML = '<span class="loader"></span> Generating Questions…';
+    btn.disabled = true;
+    lucide.createIcons();
+
+    const formData = new FormData();
+    _notesFiles.forEach(f => formData.append('files', f));
+    formData.append('subject_hint', subjectHint);
+    formData.append('count', count);
+
+    const auth = authLoad();
+    const headers = auth?.token ? { 'Authorization': `Bearer ${auth.token}` } : {};
+
+    try {
+        const res = await fetch(`${API_BASE}/api/notes/generate-questions`, { method: 'POST', body: formData, headers });
+        if (res.status === 403) {
+            const data = await res.json().catch(() => ({}));
+            _showAccountStatusModal(data.detail || 'Access denied. Please contact the admin.');
+            return;
+        }
+        if (!res.ok) throw new Error(`API error: ${res.status}`);
+        const result = await res.json();
+        renderNotesQuiz(result);
+        activityLog('notes_quiz_generated', `${_notesFiles.length} page(s)`);
+    } catch (err) {
+        console.error('Notes question generation failed', err);
+        alert('Question generation failed — the server could not process your notes. Please try again.');
+    } finally {
+        btn.innerHTML = '<i data-lucide="sparkles"></i><span>Generate Questions</span>';
+        btn.disabled = false;
+        lucide.createIcons();
+    }
+});
+
+function renderNotesQuiz(result) {
+    document.getElementById('notes-quiz-placeholder').classList.add('hidden');
+    document.getElementById('notes-quiz-content').classList.remove('hidden');
+    document.getElementById('notes-quiz-summary').textContent = result.topic_summary || '';
+
+    const questions = result.questions || [];
+    _notesQuizStore.questions = questions;
+    document.getElementById('notes-quiz-count-badge').textContent = `${questions.length} Q`;
+
+    const block = document.getElementById('notes-quiz-block');
+    block.innerHTML = questions.map((q, i) => {
+        const isMCQ = (q.question_type || '').toLowerCase().includes('mcq') && q.options;
+        if (isMCQ) {
+            return `
+                <div class="mcq-quiz-card" data-qi="${i}">
+                    <div class="mcq-quiz-qno">Q${q.question_no || i + 1} · MCQ</div>
+                    <p class="mcq-quiz-text">${_esc(q.question_text)}</p>
+                    <div class="mcq-quiz-options">
+                        ${['A','B','C','D'].map(letter => `
+                            <button class="mcq-opt-btn notes-opt-btn" data-qi="${i}" data-letter="${letter}">
+                                <span class="mcq-opt-letter">${letter}</span>
+                                <span class="mcq-opt-text">${_esc((q.options || {})[letter] || '')}</span>
+                            </button>`).join('')}
+                    </div>
+                    <div class="mcq-quiz-explanation" id="notes-exp-${i}" style="display:none">${_formatText(q.explanation)}</div>
+                </div>`;
+        }
+        return `
+            <div class="mcq-quiz-card notes-short-card" data-qi="${i}">
+                <div class="mcq-quiz-qno">Q${q.question_no || i + 1} · Short Answer</div>
+                <p class="mcq-quiz-text">${_esc(q.question_text)}</p>
+                <div class="mcq-ask-row" style="justify-content:flex-start">
+                    <button class="structured-ask-btn notes-reveal-btn" data-qi="${i}">Reveal Answer</button>
+                </div>
+                <div class="mcq-quiz-explanation" id="notes-exp-${i}" style="display:none">
+                    <p><strong>Model Answer:</strong> ${_esc(q.correct_answer)}</p>
+                    ${_formatText(q.explanation)}
+                </div>
+            </div>`;
+    }).join('');
+}
+
+document.getElementById('notes-quiz-block').addEventListener('click', e => {
+    const revealBtn = e.target.closest('.notes-reveal-btn');
+    if (revealBtn) {
+        const expEl = document.getElementById(`notes-exp-${revealBtn.dataset.qi}`);
+        if (expEl) expEl.style.display = '';
+        revealBtn.disabled = true;
+        revealBtn.textContent = 'Answer Revealed';
+        return;
+    }
+
+    const optBtn = e.target.closest('.notes-opt-btn');
+    if (!optBtn) return;
+    const card = optBtn.closest('.mcq-quiz-card');
+    if (card.classList.contains('answered')) return;
+
+    const qi = parseInt(optBtn.dataset.qi);
+    const q  = _notesQuizStore.questions[qi];
+    if (!q) return;
+
+    const selected  = optBtn.dataset.letter;
+    const isCorrect = selected === q.correct_answer;
+
+    card.classList.add('answered', isCorrect ? 'answered-correct' : 'answered-wrong');
+    card.querySelectorAll('.notes-opt-btn').forEach(b => {
+        b.disabled = true;
+        if (b.dataset.letter === q.correct_answer) b.classList.add('mcq-opt-correct');
+        if (b.dataset.letter === selected && !isCorrect) b.classList.add('mcq-opt-wrong');
+    });
+
+    const expEl = document.getElementById(`notes-exp-${qi}`);
+    if (expEl) expEl.style.display = '';
+});
 
 // ============================================================
 // A Level Advisor
@@ -1727,6 +1877,63 @@ const _origTitles = {
     'al-advisor': ['A Level Advisor & University Guide', 'Select A Levels, check HSC equivalence, and get matched university recommendations'],
     diagnostics: ['Script Diagnostics', 'Upload handwritten exam scripts for Cambridge keyword gap analysis'],
 };
+
+// ============================================================
+// Global QS-ranked University Directory
+// ============================================================
+
+const qsDirState = { offset: 0, limit: 50, search: '', country: '', loaded: false };
+let _qsSearchTimer = null;
+
+async function loadQsUniversities(reset) {
+    if (reset) {
+        qsDirState.offset = 0;
+        document.getElementById('qs-directory-body').innerHTML = '';
+    }
+    const params = new URLSearchParams({
+        search: qsDirState.search,
+        country: qsDirState.country,
+        limit: qsDirState.limit,
+        offset: qsDirState.offset,
+    });
+    const data = await apiFetch(`/api/universities/qs?${params.toString()}`);
+    if (!data) return;
+
+    document.getElementById('qs-total-badge').textContent = `${data.total.toLocaleString()} universities`;
+
+    if (qsDirState.offset === 0) {
+        const countrySel = document.getElementById('qs-country-select');
+        const current = countrySel.value;
+        countrySel.innerHTML = '<option value="">All countries</option>' +
+            data.countries.map(c => `<option value="${_esc(c)}">${_esc(c)}</option>`).join('');
+        countrySel.value = current;
+    }
+
+    const tbody = document.getElementById('qs-directory-body');
+    tbody.insertAdjacentHTML('beforeend', data.results.map(u => `
+        <tr>
+            <td><span class="qs-rank-pill">#${_esc(u.rank)}</span></td>
+            <td>${_esc(u.name)}</td>
+            <td>${_esc(u.country)}</td>
+        </tr>`).join(''));
+
+    qsDirState.offset += data.results.length;
+    qsDirState.loaded = true;
+    document.getElementById('qs-load-more-btn').style.display = qsDirState.offset >= data.total ? 'none' : '';
+}
+
+document.getElementById('qs-search-input').addEventListener('input', e => {
+    clearTimeout(_qsSearchTimer);
+    qsDirState.search = e.target.value.trim();
+    _qsSearchTimer = setTimeout(() => loadQsUniversities(true), 350);
+});
+
+document.getElementById('qs-country-select').addEventListener('change', e => {
+    qsDirState.country = e.target.value;
+    loadQsUniversities(true);
+});
+
+document.getElementById('qs-load-more-btn').addEventListener('click', () => loadQsUniversities(false));
 
 // ============================================================
 // University Checker
@@ -2895,6 +3102,7 @@ const PROFILE_TAB_NAMES = {
     'al-advisor': 'A Level Advisor',
     'uni-checker': 'University Eligibility Check',
     diagnostics: 'Script Diagnostics',
+    'notes-quiz': 'Notes → Questions',
     'ssc-advisor': 'HSC Advisor',
     'new-ssc-advisor': 'SSC Advisor',
     admin: 'Admin Panel',

@@ -1,0 +1,112 @@
+import os
+import re
+import json
+import base64
+import logging
+from typing import Any, Dict, List, Tuple
+
+logger = logging.getLogger(__name__)
+
+ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
+
+_client = None
+
+def _get_client():
+    global _client
+    if _client is not None:
+        return _client
+    if not ANTHROPIC_API_KEY:
+        return None
+    try:
+        import anthropic
+        _client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
+        return _client
+    except ImportError:
+        logger.warning("anthropic package not available.")
+        return None
+
+
+def _image_to_base64(image_bytes: bytes, filename: str) -> Tuple[str, str]:
+    ext = (filename or "").rsplit(".", 1)[-1].lower()
+    media_map = {"jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png",
+                 "gif": "image/gif", "webp": "image/webp"}
+    media_type = media_map.get(ext, "image/jpeg")
+    return base64.standard_b64encode(image_bytes).decode("utf-8"), media_type
+
+
+_SYSTEM_PROMPT = (
+    "You are an expert exam question setter and tutor. You read photographs of a student's "
+    "handwritten study notes and generate original practice questions that test understanding "
+    "of exactly what is written in the notes — never introduce facts, figures, dates, or topics "
+    "that are not present or directly implied in the notes.\n\n"
+    "Mix question types roughly evenly: multiple-choice (4 options) and short-answer questions. "
+    "Vary difficulty from simple recall to applying the concept. Every question must include a "
+    "correct answer and a clear explanation a student can learn from.\n\n"
+    "FORMATTING for the explanation field: use \\n\\n between distinct points and '- ' at the "
+    "start of a line for bullet points where useful; use **word** to bold a key term the student "
+    "should remember. Keep explanations concise and concrete."
+)
+
+_USER_PROMPT_TEMPLATE = (
+    "These photographs show a student's handwritten study notes{subject_clause}. Generate exactly "
+    "{count} original practice questions that test the material covered in these notes only.\n\n"
+    "For each question:\n"
+    "  - If MCQ: give 4 plausible options (A-D), the correct_answer as the letter, and an "
+    "explanation of why that option is correct and briefly why the others are wrong.\n"
+    "  - If Short Answer: set options to null, correct_answer to a concise model answer "
+    "(1-3 sentences), and an explanation of the key reasoning/points expected.\n\n"
+    "Return ONLY valid JSON (no markdown fences, no commentary), exactly this shape:\n"
+    '{{"topic_summary":"<1-2 sentence summary of what these notes cover>",'
+    '"questions":['
+    '{{"question_no":1,"question_type":"<MCQ|Short Answer>",'
+    '"question_text":"<the question>",'
+    '"options":{{"A":"...","B":"...","C":"...","D":"..."}},'
+    '"correct_answer":"<A|B|C|D for MCQ, or the model answer text for Short Answer>",'
+    '"explanation":"<why this is correct>"}}'
+    ']}}'
+)
+
+
+def generate_questions_from_notes(
+    images: List[Tuple[bytes, str]],
+    subject_hint: str = "",
+    count: int = 8,
+) -> Dict[str, Any]:
+    """
+    images: list of (image_bytes, filename) tuples — one or more photographed pages of notes.
+    Returns {"topic_summary": str, "questions": [...]}.
+    """
+    client = _get_client()
+    if client is None:
+        raise RuntimeError("ANTHROPIC_API_KEY is not configured — cannot generate questions.")
+
+    count = max(3, min(int(count or 8), 15))
+
+    content = []
+    for image_bytes, filename in images:
+        b64, media_type = _image_to_base64(image_bytes, filename)
+        content.append({
+            "type": "image",
+            "source": {"type": "base64", "media_type": media_type, "data": b64},
+        })
+
+    subject_clause = f" on {subject_hint}" if subject_hint else ""
+    prompt = _USER_PROMPT_TEMPLATE.format(subject_clause=subject_clause, count=count)
+    content.append({"type": "text", "text": prompt})
+
+    try:
+        response = client.messages.create(
+            model="claude-sonnet-4-6",
+            max_tokens=8192,
+            system=_SYSTEM_PROMPT,
+            messages=[{"role": "user", "content": content}],
+        )
+        raw = response.content[0].text.strip()
+        raw = re.sub(r"```(?:json)?", "", raw).strip().rstrip("`").strip()
+        m = re.search(r"\{[\s\S]*\}", raw)
+        if m:
+            raw = m.group(0)
+        return json.loads(raw)
+    except Exception as e:
+        logger.error(f"Notes question generation error: {e}")
+        raise

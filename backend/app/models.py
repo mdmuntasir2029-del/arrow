@@ -88,6 +88,17 @@ class UniversityEntry(Base):
     ol_strong_json = Column(Text, nullable=False, default="[]")
 
 
+class QsUniversity(Base):
+    """Global university directory sourced from the QS World University Rankings."""
+    __tablename__ = "qs_universities"
+
+    id        = Column(Integer, primary_key=True, autoincrement=True)
+    rank      = Column(String(20), nullable=False)     # e.g. "1", "601-610", "1401+"
+    rank_sort = Column(Integer, nullable=False, index=True)
+    name      = Column(String(300), nullable=False, index=True)
+    country   = Column(String(100), nullable=False, index=True)
+
+
 class DiagnosticExample(Base):
     """
     Stores every completed script diagnostic as a few-shot training example.

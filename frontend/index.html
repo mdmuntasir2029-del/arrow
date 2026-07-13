@@ -17,7 +17,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="css/style.css?v=29">
+    <link rel="stylesheet" href="css/style.css?v=30">
 </head>
 <body>
     <div class="app-container">
@@ -50,6 +50,10 @@
                 <button class="nav-btn" data-tab="diagnostics">
                     <i data-lucide="file-check-2"></i>
                     <span>Script Diagnostics</span>
+                </button>
+                <button class="nav-btn" data-tab="notes-quiz">
+                    <i data-lucide="notebook-pen"></i>
+                    <span>Notes → Questions</span>
                 </button>
 
                 <div class="nav-group-label">National Curriculum</div>
@@ -1070,12 +1074,10 @@
                             <div class="board-pills">
                                 <label class="board-pill active"><input type="radio" name="board_system" value="cambridge_ol" checked><span>Cambridge O Level</span></label>
                                 <label class="board-pill"><input type="radio" name="board_system" value="cambridge_al"><span>Cambridge A Level</span></label>
-                                <label class="board-pill"><input type="radio" name="board_system" value="bd_ssc"><span>Bangladesh SSC</span></label>
-                                <label class="board-pill"><input type="radio" name="board_system" value="bd_hsc"><span>Bangladesh HSC</span></label>
                             </div>
                         </div>
 
-                        <!-- Cambridge: Subject selector (shown for cambridge_ol / cambridge_al) -->
+                        <!-- Subject selector -->
                         <div id="cambridge-subject-row" style="margin-top:14px">
                             <span class="board-selector-label">Subject</span>
                             <select id="cambridge-subject-select" class="styled-select" style="margin-top:6px;width:100%">
@@ -1095,25 +1097,6 @@
                                 <option value="Combined Science 5129">Combined Science 5129</option>
                                 <option value="Islamiyat 2058">Islamiyat 2058</option>
                             </select>
-                        </div>
-
-                        <!-- BD: Subject selector (shown only for bd_ssc / bd_hsc) -->
-                        <div id="bd-subject-row" style="display:none;margin-top:14px">
-                            <span class="board-selector-label">Subject</span>
-                            <select id="bd-subject-select" class="styled-select" style="margin-top:6px;width:100%">
-                                <option value="">— select a subject —</option>
-                            </select>
-                        </div>
-
-                        <!-- BD: CQ structure quick reference (shown only for bd_ssc / bd_hsc) -->
-                        <div id="bd-cq-reference" class="cq-reference-card" style="display:none;margin-top:14px">
-                            <div class="cq-ref-title">সৃজনশীল প্রশ্ন (CQ) Structure</div>
-                            <div class="cq-ref-rows">
-                                <div class="cq-ref-row"><span class="cq-part-tag cq-ka">ক</span><span class="cq-ref-label">জ্ঞান · Knowledge</span><span class="cq-ref-marks">1 mark</span></div>
-                                <div class="cq-ref-row"><span class="cq-part-tag cq-kha">খ</span><span class="cq-ref-label">অনুধাবন · Comprehension</span><span class="cq-ref-marks">2 marks</span></div>
-                                <div class="cq-ref-row"><span class="cq-part-tag cq-ga">গ</span><span class="cq-ref-label">প্রয়োগ · Application</span><span class="cq-ref-marks">3 marks</span></div>
-                                <div class="cq-ref-row"><span class="cq-part-tag cq-gha">ঘ</span><span class="cq-ref-label">উচ্চতর দক্ষতা · HOTS</span><span class="cq-ref-marks">4 marks</span></div>
-                            </div>
                         </div>
 
                         <div class="diag-slots" style="margin-top:16px">
@@ -1164,6 +1147,10 @@
                                 <i data-lucide="sparkles"></i>
                                 <span>Evaluate</span>
                             </button>
+                            <button class="btn btn-stop-eval hidden" id="stop-diagnostic-btn" aria-label="Stop evaluation">
+                                <i data-lucide="square"></i>
+                                <span>Stop</span>
+                            </button>
                         </div>
                     </div>
 
@@ -1180,15 +1167,10 @@
                             <div class="eval-header" id="diag-eval-header">
                                 <h3>Diagnostics Report</h3>
                                 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-                                    <!-- BD: CQ part badge (hidden for Cambridge) -->
-                                    <span class="cq-part-result-tag" id="diag-cq-part-tag" style="display:none"></span>
-                                    <!-- BD: marks estimate (hidden for Cambridge) -->
-                                    <span class="cq-marks-result" id="diag-marks-result" style="display:none"></span>
-                                    <span class="badge" id="diag-gap-badge">Keyword Gap</span>
+                                    <span class="badge badge-info" id="diag-type-badge">—</span>
                                 </div>
                             </div>
 
-                            <!-- Hidden for MCQ: paper context -->
                             <div class="eval-section" id="diag-context-section">
                                 <span class="section-label">Context / Question Topic</span>
                                 <div class="eval-box" id="diag-question">—</div>
@@ -1197,42 +1179,78 @@
                             <!-- MCQ interactive quiz (rendered by JS) -->
                             <div id="diag-mcq-block" style="display:none"></div>
 
-                            <!-- Structured Q&A sections (hidden for MCQ papers) -->
-                            <div id="diag-structured-block">
-                                <div class="eval-grid-rows">
-                                    <div class="eval-section">
-                                        <span class="section-label">Transcribed Answer</span>
-                                        <div class="eval-box italics" id="diag-answer">"Light bends when it exits pool into the air."</div>
-                                    </div>
-                                    <div class="eval-section">
-                                        <span class="section-label">Command Word / Question Type</span>
-                                        <div class="eval-box badge-container">
-                                            <span class="command-pill" id="diag-command">Explain</span>
-                                        </div>
-                                    </div>
-                                </div>
+                            <!-- Structured Q&A per-question cards (rendered by JS) -->
+                            <div id="diag-structured-block" style="display:none"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
 
-                                <div class="eval-section">
-                                    <span class="section-label">Examiner Gap Explanation</span>
-                                    <div class="eval-box explanation-box" id="diag-explanation">
-                                        Explanation text detailing missing links.
-                                    </div>
-                                </div>
+            <!-- TAB: NOTES → QUESTIONS -->
+            <section id="tab-notes-quiz" class="tab-section">
+                <div class="auth-wall" id="notes-quiz-auth-wall">
+                    <div class="auth-wall-inner">
+                        <div class="auth-wall-icon"><i data-lucide="lock-keyhole"></i></div>
+                        <h3>Sign in to generate practice questions</h3>
+                        <p>Create a free Arrow account or sign in to turn your handwritten notes into a practice quiz.</p>
+                        <div class="auth-wall-btns">
+                            <button class="btn btn-primary" onclick="openModal('login')">Sign In</button>
+                            <button class="btn btn-secondary" onclick="openModal('register')">Create Account</button>
+                        </div>
+                    </div>
+                </div>
 
-                                <!-- BD: Model answer (hidden for Cambridge) -->
-                                <div class="eval-section" id="diag-model-answer-wrap" style="display:none">
-                                    <span class="section-label">Full-Mark Model Answer</span>
-                                    <div class="eval-box model-answer-box" id="diag-model-answer"></div>
-                                </div>
+                <div class="diagnostics-layout">
+                    <!-- Notes Upload Side -->
+                    <div class="glass-card drop-pane">
+                        <h3>Upload Handwritten Notes</h3>
+                        <p class="section-description">Photograph your study notes and Arrow AI will generate an original practice quiz — a mix of multiple-choice and short-answer questions — covering exactly what's in them.</p>
+
+                        <div class="form-group" style="margin-top:14px">
+                            <label class="form-label">Subject <span style="opacity:.55;font-weight:400">(optional — helps tailor question style)</span></label>
+                            <input type="text" id="notes-subject-input" class="styled-select" style="width:100%" placeholder="e.g. Physics 5054 — Electricity">
+                        </div>
+
+                        <div class="form-group" style="margin-top:14px">
+                            <label class="form-label">Number of Questions</label>
+                            <select id="notes-count-select" class="styled-select" style="width:100%">
+                                <option value="5">5 questions</option>
+                                <option value="8" selected>8 questions</option>
+                                <option value="12">12 questions</option>
+                            </select>
+                        </div>
+
+                        <div class="upload-dropzone" id="notes-dropzone" style="margin-top:16px">
+                            <i data-lucide="image-plus" class="dropzone-icon"></i>
+                            <p>Drag photos of your notes here or <span>browse files</span></p>
+                            <input type="file" id="notes-file-input" accept="image/*" multiple style="display:none">
+                        </div>
+                        <div class="notes-file-list" id="notes-file-list"></div>
+
+                        <div class="diagnostic-actions">
+                            <button class="btn btn-primary btn-block" id="generate-notes-quiz-btn">
+                                <i data-lucide="sparkles"></i>
+                                <span>Generate Questions</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Generated Quiz Side -->
+                    <div class="glass-card evaluation-pane" id="notes-quiz-results-card">
+                        <div class="pane-placeholder" id="notes-quiz-placeholder">
+                            <i data-lucide="notebook-pen"></i>
+                            <p>Upload a photo of your notes to generate a practice quiz</p>
+                        </div>
+                        <div class="evaluation-content hidden" id="notes-quiz-content">
+                            <div class="eval-header">
+                                <h3>Practice Quiz</h3>
+                                <span class="badge badge-info" id="notes-quiz-count-badge">—</span>
                             </div>
-
-                            <!-- Hidden for MCQ: remediation -->
-                            <div class="eval-section" id="diag-remediation-section">
-                                <span class="section-label">Remediation &amp; Study Tips</span>
-                                <div class="eval-box remediation-box" id="diag-remediation">
-                                    Study tips text.
-                                </div>
+                            <div class="eval-section">
+                                <span class="section-label">What These Notes Cover</span>
+                                <div class="eval-box" id="notes-quiz-summary">—</div>
                             </div>
+                            <div id="notes-quiz-block"></div>
                         </div>
                     </div>
                 </div>
@@ -1462,6 +1480,42 @@
                             <span class="uc-curric-desc">SSC + HSC GPA → BD university eligibility</span>
                         </button>
                     </div>
+                </div>
+
+                <!-- Global QS-ranked university directory (search / filter, independent of grade matching above) -->
+                <div class="glass-card qs-directory-card" id="qs-directory-card" style="margin-bottom:24px">
+                    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px">
+                        <h3 class="card-title" style="margin:0">
+                            <i data-lucide="globe" style="width:18px;height:18px;vertical-align:middle;margin-right:6px"></i>
+                            Global University Directory
+                        </h3>
+                        <span class="qs-total-badge" id="qs-total-badge">— universities</span>
+                    </div>
+
+                    <div class="qs-directory-controls">
+                        <div class="qs-search-wrap">
+                            <i data-lucide="search"></i>
+                            <input type="text" id="qs-search-input" placeholder="Search by university name…" autocomplete="off">
+                        </div>
+                        <select class="form-select" id="qs-country-select" style="max-width:220px">
+                            <option value="">All countries</option>
+                        </select>
+                    </div>
+
+                    <div class="qs-directory-table-wrap">
+                        <table class="qs-directory-table">
+                            <thead>
+                                <tr><th style="width:15%">QS Rank</th><th>University</th><th style="width:30%">Country</th></tr>
+                            </thead>
+                            <tbody id="qs-directory-body"></tbody>
+                        </table>
+                    </div>
+
+                    <div style="text-align:center;margin-top:16px">
+                        <button class="btn btn-secondary" id="qs-load-more-btn">Load more universities</button>
+                    </div>
+
+                    <p class="qs-directory-caption">The world's best universities chosen from the QS 5000 rankings.</p>
                 </div>
 
                 <!-- Cambridge mode -->
@@ -1739,6 +1793,6 @@
         </div>
     </div>
 
-    <script src="js/app.js?v=31"></script>
+    <script src="js/app.js?v=32"></script>
 </body>
 </html>

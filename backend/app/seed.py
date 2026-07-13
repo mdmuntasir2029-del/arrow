@@ -1,6 +1,7 @@
 import json
+import os
 from app.core.database import Base, engine, SessionLocal
-from app.models import Subject, SubjectStats, SubjectPrerequisite, UniversityPathway, UniversityEntry, DiagnosticExample
+from app.models import Subject, SubjectStats, SubjectPrerequisite, UniversityPathway, UniversityEntry, DiagnosticExample, QsUniversity
 
 # ── O Level subjects ──────────────────────────────────────────────────────────
 # Codes verified against the official cambridgeinternational.org syllabus list.
@@ -641,6 +642,21 @@ def _seed_universities(db):
     print(f"University entries: {count_added} added, {count_updated} updated.")
 
 
+def _seed_qs_universities(db):
+    """
+    Loads the QS World University Rankings directory (name + country, real published
+    data) from the bundled JSON asset. Runs once — the table is treated as immutable
+    reference data once populated.
+    """
+    data_path = os.path.join(os.path.dirname(__file__), "data", "qs_rankings.json")
+    with open(data_path, encoding="utf-8") as f:
+        rows = json.load(f)
+    for r in rows:
+        db.add(QsUniversity(rank=r["rank"], rank_sort=r["rank_sort"], name=r["name"], country=r["country"]))
+    db.commit()
+    print(f"Seeded {len(rows)} QS-ranked universities.")
+
+
 def seed_database():
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
@@ -705,6 +721,10 @@ def seed_database():
         # ── Diagnostic examples (seed once; user uploads accumulate over time) ─
         if not db.query(DiagnosticExample).first():
             _seed_diagnostic_examples(db)
+
+        # ── QS World University Rankings directory (seed once) ────────────────
+        if not db.query(QsUniversity).first():
+            _seed_qs_universities(db)
 
         print("Database seeding completed.")
     except Exception as e:

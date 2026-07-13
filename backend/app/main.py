@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 
 from app.core.database import get_db, Base, engine, DATABASE_URL
-from app.models import Subject, SubjectStats, UniversityEntry, User, ActivityLog
+from app.models import Subject, SubjectStats, UniversityEntry, User, ActivityLog, QsUniversity
 from app.schemas import (
     SubjectSchema, SubjectStatsSchema, RecommendationRequest,
     RecommendationResponse, DiagnosticResult,
@@ -16,9 +16,12 @@ from app.schemas import (
     ForgotPasswordRequest, ResetPasswordRequest,
     AdminSetPasswordRequest, AnalyticsEventRequest,
     ChatRequest, ChatResponse,
+    QsUniversityListResponse,
+    NotesQuestionsResult,
 )
 from app.services.recommendation import get_recommendations_workflow
 from app.services.ocr_service import parse_transcript_with_llm, diagnose_handwritten_script_with_llm
+from app.services.notes_service import generate_questions_from_notes
 from app.services.chat_service import chat_with_llm
 from app.services.auth_service import hash_password, verify_password, create_token, get_current_user, get_optional_user
 from app.services.email_service import send_otp_email
@@ -164,8 +167,8 @@ async def upload_diagnostics(
     """
     Ingests handwritten marked script pages and parses structural keyword gaps
     vs. core conceptual errors.
-    board_system: cambridge_ol | cambridge_al | bd_ssc | bd_hsc
-    subject_hint: optional subject name (e.g. "Physics", "Bangla") for BD boards
+    board_system: cambridge_ol | cambridge_al
+    subject_hint: subject name, e.g. "Physics 5054"
     """
     if not file.content_type.startswith("image/"):
         raise HTTPException(status_code=400, detail="Please upload a photo/image of the handwritten script.")
@@ -179,6 +182,31 @@ async def upload_diagnostics(
         return analysis
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to diagnose script: {str(e)}")
+
+
+@app.post("/api/notes/generate-questions", response_model=NotesQuestionsResult)
+async def generate_questions(
+    files: List[UploadFile] = File(...),
+    subject_hint: str = Form(""),
+    count: int = Form(8),
+    _: User = Depends(get_current_user),
+):
+    """
+    Reads one or more photographed pages of handwritten study notes and generates
+    original practice questions (MCQ + short answer) covering that material.
+    """
+    if len(files) > 4:
+        raise HTTPException(status_code=400, detail="Please upload at most 4 pages of notes at a time.")
+    for f in files:
+        if not f.content_type.startswith("image/"):
+            raise HTTPException(status_code=400, detail="Please upload photos/images of your handwritten notes.")
+
+    try:
+        images = [(await f.read(), f.filename) for f in files]
+        result = generate_questions_from_notes(images, subject_hint=subject_hint, count=count)
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to generate questions: {str(e)}")
 
 @app.post("/api/recommend", response_model=RecommendationResponse)
 def get_recommendation(
@@ -194,6 +222,38 @@ def get_recommendation(
         return response
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Recommendation computation failed: {str(e)}")
+
+
+# ── QS World University Rankings directory ─────────────────────────────────────
+@app.get("/api/universities/qs", response_model=QsUniversityListResponse)
+def list_qs_universities(
+    search: str = "",
+    country: str = "",
+    limit: int = 50,
+    offset: int = 0,
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+):
+    """
+    Searches the QS World University Rankings directory (real published rank,
+    name and country for every ranked institution).
+    """
+    q = db.query(QsUniversity)
+    if search:
+        q = q.filter(QsUniversity.name.ilike(f"%{search}%"))
+    if country:
+        q = q.filter(QsUniversity.country == country)
+    total = q.count()
+    rows = (
+        q.order_by(QsUniversity.rank_sort.asc(), QsUniversity.name.asc())
+        .offset(max(offset, 0))
+        .limit(min(max(limit, 1), 100))
+        .all()
+    )
+    countries = [
+        c for (c,) in db.query(QsUniversity.country).distinct().order_by(QsUniversity.country.asc()).all()
+    ]
+    return QsUniversityListResponse(total=total, results=rows, countries=countries)
 
 
 # ── Auth ──────────────────────────────────────────────────────────────────────

@@ -135,24 +135,35 @@ class UniversityEntryCreate(BaseModel):
     ol_strong_json: str = "[]"
     website_url: Optional[str] = None
 
+# ── QS World University Rankings directory ────────────────────────────────────
+class QsUniversitySchema(BaseModel):
+    rank: str
+    name: str
+    country: str
+
+    class Config:
+        from_attributes = True
+
+class QsUniversityListResponse(BaseModel):
+    total: int
+    results: List[QsUniversitySchema]
+    countries: List[str]
+
 # ── Script diagnostics ────────────────────────────────────────────────────────
 class DiagnosticResult(BaseModel):
     question_context: str
-    student_answer: str
-    command_word: str
-    gap_type: str
-    explanation: Optional[str] = None
-    remediation_tips: Optional[str] = None
-    # BD national curriculum extras — None for Cambridge boards
-    cq_part: Optional[str] = None          # "ক" | "খ" | "গ" | "ঘ" | "N/A"
-    marks_available: Optional[int] = None  # 1 | 2 | 3 | 4
-    estimated_score: Optional[int] = None  # marks the student likely earned
-    model_answer: Optional[str] = None     # full-mark reference answer
-    # MCQ / question-type extras
     question_type: Optional[str] = None    # "MCQ" | "Structured"
-    mcq_analysis: Optional[List] = None    # list of {question_no, student_selected, correct_answer, is_correct, brief_explanation}
-    score_estimate: Optional[str] = None   # "3 out of 5"
     total_questions: Optional[int] = None
+    # MCQ papers: list of {question_no, question_text, options, correct_answer, explanation}
+    mcq_analysis: Optional[List] = None
+    # Structured papers: list of {question_no, question_topic, student_answer,
+    #                              command_word, gap_type, explanation, remediation_tips}
+    structured_analysis: Optional[List] = None
+
+# ── Notes → practice questions ─────────────────────────────────────────────────
+class NotesQuestionsResult(BaseModel):
+    topic_summary: str
+    questions: List[Dict]  # {question_no, question_type, question_text, options, correct_answer, explanation}
 
 # ── Auth ──────────────────────────────────────────────────────────────────────
 class RegisterRequest(BaseModel):

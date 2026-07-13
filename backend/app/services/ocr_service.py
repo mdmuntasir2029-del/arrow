@@ -531,6 +531,15 @@ _CAMBRIDGE_SUBJECT_CONTEXT = {
     ),
 }
 
+_FORMATTING_GUIDANCE = (
+    "\n\nFORMATTING RULES for all free-text fields (student_answer, explanation, remediation_tips):\n"
+    "  - Preserve the student's original line breaks in student_answer exactly as written (use \\n).\n"
+    "  - In explanation and remediation_tips, use \\n\\n between distinct points and '- ' at the start "
+    "    of a line for bullet points where you list multiple discrete marks lost or multiple tips.\n"
+    "  - Use **word** to bold a key term, keyword, or number that the student must remember.\n"
+    "  - Never return a single unbroken wall of text — break multi-point feedback into short lines."
+)
+
 _BOARD_SYSTEM_PROMPTS = {
     "cambridge_ol": (
         "You are a Senior Cambridge O Level Examiner with 20 years of marking experience.\n"
@@ -542,6 +551,7 @@ _BOARD_SYSTEM_PROMPTS = {
         "    mark-scheme keywords, required logical chain, or precise scientific language.\n\n"
         "Always reference specific Cambridge O Level mark-scheme language (CAIE syllabus) in your explanation.\n"
         "Always make remediation_tips concrete and actionable — not generic study advice."
+        + _FORMATTING_GUIDANCE
     ),
     "cambridge_al": (
         "You are a Senior Cambridge A Level Examiner with 20 years of marking experience.\n"
@@ -553,37 +563,7 @@ _BOARD_SYSTEM_PROMPTS = {
         "    mark-scheme keywords, required logical chain, or precise scientific language.\n\n"
         "Always reference specific Cambridge A Level mark-scheme criteria (AO1/AO2/AO3) in your explanation.\n"
         "Always make remediation_tips concrete and actionable — not generic study advice."
-    ),
-    "bd_ssc": (
-        "You are a Senior SSC examiner from Bangladesh with 20 years of marking experience under NCTB "
-        "and the Bangladesh Education Boards (Dhaka, Chittagong, Rajshahi, Jessore, Comilla, etc.).\n\n"
-        "Bangladesh SSC Creative Question (সৃজনশীল প্রশ্ন) structure — memorise these marks:\n"
-        "  ক (জ্ঞান / Knowledge)        → 1 mark   — recall a fact verbatim from the NCTB textbook\n"
-        "  খ (অনুধাবন / Comprehension)  → 2 marks  — explain in own words, showing understanding\n"
-        "  গ (প্রয়োগ / Application)     → 3 marks  — apply concept to the given stimulus/scenario\n"
-        "  ঘ (উচ্চতর দক্ষতা / HOTS)   → 4 marks  — analyse, evaluate, or justify with reasoned argument\n\n"
-        "Gap type definitions:\n"
-        "  - 'Conceptual': wrong factual understanding, law, or formula per NCTB SSC syllabus.\n"
-        "  - 'Structural Keyword': concept is correct but lacks NCTB board mark-scheme keywords, "
-        "    required step-by-step derivation, or precise language the examiner expects.\n\n"
-        "Always cite the relevant NCTB chapter/concept. Always diagnose marks lost against the specific "
-        "CQ part's criteria. Write the model_answer field as a concise full-mark reference response."
-    ),
-    "bd_hsc": (
-        "You are a Senior HSC examiner from Bangladesh with 20 years of marking experience under NCTB "
-        "and the Bangladesh Intermediate and Secondary Education Boards.\n\n"
-        "Bangladesh HSC Creative Question (সৃজনশীল প্রশ্ন) structure — memorise these marks:\n"
-        "  ক (জ্ঞান / Knowledge)        → 1 mark   — recall a definition or fact from NCTB HSC textbook\n"
-        "  খ (অনুধাবন / Comprehension)  → 2 marks  — explain in own words with understanding\n"
-        "  গ (প্রয়োগ / Application)     → 3 marks  — apply concept to the given uddiipak (stimulus)\n"
-        "  ঘ (উচ্চতর দক্ষতা / HOTS)   → 4 marks  — analyse/evaluate/justify with reasoned argument\n\n"
-        "Gap type definitions:\n"
-        "  - 'Conceptual': wrong factual understanding, law, derivation, or formula per NCTB HSC syllabus.\n"
-        "  - 'Structural Keyword': concept is correct but lacks BISE mark-scheme keywords, required "
-        "    derivation steps, diagram labels, or precise HSC-level language.\n\n"
-        "Always cite the relevant NCTB HSC chapter/concept and stream (Science/Commerce/Humanities). "
-        "Always diagnose marks lost against the specific CQ part's criteria. "
-        "Write the model_answer field as a concise full-mark reference response."
+        + _FORMATTING_GUIDANCE
     ),
 }
 
@@ -591,46 +571,33 @@ _BOARD_SYSTEM_PROMPTS = {
 _MCQ_JSON_SHAPE = (
     '{"question_context":"<subject code + worksheet or paper title if visible>",'
     '"question_type":"MCQ",'
-    '"student_answer":"MCQ paper — interactive quiz below",'
-    '"command_word":"MCQ",'
-    '"gap_type":"Mixed",'
-    '"explanation":null,'
-    '"remediation_tips":null,'
-    '"score_estimate":null,'
     '"total_questions":<integer count of MCQ questions visible>,'
+    '"structured_analysis":null,'
     '"mcq_analysis":['
     '{"question_no":1,'
     '"question_text":"<full question text copied word-for-word from the paper>",'
     '"options":{"A":"<option A text>","B":"<option B text>","C":"<option C text>","D":"<option D text>"},'
     '"correct_answer":"<A|B|C|D>",'
-    '"explanation":"<why the correct answer is right; then for each wrong option, one sentence on why it is wrong>"}'
+    '"explanation":"<one line on why the correct answer is right, then one line per wrong option '
+    'formatted as \'A: <reason>\\nB: <reason>\' explaining why each is incorrect>"}'
     ']}'
 )
 
-# JSON shape for Cambridge structured Q&A papers
-_CAMBRIDGE_JSON_SHAPE = (
-    '{"question_context":"<topic and question>",'
+# JSON shape for Cambridge structured Q&A papers — one entry per question/sub-part on the page
+_STRUCTURED_JSON_SHAPE = (
+    '{"question_context":"<overall paper/page topic, e.g. subject + paper + section>",'
     '"question_type":"Structured",'
-    '"student_answer":"<transcribed text>",'
+    '"total_questions":<integer count of distinct questions or lettered sub-parts analysed>,'
+    '"mcq_analysis":null,'
+    '"structured_analysis":['
+    '{"question_no":1,'
+    '"question_topic":"<topic/command of this specific question or sub-part, e.g. "Q2(b) — Electrolysis">",'
+    '"student_answer":"<verbatim transcription of the student\'s written answer for this question/part, preserving line breaks>",'
     '"command_word":"<command word: State|Describe|Explain|Calculate|Compare|Define|Suggest|Show>",'
     '"gap_type":"<Conceptual|Structural Keyword>",'
-    '"explanation":"<detailed mark-loss breakdown>",'
-    '"remediation_tips":"<actionable study tips>",'
-    '"score_estimate":null,"total_questions":null,"mcq_analysis":null}'
-)
-
-# JSON shape for BD boards (includes CQ fields)
-_BD_JSON_SHAPE = (
-    '{"question_context":"<subject, topic, CQ part and stimulus if visible>",'
-    '"student_answer":"<verbatim transcription — Bangla or English as written>",'
-    '"command_word":"<CQ Part ক | CQ Part খ | CQ Part গ | CQ Part ঘ | Short Question | MCQ>",'
-    '"gap_type":"<Conceptual|Structural Keyword>",'
-    '"explanation":"<detailed mark-loss analysis per NCTB criteria for the specific CQ part>",'
-    '"remediation_tips":"<actionable tips referencing NCTB textbook chapter/concept>",'
-    '"cq_part":"<ক|খ|গ|ঘ|N/A>",'
-    '"marks_available":<1|2|3|4|null>,'
-    '"estimated_score":<integer marks student likely earned>,'
-    '"model_answer":"<concise full-mark reference answer for this CQ part>"}'
+    '"explanation":"<detailed mark-loss breakdown referencing mark-scheme language>",'
+    '"remediation_tips":"<actionable, concrete study tips>"}'
+    ']}'
 )
 
 _CAMBRIDGE_OL_USER_PROMPT = (
@@ -644,15 +611,16 @@ _CAMBRIDGE_OL_USER_PROMPT = (
     "  b. Copy each option (A, B, C, D) word-for-word.\n"
     "  c. Determine the correct answer using Cambridge O Level syllabus knowledge.\n"
     "  d. Explain why the correct answer is right (cite the concept/law/calculation), "
-    "then one sentence each on why A, B, C, D (the wrong ones) are incorrect.\n"
+    "then one line each on why A, B, C, D (the wrong ones) are incorrect.\n"
     "Return ONLY valid JSON (no markdown), exactly this shape:\n" + _MCQ_JSON_SHAPE + "\n\n"
-    "IF STRUCTURED Q&A PAPER:\n"
-    "  1. Transcribe the student's written answer verbatim.\n"
-    "  2. Identify the question topic and command word (State / Describe / Explain / Calculate / Compare / Define / Suggest / Show).\n"
+    "IF STRUCTURED Q&A PAPER — for EACH distinct question or lettered sub-part (a), (b), (c) on the page "
+    "that has a written response:\n"
+    "  1. Transcribe the student's written answer verbatim, preserving line breaks.\n"
+    "  2. Identify the question/part topic and command word (State / Describe / Explain / Calculate / Compare / Define / Suggest / Show).\n"
     "  3. Classify the gap type: Conceptual (wrong understanding) or Structural Keyword (right idea, missing mark-scheme language).\n"
     "  4. Write a detailed mark-loss explanation referencing Cambridge O Level mark-scheme language.\n"
     "  5. Give specific actionable remediation study tips.\n"
-    "Return ONLY valid JSON (no markdown), exactly this shape:\n" + _CAMBRIDGE_JSON_SHAPE
+    "Return ONLY valid JSON (no markdown), exactly this shape:\n" + _STRUCTURED_JSON_SHAPE
 )
 
 _CAMBRIDGE_AL_USER_PROMPT = (
@@ -666,44 +634,21 @@ _CAMBRIDGE_AL_USER_PROMPT = (
     "  b. Copy each option (A, B, C, D) word-for-word.\n"
     "  c. Determine the correct answer using Cambridge A Level syllabus knowledge.\n"
     "  d. Explain why the correct answer is right (referencing the relevant AO1/AO2/AO3 concept or calculation), "
-    "then one sentence each on why the wrong options are incorrect.\n"
+    "then one line each on why the wrong options are incorrect.\n"
     "Return ONLY valid JSON (no markdown), exactly this shape:\n" + _MCQ_JSON_SHAPE + "\n\n"
-    "IF STRUCTURED Q&A PAPER:\n"
-    "  1. Transcribe the student's written answer verbatim.\n"
-    "  2. Identify the question topic, AS or A2 level, and command word.\n"
+    "IF STRUCTURED Q&A PAPER — for EACH distinct question or lettered sub-part (a), (b), (c) on the page "
+    "that has a written response:\n"
+    "  1. Transcribe the student's written answer verbatim, preserving line breaks.\n"
+    "  2. Identify the question/part topic, AS or A2 level, and command word.\n"
     "  3. Classify the gap type: Conceptual (wrong understanding) or Structural Keyword (right idea, missing mark-scheme language).\n"
     "  4. Write a detailed mark-loss explanation referencing Cambridge A Level mark-scheme criteria (AO1/AO2/AO3).\n"
     "  5. Give specific actionable remediation study tips.\n"
-    "Return ONLY valid JSON (no markdown), exactly this shape:\n" + _CAMBRIDGE_JSON_SHAPE
+    "Return ONLY valid JSON (no markdown), exactly this shape:\n" + _STRUCTURED_JSON_SHAPE
 )
 
 _BOARD_PROMPTS_USER = {
     "cambridge_ol": _CAMBRIDGE_OL_USER_PROMPT,
     "cambridge_al": _CAMBRIDGE_AL_USER_PROMPT,
-    "bd_ssc": (
-        "Analyse this photographed handwritten Bangladesh SSC exam answer.\n\n"
-        "Tasks:\n"
-        "1. Identify the subject and which CQ part this answer is for (ক/খ/গ/ঘ), or whether it is a Short Question or MCQ.\n"
-        "2. Transcribe the student's written answer verbatim (Bangla or English as written).\n"
-        "3. Classify the gap type (Conceptual or Structural Keyword).\n"
-        "4. For the identified CQ part, state marks_available (ক=1, খ=2, গ=3, ঘ=4) and estimate how many the student earned.\n"
-        "5. Explain exactly which marks were lost and why, per NCTB SSC marking criteria for that CQ part.\n"
-        "6. Write a model_answer: a concise full-mark response for this specific CQ part.\n"
-        "7. Give actionable study tips referencing the NCTB SSC textbook chapter.\n\n"
-        "Return ONLY valid JSON (no markdown), exactly this shape:\n" + _BD_JSON_SHAPE
-    ),
-    "bd_hsc": (
-        "Analyse this photographed handwritten Bangladesh HSC exam answer.\n\n"
-        "Tasks:\n"
-        "1. Identify the subject, stream (Science/Commerce/Humanities), and which CQ part this answer is for (ক/খ/গ/ঘ), or whether it is a Short Question or MCQ.\n"
-        "2. Transcribe the student's written answer verbatim (Bangla or English as written).\n"
-        "3. Classify the gap type (Conceptual or Structural Keyword).\n"
-        "4. For the identified CQ part, state marks_available (ক=1, খ=2, গ=3, ঘ=4) and estimate how many the student earned.\n"
-        "5. Explain exactly which marks were lost and why, per NCTB HSC marking criteria for that CQ part.\n"
-        "6. Write a model_answer: a concise full-mark response for this specific CQ part.\n"
-        "7. Give actionable study tips referencing the NCTB HSC textbook chapter.\n\n"
-        "Return ONLY valid JSON (no markdown), exactly this shape:\n" + _BD_JSON_SHAPE
-    ),
 }
 
 def diagnose_handwritten_script_with_llm(
@@ -716,7 +661,7 @@ def diagnose_handwritten_script_with_llm(
     """
     Analyzes a photographed handwritten exam page.
     Classifies errors as Conceptual Gap or Structural Keyword gap.
-    board_system: 'cambridge_ol' | 'cambridge_al' | 'bd_ssc' | 'bd_hsc'
+    board_system: 'cambridge_ol' | 'cambridge_al'
 
     When db is supplied the function:
       - injects up to 5 recent examples as few-shot context into the prompt
@@ -724,7 +669,6 @@ def diagnose_handwritten_script_with_llm(
     """
     client = _get_client()
     board = board_system if board_system in _BOARD_SYSTEM_PROMPTS else "cambridge_ol"
-    is_bd = board in ("bd_ssc", "bd_hsc")
 
     if client is None:
         raise RuntimeError("ANTHROPIC_API_KEY is not configured — cannot analyse script.")
@@ -735,15 +679,11 @@ def diagnose_handwritten_script_with_llm(
 
         system_prompt = _BOARD_SYSTEM_PROMPTS[board] + few_shot
 
-        # Inject subject context for both Cambridge and BD boards
         prompt = _BOARD_PROMPTS_USER[board]
         if subject_hint:
-            if is_bd:
-                prompt = f"Subject: {subject_hint}\n\n" + prompt
-            else:
-                ctx = _CAMBRIDGE_SUBJECT_CONTEXT.get(subject_hint, "")
-                if ctx:
-                    system_prompt = system_prompt + "\n\n" + ctx
+            ctx = _CAMBRIDGE_SUBJECT_CONTEXT.get(subject_hint, "")
+            if ctx:
+                system_prompt = system_prompt + "\n\n" + ctx
 
         response = client.messages.create(
             model="claude-sonnet-4-6",
@@ -776,23 +716,29 @@ def diagnose_handwritten_script_with_llm(
             raw = m.group(0)
         result = json.loads(raw)
 
-        # Persist as a new few-shot example for future analyses
+        # Persist the first analysed structured question as a new few-shot example.
+        # MCQ pages have no free-text explanation/remediation to learn from, so only
+        # structured pages are saved.
         if db is not None:
-            try:
-                from app.models import DiagnosticExample
-                db.add(DiagnosticExample(
-                    question_context=result.get("question_context", ""),
-                    student_answer=result.get("student_answer", ""),
-                    command_word=result.get("command_word", ""),
-                    gap_type=result.get("gap_type", ""),
-                    explanation=result.get("explanation", ""),
-                    remediation_tips=result.get("remediation_tips", ""),
-                    is_seed=False,
-                ))
-                db.commit()
-            except Exception as save_err:
-                logger.warning(f"Could not save diagnostic example: {save_err}")
-                db.rollback()
+            structured = result.get("structured_analysis") or []
+            first = structured[0] if structured else None
+            if first:
+                try:
+                    from app.models import DiagnosticExample
+                    db.add(DiagnosticExample(
+                        question_context=result.get("question_context", ""),
+                        student_answer=first.get("student_answer", ""),
+                        command_word=first.get("command_word", ""),
+                        gap_type=first.get("gap_type", ""),
+                        explanation=first.get("explanation", ""),
+                        remediation_tips=first.get("remediation_tips", ""),
+                        subject_hint=subject_hint or None,
+                        is_seed=False,
+                    ))
+                    db.commit()
+                except Exception as save_err:
+                    logger.warning(f"Could not save diagnostic example: {save_err}")
+                    db.rollback()
 
         return result
 
