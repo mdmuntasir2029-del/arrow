@@ -17,7 +17,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="css/style.css?v=34">
+    <link rel="stylesheet" href="css/style.css?v=35">
 </head>
 <body>
     <div class="app-container">
@@ -1535,6 +1535,17 @@
                                 <input type="text" id="qs-results-search-input" placeholder="Filter by name…" autocomplete="off">
                             </div>
                         </div>
+
+                        <!-- Country-wide international student mix (shown for a single selected country only) -->
+                        <div class="glass-card qs-nat-card" id="qs-nationality-card" style="display:none">
+                            <div class="qs-nat-header">
+                                <i data-lucide="globe"></i>
+                                <h5 id="qs-nationality-title">International Student Mix</h5>
+                            </div>
+                            <div id="qs-nationality-body" class="nationality-grid"></div>
+                            <p class="qs-nat-note">Country-wide approximate figures (UKCISA, IIE Open Doors, IRCC, IEAA, DAAD, JASSO) — not specific to any single institution, which does not publish this breakdown for most universities.</p>
+                        </div>
+
                         <div class="qs-directory-table-wrap">
                             <table class="qs-directory-table">
                                 <thead>
@@ -1823,6 +1834,6 @@
         </div>
     </div>
 
-    <script src="js/app.js?v=36"></script>
+    <script src="js/app.js?v=37"></script>
 </body>
 </html>

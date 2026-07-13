@@ -1916,6 +1916,12 @@ async function selectQsCountry(country) {
     document.getElementById('qs-results-search-input').value = '';
     renderQsResultsTable(data.results);
 
+    if (isAll) {
+        document.getElementById('qs-nationality-card').style.display = 'none';
+    } else {
+        renderQsNationalityCard(country);
+    }
+
     document.getElementById('qs-country-view').style.display = 'none';
     document.getElementById('qs-results-view').style.display = '';
 }
@@ -2870,6 +2876,32 @@ const UC_NATIONALITY = {
         ],
     },
 };
+
+// Maps a QS directory country name (full name, e.g. "United States") to the
+// short key UC_NATIONALITY is indexed by (e.g. "US") — only countries with
+// real published international-student-origin data are covered.
+const QS_TO_NATIONALITY_KEY = {
+    'United Kingdom': 'UK', 'United States': 'US', 'Canada': 'Canada', 'Australia': 'Australia',
+    'Singapore': 'Singapore', 'Germany': 'Germany', 'Japan': 'Japan', 'South Korea': 'South Korea',
+    'New Zealand': 'New Zealand', 'Malaysia': 'Malaysia', 'United Arab Emirates': 'UAE',
+    'Netherlands': 'Netherlands', 'Ireland': 'Ireland', 'Hong Kong': 'Hong Kong',
+    'Sweden': 'Sweden', 'China': 'China',
+};
+
+function renderQsNationalityCard(qsCountryName) {
+    const card = document.getElementById('qs-nationality-card');
+    const data = UC_NATIONALITY[QS_TO_NATIONALITY_KEY[qsCountryName]];
+    if (!data) { card.style.display = 'none'; return; }
+
+    document.getElementById('qs-nationality-title').textContent = data.title;
+    document.getElementById('qs-nationality-body').innerHTML = data.rows.map(r => `
+        <div class="nat-row">
+            <span class="nat-label">${r.label}</span>
+            <div class="nat-bar-track"><div class="nat-bar-fill" style="width:${r.pct}%"></div></div>
+            <span class="nat-pct">${r.pct}%</span>
+        </div>`).join('');
+    card.style.display = '';
+}
 
 function updateUcCountryExtras(country) {
     // ── University dropdown ───────────────────────────────────────────────
