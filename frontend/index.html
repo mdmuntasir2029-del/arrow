@@ -17,7 +17,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="css/style.css?v=33">
+    <link rel="stylesheet" href="css/style.css?v=34">
 </head>
 <body>
     <div class="app-container">
@@ -1495,12 +1495,37 @@
                     <div id="qs-country-view">
                         <div class="qs-search-wrap">
                             <i data-lucide="search"></i>
-                            <input type="text" id="qs-country-filter-input" placeholder="Filter countries…" autocomplete="off">
+                            <input type="text" id="qs-global-search-input" placeholder="Search any university by name — shows its QS rank &amp; country…" autocomplete="off">
                         </div>
-                        <div class="qs-country-grid" id="qs-country-grid"></div>
+
+                        <!-- Global name-search results (shown only while qs-global-search-input has text) -->
+                        <div id="qs-global-search-results" style="display:none">
+                            <div class="qs-directory-table-wrap">
+                                <table class="qs-directory-table">
+                                    <thead>
+                                        <tr><th style="width:15%">QS Rank</th><th>University</th><th style="width:30%">Country</th></tr>
+                                    </thead>
+                                    <tbody id="qs-global-search-body"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Country browser -->
+                        <div id="qs-country-browse">
+                            <button class="qs-all-countries-btn" id="qs-all-countries-btn">
+                                <i data-lucide="globe"></i>
+                                <span>View All Countries</span>
+                                <span class="qs-country-chip-count" id="qs-all-countries-count"></span>
+                            </button>
+                            <div class="qs-search-wrap">
+                                <i data-lucide="filter"></i>
+                                <input type="text" id="qs-country-filter-input" placeholder="Or browse by country…" autocomplete="off">
+                            </div>
+                            <div class="qs-country-grid" id="qs-country-grid"></div>
+                        </div>
                     </div>
 
-                    <!-- Selected-country results view -->
+                    <!-- Selected-country (or all-countries) results view -->
                     <div id="qs-results-view" style="display:none">
                         <button class="qs-back-btn" id="qs-back-btn"><i data-lucide="arrow-left"></i> All countries</button>
                         <div class="qs-results-header">
@@ -1513,7 +1538,7 @@
                         <div class="qs-directory-table-wrap">
                             <table class="qs-directory-table">
                                 <thead>
-                                    <tr><th style="width:20%">QS Rank</th><th>University</th></tr>
+                                    <tr><th style="width:20%">QS Rank</th><th>University</th><th id="qs-country-col-header" style="width:25%;display:none">Country</th></tr>
                                 </thead>
                                 <tbody id="qs-directory-body"></tbody>
                             </table>
@@ -1798,6 +1823,6 @@
         </div>
     </div>
 
-    <script src="js/app.js?v=35"></script>
+    <script src="js/app.js?v=36"></script>
 </body>
 </html>

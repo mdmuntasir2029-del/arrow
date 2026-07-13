@@ -1863,15 +1863,18 @@ const _origTitles = {
 // Global QS-ranked University Directory
 // ============================================================
 
-const qsDirState = { countries: [], universities: [], selectedCountry: null, loaded: false };
+const QS_ALL_COUNTRIES = '__ALL__';
+const qsDirState = { countries: [], universities: [], total: 0, selectedCountry: null, showCountryColumn: false, loaded: false };
 
 async function loadQsCountries() {
     const data = await apiFetch('/api/universities/qs?limit=1');
     if (!data) return;
     qsDirState.countries = data.countries; // [{country, count}]
+    qsDirState.total = data.total;
     qsDirState.loaded = true;
     document.getElementById('qs-total-badge').textContent =
         `${data.total.toLocaleString()} universities · ${data.countries.length} countries`;
+    document.getElementById('qs-all-countries-count').textContent = data.total.toLocaleString();
     renderQsCountryGrid(qsDirState.countries);
 }
 
@@ -1894,13 +1897,22 @@ document.getElementById('qs-country-grid').addEventListener('click', e => {
     if (chip) selectQsCountry(chip.dataset.country);
 });
 
+document.getElementById('qs-all-countries-btn').addEventListener('click', () => selectQsCountry(QS_ALL_COUNTRIES));
+
 async function selectQsCountry(country) {
-    const data = await apiFetch(`/api/universities/qs?country=${encodeURIComponent(country)}&limit=250`);
+    const isAll = country === QS_ALL_COUNTRIES;
+    const params = new URLSearchParams({ limit: isAll ? 1600 : 250 });
+    if (!isAll) params.set('country', country);
+    const data = await apiFetch(`/api/universities/qs?${params.toString()}`);
     if (!data) return;
+
     qsDirState.selectedCountry = country;
     qsDirState.universities = data.results;
+    qsDirState.showCountryColumn = isAll;
 
-    document.getElementById('qs-results-country-title').textContent = `${country} (${data.total})`;
+    document.getElementById('qs-results-country-title').textContent =
+        isAll ? `All Countries (${data.total.toLocaleString()})` : `${country} (${data.total})`;
+    document.getElementById('qs-country-col-header').style.display = isAll ? '' : 'none';
     document.getElementById('qs-results-search-input').value = '';
     renderQsResultsTable(data.results);
 
@@ -1909,11 +1921,13 @@ async function selectQsCountry(country) {
 }
 
 function renderQsResultsTable(unis) {
+    const showCountry = qsDirState.showCountryColumn;
     document.getElementById('qs-directory-body').innerHTML = unis.map(u => `
         <tr>
             <td><span class="qs-rank-pill">#${_esc(u.rank)}</span></td>
             <td>${_esc(u.name)}</td>
-        </tr>`).join('') || '<tr><td colspan="2" class="qs-directory-empty">No matches.</td></tr>';
+            ${showCountry ? `<td>${_esc(u.country)}</td>` : ''}
+        </tr>`).join('') || `<tr><td colspan="${showCountry ? 3 : 2}" class="qs-directory-empty">No matches.</td></tr>`;
 }
 
 document.getElementById('qs-results-search-input').addEventListener('input', e => {
@@ -1925,7 +1939,39 @@ document.getElementById('qs-back-btn').addEventListener('click', () => {
     qsDirState.selectedCountry = null;
     document.getElementById('qs-results-view').style.display = 'none';
     document.getElementById('qs-country-view').style.display = '';
+    document.getElementById('qs-global-search-input').value = '';
+    document.getElementById('qs-global-search-results').style.display = 'none';
+    document.getElementById('qs-country-browse').style.display = '';
 });
+
+// ── Global name search (independent of country browsing) ─────────────────────
+let _qsGlobalSearchTimer = null;
+
+document.getElementById('qs-global-search-input').addEventListener('input', e => {
+    clearTimeout(_qsGlobalSearchTimer);
+    const term = e.target.value.trim();
+    _qsGlobalSearchTimer = setTimeout(() => runQsGlobalSearch(term), 300);
+});
+
+async function runQsGlobalSearch(term) {
+    const browse = document.getElementById('qs-country-browse');
+    const results = document.getElementById('qs-global-search-results');
+    if (!term) {
+        results.style.display = 'none';
+        browse.style.display = '';
+        return;
+    }
+    const data = await apiFetch(`/api/universities/qs?search=${encodeURIComponent(term)}&limit=100`);
+    if (!data) return;
+    browse.style.display = 'none';
+    results.style.display = '';
+    document.getElementById('qs-global-search-body').innerHTML = data.results.map(u => `
+        <tr>
+            <td><span class="qs-rank-pill">#${_esc(u.rank)}</span></td>
+            <td>${_esc(u.name)}</td>
+            <td>${_esc(u.country)}</td>
+        </tr>`).join('') || '<tr><td colspan="3" class="qs-directory-empty">No matches found.</td></tr>';
+}
 
 // ============================================================
 // University Checker

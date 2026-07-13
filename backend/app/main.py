@@ -238,9 +238,10 @@ def list_qs_universities(
     """
     Searches the QS World University Rankings directory (real published rank,
     name and country for every ranked institution). `countries` always lists
-    every country with its total institution count, for country-first browsing —
-    the largest single country (United States) has 192 entries, so a 250 cap
-    on `limit` is enough to fetch any one country's full list in one request.
+    every country with its total institution count, for country-first browsing.
+    `limit` is capped at 1600 — enough to fetch any single country's full list
+    (the largest, United States, has 192) or every ranked institution at once
+    ("View All Countries", 1,501 total) in one request.
     """
     from sqlalchemy import func
 
@@ -253,7 +254,7 @@ def list_qs_universities(
     rows = (
         q.order_by(QsUniversity.rank_sort.asc(), QsUniversity.name.asc())
         .offset(max(offset, 0))
-        .limit(min(max(limit, 1), 250))
+        .limit(min(max(limit, 1), 1600))
         .all()
     )
     country_counts = (
