@@ -106,6 +106,7 @@ function switchTab(tabName) {
         document.getElementById('uc-curriculum-chooser').style.display = '';
         document.getElementById('uc-cambridge-mode').style.display = 'none';
         document.getElementById('uc-national-mode').style.display = 'none';
+        document.getElementById('qs-directory-card').style.display = '';
         if (!qsDirState.loaded) loadQsCountries();
     }
 
@@ -2356,6 +2357,7 @@ document.getElementById('btn-curric-cambridge').addEventListener('click', () => 
     document.getElementById('uc-curriculum-chooser').style.display = 'none';
     document.getElementById('uc-cambridge-mode').style.display = '';
     document.getElementById('uc-national-mode').style.display = 'none';
+    document.getElementById('qs-directory-card').style.display = 'none';
     const tbody  = document.getElementById('uc-grades-body');
     const alSubs = appState.subjects.filter(s => s.level === 'A');
     if (!tbody.children.length || (!tbody.querySelector('.uc-code-sel') && alSubs.length > 0)) {
@@ -2368,6 +2370,7 @@ document.getElementById('btn-curric-national').addEventListener('click', () => {
     document.getElementById('uc-curriculum-chooser').style.display = 'none';
     document.getElementById('uc-cambridge-mode').style.display = 'none';
     document.getElementById('uc-national-mode').style.display = '';
+    document.getElementById('qs-directory-card').style.display = 'none';
     buildUcHSCTable();
 });
 
