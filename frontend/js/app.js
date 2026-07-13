@@ -667,14 +667,13 @@ function calculateRecommendationLocally(payload) {
         });
     }
 
-    // Equivalence (Bangladesh / Pakistan / Global)
+    // Equivalence (Bangladesh / Global)
     const country = payload.destination_country;
     let equiv;
     if (country === 'Bangladesh') {
         const missing = [];
         if (!codes.has('1123')) missing.push('English Language (1123)');
         if (!codes.has('4024')) missing.push('Mathematics D (4024)');
-        if (!codes.has('7094') && !codes.has('3204')) missing.push('Bangladesh Studies (7094) or Bengali (3204)');
 
         equiv = {
             country: 'Bangladesh (Equivalence Committee)',
@@ -685,24 +684,6 @@ function calculateRecommendationLocally(payload) {
             message: missing.length === 0 && selectedSubs.length >= 5
                 ? "Your subjects comply with the Bangladesh Equivalence Committee's SSC-equivalence requirements."
                 : `Warning: Missing ${missing.join(', ')}. Requires ${5} subjects (you have ${selectedSubs.length}).`,
-        };
-    } else if (country === 'Pakistan') {
-        const missing = [];
-        if (!codes.has('1123')) missing.push('English Language (1123)');
-        if (!codes.has('4024')) missing.push('Mathematics D (4024)');
-        if (!codes.has('2058')) missing.push('Islamiyat (2058)');
-        if (!codes.has('2059')) missing.push('Pakistan Studies (2059)');
-        if (!codes.has('3248')) missing.push('Urdu (3248)');
-        
-        equiv = {
-            country: 'Pakistan (IBCC)',
-            is_eligible: missing.length === 0 && selectedSubs.length >= 8,
-            missing_mandatory: missing,
-            mandatory_count_satisfied: selectedSubs.length,
-            mandatory_count_required: 8,
-            message: missing.length === 0 && selectedSubs.length >= 8
-                ? 'Your subjects comply with Pakistan IBCC equivalence requirements.'
-                : `Warning: Missing ${missing.join(', ')}. Requires ${8} subjects (you have ${selectedSubs.length}).`,
         };
     } else {
         const missing = [];

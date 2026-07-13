@@ -2788,8 +2788,6 @@ def check_equivalence(selected_subjects: List[Subject], request: RecommendationR
         missing = []
         if "1123" not in selected_codes: missing.append("English Language (1123)")
         if "4024" not in selected_codes: missing.append("Mathematics D (4024)")
-        if "7094" not in selected_codes and "3204" not in selected_codes:
-            missing.append("Bangladesh Studies (7094) or Bengali (3204)")
         career = request.career_track.lower()
         if career in ["engineering","medicine","computer science"]:
             if "5054" not in selected_codes: missing.append("Physics (5054)")
@@ -2802,25 +2800,6 @@ def check_equivalence(selected_subjects: List[Subject], request: RecommendationR
         return EquivalenceResult(country="Bangladesh (Equivalence Committee)", is_eligible=is_el,
             missing_mandatory=missing, mandatory_count_satisfied=len(selected_subjects),
             mandatory_count_required=5, message=msg)
-
-    elif country.lower() == "pakistan":
-        missing = []
-        for code, name in [("1123","English Language"),("4024","Mathematics D"),("2058","Islamiyat"),("2059","Pakistan Studies")]:
-            if code not in selected_codes: missing.append(f"{name} ({code})")
-        if "3247" not in selected_codes and "3248" not in selected_codes:
-            missing.append("Urdu (3247/3248)")
-        career = request.career_track.lower()
-        if career in ["engineering","medicine","computer science"]:
-            if "5054" not in selected_codes: missing.append("Physics (5054)")
-            if "5070" not in selected_codes: missing.append("Chemistry (5070)")
-            if "5090" not in selected_codes and "2210" not in selected_codes:
-                missing.append("Biology (5090) or Computer Science (2210)")
-        is_el = len(missing) == 0 and len(selected_subjects) >= 8
-        msg = ("Your subjects comply with Pakistan IBCC equivalence requirements." if is_el
-               else f"Equivalence warning: Requires ≥8 subjects. Missing: {', '.join(missing)}.")
-        return EquivalenceResult(country="Pakistan (IBCC)", is_eligible=is_el,
-            missing_mandatory=missing, mandatory_count_satisfied=len(selected_subjects),
-            mandatory_count_required=8, message=msg)
 
     else:
         missing = []
@@ -2855,21 +2834,6 @@ def _al_equivalence(selected_subjects, selected_codes, country, request) -> Equi
                else f"HSC equivalence requires ≥2 A Levels. Stream gaps: {', '.join(missing)}." if missing
                else f"Select at least 2 A Level subjects (you have {n}).")
         return EquivalenceResult(country="Bangladesh (HSC Equivalence / University Entry)", is_eligible=is_el,
-            missing_mandatory=missing, mandatory_count_satisfied=n, mandatory_count_required=2, message=msg)
-
-    elif country.lower() == "pakistan":
-        missing = []
-        if career in ["engineering","computer science"] and "9709" not in selected_codes:
-            missing.append("Mathematics (9709)")
-        if career == "engineering" and "9702" not in selected_codes:
-            missing.append("Physics (9702)")
-        if career == "medicine":
-            if "9700" not in selected_codes: missing.append("Biology (9700)")
-            if "9701" not in selected_codes: missing.append("Chemistry (9701)")
-        is_el = n >= 2 and len(missing) == 0
-        msg = ("A Level combination meets Pakistan IBCC A Level equivalence." if is_el
-               else f"IBCC A Level equivalence gap: {', '.join(missing)}.")
-        return EquivalenceResult(country="Pakistan (IBCC A Level)", is_eligible=is_el,
             missing_mandatory=missing, mandatory_count_satisfied=n, mandatory_count_required=2, message=msg)
 
     else:
