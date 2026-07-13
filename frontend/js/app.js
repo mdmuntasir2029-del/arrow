@@ -40,7 +40,7 @@ function switchTab(tabName) {
         advisor: 'O Level Advisor — Arrow',
         'al-advisor': 'A Level Advisor — Arrow',
         'uni-checker': 'Check University Eligibility — Arrow',
-        diagnostics: 'Script Diagnostics — Arrow',
+        diagnostics: 'Script Checker — Arrow',
         'notes-quiz': 'Notes → Questions — Arrow',
         'ssc-advisor': 'HSC Advisor — Arrow',
         'new-ssc-advisor': 'SSC Advisor — Arrow',
@@ -56,7 +56,7 @@ function switchTab(tabName) {
         advisor: ['O Level Advisor', 'Build, audit, and optimize your O Level subject profile'],
         'al-advisor': ['A Level Advisor', 'Check A Level equivalence and match universities'],
         'uni-checker': ['Check University Eligibility', 'Enter your grades and match universities worldwide'],
-        diagnostics: ['Script Diagnostics', 'Upload handwritten exam scripts for keyword gap analysis'],
+        diagnostics: ['Script Checker', 'Upload handwritten exam scripts for keyword gap analysis'],
         'notes-quiz': ['Notes → Questions', 'Turn your handwritten notes into an AI-generated practice quiz'],
         'ssc-advisor': ['HSC Advisor', 'Analyse your SSC results and check HSC college eligibility'],
         'new-ssc-advisor': ['SSC Advisor', 'Analyse your 8th grade results and find your best SSC stream'],
@@ -1285,7 +1285,7 @@ function buildDiagnosticHTML(result) {
 
     return `
         <div class="eval-header">
-            <h3 style="font-size:.95rem">Diagnostics Report</h3>
+            <h3 style="font-size:.95rem">Script Checker Report</h3>
             <span class="badge badge-info">${isMCQ ? 'MCQ' : 'Structured'} · ${count} Q</span>
         </div>
         <div class="eval-section">
@@ -1875,7 +1875,7 @@ const _origTitles = {
     dashboard: ['Subject Analytics Dashboard', 'Global Cambridge O & A Level grade distribution tracking'],
     advisor: ['O Level Selection Advisor', 'Build and audit your O Level subject profile'],
     'al-advisor': ['A Level Advisor & University Guide', 'Select A Levels, check HSC equivalence, and get matched university recommendations'],
-    diagnostics: ['Script Diagnostics', 'Upload handwritten exam scripts for Cambridge keyword gap analysis'],
+    diagnostics: ['Script Checker', 'Upload handwritten exam scripts for Cambridge keyword gap analysis'],
 };
 
 // ============================================================
@@ -3101,7 +3101,7 @@ const PROFILE_TAB_NAMES = {
     advisor: 'O Level Advisor',
     'al-advisor': 'A Level Advisor',
     'uni-checker': 'University Eligibility Check',
-    diagnostics: 'Script Diagnostics',
+    diagnostics: 'Script Checker',
     'notes-quiz': 'Notes → Questions',
     'ssc-advisor': 'HSC Advisor',
     'new-ssc-advisor': 'SSC Advisor',
