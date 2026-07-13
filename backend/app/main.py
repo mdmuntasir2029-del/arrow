@@ -17,6 +17,7 @@ from app.schemas import (
     AdminSetPasswordRequest, AnalyticsEventRequest,
     ChatRequest, ChatResponse,
     QsUniversityListResponse,
+    QsCountryCount,
     NotesQuestionsResult,
 )
 from app.services.recommendation import get_recommendations_workflow
@@ -236,8 +237,13 @@ def list_qs_universities(
 ):
     """
     Searches the QS World University Rankings directory (real published rank,
-    name and country for every ranked institution).
+    name and country for every ranked institution). `countries` always lists
+    every country with its total institution count, for country-first browsing —
+    the largest single country (United States) has 192 entries, so a 250 cap
+    on `limit` is enough to fetch any one country's full list in one request.
     """
+    from sqlalchemy import func
+
     q = db.query(QsUniversity)
     if search:
         q = q.filter(QsUniversity.name.ilike(f"%{search}%"))
@@ -247,12 +253,16 @@ def list_qs_universities(
     rows = (
         q.order_by(QsUniversity.rank_sort.asc(), QsUniversity.name.asc())
         .offset(max(offset, 0))
-        .limit(min(max(limit, 1), 100))
+        .limit(min(max(limit, 1), 250))
         .all()
     )
-    countries = [
-        c for (c,) in db.query(QsUniversity.country).distinct().order_by(QsUniversity.country.asc()).all()
-    ]
+    country_counts = (
+        db.query(QsUniversity.country, func.count(QsUniversity.id))
+        .group_by(QsUniversity.country)
+        .order_by(QsUniversity.country.asc())
+        .all()
+    )
+    countries = [QsCountryCount(country=c, count=n) for c, n in country_counts]
     return QsUniversityListResponse(total=total, results=rows, countries=countries)
 
 

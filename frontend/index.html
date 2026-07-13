@@ -17,7 +17,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="css/style.css?v=32">
+    <link rel="stylesheet" href="css/style.css?v=33">
 </head>
 <body>
     <div class="app-container">
@@ -1491,27 +1491,33 @@
                         <span class="qs-total-badge" id="qs-total-badge">— universities</span>
                     </div>
 
-                    <div class="qs-directory-controls">
+                    <!-- Browse-by-country view (default) -->
+                    <div id="qs-country-view">
                         <div class="qs-search-wrap">
                             <i data-lucide="search"></i>
-                            <input type="text" id="qs-search-input" placeholder="Search by university name…" autocomplete="off">
+                            <input type="text" id="qs-country-filter-input" placeholder="Filter countries…" autocomplete="off">
                         </div>
-                        <select class="form-select" id="qs-country-select" style="max-width:220px">
-                            <option value="">All countries</option>
-                        </select>
+                        <div class="qs-country-grid" id="qs-country-grid"></div>
                     </div>
 
-                    <div class="qs-directory-table-wrap">
-                        <table class="qs-directory-table">
-                            <thead>
-                                <tr><th style="width:15%">QS Rank</th><th>University</th><th style="width:30%">Country</th></tr>
-                            </thead>
-                            <tbody id="qs-directory-body"></tbody>
-                        </table>
-                    </div>
-
-                    <div style="text-align:center;margin-top:16px">
-                        <button class="btn btn-secondary" id="qs-load-more-btn">Load more universities</button>
+                    <!-- Selected-country results view -->
+                    <div id="qs-results-view" style="display:none">
+                        <button class="qs-back-btn" id="qs-back-btn"><i data-lucide="arrow-left"></i> All countries</button>
+                        <div class="qs-results-header">
+                            <h4 id="qs-results-country-title"></h4>
+                            <div class="qs-search-wrap qs-results-search-wrap">
+                                <i data-lucide="search"></i>
+                                <input type="text" id="qs-results-search-input" placeholder="Filter by name…" autocomplete="off">
+                            </div>
+                        </div>
+                        <div class="qs-directory-table-wrap">
+                            <table class="qs-directory-table">
+                                <thead>
+                                    <tr><th style="width:20%">QS Rank</th><th>University</th></tr>
+                                </thead>
+                                <tbody id="qs-directory-body"></tbody>
+                            </table>
+                        </div>
                     </div>
 
                     <p class="qs-directory-caption">The world's best universities chosen from the QS 5000 rankings.</p>
@@ -1792,6 +1798,6 @@
         </div>
     </div>
 
-    <script src="js/app.js?v=34"></script>
+    <script src="js/app.js?v=35"></script>
 </body>
 </html>

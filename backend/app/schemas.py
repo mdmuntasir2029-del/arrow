@@ -144,10 +144,14 @@ class QsUniversitySchema(BaseModel):
     class Config:
         from_attributes = True
 
+class QsCountryCount(BaseModel):
+    country: str
+    count: int
+
 class QsUniversityListResponse(BaseModel):
     total: int
     results: List[QsUniversitySchema]
-    countries: List[str]
+    countries: List[QsCountryCount]
 
 # ── Script diagnostics ────────────────────────────────────────────────────────
 class DiagnosticResult(BaseModel):
