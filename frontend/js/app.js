@@ -1824,15 +1824,12 @@ const _UNI_CARD_COUNTRY_ISO = {
     'Ireland': 'IE', 'Hong Kong': 'HK', 'Sweden': 'SE', 'China': 'CN',
 };
 
-function _countryFlagEmoji(country) {
+function _uniCardFlagBg(country) {
     const iso = _UNI_CARD_COUNTRY_ISO[country];
     if (!iso) return '';
-    return [...iso].map(c => String.fromCodePoint(0x1F1E6 + c.charCodeAt(0) - 65)).join('');
-}
-
-function _uniCardFlagBg(country) {
-    const flag = _countryFlagEmoji(country);
-    return flag ? `<span class="uni-card-flag-bg" aria-hidden="true">${flag}</span>` : '';
+    // Real SVG flag (flag-icons library) — unlike emoji flags, renders identically on every
+    // browser/OS (e.g. Firefox on Windows shows raw "US"/"BD" letters for emoji flags).
+    return `<span class="uni-card-flag-bg fi fi-${iso.toLowerCase()}" aria-hidden="true"></span>`;
 }
 
 function _qsRankBadgeHtml(qsRank) {
