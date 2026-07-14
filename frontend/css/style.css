@@ -1140,6 +1140,23 @@ a {
     pointer-events: none;
 }
 
+.diag-slot-pdf {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    pointer-events: none;
+    padding: 0 8px;
+    width: 100%;
+}
+
+.diag-slot-pdf-name {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .diag-slot-icon {
     width: 24px;
     height: 24px;

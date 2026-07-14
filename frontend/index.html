@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7/css/flag-icons.min.css">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="css/style.css?v=38">
+    <link rel="stylesheet" href="css/style.css?v=39">
 </head>
 <body>
     <div class="app-container">
@@ -1104,43 +1104,59 @@
 
                         <div class="diag-slots" style="margin-top:16px">
                             <div class="diag-slot" id="diag-slot-0" data-slot="0">
-                                <input type="file" id="diag-slot-input-0" accept="image/*" style="display:none">
+                                <input type="file" id="diag-slot-input-0" accept="image/*,application/pdf" style="display:none">
                                 <span class="diag-slot-num">1</span>
                                 <div class="diag-slot-body">
                                     <i data-lucide="image-plus" class="diag-slot-icon"></i>
                                     <span class="diag-slot-hint">Add page</span>
                                 </div>
                                 <img class="diag-slot-thumb" id="diag-slot-thumb-0" style="display:none" alt="">
+                                <div class="diag-slot-pdf" id="diag-slot-pdf-0" style="display:none">
+                                    <i data-lucide="file-text" class="diag-slot-icon"></i>
+                                    <span class="diag-slot-hint diag-slot-pdf-name"></span>
+                                </div>
                                 <button class="diag-slot-clear" id="diag-slot-clear-0" data-slot="0" style="display:none" aria-label="Remove page 1">×</button>
                             </div>
                             <div class="diag-slot" id="diag-slot-1" data-slot="1">
-                                <input type="file" id="diag-slot-input-1" accept="image/*" style="display:none">
+                                <input type="file" id="diag-slot-input-1" accept="image/*,application/pdf" style="display:none">
                                 <span class="diag-slot-num">2</span>
                                 <div class="diag-slot-body">
                                     <i data-lucide="image-plus" class="diag-slot-icon"></i>
                                     <span class="diag-slot-hint">Add page</span>
                                 </div>
                                 <img class="diag-slot-thumb" id="diag-slot-thumb-1" style="display:none" alt="">
+                                <div class="diag-slot-pdf" id="diag-slot-pdf-1" style="display:none">
+                                    <i data-lucide="file-text" class="diag-slot-icon"></i>
+                                    <span class="diag-slot-hint diag-slot-pdf-name"></span>
+                                </div>
                                 <button class="diag-slot-clear" id="diag-slot-clear-1" data-slot="1" style="display:none" aria-label="Remove page 2">×</button>
                             </div>
                             <div class="diag-slot" id="diag-slot-2" data-slot="2">
-                                <input type="file" id="diag-slot-input-2" accept="image/*" style="display:none">
+                                <input type="file" id="diag-slot-input-2" accept="image/*,application/pdf" style="display:none">
                                 <span class="diag-slot-num">3</span>
                                 <div class="diag-slot-body">
                                     <i data-lucide="image-plus" class="diag-slot-icon"></i>
                                     <span class="diag-slot-hint">Add page</span>
                                 </div>
                                 <img class="diag-slot-thumb" id="diag-slot-thumb-2" style="display:none" alt="">
+                                <div class="diag-slot-pdf" id="diag-slot-pdf-2" style="display:none">
+                                    <i data-lucide="file-text" class="diag-slot-icon"></i>
+                                    <span class="diag-slot-hint diag-slot-pdf-name"></span>
+                                </div>
                                 <button class="diag-slot-clear" id="diag-slot-clear-2" data-slot="2" style="display:none" aria-label="Remove page 3">×</button>
                             </div>
                             <div class="diag-slot" id="diag-slot-3" data-slot="3">
-                                <input type="file" id="diag-slot-input-3" accept="image/*" style="display:none">
+                                <input type="file" id="diag-slot-input-3" accept="image/*,application/pdf" style="display:none">
                                 <span class="diag-slot-num">4</span>
                                 <div class="diag-slot-body">
                                     <i data-lucide="image-plus" class="diag-slot-icon"></i>
                                     <span class="diag-slot-hint">Add page</span>
                                 </div>
                                 <img class="diag-slot-thumb" id="diag-slot-thumb-3" style="display:none" alt="">
+                                <div class="diag-slot-pdf" id="diag-slot-pdf-3" style="display:none">
+                                    <i data-lucide="file-text" class="diag-slot-icon"></i>
+                                    <span class="diag-slot-hint diag-slot-pdf-name"></span>
+                                </div>
                                 <button class="diag-slot-clear" id="diag-slot-clear-3" data-slot="3" style="display:none" aria-label="Remove page 4">×</button>
                             </div>
                         </div>
@@ -1207,7 +1223,7 @@
                     <!-- Notes Upload Side -->
                     <div class="glass-card drop-pane">
                         <h3>Upload Handwritten Notes</h3>
-                        <p class="section-description">Photograph your study notes and Arrow AI will generate an original practice quiz — a mix of multiple-choice and short-answer questions — covering exactly what's in them.</p>
+                        <p class="section-description">Photograph or upload a PDF of your study notes and Arrow AI will generate an original practice quiz — a mix of multiple-choice and short-answer questions — covering exactly what's in them.</p>
 
                         <div class="form-group" style="margin-top:14px">
                             <label class="form-label">Subject <span style="opacity:.55;font-weight:400">(optional — helps tailor question style)</span></label>
@@ -1225,8 +1241,8 @@
 
                         <div class="upload-dropzone" id="notes-dropzone" style="margin-top:16px">
                             <i data-lucide="image-plus" class="dropzone-icon"></i>
-                            <p>Drag photos of your notes here or <span>browse files</span></p>
-                            <input type="file" id="notes-file-input" accept="image/*" multiple style="display:none">
+                            <p>Drag photos or a PDF of your notes here or <span>browse files</span></p>
+                            <input type="file" id="notes-file-input" accept="image/*,application/pdf" multiple style="display:none">
                         </div>
                         <div class="notes-file-list" id="notes-file-list"></div>
 
@@ -1838,6 +1854,6 @@
         </div>
     </div>
 
-    <script src="js/app.js?v=40"></script>
+    <script src="js/app.js?v=41"></script>
 </body>
 </html>

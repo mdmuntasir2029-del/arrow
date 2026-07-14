@@ -67,6 +67,29 @@ def _image_to_base64(image_bytes: bytes, filename: str) -> Tuple[str, str]:
     return base64.standard_b64encode(image_bytes).decode("utf-8"), media_type
 
 
+def _file_to_content_block(file_bytes: bytes, filename: str, content_type: str = "") -> Dict[str, Any]:
+    """
+    Builds the Claude Messages API content block for an uploaded page — a
+    "document" block for PDFs (Claude reads PDF pages natively, no rasterizing
+    needed), otherwise an "image" block.
+    """
+    is_pdf = content_type == "application/pdf" or (filename or "").lower().endswith(".pdf")
+    b64 = base64.standard_b64encode(file_bytes).decode("utf-8")
+    if is_pdf:
+        return {
+            "type": "document",
+            "source": {"type": "base64", "media_type": "application/pdf", "data": b64},
+        }
+    ext = (filename or "").rsplit(".", 1)[-1].lower()
+    media_map = {"jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png",
+                 "gif": "image/gif", "webp": "image/webp"}
+    media_type = media_map.get(ext, "image/jpeg")
+    return {
+        "type": "image",
+        "source": {"type": "base64", "media_type": media_type, "data": b64},
+    }
+
+
 _TRANSCRIPT_SYSTEM = (
     "You are an expert academic transcript and result-slip parser with deep familiarity with South Asian, "
     "British, and international school assessment systems. You excel at reading low-quality scans, "
@@ -657,9 +680,10 @@ def diagnose_handwritten_script_with_llm(
     db=None,
     board_system: str = "cambridge_ol",
     subject_hint: str = "",
+    content_type: str = "",
 ) -> Dict[str, Any]:
     """
-    Analyzes a photographed handwritten exam page.
+    Analyzes a photographed (or scanned/PDF) handwritten exam page.
     Classifies errors as Conceptual Gap or Structural Keyword gap.
     board_system: 'cambridge_ol' | 'cambridge_al'
 
@@ -674,7 +698,7 @@ def diagnose_handwritten_script_with_llm(
         raise RuntimeError("ANTHROPIC_API_KEY is not configured — cannot analyse script.")
 
     try:
-        b64, media_type = _image_to_base64(image_bytes, filename)
+        content_block = _file_to_content_block(image_bytes, filename, content_type)
         few_shot = _build_few_shot_block(db)
 
         system_prompt = _BOARD_SYSTEM_PROMPTS[board] + few_shot
@@ -693,14 +717,7 @@ def diagnose_handwritten_script_with_llm(
                 {
                     "role": "user",
                     "content": [
-                        {
-                            "type": "image",
-                            "source": {
-                                "type": "base64",
-                                "media_type": media_type,
-                                "data": b64,
-                            },
-                        },
+                        content_block,
                         {"type": "text", "text": prompt},
                     ],
                 }

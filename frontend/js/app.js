@@ -889,24 +889,38 @@ function _diagSyncState() {
 }
 
 function _diagSetSlot(idx, file) {
-    if (!file || !file.type.startsWith('image/')) { alert('Please select an image file.'); return; }
+    const isPdf = !!file && (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf'));
+    if (!file || !(file.type.startsWith('image/') || isPdf)) { alert('Please select an image or PDF file.'); return; }
     _diagSlotFiles[idx] = file;
 
     const slot  = document.getElementById(`diag-slot-${idx}`);
     const thumb = document.getElementById(`diag-slot-thumb-${idx}`);
     const clear = document.getElementById(`diag-slot-clear-${idx}`);
     const body  = slot.querySelector('.diag-slot-body');
+    const pdfEl = document.getElementById(`diag-slot-pdf-${idx}`);
 
-    const reader = new FileReader();
-    reader.onload = e => {
-        thumb.src = e.target.result;
-        thumb.style.display = 'block';
+    if (isPdf) {
+        thumb.style.display = 'none';
         body.style.display  = 'none';
+        pdfEl.querySelector('.diag-slot-pdf-name').textContent = file.name;
+        pdfEl.style.display = 'flex';
         clear.style.display = 'flex';
         slot.classList.add('diag-slot-filled');
-    };
-    reader.readAsDataURL(file);
-    _diagSyncState();
+        lucide.createIcons();
+        _diagSyncState();
+    } else {
+        pdfEl.style.display = 'none';
+        const reader = new FileReader();
+        reader.onload = e => {
+            thumb.src = e.target.result;
+            thumb.style.display = 'block';
+            body.style.display  = 'none';
+            clear.style.display = 'flex';
+            slot.classList.add('diag-slot-filled');
+        };
+        reader.readAsDataURL(file);
+        _diagSyncState();
+    }
 }
 
 function _diagClearSlot(idx) {
@@ -916,10 +930,12 @@ function _diagClearSlot(idx) {
     const thumb = document.getElementById(`diag-slot-thumb-${idx}`);
     const clear = document.getElementById(`diag-slot-clear-${idx}`);
     const body  = slot.querySelector('.diag-slot-body');
+    const pdfEl = document.getElementById(`diag-slot-pdf-${idx}`);
     const input = document.getElementById(`diag-slot-input-${idx}`);
 
     thumb.src = '';
     thumb.style.display = 'none';
+    pdfEl.style.display = 'none';
     body.style.display  = '';
     clear.style.display = 'none';
     slot.classList.remove('diag-slot-filled', 'drag-over');
@@ -1340,7 +1356,7 @@ document.getElementById('notes-dropzone').addEventListener('dragleave', () => {
 document.getElementById('notes-dropzone').addEventListener('drop', e => {
     e.preventDefault();
     document.getElementById('notes-dropzone').classList.remove('drag-over');
-    const dropped = Array.from(e.dataTransfer.files || []).filter(f => f.type.startsWith('image/'));
+    const dropped = Array.from(e.dataTransfer.files || []).filter(f => f.type.startsWith('image/') || f.type === 'application/pdf');
     _notesFiles = [..._notesFiles, ...dropped].slice(0, 4);
     _renderNotesFileList();
 });

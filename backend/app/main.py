@@ -166,19 +166,21 @@ async def upload_diagnostics(
     current_user: User = Depends(get_current_user),
 ):
     """
-    Ingests handwritten marked script pages and parses structural keyword gaps
-    vs. core conceptual errors.
+    Ingests handwritten marked script pages (image or PDF) and parses structural
+    keyword gaps vs. core conceptual errors.
     board_system: cambridge_ol | cambridge_al
     subject_hint: subject name, e.g. "Physics 5054"
     """
-    if not file.content_type.startswith("image/"):
-        raise HTTPException(status_code=400, detail="Please upload a photo/image of the handwritten script.")
+    is_pdf = file.content_type == "application/pdf"
+    if not (is_pdf or file.content_type.startswith("image/")):
+        raise HTTPException(status_code=400, detail="Please upload a photo/image or PDF of the handwritten script.")
 
     try:
         contents = await file.read()
         analysis = diagnose_handwritten_script_with_llm(
             contents, file.filename, db=db,
             board_system=board_system, subject_hint=subject_hint,
+            content_type=file.content_type,
         )
         return analysis
     except Exception as e:
@@ -193,17 +195,18 @@ async def generate_questions(
     _: User = Depends(get_current_user),
 ):
     """
-    Reads one or more photographed pages of handwritten study notes and generates
-    original practice questions (MCQ + short answer) covering that material.
+    Reads one or more photographed or scanned/PDF pages of handwritten study
+    notes and generates original practice questions (MCQ + short answer)
+    covering that material.
     """
     if len(files) > 4:
         raise HTTPException(status_code=400, detail="Please upload at most 4 pages of notes at a time.")
     for f in files:
-        if not f.content_type.startswith("image/"):
-            raise HTTPException(status_code=400, detail="Please upload photos/images of your handwritten notes.")
+        if not (f.content_type == "application/pdf" or f.content_type.startswith("image/")):
+            raise HTTPException(status_code=400, detail="Please upload photos/images or PDFs of your handwritten notes.")
 
     try:
-        images = [(await f.read(), f.filename) for f in files]
+        images = [(await f.read(), f.filename, f.content_type) for f in files]
         result = generate_questions_from_notes(images, subject_hint=subject_hint, count=count)
         return result
     except Exception as e:

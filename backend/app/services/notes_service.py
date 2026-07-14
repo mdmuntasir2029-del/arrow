@@ -26,12 +26,27 @@ def _get_client():
         return None
 
 
-def _image_to_base64(image_bytes: bytes, filename: str) -> Tuple[str, str]:
+def _file_to_content_block(file_bytes: bytes, filename: str, content_type: str = "") -> Dict[str, Any]:
+    """
+    Builds the Claude Messages API content block for an uploaded notes page — a
+    "document" block for PDFs (Claude reads PDF pages natively), otherwise an
+    "image" block.
+    """
+    is_pdf = content_type == "application/pdf" or (filename or "").lower().endswith(".pdf")
+    b64 = base64.standard_b64encode(file_bytes).decode("utf-8")
+    if is_pdf:
+        return {
+            "type": "document",
+            "source": {"type": "base64", "media_type": "application/pdf", "data": b64},
+        }
     ext = (filename or "").rsplit(".", 1)[-1].lower()
     media_map = {"jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png",
                  "gif": "image/gif", "webp": "image/webp"}
     media_type = media_map.get(ext, "image/jpeg")
-    return base64.standard_b64encode(image_bytes).decode("utf-8"), media_type
+    return {
+        "type": "image",
+        "source": {"type": "base64", "media_type": media_type, "data": b64},
+    }
 
 
 _SYSTEM_PROMPT = (
@@ -68,12 +83,13 @@ _USER_PROMPT_TEMPLATE = (
 
 
 def generate_questions_from_notes(
-    images: List[Tuple[bytes, str]],
+    images: List[Tuple[bytes, str, str]],
     subject_hint: str = "",
     count: int = 8,
 ) -> Dict[str, Any]:
     """
-    images: list of (image_bytes, filename) tuples — one or more photographed pages of notes.
+    images: list of (file_bytes, filename, content_type) tuples — one or more
+    photographed or scanned/PDF pages of notes.
     Returns {"topic_summary": str, "questions": [...]}.
     """
     client = _get_client()
@@ -82,13 +98,8 @@ def generate_questions_from_notes(
 
     count = max(3, min(int(count or 8), 15))
 
-    content = []
-    for image_bytes, filename in images:
-        b64, media_type = _image_to_base64(image_bytes, filename)
-        content.append({
-            "type": "image",
-            "source": {"type": "base64", "media_type": media_type, "data": b64},
-        })
+    content = [_file_to_content_block(file_bytes, filename, content_type)
+               for file_bytes, filename, content_type in images]
 
     subject_clause = f" on {subject_hint}" if subject_hint else ""
     prompt = _USER_PROMPT_TEMPLATE.format(subject_clause=subject_clause, count=count)
