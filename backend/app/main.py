@@ -147,7 +147,7 @@ async def upload_transcript(
         
     try:
         contents = await file.read()
-        parsed_grades, confidence = parse_transcript_with_llm(contents, file.filename)
+        parsed_grades, confidence = parse_transcript_with_llm(contents, file.filename, content_type=file.content_type)
         return {
             "success": True,
             "filename": file.filename,

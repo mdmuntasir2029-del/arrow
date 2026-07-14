@@ -58,15 +58,6 @@ def _get_client():
         return None
 
 
-def _image_to_base64(image_bytes: bytes, filename: str) -> Tuple[str, str]:
-    """Convert raw bytes to base64 string + media_type."""
-    ext = (filename or "").rsplit(".", 1)[-1].lower()
-    media_map = {"jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png",
-                 "gif": "image/gif", "webp": "image/webp"}
-    media_type = media_map.get(ext, "image/jpeg")
-    return base64.standard_b64encode(image_bytes).decode("utf-8"), media_type
-
-
 def _file_to_content_block(file_bytes: bytes, filename: str, content_type: str = "") -> Dict[str, Any]:
     """
     Builds the Claude Messages API content block for an uploaded page — a
@@ -176,9 +167,9 @@ Example: {"Mathematics": "A*", "English Language": "B", "Physics": "A", "Chemist
 """
 
 
-def parse_transcript_with_llm(image_bytes: bytes, filename: str) -> Tuple[Dict[str, str], float]:
+def parse_transcript_with_llm(image_bytes: bytes, filename: str, content_type: str = "") -> Tuple[Dict[str, str], float]:
     """
-    Parses a photo or scan of a school transcript/report card.
+    Parses a photo, scan, or PDF of a school transcript/report card.
     Returns (subject_name -> grade) dict and a confidence float.
     """
     client = _get_client()
@@ -188,7 +179,7 @@ def parse_transcript_with_llm(image_bytes: bytes, filename: str) -> Tuple[Dict[s
 
     raw = ""
     try:
-        b64, media_type = _image_to_base64(image_bytes, filename)
+        content_block = _file_to_content_block(image_bytes, filename, content_type)
 
         response = client.messages.create(
             model="claude-sonnet-4-6",
@@ -198,14 +189,7 @@ def parse_transcript_with_llm(image_bytes: bytes, filename: str) -> Tuple[Dict[s
                 {
                     "role": "user",
                     "content": [
-                        {
-                            "type": "image",
-                            "source": {
-                                "type": "base64",
-                                "media_type": media_type,
-                                "data": b64,
-                            },
-                        },
+                        content_block,
                         {"type": "text", "text": _TRANSCRIPT_PROMPT},
                     ],
                 }
