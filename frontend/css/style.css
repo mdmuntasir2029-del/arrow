@@ -3373,6 +3373,32 @@ a {
 }
 .form-input::placeholder { color: var(--text-secondary); opacity: .7; }
 
+/* Scholarship Finder — ECA checkbox grid */
+.eca-checkbox-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 8px;
+}
+.eca-checkbox-grid label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    font-size: .85rem;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+}
+.eca-checkbox-grid label:hover {
+    border-color: var(--accent-primary);
+    background: rgba(99, 102, 241, 0.06);
+}
+.eca-checkbox-grid input[type="checkbox"] {
+    accent-color: var(--accent-primary);
+    cursor: pointer;
+}
+
 /* Password toggle */
 .input-pw-wrap { position: relative; }
 .input-pw-wrap .form-input { padding-right: 42px; }

@@ -99,6 +99,23 @@ class QsUniversity(Base):
     country   = Column(String(100), nullable=False, index=True)
 
 
+class Scholarship(Base):
+    """Curated directory of real, named undergraduate scholarships (global, not
+    Bangladesh-specific), used as grounding data for the Llama-driven scholarship
+    matching feature."""
+    __tablename__ = "scholarships"
+
+    id                  = Column(Integer, primary_key=True, autoincrement=True)
+    name                = Column(String(200), nullable=False)
+    country             = Column(String(100), nullable=False)
+    provider            = Column(String(150), nullable=False)   # e.g. "Government of Japan"
+    level               = Column(String(50), nullable=False, default="Undergraduate")
+    coverage            = Column(Text, nullable=False)          # what it pays for/how much
+    eligibility_summary = Column(Text, nullable=False)
+    tags_json           = Column(Text, nullable=False, default="[]")  # e.g. ["merit","STEM","developing-country-nationals"]
+    official_url        = Column(String(300), nullable=False)
+
+
 class DiagnosticExample(Base):
     """
     Stores every completed script diagnostic as a few-shot training example.

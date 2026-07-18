@@ -44,6 +44,7 @@ function switchTab(tabName) {
         'notes-quiz': 'Notes → Questions — Arrow',
         'ssc-advisor': 'HSC Advisor — Arrow',
         'new-ssc-advisor': 'SSC Advisor — Arrow',
+        scholarships: 'Scholarship Finder — Arrow',
         admin: 'Admin Panel — Arrow',
         profile: 'My Profile — Arrow',
     };
@@ -60,6 +61,7 @@ function switchTab(tabName) {
         'notes-quiz': ['Notes → Questions', 'Turn your handwritten notes into an AI-generated practice quiz'],
         'ssc-advisor': ['HSC Advisor', 'Analyse your SSC results and check HSC college eligibility'],
         'new-ssc-advisor': ['SSC Advisor', 'Analyse your 8th grade results and find your best SSC stream'],
+        scholarships: ['Scholarship Finder', 'Personalized matches from a directory of real international undergraduate scholarships'],
         admin: ['Admin Panel', 'View registered users and system information'],
         profile: ['My Profile', 'Activity log, uploaded files and personal details'],
     };
@@ -90,8 +92,8 @@ function switchTab(tabName) {
         renderProfileActivity();
     }
 
-    // Auth gate — uni-checker, diagnostics and notes-quiz require sign-in
-    const PROTECTED_TABS = ['uni-checker', 'diagnostics', 'notes-quiz'];
+    // Auth gate — uni-checker, diagnostics, notes-quiz and scholarships require sign-in
+    const PROTECTED_TABS = ['uni-checker', 'diagnostics', 'notes-quiz', 'scholarships'];
     if (PROTECTED_TABS.includes(tabName)) {
         const loggedIn = !!authLoad();
         _setAuthWall(tabName, !loggedIn);
@@ -1994,6 +1996,7 @@ const _UNI_CARD_COUNTRY_ISO = {
     'Singapore': 'SG', 'Germany': 'DE', 'Japan': 'JP', 'South Korea': 'KR',
     'New Zealand': 'NZ', 'Malaysia': 'MY', 'UAE': 'AE', 'Netherlands': 'NL',
     'Ireland': 'IE', 'Hong Kong': 'HK', 'Sweden': 'SE', 'China': 'CN',
+    'Turkey': 'TR', 'United Kingdom': 'GB', 'United States': 'US',
 };
 
 function _uniCardFlagBg(country) {
@@ -2390,6 +2393,80 @@ function renderUcResults(guide) {
     panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
     lucide.createIcons();
 }
+
+// ============================================================
+// Scholarship Finder — Llama-driven matching against a curated
+// directory of real, named undergraduate scholarships
+// ============================================================
+function _scholFitColor(score) {
+    if (score >= 75) return '#22c55e';
+    if (score >= 50) return '#f59e0b';
+    return '#ef4444';
+}
+
+document.getElementById('find-scholarships-btn').addEventListener('click', async () => {
+    const btn = document.getElementById('find-scholarships-btn');
+    const placeholder = document.getElementById('scholarships-placeholder');
+    const content = document.getElementById('scholarships-content');
+
+    const ecas = Array.from(document.querySelectorAll('#schol-eca-grid input[type="checkbox"]:checked'))
+        .map(cb => cb.value);
+
+    const payload = {
+        nationality: document.getElementById('schol-nationality').value,
+        career_track: document.getElementById('schol-career').value,
+        destination_country: document.getElementById('schol-destination').value,
+        academic_strength: document.getElementById('schol-academic').value,
+        ecas,
+        eca_detail: document.getElementById('schol-eca-detail').value.trim() || null,
+        financial_need: document.getElementById('schol-need').value,
+    };
+
+    btn.disabled = true;
+    const originalHtml = btn.innerHTML;
+    btn.innerHTML = '<span class="loader"></span><span>Finding scholarships…</span>';
+    lucide.createIcons();
+
+    const result = await apiFetch('/api/scholarships/match', { method: 'POST', body: JSON.stringify(payload) });
+
+    btn.disabled = false;
+    btn.innerHTML = originalHtml;
+    lucide.createIcons();
+
+    if (!result) { alert('Failed to find scholarship matches. Please try again.'); return; }
+
+    placeholder.classList.add('hidden');
+    content.classList.remove('hidden');
+
+    document.getElementById('scholarships-count-badge').textContent = `${result.matches.length} matches`;
+    document.getElementById('scholarships-summary').textContent = result.summary || '—';
+
+    const listEl = document.getElementById('scholarships-list');
+    listEl.innerHTML = result.matches.map(m => {
+        const color = _scholFitColor(m.fit_score);
+        return `
+            <div class="uni-card">
+                ${_uniCardFlagBg(m.country)}
+                <div class="uni-card-header">
+                    <a class="uni-card-name uni-card-name-link" href="${m.official_url}" target="_blank" rel="noopener noreferrer">
+                        ${_esc(m.name)}
+                        <svg style="display:inline;width:11px;height:11px;vertical-align:middle;opacity:.55" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                    </a>
+                    <span class="uni-card-program">${_esc(m.provider)} &bull; ${_esc(m.country)}</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;margin:6px 0">
+                    <span class="tier-badge" style="background:${color}22;color:${color};border:1px solid ${color}55">Fit: ${m.fit_score}/100</span>
+                </div>
+                <div class="uni-card-details">
+                    <p class="uni-notes"><strong>Coverage:</strong> ${_esc(m.coverage)}</p>
+                    <p class="uni-notes">${_esc(m.match_reason)}</p>
+                </div>
+            </div>`;
+    }).join('');
+
+    document.getElementById('scholarships-results-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    lucide.createIcons();
+});
 
 // ============================================================
 // SSC / HSC Advisor — Bangladesh National Curriculum

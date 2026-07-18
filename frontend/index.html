@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7/css/flag-icons.min.css">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="css/style.css?v=42">
+    <link rel="stylesheet" href="css/style.css?v=43">
 </head>
 <body>
     <div class="app-container">
@@ -73,6 +73,11 @@
                 <button class="nav-btn nav-btn--uni" data-tab="uni-checker">
                     <i data-lucide="building-2"></i>
                     <span>Check University Eligibility</span>
+                </button>
+
+                <button class="nav-btn nav-btn--uni" data-tab="scholarships">
+                    <i data-lucide="hand-coins"></i>
+                    <span>Scholarship Finder</span>
                 </button>
 
                 <button class="nav-btn nav-btn--admin" data-tab="admin" id="nav-admin-btn" style="margin-top:8px">
@@ -1804,6 +1809,156 @@
 
             </section>
 
+            <!-- TAB: SCHOLARSHIP FINDER -->
+            <section id="tab-scholarships" class="tab-section">
+                <div class="auth-wall" id="scholarships-auth-wall">
+                    <div class="auth-wall-inner">
+                        <div class="auth-wall-icon"><i data-lucide="lock-keyhole"></i></div>
+                        <h3>Sign in to find matching scholarships</h3>
+                        <p>Create a free Arrow account or sign in to get personalized scholarship matches.</p>
+                        <div class="auth-wall-btns">
+                            <button class="btn btn-primary" onclick="openModal('login')">Sign In</button>
+                            <button class="btn btn-secondary" onclick="openModal('register')">Create Account</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card" style="margin-bottom:20px">
+                    <h3>About This Feature</h3>
+                    <p class="section-description">Arrow matches you against a curated directory of real, named undergraduate scholarships open internationally — using Llama AI to weigh your academic strength, extracurriculars, and financial need against each scholarship's actual eligibility rules, not a generic search.</p>
+                </div>
+
+                <div class="diagnostics-layout">
+                    <!-- Profile Form Side -->
+                    <div class="glass-card drop-pane">
+                        <h3>Your Profile</h3>
+                        <p class="section-description">Tell us about yourself so we can find scholarships you're actually eligible for.</p>
+
+                        <div class="form-group" style="margin-top:14px">
+                            <label class="form-label">Nationality</label>
+                            <select id="schol-nationality" class="styled-select" style="width:100%">
+                                <option value="Bangladesh">Bangladesh</option>
+                                <option value="Pakistan">Pakistan</option>
+                                <option value="India">India</option>
+                                <option value="Sri Lanka">Sri Lanka</option>
+                                <option value="Nepal">Nepal</option>
+                                <option value="Malaysia">Malaysia</option>
+                                <option value="Singapore">Singapore</option>
+                                <option value="United Arab Emirates">United Arab Emirates</option>
+                                <option value="Saudi Arabia">Saudi Arabia</option>
+                                <option value="United Kingdom">United Kingdom</option>
+                                <option value="United States">United States</option>
+                                <option value="Canada">Canada</option>
+                                <option value="Australia">Australia</option>
+                                <option value="Germany">Germany</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group" style="margin-top:14px">
+                            <label class="form-label">Intended Field of Study</label>
+                            <select id="schol-career" class="styled-select" style="width:100%">
+                                <option value="Engineering">Engineering</option>
+                                <option value="Medicine">Medicine</option>
+                                <option value="Computer Science">Computer Science</option>
+                                <option value="Business">Business</option>
+                                <option value="Law">Law</option>
+                                <option value="General">General / Undecided</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group" style="margin-top:14px">
+                            <label class="form-label">Preferred Study Destination</label>
+                            <select id="schol-destination" class="styled-select" style="width:100%">
+                                <option value="Any">Any / No preference</option>
+                                <option value="Bangladesh">Bangladesh</option>
+                                <option value="UK">United Kingdom</option>
+                                <option value="US">United States</option>
+                                <option value="Canada">Canada</option>
+                                <option value="Australia">Australia</option>
+                                <option value="Singapore">Singapore</option>
+                                <option value="Germany">Germany</option>
+                                <option value="Japan">Japan</option>
+                                <option value="South Korea">South Korea</option>
+                                <option value="Turkey">Turkey</option>
+                                <option value="New Zealand">New Zealand</option>
+                                <option value="Malaysia">Malaysia</option>
+                                <option value="UAE">United Arab Emirates</option>
+                                <option value="Netherlands">Netherlands</option>
+                                <option value="Ireland">Ireland</option>
+                                <option value="Hong Kong">Hong Kong</option>
+                                <option value="Sweden">Sweden</option>
+                                <option value="China">China</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group" style="margin-top:14px">
+                            <label class="form-label">Academic Strength</label>
+                            <select id="schol-academic" class="styled-select" style="width:100%">
+                                <option value="Exceptional (A*/A across the board)">Exceptional (A*/A across the board)</option>
+                                <option value="Strong (mostly A/B)" selected>Strong (mostly A/B)</option>
+                                <option value="Solid (mostly B/C)">Solid (mostly B/C)</option>
+                                <option value="Developing (C and below)">Developing (C and below)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group" style="margin-top:14px">
+                            <label class="form-label">Extracurricular Activities</label>
+                            <div class="eca-checkbox-grid" id="schol-eca-grid">
+                                <label><input type="checkbox" value="Sports"> Sports</label>
+                                <label><input type="checkbox" value="Debate/MUN"> Debate / MUN</label>
+                                <label><input type="checkbox" value="Arts & Music"> Arts &amp; Music</label>
+                                <label><input type="checkbox" value="Community Service/Volunteering"> Community Service / Volunteering</label>
+                                <label><input type="checkbox" value="Leadership/Student Government"> Leadership / Student Government</label>
+                                <label><input type="checkbox" value="STEM Olympiads/Competitions"> STEM Olympiads / Competitions</label>
+                                <label><input type="checkbox" value="Entrepreneurship"> Entrepreneurship</label>
+                                <label><input type="checkbox" value="Research/Publications"> Research / Publications</label>
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="margin-top:14px">
+                            <label class="form-label">Anything else worth mentioning? <span style="opacity:.55;font-weight:400">(optional)</span></label>
+                            <textarea id="schol-eca-detail" class="form-input" style="min-height:70px" placeholder="e.g. National physics olympiad finalist; founded a coding club at school."></textarea>
+                        </div>
+
+                        <div class="form-group" style="margin-top:14px">
+                            <label class="form-label">How important is financial support?</label>
+                            <select id="schol-need" class="styled-select" style="width:100%">
+                                <option value="Not essential">Not essential — merit matters more</option>
+                                <option value="Somewhat important" selected>Somewhat important</option>
+                                <option value="Essential">Essential — I need full funding</option>
+                            </select>
+                        </div>
+
+                        <div class="diagnostic-actions">
+                            <button class="btn btn-primary btn-block" id="find-scholarships-btn">
+                                <i data-lucide="sparkles"></i>
+                                <span>Find My Scholarships</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Results Side -->
+                    <div class="glass-card evaluation-pane" id="scholarships-results-card">
+                        <div class="pane-placeholder" id="scholarships-placeholder">
+                            <i data-lucide="hand-coins"></i>
+                            <p>Fill in your profile to see personalized scholarship matches</p>
+                        </div>
+                        <div class="evaluation-content hidden" id="scholarships-content">
+                            <div class="eval-header">
+                                <h3>Your Scholarship Matches</h3>
+                                <span class="badge badge-info" id="scholarships-count-badge">—</span>
+                            </div>
+                            <div class="eval-section">
+                                <span class="section-label">Overview</span>
+                                <div class="eval-box" id="scholarships-summary">—</div>
+                            </div>
+                            <div id="scholarships-list"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
             <!-- TAB: SUBJECT DETAIL — reached via subject-name links in the O/A Level Advisors;
                  not a primary nav destination, so it has no sidebar entry. -->
             <section id="tab-subject-detail" class="tab-section">
@@ -1887,6 +2042,6 @@
         </div>
     </div>
 
-    <script src="js/app.js?v=45"></script>
+    <script src="js/app.js?v=46"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 import json
 import os
 from app.core.database import Base, engine, SessionLocal
-from app.models import Subject, SubjectStats, SubjectPrerequisite, UniversityPathway, UniversityEntry, DiagnosticExample, QsUniversity
+from app.models import Subject, SubjectStats, SubjectPrerequisite, UniversityPathway, UniversityEntry, DiagnosticExample, QsUniversity, Scholarship
 
 # ── O Level subjects ──────────────────────────────────────────────────────────
 # Codes verified against the official cambridgeinternational.org syllabus list.
@@ -642,6 +642,147 @@ def _seed_universities(db):
     print(f"University entries: {count_added} added, {count_updated} updated.")
 
 
+# Real, named undergraduate scholarships, verified against official/government
+# sources (not aggregator sites). Amounts, cycles and deadlines change annually —
+# official_url is always the authoritative source for the current cycle.
+SCHOLARSHIPS = [
+    {
+        "name": "MEXT Undergraduate Scholarship", "country": "Japan", "provider": "Government of Japan (MEXT)",
+        "coverage": "Full tuition, a monthly living stipend, and round-trip airfare to Japan. Typically includes a "
+                    "1-year Japanese-language preparatory course before the degree begins.",
+        "eligibility_summary": "Open to any nationality. Applicants must have completed 12 years of school education "
+                    "(or equivalent) and generally be under ~24 at enrollment (exact age limits vary by cycle). Apply "
+                    "via the Japanese embassy in your country (embassy recommendation) or directly through a Japanese "
+                    "university (university recommendation).",
+        "tags": ["merit", "any-field", "any-nationality", "government", "language-course-included"],
+        "official_url": "https://www.studyinjapan.go.jp/en/planning/scholarships/mext-scholarships/",
+    },
+    {
+        "name": "Global Korea Scholarship (GKS)", "country": "South Korea", "provider": "Government of South Korea (NIIED)",
+        "coverage": "Full tuition, a monthly living stipend, settlement allowance, round-trip airfare, and a 1-year "
+                    "Korean-language course before the degree begins.",
+        "eligibility_summary": "Open to any nationality. Undergraduate applicants must have completed (or be about to "
+                    "complete) secondary education and are generally required to be under 25. Apply through a Korean "
+                    "embassy or a designated Korean university.",
+        "tags": ["merit", "any-field", "any-nationality", "government", "language-course-included"],
+        "official_url": "https://www.studyinkorea.go.kr/en/sub/gks/allnew_invite.do",
+    },
+    {
+        "name": "Türkiye Scholarships", "country": "Turkey", "provider": "Government of Turkey",
+        "coverage": "Full tuition, a monthly stipend, free university housing, health insurance, round-trip airfare, "
+                    "and a 1-year Turkish-language course before the degree begins.",
+        "eligibility_summary": "Open to any nationality, undergraduate through PhD. Requires a minimum secondary-school "
+                    "GPA (varies by programme) and no age limit set for undergraduate applicants beyond general "
+                    "secondary-completion requirements. Applications are submitted online.",
+        "tags": ["merit", "any-field", "any-nationality", "government", "language-course-included"],
+        "official_url": "https://www.turkiyeburslari.gov.tr/",
+    },
+    {
+        "name": "Chinese Government Scholarship (CSC)", "country": "China", "provider": "China Scholarship Council (CSC)",
+        "coverage": "Free tuition, free accommodation, medical insurance, and a monthly stipend (undergraduate rate is "
+                    "modest, historically around CNY 2,500/month). Instruction is typically Chinese-medium with a "
+                    "preparatory language year unless the applicant already holds a qualifying HSK certificate.",
+        "eligibility_summary": "Open to any nationality (non-Chinese citizens). Must not hold another Chinese "
+                    "government scholarship. Apply via the CSC online portal or a participating Chinese university.",
+        "tags": ["merit", "any-field", "any-nationality", "government", "language-course-included"],
+        "official_url": "https://studyinchina.csc.edu.cn/",
+    },
+    {
+        "name": "Lester B. Pearson International Scholarship", "country": "Canada",
+        "provider": "University of Toronto",
+        "coverage": "Full tuition, books, incidental fees, and full residence support for four years (Canada's most "
+                    "prestigious international undergraduate award; only ~37 awarded per year).",
+        "eligibility_summary": "For international applicants to the University of Toronto with outstanding academic "
+                    "achievement, creativity, and leadership. Extremely competitive — candidates must be nominated by "
+                    "their high school (only a limited number of nominations per school). No separate application "
+                    "form beyond the standard U of T admission application plus school nomination.",
+        "tags": ["merit", "any-field", "leadership", "extracurriculars-weighted", "extremely-competitive"],
+        "official_url": "https://future.utoronto.ca/pearson-scholarships",
+    },
+    {
+        "name": "International Major Entrance Scholarship (IMES)", "country": "Canada",
+        "provider": "University of British Columbia",
+        "coverage": "CAD $20,000 per year, renewable for up to 4 years (CAD $80,000 total) for high-achieving "
+                    "international undergraduate entrants.",
+        "eligibility_summary": "Automatically considered for all international first-year applicants to UBC based on "
+                    "admission average — no separate application required. Number awarded varies by year/budget.",
+        "tags": ["merit", "any-field", "automatic-consideration"],
+        "official_url": "https://you.ubc.ca/financial-planning/scholarships-awards-international-students/international-scholars/",
+    },
+    {
+        "name": "Reach Oxford Scholarship", "country": "United Kingdom", "provider": "University of Oxford",
+        "coverage": "Full course fees for the duration of the degree (3-4 years), an annual living-cost grant, and one "
+                    "round-trip flight per year between home country and the UK.",
+        "eligibility_summary": "Only for nationals of countries on the OECD DAC list of developing/low-income "
+                    "countries who cannot otherwise afford or access a suitable degree at home. Only 2-3 awarded per "
+                    "year — extremely competitive. Not available for Medicine. Requires an Oxford admission offer "
+                    "first; the scholarship application follows separately.",
+        "tags": ["need-based", "developing-country-nationals-only", "extremely-competitive", "excludes-medicine"],
+        "official_url": "https://www.ox.ac.uk/admissions/undergraduate/fees-and-funding/oxford-bursaries-and-scholarships/reach-oxford",
+    },
+    {
+        "name": "Nanyang Merit Scholarship", "country": "Singapore", "provider": "Nanyang Technological University (NTU)",
+        "coverage": "Full tuition fee subsidy plus a living allowance for the duration of the undergraduate degree.",
+        "eligibility_summary": "Open to international applicants with outstanding academic results applying to NTU. "
+                    "Typically comes with a tuition-grant bond requiring a period of working in Singapore after "
+                    "graduation (standard for Singapore government-subsidised places) — worth confirming current bond "
+                    "terms on the official page.",
+        "tags": ["merit", "any-field", "service-bond-may-apply"],
+        "official_url": "https://www.ntu.edu.sg/admissions/undergraduate/scholarships/scholarship/Nanyang_Merit_Scholarship",
+    },
+    {
+        "name": "Holland Scholarship (NL Scholarship)", "country": "Netherlands", "provider": "Dutch Ministry of Education / Nuffic",
+        "coverage": "One-time €5,000 grant paid in the first year of study — not a full-tuition award, intended to "
+                    "help offset first-year costs.",
+        "eligibility_summary": "For non-EEA nationals starting a first Bachelor's or Master's degree at a "
+                    "participating Dutch institution. Awarded once, not renewable.",
+        "tags": ["merit", "any-field", "partial-award", "non-EEA-nationals"],
+        "official_url": "https://www.studyinnl.org/finances/nl-scholarship",
+    },
+    {
+        "name": "Melbourne International Undergraduate Scholarship", "country": "Australia",
+        "provider": "University of Melbourne",
+        "coverage": "A percentage fee sponsorship for the full duration of the course (historically 25%, stepping down "
+                    "to 20% from 2027 as award numbers increase) — a partial, not full-tuition, award.",
+        "eligibility_summary": "Automatically considered for international undergraduate applicants to the University "
+                    "of Melbourne based on academic merit — no separate application required.",
+        "tags": ["merit", "any-field", "partial-award", "automatic-consideration"],
+        "official_url": "https://scholarships.unimelb.edu.au/awards/melbourne-international-undergraduate-scholarship",
+    },
+    {
+        "name": "Global Excellence Undergraduate Scholarship", "country": "Ireland", "provider": "Trinity College Dublin",
+        "coverage": "€2,000-€5,000 reduction on year-one tuition fees, with the exact amount depending on the "
+                    "applicant's region.",
+        "eligibility_summary": "For non-EU-fee-status applicants holding a full-time undergraduate course offer at "
+                    "Trinity College Dublin. Not available for Medicine, Dentistry, Engineering, Acting, Natural "
+                    "Sciences, or Computer Science & Statistics. Assessed on a rolling basis by academic merit.",
+        "tags": ["merit", "partial-award", "excludes-medicine-engineering-cs"],
+        "official_url": "https://www.tcd.ie/study/international/scholarships/undergraduate/index.php",
+    },
+    {
+        "name": "Global Scholars Program Scholarship", "country": "United States", "provider": "Clark University",
+        "coverage": "Approximately $15,000-$25,000 per year for four years (renewable subject to maintaining academic "
+                    "standards); additional need-based aid may be available on top if demonstrated need exceeds the award.",
+        "eligibility_summary": "For international first-year applicants (non-US citizens/permanent residents who "
+                    "completed secondary school outside the US) who are strong students actively engaged in their "
+                    "school or local community. A separate essay is required alongside the standard application.",
+        "tags": ["merit", "any-field", "leadership", "community-engagement-valued"],
+        "official_url": "https://www.clarku.edu/financial-aid/prospective-students/international-students/first-year-scholarships/",
+    },
+]
+
+
+def _seed_scholarships(db):
+    for s in SCHOLARSHIPS:
+        db.add(Scholarship(
+            name=s["name"], country=s["country"], provider=s["provider"], level="Undergraduate",
+            coverage=s["coverage"], eligibility_summary=s["eligibility_summary"],
+            tags_json=json.dumps(s["tags"]), official_url=s["official_url"],
+        ))
+    db.commit()
+    print(f"Seeded {len(SCHOLARSHIPS)} scholarships.")
+
+
 def _seed_qs_universities(db):
     """
     Loads the QS World University Rankings directory (name + country, real published
@@ -725,6 +866,10 @@ def seed_database():
         # ── QS World University Rankings directory (seed once) ────────────────
         if not db.query(QsUniversity).first():
             _seed_qs_universities(db)
+
+        # ── Scholarship directory (seed once) ──────────────────────────────────
+        if not db.query(Scholarship).first():
+            _seed_scholarships(db)
 
         print("Database seeding completed.")
     except Exception as e:

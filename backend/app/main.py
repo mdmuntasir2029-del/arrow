@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 
 from app.core.database import get_db, Base, engine, DATABASE_URL
-from app.models import Subject, SubjectStats, UniversityEntry, User, ActivityLog, QsUniversity
+from app.models import Subject, SubjectStats, UniversityEntry, User, ActivityLog, QsUniversity, Scholarship
 from app.schemas import (
     SubjectSchema, SubjectStatsSchema, RecommendationRequest,
     RecommendationResponse, DiagnosticResult,
@@ -19,11 +19,13 @@ from app.schemas import (
     QsUniversityListResponse,
     QsCountryCount,
     NotesQuestionsResult,
+    ScholarshipSchema, ScholarshipMatchRequest, ScholarshipMatchResponse,
 )
 from app.services.recommendation import get_recommendations_workflow
 from app.services.ocr_service import parse_transcript_with_llm, diagnose_handwritten_script_with_llm
 from app.services.notes_service import generate_questions_from_notes
 from app.services.chat_service import chat_with_llm
+from app.services.scholarship_service import match_scholarships
 from app.services.auth_service import hash_password, verify_password, create_token, get_current_user, get_optional_user
 from app.services.email_service import send_otp_email
 
@@ -268,6 +270,27 @@ def list_qs_universities(
     )
     countries = [QsCountryCount(country=c, count=n) for c, n in country_counts]
     return QsUniversityListResponse(total=total, results=rows, countries=countries)
+
+
+# ── Scholarship finder ───────────────────────────────────────────────────────
+@app.get("/api/scholarships", response_model=List[ScholarshipSchema])
+def list_scholarships(db: Session = Depends(get_db), _: User = Depends(get_current_user)):
+    """Full directory of the real, named undergraduate scholarships used as grounding data for matching."""
+    return db.query(Scholarship).order_by(Scholarship.name.asc()).all()
+
+
+@app.post("/api/scholarships/match", response_model=ScholarshipMatchResponse)
+def match_scholarships_endpoint(
+    request: ScholarshipMatchRequest,
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+):
+    """Ranks the scholarship directory against a student's profile (nationality, career track, academic
+    strength, ECAs, financial need) using Llama, with a match rationale per scholarship."""
+    try:
+        return match_scholarships(request, db)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Scholarship matching failed: {str(e)}")
 
 
 # ── Auth ──────────────────────────────────────────────────────────────────────

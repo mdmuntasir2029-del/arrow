@@ -154,6 +154,42 @@ class QsUniversityListResponse(BaseModel):
     results: List[QsUniversitySchema]
     countries: List[QsCountryCount]
 
+# ── Scholarship finder ───────────────────────────────────────────────────────
+class ScholarshipSchema(BaseModel):
+    id: int
+    name: str
+    country: str
+    provider: str
+    level: str
+    coverage: str
+    eligibility_summary: str
+    official_url: str
+
+    class Config:
+        from_attributes = True
+
+class ScholarshipMatchRequest(BaseModel):
+    nationality: str
+    career_track: str = "General"
+    destination_country: str = "Any"
+    academic_strength: str = "Strong (mostly A/B)"
+    ecas: List[str] = Field(default_factory=list)
+    eca_detail: Optional[str] = None
+    financial_need: str = "Somewhat important"
+
+class ScholarshipMatch(BaseModel):
+    name: str
+    country: str
+    provider: str
+    coverage: str
+    official_url: str
+    fit_score: int
+    match_reason: str
+
+class ScholarshipMatchResponse(BaseModel):
+    matches: List[ScholarshipMatch]
+    summary: str
+
 # ── Script diagnostics ────────────────────────────────────────────────────────
 class DiagnosticResult(BaseModel):
     question_context: str
