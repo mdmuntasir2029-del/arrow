@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7/css/flag-icons.min.css">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="css/style.css?v=39">
+    <link rel="stylesheet" href="css/style.css?v=40">
 </head>
 <body>
     <div class="app-container">
@@ -1804,6 +1804,39 @@
 
             </section>
 
+            <!-- TAB: SUBJECT DETAIL — reached via subject-name links in the O/A Level Advisors;
+                 not a primary nav destination, so it has no sidebar entry. -->
+            <section id="tab-subject-detail" class="tab-section">
+                <button class="btn btn-secondary" id="subject-detail-back-btn" style="margin-bottom:20px">
+                    <i data-lucide="arrow-left"></i>&nbsp; Back
+                </button>
+                <div class="glass-card subject-detail-card">
+                    <div class="subject-detail-header">
+                        <div class="subject-detail-badges">
+                            <span class="subject-detail-level-badge" id="subj-detail-level"></span>
+                            <span class="subject-detail-category-badge" id="subj-detail-category"></span>
+                        </div>
+                        <h2 id="subj-detail-name">Subject Name</h2>
+                        <p class="subject-detail-code" id="subj-detail-code">Code: —</p>
+                    </div>
+
+                    <div class="subject-detail-section">
+                        <h4>Overview</h4>
+                        <p id="subj-detail-description">—</p>
+                    </div>
+
+                    <div class="subject-detail-section">
+                        <h4>Workload Profile</h4>
+                        <div id="subj-detail-metrics" class="nationality-grid"></div>
+                    </div>
+
+                    <div class="subject-detail-section" id="subj-detail-stats-section" style="display:none">
+                        <h4>Latest Global Grade Distribution</h4>
+                        <div id="subj-detail-stats"></div>
+                    </div>
+                </div>
+            </section>
+
         </main>
     </div>
 
@@ -1854,6 +1887,6 @@
         </div>
     </div>
 
-    <script src="js/app.js?v=41"></script>
+    <script src="js/app.js?v=42"></script>
 </body>
 </html>

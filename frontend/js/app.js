@@ -487,6 +487,73 @@ document.getElementById('add-history-row-btn').addEventListener('click', () => a
 // Table starts empty — populated by transcript upload or manual Add Subject
 
 // ============================================================
+// Subject Detail (overview sub-page, linked from subject names
+// in the O Level and A Level Advisors)
+// ============================================================
+function showSubjectDetail(code) {
+    const subj = appState.subjects.find(s => s.code === code);
+    if (!subj) return;
+    appState.subjectDetailReturnTab = appState.currentTab === 'subject-detail'
+        ? (appState.subjectDetailReturnTab || 'home')
+        : appState.currentTab;
+
+    document.getElementById('subj-detail-name').textContent = subj.name;
+    document.getElementById('subj-detail-code').textContent = `Code: ${subj.code}`;
+    document.getElementById('subj-detail-level').textContent = subj.level === 'A' ? 'A Level' : 'O Level';
+    document.getElementById('subj-detail-category').textContent = subj.category || '';
+    document.getElementById('subj-detail-description').textContent =
+        subj.description || 'No overview is available for this subject yet.';
+
+    const metrics = [
+        { label: 'Practical Workload', value: subj.practical_workload },
+        { label: 'Reading / Writing Load', value: subj.reading_writing_load },
+        { label: 'Content Density', value: subj.content_density },
+    ];
+    document.getElementById('subj-detail-metrics').innerHTML = metrics.map(m => `
+        <div class="nat-row">
+            <span class="nat-label">${m.label}</span>
+            <div class="nat-bar-track"><div class="nat-bar-fill" style="width:${(m.value || 0) * 10}%"></div></div>
+            <span class="nat-pct">${m.value ?? '—'}/10</span>
+        </div>`).join('');
+
+    const statsSection = document.getElementById('subj-detail-stats-section');
+    const latest = (subj.stats || []).slice().sort((a, b) => b.year - a.year)[0];
+    if (latest) {
+        document.getElementById('subj-detail-stats').innerHTML = `
+            <p style="font-size:.85rem;color:var(--text-secondary);line-height:1.7">
+                ${latest.year} · ${_esc(latest.region)} —
+                A*: <strong>${latest.grade_a_star_pct}%</strong> ·
+                A: <strong>${latest.grade_a_pct}%</strong> ·
+                B: <strong>${latest.grade_b_pct}%</strong> ·
+                C: <strong>${latest.grade_c_pct}%</strong> ·
+                D: <strong>${latest.grade_d_pct}%</strong> ·
+                E: <strong>${latest.grade_e_pct}%</strong> ·
+                Pass rate: <strong>${latest.pass_rate_pct}%</strong>
+            </p>`;
+        statsSection.style.display = '';
+    } else {
+        statsSection.style.display = 'none';
+    }
+
+    switchTab('subject-detail');
+}
+
+// Delegated click handler — subject-name links are injected dynamically in
+// multiple places (O Level / A Level Advisor subject pickers), so a single
+// document-level listener is simpler and more robust than per-render binding.
+document.addEventListener('click', e => {
+    const link = e.target.closest('.subject-name-link');
+    if (!link) return;
+    e.preventDefault();
+    e.stopPropagation(); // don't let the click bubble to the wrapping <label> and toggle its checkbox
+    showSubjectDetail(link.dataset.code);
+});
+
+document.getElementById('subject-detail-back-btn').addEventListener('click', () => {
+    switchTab(appState.subjectDetailReturnTab || 'home');
+});
+
+// ============================================================
 // Advisor: Populate Subject Checkboxes
 // ============================================================
 function populateAdvisorSubjects() {
@@ -503,7 +570,7 @@ function populateAdvisorSubjects() {
         const label = document.createElement('label');
         label.innerHTML = `
             <input type="checkbox" value="${s.code}" ${isCore ? 'checked' : ''}>
-            <span>${s.name} (${s.code})</span>
+            <span><a href="#" class="subject-name-link" data-code="${s.code}">${s.name}</a> (${s.code})</span>
         `;
         container.appendChild(label);
     });
@@ -635,7 +702,10 @@ function calculateRecommendationLocally(payload) {
     // Prerequisite alerts
     const alerts = [];
     if (codes.has('4037') && career === 'engineering') {
-        const mathGrade = payload.middle_school_history['Mathematics'] || payload.middle_school_history['Math D'] || '';
+        // Accept any history entry that mentions "math" in some form (e.g. a transcript entry
+        // simply named "Mathematics"), not just the exact syllabus name "Mathematics D".
+        const mathKey = Object.keys(payload.middle_school_history || {}).find(k => k.toLowerCase().includes('math'));
+        const mathGrade = mathKey ? payload.middle_school_history[mathKey] : '';
         const gradeVal = { 'A*': 6, 'A': 5, 'B': 4, 'C': 3, 'D': 2, 'E': 1 }[mathGrade] || 0;
         if (gradeVal < 4) {
             alerts.push({
@@ -1513,7 +1583,7 @@ function populateAlAdvisorSubjects() {
     alSubjects.forEach(s => {
         const isCore = coreCodes.has(s.code);
         const label = document.createElement('label');
-        label.innerHTML = `<input type="checkbox" value="${s.code}" ${isCore ? 'checked' : ''}><span>${s.name} (${s.code})</span>`;
+        label.innerHTML = `<input type="checkbox" value="${s.code}" ${isCore ? 'checked' : ''}><span><a href="#" class="subject-name-link" data-code="${s.code}">${s.name}</a> (${s.code})</span>`;
         (isCore ? coreContainer : electiveContainer).appendChild(label);
     });
 }

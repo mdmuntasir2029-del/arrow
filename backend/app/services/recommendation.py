@@ -2794,13 +2794,26 @@ def check_prerequisites(selected_subjects: List[Subject], request: Recommendatio
         prereq_name = prereq_sub.name if prereq_sub else prereq_code
         target_sub = next(s for s in selected_subjects if s.code == sub_code)
 
-        has_prereq = any(prereq_code in k or prereq_name.lower() in k.lower() for k in history)
+        # "math" prerequisites (Mathematics D, Further Mathematics, etc.) should be satisfied
+        # by ANY record that mentions math in some form (e.g. a transcript entry simply named
+        # "Mathematics", not the exact syllabus name) — plain substring containment of the full
+        # prerequisite name misses that, since "mathematics" isn't a substring of "mathematics d".
+        prereq_name_lower = prereq_name.lower()
+        is_math_prereq = "math" in prereq_name_lower
+
+        def _matches_prereq(k: str) -> bool:
+            k_lower = k.lower()
+            if prereq_code in k or prereq_name_lower in k_lower:
+                return True
+            return is_math_prereq and "math" in k_lower
+
+        has_prereq = any(_matches_prereq(k) for k in history)
         if not has_prereq:
             alerts.append(PrerequisiteAlert(subject_code=sub_code, subject_name=target_sub.name,
                 rule_type=p["rule_type"],
                 message=f"No {prereq_name} record found. {p['message']}"))
         else:
-            grade = next((v for k, v in history.items() if prereq_code in k or prereq_name.lower() in k.lower()), "")
+            grade = next((v for k, v in history.items() if _matches_prereq(k)), "")
             if GRADE_RANK.get(grade.upper(), 0) < GRADE_RANK.get(p["min_grade"], 3):
                 alerts.append(PrerequisiteAlert(subject_code=sub_code, subject_name=target_sub.name,
                     rule_type="warning",
