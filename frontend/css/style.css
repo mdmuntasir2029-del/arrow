@@ -1680,7 +1680,8 @@ a {
     font-size: 2rem;
     font-weight: 800;
     font-family: var(--font-display);
-    color: var(--accent-primary-light);
+    color: var(--accent-success); /* overridden per score tier in JS (renderRecommendationResults) */
+    transition: color 0.4s ease;
 }
 
 .circular-chart {
@@ -1697,10 +1698,14 @@ a {
 
 .circle-fill {
     fill: none;
-    stroke: url(#gaugeGradient);
+    /* Solid color, set dynamically per score tier in JS (renderRecommendationResults).
+       Previously referenced a #gaugeGradient that was never defined anywhere, so the
+       stroke silently failed to resolve and the progress arc never rendered at all —
+       only the pale background track (.circle-bg) was ever visible. */
+    stroke: var(--accent-success);
     stroke-width: 3;
     stroke-linecap: round;
-    transition: stroke-dasharray 1.5s ease;
+    transition: stroke-dasharray 1.5s ease, stroke 0.4s ease;
 }
 
 .card-subtext {
@@ -1752,7 +1757,7 @@ a {
 
 .stress-bar-container {
     height: 8px;
-    background: var(--bg-secondary);
+    background: rgba(26, 31, 46, 0.08);
     border-radius: 100px;
     overflow: hidden;
 }
@@ -1786,7 +1791,7 @@ a {
 .mini-bar {
     flex: 1;
     height: 5px;
-    background: var(--bg-secondary);
+    background: rgba(26, 31, 46, 0.08);
     border-radius: 100px;
     overflow: hidden;
 }

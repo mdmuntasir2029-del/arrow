@@ -804,6 +804,14 @@ function calculateRecommendationLocally(payload) {
     };
 }
 
+// Shared by the O Level and A Level compatibility gauges — green/amber/red,
+// matching the same 75 / 50 tier boundaries already used for the score badge.
+function _compatibilityColor(score) {
+    if (score >= 75) return 'var(--accent-success)';
+    if (score >= 50) return 'var(--accent-warning)';
+    return 'var(--accent-danger)';
+}
+
 // ============================================================
 // Render Recommendation Results
 // ============================================================
@@ -813,8 +821,11 @@ function renderRecommendationResults(result) {
 
     // Compatibility gauge
     const score = result.compatibility_score;
+    const gaugeColor = _compatibilityColor(score);
     document.getElementById('gauge-score-value').textContent = score.toFixed(0) + '%';
+    document.getElementById('gauge-score-value').style.color = gaugeColor;
     document.getElementById('circle-progress').setAttribute('stroke-dasharray', `${score}, 100`);
+    document.getElementById('circle-progress').style.stroke = gaugeColor;
     document.getElementById('score-badge').textContent = `Compatibility: ${score.toFixed(0)}%`;
 
     if (score >= 75) {
@@ -1848,8 +1859,11 @@ function renderAlResults(result) {
     panel.classList.add('visible');
 
     const score = result.compatibility_score;
+    const alGaugeColor = _compatibilityColor(score);
     document.getElementById('al-gauge-score-value').textContent = score.toFixed(0) + '%';
+    document.getElementById('al-gauge-score-value').style.color = alGaugeColor;
     document.getElementById('al-circle-progress').setAttribute('stroke-dasharray', `${score}, 100`);
+    document.getElementById('al-circle-progress').style.stroke = alGaugeColor;
     document.getElementById('al-score-badge').textContent = `Compatibility: ${score.toFixed(0)}%`;
     document.getElementById('al-score-badge').className = score >= 75 ? 'badge badge-success' : score >= 50 ? 'badge badge-warning' : 'badge badge-danger';
     document.getElementById('al-compatibility-description').textContent = score >= 75 ? 'Excellent alignment with your target path!' : score >= 50 ? 'Moderate alignment. Review elective choices.' : 'Low alignment. Significant adjustments recommended.';
