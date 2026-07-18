@@ -564,7 +564,7 @@ function populateAdvisorSubjects() {
 
     const coreCodes = ['1123', '4024', '7094', '3204'];
 
-    appState.subjects.forEach(s => {
+    appState.subjects.filter(s => s.level === 'O').forEach(s => {
         const isCore = coreCodes.includes(s.code);
         const container = isCore ? coreContainer : electiveContainer;
         const label = document.createElement('label');

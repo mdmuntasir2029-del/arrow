@@ -53,12 +53,12 @@ A_LEVEL_SUBJECTS = [
     {"code":"9708","level":"A","name":"Economics","category":"Business","practical_workload":1,"reading_writing_load":7,"content_density":9,"description":"Advanced micro and macroeconomics, market failure, fiscal and monetary policy."},
     {"code":"9609","level":"A","name":"Business","category":"Business","practical_workload":2,"reading_writing_load":8,"content_density":8,"description":"Strategic management, operations, marketing, finance and business decision-making."},
     {"code":"9706","level":"A","name":"Accounting","category":"Business","practical_workload":1,"reading_writing_load":4,"content_density":9,"description":"Financial and management accounting, costing, budgeting and ratio analysis."},
-    {"code":"8021","level":"A","name":"Art and Design","category":"Creative","practical_workload":10,"reading_writing_load":3,"content_density":5,"description":"Advanced studio practice, critical studies and development of a personal artistic voice."},
+    {"code":"9479","level":"A","name":"Art and Design","category":"Creative","practical_workload":10,"reading_writing_load":3,"content_density":5,"description":"Advanced studio practice, critical studies and development of a personal artistic voice."},
     {"code":"9489","level":"A","name":"History","category":"Humanities","practical_workload":1,"reading_writing_load":10,"content_density":8,"description":"In-depth historical analysis, essay writing and source evaluation across modern world history."},
     {"code":"9084","level":"A","name":"Law","category":"Humanities","practical_workload":1,"reading_writing_load":9,"content_density":8,"description":"Legal principles, contract law, criminal law, tort and constitutional law."},
     {"code":"9694","level":"A","name":"Thinking Skills","category":"Humanities","practical_workload":2,"reading_writing_load":8,"content_density":7,"description":"Critical thinking, problem-solving and logical reasoning applied to real-world scenarios."},
-    {"code":"9699","level":"A","name":"Global Perspectives & Research","category":"Humanities","practical_workload":5,"reading_writing_load":9,"content_density":6,"description":"Independent research, global issue analysis and team project work at advanced level."},
-    {"code":"8680","level":"A","name":"French Language","category":"Languages","practical_workload":2,"reading_writing_load":9,"content_density":7,"description":"Advanced French reading, writing, listening and speaking with cultural studies."},
+    {"code":"9239","level":"A","name":"Global Perspectives & Research","category":"Humanities","practical_workload":5,"reading_writing_load":9,"content_density":6,"description":"Independent research, global issue analysis and team project work at advanced level."},
+    {"code":"8028","level":"A","name":"French Language","category":"Languages","practical_workload":2,"reading_writing_load":9,"content_density":7,"description":"Advanced French reading, writing, listening and speaking with cultural studies."},
 ]
 
 # ── O Level grade statistics ──────────────────────────────────────────────────
@@ -357,7 +357,7 @@ _AL_RAW = {
         2024: [ 8.8, 24.1, 43.7, 58.6, 74.0, 85.1, 11.5],
         2025: [ 6.4, 22.5, 43.1, 58.9, 74.5, 86.5,  9.8],
     },
-    "8021": {  # Art and Design
+    "9479": {  # Art and Design
         2021: [ 5.2, 19.7, 41.8, 64.9, 84.8, 96.3,  2.0],
         2022: [ 3.5, 15.8, 39.9, 66.9, 82.2, 90.8,  6.2],
         2023: [ 0.4,  6.3, 24.5, 50.9, 72.5, 85.7, 11.1],
@@ -385,14 +385,14 @@ _AL_RAW = {
         2024: [ 0.7,  2.5,  7.9, 20.1, 38.4, 63.5, 23.8],
         2025: [ 0.3,  1.9,  7.5, 19.1, 39.8, 64.8, 24.3],
     },
-    "9699": {  # Global Perspectives & Research
+    "9239": {  # Global Perspectives & Research
         2021: [16.7, 37.4, 64.9, 86.5, 96.1, 99.4,  0.4],
         2022: [ 6.6, 26.2, 55.6, 80.5, 93.5, 97.9,  1.9],
         2023: [ 0.5,  5.4, 19.7, 50.9, 80.3, 92.8,  5.0],
         2024: [ 0.5,  4.6, 15.2, 40.3, 67.8, 82.1,  9.4],
         2025: [ 0.8,  3.3, 11.1, 31.0, 61.0, 81.1, 15.0],
     },
-    "8680": {  # French Language
+    "8028": {  # French Language
         2021: [21.4, 46.4, 64.9, 79.2, 89.3, 94.2,  1.9],
         2022: [12.9, 30.9, 54.3, 70.0, 81.8, 88.7,  3.0],
         2023: [ 8.0, 26.7, 52.5, 67.7, 80.8, 90.4,  2.7],
@@ -446,12 +446,12 @@ _ENTRY_COUNTS = {
     "9708": {2020: 48200, 2021: 45700, 2022: 50600, 2023: 53300, 2024: 55600, 2025: 57700},
     "9609": {2020: 39400, 2021: 37300, 2022: 41300, 2023: 43500, 2024: 45400, 2025: 47100},
     "9706": {2020: 28700, 2021: 27200, 2022: 30100, 2023: 31700, 2024: 33100, 2025: 34300},
-    "8021": {2020:  7800, 2021:  7400, 2022:  8200, 2023:  8600, 2024:  9000, 2025:  9300},
+    "9479": {2020:  7800, 2021:  7400, 2022:  8200, 2023:  8600, 2024:  9000, 2025:  9300},
     "9489": {2020: 14600, 2021: 13800, 2022: 15300, 2023: 16100, 2024: 16800, 2025: 17400},
     "9084": {2020: 11300, 2021: 10700, 2022: 11900, 2023: 12500, 2024: 13000, 2025: 13500},
     "9694": {2020: 16200, 2021: 17400, 2022: 19800, 2023: 21600, 2024: 23100, 2025: 24400},
-    "9699": {2020: 12400, 2021: 13600, 2022: 15700, 2023: 17500, 2024: 19100, 2025: 20500},
-    "8680": {2020:  4200, 2021:  3900, 2022:  4400, 2023:  4700, 2024:  4900, 2025:  5100},
+    "9239": {2020: 12400, 2021: 13600, 2022: 15700, 2023: 17500, 2024: 19100, 2025: 20500},
+    "8028": {2020:  4200, 2021:  3900, 2022:  4400, 2023:  4700, 2024:  4900, 2025:  5100},
 }
 
 def _build_stats():
