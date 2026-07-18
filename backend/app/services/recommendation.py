@@ -1,3 +1,6 @@
+import json
+import logging
+
 from sqlalchemy.orm import Session
 from typing import List, Dict
 from app.models import Subject, SubjectPrerequisite
@@ -6,6 +9,9 @@ from app.schemas import (
     PrerequisiteAlert, EquivalenceResult, FuturePathwaysMap,
     UniversityGuide, UniversityOption
 )
+from app.services import llama_service
+
+logger = logging.getLogger(__name__)
 
 # ── Grade hierarchy ───────────────────────────────────────────────────────────
 GRADE_RANK = {"A*": 6, "A": 5, "B": 4, "C": 3, "D": 2, "E": 1, "U": 0}
@@ -2476,9 +2482,10 @@ def _grade_strength(history: Dict[str, str]) -> tuple:
     return strong, weak
 
 
-def _compute_likelihood(uni: Dict, al_grade_map: Dict[str, str]) -> tuple:
+def _compute_likelihood_fallback(uni: Dict, al_grade_map: Dict[str, str]) -> tuple:
     """
-    4-tier UCAS-based eligibility classifier.
+    Deterministic 4-tier UCAS-based eligibility classifier, used only if the
+    Llama call is unavailable/fails.
     al_grade_map: {subject_code: actual_grade} from student input.
     Returns (tier_label, tier_level, met, missing, hard_missing, ucas_student, ucas_required)
     Tiers: Safety=3, Match=2, Reach=1, Ineligible=0
@@ -2573,6 +2580,27 @@ def _lookup_qs_rank(db: Session, university_name: str):
     return None
 
 
+_UNI_LIKELIHOOD_SYSTEM_PROMPT = """You are an expert Cambridge A Level university admissions advisor. \
+Given a student's A Level grades (subject code -> grade) and a list of candidate universities each with \
+their required A Level subjects/minimum grades, judge the ADMISSION LIKELIHOOD TIER for each university: \
+"Safety" (comfortably exceeds requirements), "Match" (meets requirements with little margin), "Reach" \
+(has taken every required subject but falls short of at least one minimum grade), or "Ineligible" \
+(missing a required subject entirely). Use judgment on borderline cases rather than a rigid formula — \
+e.g. a student who narrowly misses one grade on an otherwise strong profile might still be "Match" rather \
+than "Reach" if the overall application would be competitive. For each university list which requirements \
+are met and which are missing/falling short, phrased naturally, e.g. "9702: you achieved B, minimum is A" \
+for a grade gap, or "A Level 9701 not taken (minimum required: B)" for a subject never taken. Respond with \
+ONLY a JSON object: {"results": [{"name": "<university name, copied exactly>", \
+"tier": "Safety"|"Match"|"Reach"|"Ineligible", "met": ["..."], "missing": ["..."], "hard_missing": ["..."]}, \
+...]}. "hard_missing" lists only the requirements for subjects not taken at all (a subset of "missing")."""
+
+
+def _llama_university_likelihoods(unis: List[dict], al_grade_map: Dict[str, str]) -> Dict[str, dict]:
+    user_prompt = json.dumps({"student_a_level_grades": al_grade_map, "universities": unis})
+    result = llama_service.ask_json(_UNI_LIKELIHOOD_SYSTEM_PROMPT, user_prompt, max_tokens=2500)
+    return {r["name"]: r for r in result.get("results", []) if "name" in r}
+
+
 def build_university_guide(request: RecommendationRequest, db: Session) -> UniversityGuide:
     import json as _json
     from app.models import UniversityEntry, Subject as SubjectModel
@@ -2615,14 +2643,46 @@ def build_university_guide(request: RecommendationRequest, db: Session) -> Unive
         or _q("General", "Bangladesh")
     )
 
+    # Judge admission likelihood for every candidate university in a single batched
+    # Llama call (falls back to the deterministic classifier per-university if the
+    # call is unavailable or a given university is missing from its response).
+    entry_al_req: Dict[str, list] = {
+        entry.name: [tuple(r) for r in _json.loads(entry.al_req_json)] for entry in entries
+    }
+    llama_likelihoods: Dict[str, dict] = {}
+    if entries:
+        try:
+            llama_likelihoods = _llama_university_likelihoods(
+                [
+                    {
+                        "name": entry.name, "program": entry.program,
+                        "al_req": [{"code": c, "min_grade": g} for c, g in entry_al_req[entry.name]],
+                    }
+                    for entry in entries
+                ],
+                al_grade_map,
+            )
+        except Exception:
+            logger.warning("Llama university-likelihood scoring failed, using deterministic fallback", exc_info=True)
+
+    tier_level_map = {"Safety": 3, "Match": 2, "Reach": 1, "Ineligible": 0}
+
     recommendations = []
     for entry in entries:
-        uni = {
-            "al_req":   [tuple(r) for r in _json.loads(entry.al_req_json)],
-            "ol_strong": _json.loads(entry.ol_strong_json),
-        }
-        tier_label, tier_level, met, missing, hard_missing, ucas_stu, ucas_req = \
-            _compute_likelihood(uni, al_grade_map)
+        al_req = entry_al_req[entry.name]
+        llama_r = llama_likelihoods.get(entry.name)
+        if llama_r:
+            tier_label = llama_r.get("tier", "Match")
+            tier_level = tier_level_map.get(tier_label, 2)
+            met = llama_r.get("met", [])
+            missing = llama_r.get("missing", [])
+            hard_missing = llama_r.get("hard_missing", [])
+            ucas_stu = sum(_ucas(g) for g in al_grade_map.values())
+            ucas_req = sum(_ucas(g) for _, g in al_req)
+        else:
+            uni = {"al_req": al_req, "ol_strong": _json.loads(entry.ol_strong_json)}
+            tier_label, tier_level, met, missing, hard_missing, ucas_stu, ucas_req = \
+                _compute_likelihood_fallback(uni, al_grade_map)
 
         # Bridge suggestions for missing subjects
         bridge_codes = [m.split()[2] for m in hard_missing if len(m.split()) >= 3]
@@ -2710,7 +2770,8 @@ def build_university_guide(request: RecommendationRequest, db: Session) -> Unive
 
 
 # ── Compatibility score ───────────────────────────────────────────────────────
-def calculate_compatibility_score(selected_subjects: List[Subject], request: RecommendationRequest) -> float:
+def _calculate_compatibility_score_fallback(selected_subjects: List[Subject], request: RecommendationRequest) -> float:
+    """Deterministic formula, used only if the Llama call is unavailable/fails."""
     if not selected_subjects:
         return 0.0
     score = 70.0
@@ -2764,6 +2825,43 @@ def calculate_compatibility_score(selected_subjects: List[Subject], request: Rec
         else: score -= 5
 
     return max(0.0, min(100.0, score))
+
+
+_COMPAT_SYSTEM_PROMPT = """You are an expert Cambridge O/A Level academic advisor. Given a student's \
+selected subjects, their interest profile (1-5 sliders), and their target career track, judge how \
+well this specific subject combination fits that student — considering interest alignment, career-subject \
+alignment, and overall coherence of the combination. Be discerning: a combination that ignores a stated \
+interest or is missing subjects core to the career track should score noticeably lower than one that \
+fits well. Respond with ONLY a JSON object: {"score": <number 0-100>, "reasoning": "<one sentence>"}."""
+
+
+def calculate_compatibility_score(selected_subjects: List[Subject], request: RecommendationRequest) -> float:
+    if not selected_subjects:
+        return 0.0
+
+    subjects_payload = [
+        {
+            "name": s.name, "category": s.category,
+            "practical_workload": s.practical_workload,
+            "reading_writing_load": s.reading_writing_load,
+            "content_density": s.content_density,
+        }
+        for s in selected_subjects
+    ]
+    user_prompt = json.dumps({
+        "level": request.level,
+        "career_track": request.career_track,
+        "selected_subjects": subjects_payload,
+        "interests": request.interests.model_dump(),
+    })
+
+    try:
+        result = llama_service.ask_json(_COMPAT_SYSTEM_PROMPT, user_prompt, max_tokens=200)
+        score = float(result["score"])
+        return max(0.0, min(100.0, score))
+    except Exception:
+        logger.warning("Llama compatibility scoring failed, using deterministic fallback", exc_info=True)
+        return _calculate_compatibility_score_fallback(selected_subjects, request)
 
 
 # ── Prerequisites ─────────────────────────────────────────────────────────────
@@ -2908,25 +3006,40 @@ def _al_equivalence(selected_subjects, selected_codes, country, request) -> Equi
 
 
 # ── Future pathways ───────────────────────────────────────────────────────────
-def check_future_pathways(selected_subjects: List[Subject], request: RecommendationRequest) -> FuturePathwaysMap:
+# A Level subject code -> (unlocked degree/pathway name, reason shown when locked)
+_AL_PATHWAYS_MAP = [
+    ("9709","University Mathematics / Engineering","Requires A Level Mathematics"),
+    ("9702","Physics / Engineering degrees","Requires A Level Physics"),
+    ("9701","Chemistry / Medicine / Chemical Engineering","Requires A Level Chemistry"),
+    ("9700","Medicine / Biology / Biomedical Sciences","Requires A Level Biology"),
+    ("9618","Computer Science / Software Engineering degrees","Requires A Level Computer Science"),
+    ("9708","Economics / Finance / Business degrees","Requires A Level Economics"),
+    ("9706","Accounting / Finance / Actuarial Science","Requires A Level Accounting"),
+    ("9084","Law degrees (LLB)","Requires A Level Law or strong humanities"),
+]
+
+# O Level subject code -> (A Level it bridges into, reason shown when locked)
+_OL_TO_AL_BRIDGES = [
+    ("4024","A-Level Mathematics (9709)","Requires O Level Mathematics D (4024)"),
+    ("4037","A-Level Further Mathematics (9231)","Requires O Level Additional Mathematics (4037)"),
+    ("5054","A-Level Physics (9702)","Requires O Level Physics (5054)"),
+    ("5070","A-Level Chemistry (9701)","Requires O Level Chemistry (5070)"),
+    ("5090","A-Level Biology (9700)","Requires O Level Biology (5090)"),
+    ("2210","A-Level Computer Science (9618)","Requires O Level Computer Science (2210)"),
+    ("2281","A-Level Economics (9708)","Requires O Level Economics (2281)"),
+    ("7707","A-Level Accounting (9706)","Requires O Level Accounting (7707)"),
+]
+
+
+def _check_future_pathways_fallback(selected_subjects: List[Subject], request: RecommendationRequest) -> FuturePathwaysMap:
+    """Deterministic table-driven pathway mapping, used only if the Llama call is unavailable/fails."""
     selected_codes = {s.code for s in selected_subjects}
     career = request.career_track.lower()
     is_al = request.level == "A"
 
     if is_al:
-        # A Level → University degree pathways
         unlocked, locked = ["Foundation Year (any discipline)", "International Foundation Programme"], []
-        uni_map = [
-            ("9709","University Mathematics / Engineering","Requires A Level Mathematics"),
-            ("9702","Physics / Engineering degrees","Requires A Level Physics"),
-            ("9701","Chemistry / Medicine / Chemical Engineering","Requires A Level Chemistry"),
-            ("9700","Medicine / Biology / Biomedical Sciences","Requires A Level Biology"),
-            ("9618","Computer Science / Software Engineering degrees","Requires A Level Computer Science"),
-            ("9708","Economics / Finance / Business degrees","Requires A Level Economics"),
-            ("9706","Accounting / Finance / Actuarial Science","Requires A Level Accounting"),
-            ("9084","Law degrees (LLB)","Requires A Level Law or strong humanities"),
-        ]
-        for code, unlocked_name, locked_reason in uni_map:
+        for code, unlocked_name, locked_reason in _AL_PATHWAYS_MAP:
             if code in selected_codes:
                 unlocked.append(unlocked_name)
             else:
@@ -2941,20 +3054,9 @@ def check_future_pathways(selected_subjects: List[Subject], request: Recommendat
             career_status = "Blocked"
         return FuturePathwaysMap(unlocked_a_levels=unlocked, locked_a_levels=locked, career_status=career_status)
 
-    # O Level → A Level pathways
     unlocked = ["A-Level General Studies", "A-Level English Language"]
     locked = []
-    bridges = [
-        ("4024","A-Level Mathematics (9709)","Requires O Level Mathematics D (4024)"),
-        ("4037","A-Level Further Mathematics (9231)","Requires O Level Additional Mathematics (4037)"),
-        ("5054","A-Level Physics (9702)","Requires O Level Physics (5054)"),
-        ("5070","A-Level Chemistry (9701)","Requires O Level Chemistry (5070)"),
-        ("5090","A-Level Biology (9700)","Requires O Level Biology (5090)"),
-        ("2210","A-Level Computer Science (9618)","Requires O Level Computer Science (2210)"),
-        ("2281","A-Level Economics (9708)","Requires O Level Economics (2281)"),
-        ("7707","A-Level Accounting (9706)","Requires O Level Accounting (7707)"),
-    ]
-    for ol_code, al_name, reason in bridges:
+    for ol_code, al_name, reason in _OL_TO_AL_BRIDGES:
         if ol_code in selected_codes:
             unlocked.append(al_name)
         else:
@@ -2968,6 +3070,49 @@ def check_future_pathways(selected_subjects: List[Subject], request: Recommendat
     elif career == "computer science" and "4024" not in selected_codes:
         career_status = "Blocked"
     return FuturePathwaysMap(unlocked_a_levels=unlocked, locked_a_levels=locked, career_status=career_status)
+
+
+_PATHWAYS_SYSTEM_PROMPT = """You are an expert Cambridge O/A Level academic advisor. Given a student's \
+selected subjects, their target career track, and a reference table of subject -> pathway/degree \
+mappings, decide which pathways are UNLOCKED (the student's subjects support pursuing them) and which are \
+LOCKED (with a short reason), and whether the student's chosen career track is currently "Eligible" or \
+"Blocked" given their subject choices. Use the reference table as grounding for what each subject enables, \
+but apply judgment — e.g. a student missing one closely-related subject but strong elsewhere may still \
+warrant "Eligible" with a caveat, and combinations not literally in the table should still be reasoned \
+about sensibly. Respond with ONLY a JSON object: {"unlocked": ["<pathway name>", ...], \
+"locked": [{"a_level": "<pathway name>", "reason": "<short reason>"}, ...], \
+"career_status": "Eligible"|"Blocked"}."""
+
+
+def check_future_pathways(selected_subjects: List[Subject], request: RecommendationRequest) -> FuturePathwaysMap:
+    is_al = request.level == "A"
+    reference_table = _AL_PATHWAYS_MAP if is_al else _OL_TO_AL_BRIDGES
+    baseline_unlocked = (
+        ["Foundation Year (any discipline)", "International Foundation Programme"] if is_al
+        else ["A-Level General Studies", "A-Level English Language"]
+    )
+
+    user_prompt = json.dumps({
+        "level": request.level,
+        "career_track": request.career_track,
+        "selected_subjects": [{"code": s.code, "name": s.name, "category": s.category} for s in selected_subjects],
+        "always_unlocked_baseline": baseline_unlocked,
+        "reference_table": [
+            {"code": code, "pathway": name, "reason_if_locked": reason}
+            for code, name, reason in reference_table
+        ],
+    })
+
+    try:
+        result = llama_service.ask_json(_PATHWAYS_SYSTEM_PROMPT, user_prompt, max_tokens=1200)
+        return FuturePathwaysMap(
+            unlocked_a_levels=result["unlocked"],
+            locked_a_levels=result["locked"],
+            career_status=result["career_status"],
+        )
+    except Exception:
+        logger.warning("Llama future-pathways mapping failed, using deterministic fallback", exc_info=True)
+        return _check_future_pathways_fallback(selected_subjects, request)
 
 
 # ── Main workflow ─────────────────────────────────────────────────────────────
