@@ -1538,6 +1538,23 @@ a {
     border-bottom-style: solid;
 }
 
+.cambridge-syllabus-link {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    margin-left: 2px;
+    color: var(--text-muted);
+}
+
+.cambridge-syllabus-link:hover {
+    color: var(--accent-primary-light);
+}
+
+.cambridge-syllabus-link svg {
+    width: 12px;
+    height: 12px;
+}
+
 /* ── Subject Detail (overview sub-page) ── */
 .subject-detail-card {
     max-width: 760px;

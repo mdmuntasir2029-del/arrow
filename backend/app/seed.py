@@ -35,7 +35,7 @@ O_LEVEL_SUBJECTS = [
     {"code":"3015","level":"O","name":"French","category":"Languages","practical_workload":1,"reading_writing_load":8,"content_density":6,"description":"Practical French communication through listening, reading, writing and speaking."},
     {"code":"3180","level":"O","name":"Arabic","category":"Languages","practical_workload":1,"reading_writing_load":8,"content_density":6,"description":"Advanced reading, writing and comprehension in Modern Standard Arabic."},
     {"code":"3205","level":"O","name":"Sinhala","category":"Languages","practical_workload":1,"reading_writing_load":9,"content_density":6,"description":"First Language Sinhala composition, comprehension and literary analysis for native speakers."},
-    {"code":"3207","level":"O","name":"Tamil","category":"Languages","practical_workload":1,"reading_writing_load":9,"content_density":6,"description":"First Language Tamil composition, comprehension and literary analysis for native speakers."},
+    {"code":"3226","level":"O","name":"Tamil","category":"Languages","practical_workload":1,"reading_writing_load":9,"content_density":6,"description":"First Language Tamil composition, comprehension and literary analysis for native speakers."},
 ]
 
 # ── A Level subjects ──────────────────────────────────────────────────────────
@@ -259,7 +259,7 @@ _OL_RAW = {
     "3205": {  # Sinhala (First Language)
         2025: [70.6, 91.3, 95.5, 99.0, 99.7, 100.0, 0.0],
     },
-    "3207": {  # Tamil (First Language)
+    "3226": {  # Tamil (First Language)
         2025: [44.2, 70.8, 90.4, 96.7, 98.7,  99.3, 0.7],
     },
 }

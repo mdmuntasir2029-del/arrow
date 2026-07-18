@@ -543,10 +543,18 @@ function showSubjectDetail(code) {
 // document-level listener is simpler and more robust than per-render binding.
 document.addEventListener('click', e => {
     const link = e.target.closest('.subject-name-link');
-    if (!link) return;
-    e.preventDefault();
-    e.stopPropagation(); // don't let the click bubble to the wrapping <label> and toggle its checkbox
-    showSubjectDetail(link.dataset.code);
+    if (link) {
+        e.preventDefault();
+        e.stopPropagation(); // don't let the click bubble to the wrapping <label> and toggle its checkbox
+        showSubjectDetail(link.dataset.code);
+        return;
+    }
+    // Official Cambridge syllabus link: let the browser open it (target="_blank"), just
+    // don't let the click bubble to the wrapping <label> and toggle its checkbox.
+    const cambridgeLink = e.target.closest('.cambridge-syllabus-link');
+    if (cambridgeLink) {
+        e.stopPropagation();
+    }
 });
 
 document.getElementById('subject-detail-back-btn').addEventListener('click', () => {
@@ -556,6 +564,68 @@ document.getElementById('subject-detail-back-btn').addEventListener('click', () 
 // ============================================================
 // Advisor: Populate Subject Checkboxes
 // ============================================================
+// Official Cambridge International syllabus page for every subject in the catalog —
+// verified directly against cambridgeinternational.org's O Level and A Level subject
+// listings (not guessed), keyed by our internal subject code.
+const CAMBRIDGE_SYLLABUS_URLS = {
+    // Cambridge O Level
+    '7707': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-o-level-accounting-7707/',
+    '3180': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-o-level-arabic-3180/',
+    '6090': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-o-level-art-and-design-6090/',
+    '7094': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-o-level-bangladesh-studies-7094/',
+    '3204': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-o-level-bengali-3204/',
+    '2035': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-o-level-biblical-studies-2035/',
+    '5090': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-o-level-biology-5090/',
+    '7115': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-o-level-business-studies-7115/',
+    '5070': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-o-level-chemistry-5070/',
+    '7100': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-o-level-commerce-7100/',
+    '2210': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-o-level-computer-science-2210/',
+    '2281': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-o-level-economics-2281/',
+    '1123': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-o-level-english-language-1123/',
+    '5014': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-o-level-environmental-management-5014/',
+    '6130': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-o-level-fashion-and-textiles-6130/',
+    '2069': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-o-level-global-perspectives-2069/',
+    '2147': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-o-level-history-2147/',
+    '2058': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-o-level-islamiyat-2058/',
+    '2010': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-o-level-literature-in-english-2010/',
+    '4037': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-o-level-mathematics-additional-4037/',
+    '4024': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-o-level-mathematics-d-4024/',
+    '2059': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-o-level-pakistan-studies-2059/',
+    '5054': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-o-level-physics-5054/',
+    '5129': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-o-level-science-combined-5129/',
+    '3205': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-o-level-sinhala-3205/',
+    '2251': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-o-level-sociology-2251/',
+    '3226': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-o-level-tamil-3226/',
+    '3247': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-o-level-urdu-first-language-3247/',
+    '3248': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-o-level-urdu-second-language-3248/',
+    '3015': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-o-level-french-3015/',
+    // Cambridge International AS & A Level
+    '9706': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-international-as-and-a-level-accounting-9706/',
+    '9479': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-international-as-and-a-level-art-and-design-9479/',
+    '9700': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-international-as-and-a-level-biology-9700/',
+    '9609': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-international-as-and-a-level-business-9609/',
+    '9701': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-international-as-and-a-level-chemistry-9701/',
+    '9618': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-international-as-and-a-level-computer-science-9618/',
+    '9708': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-international-as-and-a-level-economics-9708/',
+    '9093': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-international-as-and-a-level-english-language-9093/',
+    '9695': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-international-as-and-a-level-english-literature-9695/',
+    '8028': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-international-as-level-french-language-8028/',
+    '9231': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-international-as-and-a-level-mathematics-further-9231/',
+    '9239': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-international-as-and-a-level-global-perspectives-and-research-9239/',
+    '9489': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-international-as-and-a-level-history-9489/',
+    '9084': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-international-as-and-a-level-law-9084/',
+    '9709': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-international-as-and-a-level-mathematics-9709/',
+    '9990': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-international-as-and-a-level-psychology-9990/',
+    '9694': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-international-as-and-a-level-thinking-skills-9694/',
+    '9702': 'https://www.cambridgeinternational.org/programmes-and-qualifications/cambridge-international-as-and-a-level-physics-9702/',
+};
+
+function _cambridgeLinkHtml(code) {
+    const url = CAMBRIDGE_SYLLABUS_URLS[code];
+    if (!url) return '';
+    return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="cambridge-syllabus-link" title="View official Cambridge syllabus page"><i data-lucide="external-link"></i></a>`;
+}
+
 function populateAdvisorSubjects() {
     const coreContainer = document.getElementById('core-subjects-list');
     const electiveContainer = document.getElementById('elective-subjects-list');
@@ -570,10 +640,11 @@ function populateAdvisorSubjects() {
         const label = document.createElement('label');
         label.innerHTML = `
             <input type="checkbox" value="${s.code}" ${isCore ? 'checked' : ''}>
-            <span><a href="#" class="subject-name-link" data-code="${s.code}">${s.name}</a> (${s.code})</span>
+            <span><a href="#" class="subject-name-link" data-code="${s.code}">${s.name}</a> (${s.code}) ${_cambridgeLinkHtml(s.code)}</span>
         `;
         container.appendChild(label);
     });
+    lucide.createIcons();
 }
 
 // ============================================================
@@ -1594,9 +1665,10 @@ function populateAlAdvisorSubjects() {
     alSubjects.forEach(s => {
         const isCore = coreCodes.has(s.code);
         const label = document.createElement('label');
-        label.innerHTML = `<input type="checkbox" value="${s.code}" ${isCore ? 'checked' : ''}><span><a href="#" class="subject-name-link" data-code="${s.code}">${s.name}</a> (${s.code})</span>`;
+        label.innerHTML = `<input type="checkbox" value="${s.code}" ${isCore ? 'checked' : ''}><span><a href="#" class="subject-name-link" data-code="${s.code}">${s.name}</a> (${s.code}) ${_cambridgeLinkHtml(s.code)}</span>`;
         (isCore ? coreContainer : electiveContainer).appendChild(label);
     });
+    lucide.createIcons();
 }
 
 // Update core suggestions when career changes
