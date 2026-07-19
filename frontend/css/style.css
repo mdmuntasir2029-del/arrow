@@ -3399,6 +3399,16 @@ a {
     cursor: pointer;
 }
 
+.schol-autofill-note {
+    margin-top: 10px;
+    padding: 8px 12px;
+    background: rgba(99, 102, 241, 0.1);
+    border: 1px solid rgba(99, 102, 241, 0.25);
+    border-radius: var(--radius-sm);
+    font-size: 0.8rem;
+    color: var(--accent-primary-light);
+}
+
 /* Password toggle */
 .input-pw-wrap { position: relative; }
 .input-pw-wrap .form-input { padding-right: 42px; }

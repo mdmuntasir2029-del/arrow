@@ -55,6 +55,7 @@ def _run_column_migrations():
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS is_banned BOOLEAN NOT NULL DEFAULT FALSE",
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS is_suspended BOOLEAN NOT NULL DEFAULT FALSE",
             "ALTER TABLE university_entries ADD COLUMN IF NOT EXISTS website_url VARCHAR(500)",
+            "ALTER TABLE scholarships ADD COLUMN IF NOT EXISTS deadline_note TEXT NOT NULL DEFAULT ''",
         ]
         if pg
         else [
@@ -63,6 +64,7 @@ def _run_column_migrations():
             "ALTER TABLE users ADD COLUMN is_banned INTEGER NOT NULL DEFAULT 0",
             "ALTER TABLE users ADD COLUMN is_suspended INTEGER NOT NULL DEFAULT 0",
             "ALTER TABLE university_entries ADD COLUMN website_url TEXT",
+            "ALTER TABLE scholarships ADD COLUMN deadline_note TEXT NOT NULL DEFAULT ''",
         ]
     )
     with engine.connect() as conn:

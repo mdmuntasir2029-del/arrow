@@ -103,6 +103,11 @@ function switchTab(tabName) {
         }
     }
 
+    // Scholarship Finder: auto-fill from the student's most recent real grades, if any
+    if (tabName === 'scholarships' && authLoad()) {
+        _prefillScholarshipsFromProfile();
+    }
+
     // University Checker: always reset to curriculum chooser on tab entry
     if (tabName === 'uni-checker') {
         document.getElementById('uc-curriculum-chooser').style.display = '';
@@ -731,6 +736,7 @@ document.getElementById('generate-recommendation-btn').addEventListener('click',
     }
 
     renderRecommendationResults(result);
+    saveAcademicProfile(middleSchoolHistory, careerTrack, destinationCountry, 'O Level Advisor');
 
     btn.innerHTML = '<span>Compile Selection Report</span><i data-lucide="sparkles"></i>';
     btn.disabled = false;
@@ -1817,6 +1823,7 @@ document.getElementById('al-generate-btn').addEventListener('click', async () =>
     if (!result) result = calculateAlRecommendationLocally(payload);
 
     renderAlResults(result);
+    saveAcademicProfile(history, payload.career_track, payload.destination_country, 'A Level Advisor');
 
     btn.innerHTML = '<span>Generate A Level Report</span><i data-lucide="sparkles"></i>';
     btn.disabled = false;
@@ -2245,6 +2252,7 @@ document.getElementById('uc-check-btn').addEventListener('click', async () => {
 
     if (result && result.university_guide) {
         renderUcResults(result.university_guide);
+        saveAcademicProfile(history, payload.career_track, payload.destination_country, 'University Checker');
         // Track the search event and each matched university
         const country = payload.destination_country;
         activityLog('uni_checker_search', country, { country, career: payload.career_track });
@@ -2395,6 +2403,59 @@ function renderUcResults(guide) {
 }
 
 // ============================================================
+// Academic Profile — captured from O Level Advisor, A Level Advisor
+// and University Checker submissions so the Scholarship Finder can
+// auto-fill academic strength/career/destination from real grades
+// instead of asking the student to self-report a vague tier.
+// ============================================================
+const ACADEMIC_PROFILE_KEY = 'arrow_academic_profile';
+const _GRADE_RANK = { 'A*': 6, 'A': 5, 'B': 4, 'C': 3, 'D': 2, 'E': 1, 'U': 0 };
+
+function _tierFromGrades(gradesMap) {
+    const ranks = Object.values(gradesMap || {})
+        .map(g => _GRADE_RANK[(g || '').toUpperCase().trim()])
+        .filter(r => r !== undefined);
+    if (!ranks.length) return null;
+    const avg = ranks.reduce((a, b) => a + b, 0) / ranks.length;
+    if (avg >= 5.5) return 'Exceptional (A*/A across the board)';
+    if (avg >= 4.0) return 'Strong (mostly A/B)';
+    if (avg >= 3.0) return 'Solid (mostly B/C)';
+    return 'Developing (C and below)';
+}
+
+function saveAcademicProfile(gradesMap, careerTrack, destinationCountry, sourceLabel) {
+    const tier = _tierFromGrades(gradesMap);
+    if (!tier) return;
+    const destination = (destinationCountry === 'Global') ? 'Any' : destinationCountry;
+    localStorage.setItem(ACADEMIC_PROFILE_KEY, JSON.stringify({
+        tier, careerTrack, destination, sourceLabel, savedAt: Date.now(),
+    }));
+}
+
+function loadAcademicProfile() {
+    try { return JSON.parse(localStorage.getItem(ACADEMIC_PROFILE_KEY)); } catch { return null; }
+}
+
+function _prefillScholarshipsFromProfile() {
+    const profile = loadAcademicProfile();
+    const note = document.getElementById('schol-autofill-note');
+    if (!profile) { if (note) note.style.display = 'none'; return; }
+
+    const academicSel = document.getElementById('schol-academic');
+    const careerSel = document.getElementById('schol-career');
+    const destSel = document.getElementById('schol-destination');
+
+    if ([...academicSel.options].some(o => o.value === profile.tier)) academicSel.value = profile.tier;
+    if (profile.careerTrack && [...careerSel.options].some(o => o.value === profile.careerTrack)) careerSel.value = profile.careerTrack;
+    if (profile.destination && [...destSel.options].some(o => o.value === profile.destination)) destSel.value = profile.destination;
+
+    if (note) {
+        note.style.display = '';
+        note.textContent = `Auto-filled from your recent ${profile.sourceLabel} results — feel free to adjust anything below.`;
+    }
+}
+
+// ============================================================
 // Scholarship Finder — Llama-driven matching against a curated
 // directory of real, named undergraduate scholarships
 // ============================================================
@@ -2459,6 +2520,7 @@ document.getElementById('find-scholarships-btn').addEventListener('click', async
                 </div>
                 <div class="uni-card-details">
                     <p class="uni-notes"><strong>Coverage:</strong> ${_esc(m.coverage)}</p>
+                    <p class="uni-notes"><strong>Deadline:</strong> ${_esc(m.deadline_note)}</p>
                     <p class="uni-notes">${_esc(m.match_reason)}</p>
                 </div>
             </div>`;

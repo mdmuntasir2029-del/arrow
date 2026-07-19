@@ -1,5 +1,6 @@
 import json
 import logging
+from datetime import date
 from typing import Dict
 
 from sqlalchemy.orm import Session
@@ -10,21 +11,25 @@ from app.services import llama_service
 
 logger = logging.getLogger(__name__)
 
-_SYSTEM_PROMPT = """You are an expert international scholarships advisor. Given a student's profile \
-(nationality, intended field of study, preferred study destination, academic strength, extracurricular \
-activities, and how essential financial support is to them) and a directory of real named undergraduate \
-scholarships, judge which scholarships are actually worth the student applying to and rank them best-fit \
-first. Pay close attention to hard eligibility constraints in each scholarship's eligibility_summary and \
-tags (e.g. nationality restrictions, excluded fields of study, "automatic-consideration" vs a separate \
-application) — do not recommend a scholarship the student is plainly ineligible for. Weigh how well the \
-student's extracurriculars and academic strength match what each scholarship rewards (e.g. leadership- or \
-community-engagement-focused awards suit strong ECAs; need-based awards suit students who marked financial \
-need as essential). Give every scholarship in the directory a fit_score (0-100) and a one-two sentence \
-match_reason explaining the score in terms specific to this student, even scholarships that score low \
-(explain why they're a poor fit, e.g. a nationality mismatch). Respond with ONLY a JSON object: \
-{"matches": [{"name": "<exact scholarship name>", "fit_score": <0-100>, \
-"match_reason": "<specific to this student>"}, ...], "summary": "<2-3 sentence overview of the student's \
-strongest opportunities>"}."""
+_SYSTEM_PROMPT = """You are an expert international scholarships advisor. Given today's date, a student's \
+profile (nationality, intended field of study, preferred study destination, academic strength, \
+extracurricular activities, and how essential financial support is to them) and a directory of real named \
+undergraduate scholarships, judge which scholarships are actually worth the student applying to and rank \
+them best-fit first. Pay close attention to hard eligibility constraints in each scholarship's \
+eligibility_summary and tags (e.g. nationality restrictions, excluded fields of study, \
+"automatic-consideration" vs a separate application) — do not recommend a scholarship the student is \
+plainly ineligible for. Weigh how well the student's extracurriculars and academic strength match what each \
+scholarship rewards (e.g. leadership- or community-engagement-focused awards suit strong ECAs; need-based \
+awards suit students who marked financial need as essential). Also use each scholarship's deadline_note \
+together with today's date to flag urgency in the match_reason — e.g. note if a deadline is coming up soon, \
+if this cycle has very likely already closed and the student should aim for next year's cycle, or if it's \
+rolling/automatic so timing isn't a concern. Give every scholarship in the directory a fit_score (0-100) and \
+a one-two sentence match_reason explaining the score in terms specific to this student, even scholarships \
+that score low (explain why they're a poor fit, e.g. a nationality mismatch). Respond with ONLY a JSON \
+object: {"matches": [{"name": "<exact scholarship name>", "fit_score": <0-100>, \
+"match_reason": "<specific to this student, mentioning timing where relevant>"}, ...], \
+"summary": "<2-3 sentence overview of the student's strongest opportunities, including any near-term deadlines "
+"worth prioritizing>"}."""
 
 
 def _fallback_response(scholarships) -> ScholarshipMatchResponse:
@@ -32,7 +37,7 @@ def _fallback_response(scholarships) -> ScholarshipMatchResponse:
         matches=[
             ScholarshipMatch(
                 name=s.name, country=s.country, provider=s.provider, coverage=s.coverage,
-                official_url=s.official_url, fit_score=0,
+                deadline_note=s.deadline_note, official_url=s.official_url, fit_score=0,
                 match_reason="Automatic matching is temporarily unavailable — showing the full scholarship "
                               "directory unranked. Please check eligibility on the official page.",
             )
@@ -50,6 +55,7 @@ def match_scholarships(request: ScholarshipMatchRequest, db: Session) -> Scholar
 
     by_name = {s.name: s for s in scholarships}
     user_prompt = json.dumps({
+        "today": date.today().isoformat(),
         "student": {
             "nationality": request.nationality,
             "career_track": request.career_track,
@@ -63,14 +69,14 @@ def match_scholarships(request: ScholarshipMatchRequest, db: Session) -> Scholar
             {
                 "name": s.name, "country": s.country, "provider": s.provider,
                 "coverage": s.coverage, "eligibility_summary": s.eligibility_summary,
-                "tags": json.loads(s.tags_json),
+                "deadline_note": s.deadline_note, "tags": json.loads(s.tags_json),
             }
             for s in scholarships
         ],
     })
 
     try:
-        result = llama_service.ask_json(_SYSTEM_PROMPT, user_prompt, max_tokens=3000)
+        result = llama_service.ask_json(_SYSTEM_PROMPT, user_prompt, max_tokens=3500)
         matches_by_name: Dict[str, ScholarshipMatch] = {}
         for m in result["matches"]:
             s = by_name.get(m.get("name"))
@@ -85,7 +91,8 @@ def match_scholarships(request: ScholarshipMatchRequest, db: Session) -> Scholar
                 continue
             matches_by_name[s.name] = ScholarshipMatch(
                 name=s.name, country=s.country, provider=s.provider, coverage=s.coverage,
-                official_url=s.official_url, fit_score=fit_score, match_reason=match_reason,
+                deadline_note=s.deadline_note, official_url=s.official_url,
+                fit_score=fit_score, match_reason=match_reason,
             )
         if not matches_by_name:
             raise ValueError("Llama response contained no usable scholarship matches")

@@ -655,6 +655,9 @@ SCHOLARSHIPS = [
                     "via the Japanese embassy in your country (embassy recommendation) or directly through a Japanese "
                     "university (university recommendation).",
         "tags": ["merit", "any-field", "any-nationality", "government", "language-course-included"],
+        "deadline_note": "Embassy-track deadline is typically in May each year for the following April intake "
+                    "(exact date set by your country's Japanese embassy); university-recommended track deadlines "
+                    "vary by institution.",
         "official_url": "https://www.studyinjapan.go.jp/en/planning/scholarships/mext-scholarships/",
     },
     {
@@ -665,6 +668,8 @@ SCHOLARSHIPS = [
                     "complete) secondary education and are generally required to be under 25. Apply through a Korean "
                     "embassy or a designated Korean university.",
         "tags": ["merit", "any-field", "any-nationality", "government", "language-course-included"],
+        "deadline_note": "Applications typically open mid-September and close by late October/early November "
+                    "(embassy track); results are announced the following January. Exact dates are set annually by NIIED.",
         "official_url": "https://www.studyinkorea.go.kr/en/sub/gks/allnew_invite.do",
     },
     {
@@ -675,6 +680,8 @@ SCHOLARSHIPS = [
                     "GPA (varies by programme) and no age limit set for undergraduate applicants beyond general "
                     "secondary-completion requirements. Applications are submitted online.",
         "tags": ["merit", "any-field", "any-nationality", "government", "language-course-included"],
+        "deadline_note": "Applications typically open in mid-January and close in mid-to-late February each year "
+                    "(exact dates announced annually on the official portal).",
         "official_url": "https://www.turkiyeburslari.gov.tr/",
     },
     {
@@ -685,6 +692,9 @@ SCHOLARSHIPS = [
         "eligibility_summary": "Open to any nationality (non-Chinese citizens). Must not hold another Chinese "
                     "government scholarship. Apply via the CSC online portal or a participating Chinese university.",
         "tags": ["merit", "any-field", "any-nationality", "government", "language-course-included"],
+        "deadline_note": "Type A (embassy-track) applications are generally accepted from December through "
+                    "February/March, though the official window can extend to April — many embassies close well "
+                    "before the final date, so apply as early as possible.",
         "official_url": "https://studyinchina.csc.edu.cn/",
     },
     {
@@ -697,6 +707,8 @@ SCHOLARSHIPS = [
                     "their high school (only a limited number of nominations per school). No separate application "
                     "form beyond the standard U of T admission application plus school nomination.",
         "tags": ["merit", "any-field", "leadership", "extracurriculars-weighted", "extremely-competitive"],
+        "deadline_note": "The school-nomination and scholarship application are typically due in early November "
+                    "each year, ahead of U of T's own international application deadline (mid-January).",
         "official_url": "https://future.utoronto.ca/pearson-scholarships",
     },
     {
@@ -707,6 +719,9 @@ SCHOLARSHIPS = [
         "eligibility_summary": "Automatically considered for all international first-year applicants to UBC based on "
                     "admission average — no separate application required. Number awarded varies by year/budget.",
         "tags": ["merit", "any-field", "automatic-consideration"],
+        "deadline_note": "Automatically considered from UBC's regular undergraduate application, typically due "
+                    "mid-to-late January each year; applying by UBC's earlier scholarship-priority deadline "
+                    "(around late November) gives the strongest shot at being considered.",
         "official_url": "https://you.ubc.ca/financial-planning/scholarships-awards-international-students/international-scholars/",
     },
     {
@@ -718,6 +733,8 @@ SCHOLARSHIPS = [
                     "year — extremely competitive. Not available for Medicine. Requires an Oxford admission offer "
                     "first; the scholarship application follows separately.",
         "tags": ["need-based", "developing-country-nationals-only", "extremely-competitive", "excludes-medicine"],
+        "deadline_note": "Requires an Oxford UCAS application by mid-October first; the separate scholarship form "
+                    "typically opens mid-January and is due in early February, only for applicants who received an offer.",
         "official_url": "https://www.ox.ac.uk/admissions/undergraduate/fees-and-funding/oxford-bursaries-and-scholarships/reach-oxford",
     },
     {
@@ -728,6 +745,9 @@ SCHOLARSHIPS = [
                     "graduation (standard for Singapore government-subsidised places) — worth confirming current bond "
                     "terms on the official page.",
         "tags": ["merit", "any-field", "service-bond-may-apply"],
+        "deadline_note": "Tied to NTU's single annual intake (no January intake for undergraduates) — the "
+                    "application window typically opens in October and closes between January and March for the "
+                    "following August intake.",
         "official_url": "https://www.ntu.edu.sg/admissions/undergraduate/scholarships/scholarship/Nanyang_Merit_Scholarship",
     },
     {
@@ -737,6 +757,8 @@ SCHOLARSHIPS = [
         "eligibility_summary": "For non-EEA nationals starting a first Bachelor's or Master's degree at a "
                     "participating Dutch institution. Awarded once, not renewable.",
         "tags": ["merit", "any-field", "partial-award", "non-EEA-nationals"],
+        "deadline_note": "No single national deadline — each participating Dutch institution sets its own, "
+                    "typically 1 February or 1 May each year. Confirm the exact date with your chosen university.",
         "official_url": "https://www.studyinnl.org/finances/nl-scholarship",
     },
     {
@@ -747,6 +769,8 @@ SCHOLARSHIPS = [
         "eligibility_summary": "Automatically considered for international undergraduate applicants to the University "
                     "of Melbourne based on academic merit — no separate application required.",
         "tags": ["merit", "any-field", "partial-award", "automatic-consideration"],
+        "deadline_note": "Tied to Melbourne's Semester 1 (February) intake application, typically due by the end "
+                    "of November the year before; a smaller Semester 2 (July) mid-year intake closes around end of May.",
         "official_url": "https://scholarships.unimelb.edu.au/awards/melbourne-international-undergraduate-scholarship",
     },
     {
@@ -757,6 +781,9 @@ SCHOLARSHIPS = [
                     "Trinity College Dublin. Not available for Medicine, Dentistry, Engineering, Acting, Natural "
                     "Sciences, or Computer Science & Statistics. Assessed on a rolling basis by academic merit.",
         "tags": ["merit", "partial-award", "excludes-medicine-engineering-cs"],
+        "deadline_note": "Assessed on a rolling basis alongside Trinity's non-EU undergraduate application — no "
+                    "fixed scholarship deadline, but earlier strong applications are considered first, so apply as "
+                    "early as possible.",
         "official_url": "https://www.tcd.ie/study/international/scholarships/undergraduate/index.php",
     },
     {
@@ -767,6 +794,8 @@ SCHOLARSHIPS = [
                     "completed secondary school outside the US) who are strong students actively engaged in their "
                     "school or local community. A separate essay is required alongside the standard application.",
         "tags": ["merit", "any-field", "leadership", "community-engagement-valued"],
+        "deadline_note": "Tied to Clark's Regular Decision deadline of January 15 each year (notification "
+                    "mid-to-late March); an earlier non-binding Early Action round with January notification is also available.",
         "official_url": "https://www.clarku.edu/financial-aid/prospective-students/international-students/first-year-scholarships/",
     },
 ]
@@ -777,10 +806,24 @@ def _seed_scholarships(db):
         db.add(Scholarship(
             name=s["name"], country=s["country"], provider=s["provider"], level="Undergraduate",
             coverage=s["coverage"], eligibility_summary=s["eligibility_summary"],
+            deadline_note=s["deadline_note"],
             tags_json=json.dumps(s["tags"]), official_url=s["official_url"],
         ))
     db.commit()
     print(f"Seeded {len(SCHOLARSHIPS)} scholarships.")
+
+
+def _backfill_scholarship_deadlines(db):
+    """One-time backfill for the scholarships table seeded before deadline_note existed."""
+    by_name = {s["name"]: s["deadline_note"] for s in SCHOLARSHIPS}
+    changed = False
+    for row in db.query(Scholarship).all():
+        if not row.deadline_note and row.name in by_name:
+            row.deadline_note = by_name[row.name]
+            changed = True
+    if changed:
+        db.commit()
+        print("Backfilled deadline_note for existing scholarships.")
 
 
 def _seed_qs_universities(db):
@@ -870,6 +913,8 @@ def seed_database():
         # ── Scholarship directory (seed once) ──────────────────────────────────
         if not db.query(Scholarship).first():
             _seed_scholarships(db)
+        else:
+            _backfill_scholarship_deadlines(db)
 
         print("Database seeding completed.")
     except Exception as e:

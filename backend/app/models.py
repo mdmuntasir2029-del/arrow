@@ -112,6 +112,7 @@ class Scholarship(Base):
     level               = Column(String(50), nullable=False, default="Undergraduate")
     coverage            = Column(Text, nullable=False)          # what it pays for/how much
     eligibility_summary = Column(Text, nullable=False)
+    deadline_note       = Column(Text, nullable=False, default="")  # typical annual application window
     tags_json           = Column(Text, nullable=False, default="[]")  # e.g. ["merit","STEM","developing-country-nationals"]
     official_url        = Column(String(300), nullable=False)
 

@@ -163,6 +163,7 @@ class ScholarshipSchema(BaseModel):
     level: str
     coverage: str
     eligibility_summary: str
+    deadline_note: str
     official_url: str
 
     class Config:
@@ -182,6 +183,7 @@ class ScholarshipMatch(BaseModel):
     country: str
     provider: str
     coverage: str
+    deadline_note: str
     official_url: str
     fit_score: int
     match_reason: str
