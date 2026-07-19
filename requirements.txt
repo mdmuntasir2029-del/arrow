@@ -6,6 +6,7 @@ pydantic[email]>=2.0.0
 pandas>=2.0.0
 numpy>=1.24.0
 anthropic>=0.115.0
+groq>=1.5.0  # Llama client (used by recommendation.py and scholarship_service.py)
 python-multipart>=0.0.6
 pytest>=7.3.0
 httpx>=0.24.0
