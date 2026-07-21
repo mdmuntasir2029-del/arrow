@@ -1605,8 +1605,9 @@ function renderNotesQuiz(result) {
                 <p class="mcq-quiz-text">${_esc(q.question_text)}</p>
                 <textarea class="form-input notes-answer-input" data-qi="${i}" rows="3" placeholder="Type your answer here…"></textarea>
                 <div class="mcq-ask-row" style="justify-content:flex-start">
-                    <button class="structured-ask-btn notes-reveal-btn" data-qi="${i}">Reveal Answer</button>
+                    <button class="structured-ask-btn notes-check-btn" data-qi="${i}">Check Answer</button>
                 </div>
+                <div class="notes-answer-feedback" id="notes-feedback-${i}" style="display:none"></div>
                 <div class="mcq-quiz-explanation" id="notes-exp-${i}" style="display:none">
                     <p><strong>Model Answer:</strong> ${_esc(q.correct_answer)}</p>
                     ${_formatText(q.explanation)}
@@ -1615,13 +1616,47 @@ function renderNotesQuiz(result) {
     }).join('');
 }
 
-document.getElementById('notes-quiz-block').addEventListener('click', e => {
-    const revealBtn = e.target.closest('.notes-reveal-btn');
-    if (revealBtn) {
-        const expEl = document.getElementById(`notes-exp-${revealBtn.dataset.qi}`);
-        if (expEl) expEl.style.display = '';
-        revealBtn.disabled = true;
-        revealBtn.textContent = 'Answer Revealed';
+document.getElementById('notes-quiz-block').addEventListener('click', async e => {
+    const checkBtn = e.target.closest('.notes-check-btn');
+    if (checkBtn) {
+        const qi = checkBtn.dataset.qi;
+        const q  = _notesQuizStore.questions[qi];
+        const textarea = document.querySelector(`.notes-answer-input[data-qi="${qi}"]`);
+        const studentAnswer = (textarea?.value || '').trim();
+        if (!studentAnswer) { alert('Please type an answer before checking.'); return; }
+
+        checkBtn.disabled = true;
+        const originalHtml = checkBtn.innerHTML;
+        checkBtn.innerHTML = '<span class="loader"></span><span>Checking…</span>';
+
+        const result = await apiFetch('/api/notes/check-answer', {
+            method: 'POST',
+            body: JSON.stringify({
+                question_text: q.question_text,
+                correct_answer: q.correct_answer,
+                explanation: q.explanation || '',
+                student_answer: studentAnswer,
+            }),
+        });
+
+        const feedbackEl = document.getElementById(`notes-feedback-${qi}`);
+        const expEl = document.getElementById(`notes-exp-${qi}`);
+
+        if (result) {
+            const verdictClass = result.verdict === 'Correct' ? 'notes-verdict-correct'
+                : result.verdict === 'Incorrect' ? 'notes-verdict-incorrect' : 'notes-verdict-partial';
+            feedbackEl.innerHTML = `
+                <span class="notes-verdict-badge ${verdictClass}">${_esc(result.verdict)}</span>
+                <p class="notes-verdict-text">${_esc(result.feedback)}</p>`;
+            feedbackEl.style.display = '';
+            if (expEl) expEl.style.display = '';
+            checkBtn.textContent = 'Answer Checked';
+        } else {
+            checkBtn.disabled = false;
+            checkBtn.innerHTML = originalHtml;
+            alert('Could not check your answer. Please try again.');
+        }
+        lucide.createIcons();
         return;
     }
 

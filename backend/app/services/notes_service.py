@@ -5,6 +5,8 @@ import base64
 import logging
 from typing import Any, Dict, List, Tuple
 
+from app.services import llama_service
+
 logger = logging.getLogger(__name__)
 
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
@@ -121,3 +123,25 @@ def generate_questions_from_notes(
     except Exception as e:
         logger.error(f"Notes question generation error: {e}")
         raise
+
+
+_CHECK_SYSTEM_PROMPT = """You are grading a student's short-answer response against a model answer. \
+Judge on substance, not exact wording — accept synonyms, different phrasing, and partial credit for \
+answers that capture the core idea but miss a supporting detail. Respond with ONLY a JSON object: \
+{"verdict": "Correct"|"Partially Correct"|"Incorrect", "feedback": "<2-3 sentences, specific to what the \
+student wrote — say what they got right and, if not fully correct, what's missing or wrong>"}."""
+
+
+def check_short_answer(question_text: str, correct_answer: str, explanation: str, student_answer: str) -> Dict[str, Any]:
+    user_prompt = json.dumps({
+        "question": question_text,
+        "model_answer": correct_answer,
+        "explanation": explanation,
+        "student_answer": student_answer,
+    })
+    result = llama_service.ask_json(_CHECK_SYSTEM_PROMPT, user_prompt, max_tokens=400)
+    verdict = result.get("verdict")
+    if verdict not in ("Correct", "Partially Correct", "Incorrect"):
+        verdict = "Partially Correct"
+    feedback = result.get("feedback") or "Compare your answer against the model answer below."
+    return {"verdict": verdict, "feedback": feedback}

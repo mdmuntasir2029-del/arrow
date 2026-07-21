@@ -18,12 +18,12 @@ from app.schemas import (
     ChatRequest, ChatResponse,
     QsUniversityListResponse,
     QsCountryCount,
-    NotesQuestionsResult,
+    NotesQuestionsResult, NotesAnswerCheckRequest, NotesAnswerCheckResult,
     ScholarshipSchema, ScholarshipMatchRequest, ScholarshipMatchResponse,
 )
 from app.services.recommendation import get_recommendations_workflow
 from app.services.ocr_service import parse_transcript_with_llm, diagnose_handwritten_script_with_llm
-from app.services.notes_service import generate_questions_from_notes
+from app.services.notes_service import generate_questions_from_notes, check_short_answer
 from app.services.chat_service import chat_with_llm
 from app.services.scholarship_service import match_scholarships
 from app.services.auth_service import hash_password, verify_password, create_token, get_current_user, get_optional_user
@@ -215,6 +215,19 @@ async def generate_questions(
         return result
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to generate questions: {str(e)}")
+
+
+@app.post("/api/notes/check-answer", response_model=NotesAnswerCheckResult)
+def check_notes_answer(request: NotesAnswerCheckRequest, _: User = Depends(get_current_user)):
+    """Grades a student's typed short-answer response against the question's model answer, via Llama."""
+    try:
+        result = check_short_answer(
+            request.question_text, request.correct_answer, request.explanation, request.student_answer,
+        )
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to check answer: {str(e)}")
+
 
 @app.post("/api/recommend", response_model=RecommendationResponse)
 def get_recommendation(

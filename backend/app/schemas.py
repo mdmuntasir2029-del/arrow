@@ -208,6 +208,16 @@ class NotesQuestionsResult(BaseModel):
     topic_summary: str
     questions: List[Dict]  # {question_no, question_type, question_text, options, correct_answer, explanation}
 
+class NotesAnswerCheckRequest(BaseModel):
+    question_text: str
+    correct_answer: str
+    explanation: str = ""
+    student_answer: str = Field(..., min_length=1)
+
+class NotesAnswerCheckResult(BaseModel):
+    verdict: str  # "Correct" | "Partially Correct" | "Incorrect"
+    feedback: str
+
 # ── Auth ──────────────────────────────────────────────────────────────────────
 class RegisterRequest(BaseModel):
     name: str = Field(..., min_length=2, max_length=120)
