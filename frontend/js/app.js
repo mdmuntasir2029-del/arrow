@@ -1603,6 +1603,7 @@ function renderNotesQuiz(result) {
             <div class="mcq-quiz-card notes-short-card" data-qi="${i}">
                 <div class="mcq-quiz-qno">Q${q.question_no || i + 1} · Short Answer</div>
                 <p class="mcq-quiz-text">${_esc(q.question_text)}</p>
+                <textarea class="form-input notes-answer-input" data-qi="${i}" rows="3" placeholder="Type your answer here…"></textarea>
                 <div class="mcq-ask-row" style="justify-content:flex-start">
                     <button class="structured-ask-btn notes-reveal-btn" data-qi="${i}">Reveal Answer</button>
                 </div>

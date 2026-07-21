@@ -2412,6 +2412,11 @@ a {
 .notes-short-card .mcq-quiz-text {
     margin-bottom: 10px;
 }
+.notes-answer-input {
+    margin-bottom: 12px;
+    resize: vertical;
+    font-family: inherit;
+}
 
 /* Multi-page diagnostic results */
 .diag-page-separator {
