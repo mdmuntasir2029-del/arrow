@@ -2442,6 +2442,63 @@ a {
     line-height: 1.5;
 }
 
+/* Mock Tests */
+.mock-test-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border-color);
+}
+.mock-test-header h3 { margin: 0; }
+.mock-timer {
+    font-family: 'Courier New', monospace;
+    font-size: 1.4rem;
+    font-weight: 700;
+    padding: 6px 16px;
+    border-radius: var(--radius-sm);
+    background: rgba(99, 102, 241, 0.1);
+    color: var(--accent-primary-light);
+    border: 1px solid rgba(99, 102, 241, 0.25);
+}
+.mock-timer-low {
+    background: rgba(239, 68, 68, 0.12);
+    color: #ef4444;
+    border-color: rgba(239, 68, 68, 0.3);
+    animation: spin 1.5s ease-in-out infinite alternate;
+    animation-name: mock-timer-pulse;
+}
+@keyframes mock-timer-pulse {
+    from { opacity: 1; }
+    to { opacity: 0.5; }
+}
+.mock-mcq-options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+}
+.mock-mcq-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: border-color .15s, background .15s;
+}
+.mock-mcq-option:hover {
+    border-color: var(--accent-primary);
+    background: rgba(99, 102, 241, 0.06);
+}
+.mock-mcq-option input[type="radio"] {
+    accent-color: var(--accent-primary);
+    cursor: pointer;
+}
+
 /* Multi-page diagnostic results */
 .diag-page-separator {
     border-top: 1px solid var(--border-color);

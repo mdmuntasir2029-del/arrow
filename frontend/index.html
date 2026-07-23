@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7/css/flag-icons.min.css">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="css/style.css?v=46">
+    <link rel="stylesheet" href="css/style.css?v=47">
 </head>
 <body>
     <div class="app-container">
@@ -78,6 +78,11 @@
                 <button class="nav-btn nav-btn--uni" data-tab="scholarships">
                     <i data-lucide="hand-coins"></i>
                     <span>Scholarship Finder</span>
+                </button>
+
+                <button class="nav-btn" data-tab="mocktests">
+                    <i data-lucide="timer"></i>
+                    <span>Mock Tests</span>
                 </button>
 
                 <button class="nav-btn nav-btn--admin" data-tab="admin" id="nav-admin-btn" style="margin-top:8px">
@@ -1960,6 +1965,85 @@
                 </div>
             </section>
 
+            <!-- TAB: MOCK TESTS -->
+            <section id="tab-mocktests" class="tab-section">
+                <div class="auth-wall" id="mocktests-auth-wall">
+                    <div class="auth-wall-inner">
+                        <div class="auth-wall-icon"><i data-lucide="lock-keyhole"></i></div>
+                        <h3>Sign in to take mock tests</h3>
+                        <p>Create a free Arrow account or sign in to attempt timed mock tests.</p>
+                        <div class="auth-wall-btns">
+                            <button class="btn btn-primary" onclick="openModal('login')">Sign In</button>
+                            <button class="btn btn-secondary" onclick="openModal('register')">Create Account</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Setup panel -->
+                <div class="glass-card" id="mocktests-setup-panel">
+                    <h3>Mock Tests</h3>
+                    <p class="section-description">Timed practice papers built from real Cambridge O Level past-paper questions.</p>
+
+                    <div id="mocktests-empty-state" style="display:none">
+                        <p style="color:var(--text-secondary);padding:20px 0">No mock test content is available yet for any subject — check back soon.</p>
+                    </div>
+
+                    <div id="mocktests-picker" style="display:none">
+                        <div class="form-group" style="margin-top:14px">
+                            <label class="form-label">Subject</label>
+                            <select id="mock-subject-select" class="styled-select" style="width:100%"></select>
+                        </div>
+                        <div class="form-group" style="margin-top:14px">
+                            <label class="form-label">Mode</label>
+                            <select id="mock-mode-select" class="styled-select" style="width:100%">
+                                <option value="full">Full Paper (all questions)</option>
+                                <option value="topical">Topical (choose a topic)</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="mock-topic-group" style="margin-top:14px;display:none">
+                            <label class="form-label">Topic</label>
+                            <select id="mock-topic-select" class="styled-select" style="width:100%"></select>
+                        </div>
+                        <div class="diagnostic-actions">
+                            <button class="btn btn-primary btn-block" id="mock-start-btn">
+                                <i data-lucide="play"></i>
+                                <span>Start Mock Test</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- In-progress panel -->
+                <div class="glass-card hidden" id="mocktests-inprogress-panel">
+                    <div class="mock-test-header">
+                        <h3 id="mock-inprogress-title">Mock Test</h3>
+                        <div class="mock-timer" id="mock-timer">00:00</div>
+                    </div>
+                    <div id="mock-questions-list"></div>
+                    <div class="diagnostic-actions">
+                        <button class="btn btn-primary btn-block" id="mock-submit-btn">
+                            <i data-lucide="send"></i>
+                            <span>Submit Test</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Results panel -->
+                <div class="glass-card hidden" id="mocktests-results-panel">
+                    <div class="eval-header">
+                        <h3>Results</h3>
+                        <span class="badge badge-info" id="mock-results-score-badge">—</span>
+                    </div>
+                    <div id="mock-results-list"></div>
+                    <div class="diagnostic-actions">
+                        <button class="btn btn-secondary btn-block" id="mock-retry-btn">
+                            <i data-lucide="rotate-ccw"></i>
+                            <span>Take Another Mock Test</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
             <!-- TAB: SUBJECT DETAIL — reached via subject-name links in the O/A Level Advisors;
                  not a primary nav destination, so it has no sidebar entry. -->
             <section id="tab-subject-detail" class="tab-section">
@@ -2043,6 +2127,6 @@
         </div>
     </div>
 
-    <script src="js/app.js?v=50"></script>
+    <script src="js/app.js?v=51"></script>
 </body>
 </html>

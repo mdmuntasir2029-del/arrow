@@ -1,0 +1,176 @@
+import json
+import logging
+import random
+from typing import Dict, List
+
+from sqlalchemy.orm import Session
+
+from app.models import MockQuestion, Subject
+from app.schemas import (
+    MockSubjectInfo, MockSubjectTopic, MockStartRequest, MockStartResponse,
+    MockQuestionPublic, MockSubmitRequest, MockSubmitResponse, MockQuestionResult,
+)
+from app.services import llama_service
+
+logger = logging.getLogger(__name__)
+
+_SECONDS_PER_MARK = 90       # ~1.5 min/mark, a rough Cambridge-paper-style pace
+_MIN_DURATION = 20 * 60
+_MAX_DURATION = 150 * 60
+_FULL_MODE_CAP = 40          # safety cap if a subject's bank grows very large
+
+
+def list_mock_subjects(db: Session) -> List[MockSubjectInfo]:
+    rows = db.query(MockQuestion).all()
+    by_subject: Dict[str, List[MockQuestion]] = {}
+    for r in rows:
+        by_subject.setdefault(r.subject_code, []).append(r)
+
+    if not by_subject:
+        return []
+
+    subjects = {s.code: s.name for s in db.query(Subject).filter(Subject.code.in_(by_subject.keys())).all()}
+
+    out = []
+    for code, qs in by_subject.items():
+        topic_counts: Dict[str, int] = {}
+        for q in qs:
+            key = q.topic or "General"
+            topic_counts[key] = topic_counts.get(key, 0) + 1
+        out.append(MockSubjectInfo(
+            subject_code=code,
+            subject_name=subjects.get(code, code),
+            total_questions=len(qs),
+            topics=[MockSubjectTopic(topic=t, count=c) for t, c in sorted(topic_counts.items())],
+        ))
+    return sorted(out, key=lambda s: s.subject_name)
+
+
+def _duration_for(questions: List[MockQuestion]) -> int:
+    total_marks = sum(q.marks for q in questions) or len(questions)
+    return max(_MIN_DURATION, min(_MAX_DURATION, total_marks * _SECONDS_PER_MARK))
+
+
+def start_mock_test(request: MockStartRequest, db: Session) -> MockStartResponse:
+    q = db.query(MockQuestion).filter(MockQuestion.subject_code == request.subject_code)
+    if request.mode == "topical":
+        if not request.topic:
+            raise ValueError("A topic is required for a topical mock test.")
+        q = q.filter(MockQuestion.topic == request.topic)
+    questions = q.all()
+    if not questions:
+        raise ValueError("No mock test questions are available for this subject/topic yet.")
+
+    random.shuffle(questions)
+    if request.mode == "full":
+        questions = questions[:_FULL_MODE_CAP]
+
+    subject = db.query(Subject).filter(Subject.code == request.subject_code).first()
+    duration = _duration_for(questions)
+
+    return MockStartResponse(
+        subject_code=request.subject_code,
+        subject_name=subject.name if subject else request.subject_code,
+        mode=request.mode,
+        topic=request.topic,
+        duration_seconds=duration,
+        max_score=sum(q.marks for q in questions),
+        questions=[
+            MockQuestionPublic(
+                id=q.id, question_type=q.question_type, question_text=q.question_text,
+                options=json.loads(q.options_json) if q.options_json else None, marks=q.marks,
+            )
+            for q in questions
+        ],
+    )
+
+
+_GRADE_SYSTEM_PROMPT = """You are grading structured exam-style answers against real Cambridge O Level mark \
+schemes. For each question you are given the question text, the mark scheme/model answer, the total marks \
+available, and the student's written answer. Award marks_awarded as a whole number from 0 to marks, giving \
+partial credit for answers that capture some but not all mark-scheme points — do not require exact wording, \
+just the same substance. Give a short, specific feedback sentence per question. Respond with ONLY a JSON \
+object: {"results": [{"id": <question id>, "marks_awarded": <0..marks>, "feedback": "<specific to what the \
+student wrote>"}, ...]}."""
+
+
+def _verdict_from_marks(awarded: int, total: int) -> str:
+    if awarded <= 0:
+        return "Incorrect"
+    if awarded >= total:
+        return "Correct"
+    return "Partially Correct"
+
+
+def submit_mock_test(request: MockSubmitRequest, db: Session) -> MockSubmitResponse:
+    question_ids = [int(k) for k in request.answers.keys()]
+    questions = db.query(MockQuestion).filter(MockQuestion.id.in_(question_ids)).all()
+    by_id = {q.id: q for q in questions}
+
+    results: List[MockQuestionResult] = []
+    structured_to_grade = []  # (question, student_answer)
+
+    for qid_str, student_answer in request.answers.items():
+        q = by_id.get(int(qid_str))
+        if not q:
+            continue
+        student_answer = (student_answer or "").strip()
+
+        if not student_answer:
+            results.append(MockQuestionResult(
+                id=q.id, question_text=q.question_text, student_answer="", correct_answer=q.correct_answer,
+                explanation=q.explanation, marks=q.marks, marks_awarded=0,
+                verdict="Not Answered", feedback="No answer submitted.",
+            ))
+        elif q.question_type == "MCQ":
+            correct = student_answer.strip().upper() == (q.correct_answer or "").strip().upper()
+            results.append(MockQuestionResult(
+                id=q.id, question_text=q.question_text, student_answer=student_answer,
+                correct_answer=q.correct_answer, explanation=q.explanation, marks=q.marks,
+                marks_awarded=q.marks if correct else 0,
+                verdict="Correct" if correct else "Incorrect",
+                feedback="Correct." if correct else f"The correct answer is {q.correct_answer}.",
+            ))
+        else:
+            structured_to_grade.append((q, student_answer))
+
+    if structured_to_grade:
+        try:
+            payload = json.dumps({
+                "questions": [
+                    {
+                        "id": q.id, "question": q.question_text, "mark_scheme": q.correct_answer,
+                        "marks": q.marks, "student_answer": ans,
+                    }
+                    for q, ans in structured_to_grade
+                ]
+            })
+            graded = llama_service.ask_json(_GRADE_SYSTEM_PROMPT, payload, max_tokens=4000)
+            by_gid = {int(r["id"]): r for r in graded.get("results", []) if "id" in r}
+        except Exception:
+            logger.warning("Llama mock-test structured grading failed, awarding 0 with a fallback note", exc_info=True)
+            by_gid = {}
+
+        for q, ans in structured_to_grade:
+            g = by_gid.get(q.id)
+            if g:
+                try:
+                    awarded = max(0, min(q.marks, int(g["marks_awarded"])))
+                except (KeyError, TypeError, ValueError):
+                    awarded = 0
+                feedback = g.get("feedback") or "Compare your answer against the model answer below."
+            else:
+                awarded = 0
+                feedback = "Automatic grading was unavailable for this question — compare your answer against the model answer below."
+            results.append(MockQuestionResult(
+                id=q.id, question_text=q.question_text, student_answer=ans, correct_answer=q.correct_answer,
+                explanation=q.explanation, marks=q.marks, marks_awarded=awarded,
+                verdict=_verdict_from_marks(awarded, q.marks), feedback=feedback,
+            ))
+
+    results.sort(key=lambda r: r.id)
+    score = sum(r.marks_awarded for r in results)
+    max_score = sum(r.marks for r in results)
+    percentage = round(100 * score / max_score, 1) if max_score else 0.0
+
+    return MockSubmitResponse(score=score, max_score=max_score, percentage=percentage, results=results)

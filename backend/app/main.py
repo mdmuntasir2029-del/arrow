@@ -20,12 +20,14 @@ from app.schemas import (
     QsCountryCount,
     NotesQuestionsResult, NotesAnswerCheckRequest, NotesAnswerCheckResult,
     ScholarshipSchema, ScholarshipMatchRequest, ScholarshipMatchResponse,
+    MockSubjectInfo, MockStartRequest, MockStartResponse, MockSubmitRequest, MockSubmitResponse,
 )
 from app.services.recommendation import get_recommendations_workflow
 from app.services.ocr_service import parse_transcript_with_llm, diagnose_handwritten_script_with_llm
 from app.services.notes_service import generate_questions_from_notes, check_short_answer
 from app.services.chat_service import chat_with_llm
 from app.services.scholarship_service import match_scholarships
+from app.services.mock_test_service import list_mock_subjects, start_mock_test, submit_mock_test
 from app.services.auth_service import hash_password, verify_password, create_token, get_current_user, get_optional_user
 from app.services.email_service import send_otp_email
 
@@ -227,6 +229,31 @@ def check_notes_answer(request: NotesAnswerCheckRequest, _: User = Depends(get_c
         return result
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to check answer: {str(e)}")
+
+
+# ── Mock Tests (real Cambridge O Level past-paper question bank) ───────────────
+@app.get("/api/mocktests/subjects", response_model=List[MockSubjectInfo])
+def get_mock_subjects(db: Session = Depends(get_db), _: User = Depends(get_current_user)):
+    """Lists O Level subjects with mock-test content available, and their topics."""
+    return list_mock_subjects(db)
+
+
+@app.post("/api/mocktests/start", response_model=MockStartResponse)
+def start_mock(request: MockStartRequest, db: Session = Depends(get_db), _: User = Depends(get_current_user)):
+    try:
+        return start_mock_test(request, db)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to start mock test: {str(e)}")
+
+
+@app.post("/api/mocktests/submit", response_model=MockSubmitResponse)
+def submit_mock(request: MockSubmitRequest, db: Session = Depends(get_db), _: User = Depends(get_current_user)):
+    try:
+        return submit_mock_test(request, db)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to grade mock test: {str(e)}")
 
 
 @app.post("/api/recommend", response_model=RecommendationResponse)

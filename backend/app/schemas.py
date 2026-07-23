@@ -218,6 +218,59 @@ class NotesAnswerCheckResult(BaseModel):
     verdict: str  # "Correct" | "Partially Correct" | "Incorrect"
     feedback: str
 
+# ── Mock Tests ────────────────────────────────────────────────────────────────
+class MockSubjectTopic(BaseModel):
+    topic: str
+    count: int
+
+class MockSubjectInfo(BaseModel):
+    subject_code: str
+    subject_name: str
+    total_questions: int
+    topics: List[MockSubjectTopic]
+
+class MockStartRequest(BaseModel):
+    subject_code: str
+    mode: str               # "topical" | "full"
+    topic: Optional[str] = None
+
+class MockQuestionPublic(BaseModel):
+    id: int
+    question_type: str
+    question_text: str
+    options: Optional[Dict[str, str]] = None
+    marks: int
+
+class MockStartResponse(BaseModel):
+    subject_code: str
+    subject_name: str
+    mode: str
+    topic: Optional[str] = None
+    duration_seconds: int
+    questions: List[MockQuestionPublic]
+    max_score: int
+
+class MockSubmitRequest(BaseModel):
+    subject_code: str
+    answers: Dict[str, str]   # {question_id (as string): student_answer}
+
+class MockQuestionResult(BaseModel):
+    id: int
+    question_text: str
+    student_answer: str
+    correct_answer: str
+    explanation: str
+    marks: int
+    marks_awarded: int
+    verdict: str             # "Correct" | "Partially Correct" | "Incorrect" | "Not Answered"
+    feedback: str
+
+class MockSubmitResponse(BaseModel):
+    score: int
+    max_score: int
+    percentage: float
+    results: List[MockQuestionResult]
+
 # ── Auth ──────────────────────────────────────────────────────────────────────
 class RegisterRequest(BaseModel):
     name: str = Field(..., min_length=2, max_length=120)

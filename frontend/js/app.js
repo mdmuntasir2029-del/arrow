@@ -45,6 +45,7 @@ function switchTab(tabName) {
         'ssc-advisor': 'HSC Advisor — Arrow',
         'new-ssc-advisor': 'SSC Advisor — Arrow',
         scholarships: 'Scholarship Finder — Arrow',
+        mocktests: 'Mock Tests — Arrow',
         admin: 'Admin Panel — Arrow',
         profile: 'My Profile — Arrow',
     };
@@ -62,6 +63,7 @@ function switchTab(tabName) {
         'ssc-advisor': ['HSC Advisor', 'Analyse your SSC results and check HSC college eligibility'],
         'new-ssc-advisor': ['SSC Advisor', 'Analyse your 8th grade results and find your best SSC stream'],
         scholarships: ['Scholarship Finder', 'Personalized matches from a directory of real international undergraduate scholarships'],
+        mocktests: ['Mock Tests', 'Timed practice papers built from real Cambridge O Level past-paper questions'],
         admin: ['Admin Panel', 'View registered users and system information'],
         profile: ['My Profile', 'Activity log, uploaded files and personal details'],
     };
@@ -92,8 +94,8 @@ function switchTab(tabName) {
         renderProfileActivity();
     }
 
-    // Auth gate — uni-checker, diagnostics, notes-quiz and scholarships require sign-in
-    const PROTECTED_TABS = ['uni-checker', 'diagnostics', 'notes-quiz', 'scholarships'];
+    // Auth gate — uni-checker, diagnostics, notes-quiz, scholarships and mocktests require sign-in
+    const PROTECTED_TABS = ['uni-checker', 'diagnostics', 'notes-quiz', 'scholarships', 'mocktests'];
     if (PROTECTED_TABS.includes(tabName)) {
         const loggedIn = !!authLoad();
         _setAuthWall(tabName, !loggedIn);
@@ -106,6 +108,12 @@ function switchTab(tabName) {
     // Scholarship Finder: auto-fill from the student's most recent real grades, if any
     if (tabName === 'scholarships' && authLoad()) {
         _prefillScholarshipsFromProfile();
+    }
+
+    // Mock Tests: reset to the setup panel and (re)load available subjects on tab entry
+    if (tabName === 'mocktests' && authLoad()) {
+        _resetMockTestPanels();
+        loadMockSubjects();
     }
 
     // University Checker: always reset to curriculum chooser on tab entry
@@ -2564,6 +2572,227 @@ document.getElementById('find-scholarships-btn').addEventListener('click', async
 
     document.getElementById('scholarships-results-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
     lucide.createIcons();
+});
+
+// ============================================================
+// Mock Tests — timed practice papers built from a real Cambridge O Level
+// past-paper question bank (topical or full-paper mode)
+// ============================================================
+const _mockTestState = {
+    subjects: [],
+    questions: [],
+    subjectCode: '',
+    subjectName: '',
+    mode: 'full',
+    topic: null,
+    remainingSeconds: 0,
+    timerHandle: null,
+};
+
+function _resetMockTestPanels() {
+    document.getElementById('mocktests-setup-panel').classList.remove('hidden');
+    document.getElementById('mocktests-inprogress-panel').classList.add('hidden');
+    document.getElementById('mocktests-results-panel').classList.add('hidden');
+    if (_mockTestState.timerHandle) { clearInterval(_mockTestState.timerHandle); _mockTestState.timerHandle = null; }
+}
+
+async function loadMockSubjects() {
+    const subjects = await apiFetch('/api/mocktests/subjects');
+    _mockTestState.subjects = subjects || [];
+
+    const emptyState = document.getElementById('mocktests-empty-state');
+    const picker = document.getElementById('mocktests-picker');
+
+    if (!subjects || subjects.length === 0) {
+        emptyState.style.display = '';
+        picker.style.display = 'none';
+        return;
+    }
+    emptyState.style.display = 'none';
+    picker.style.display = '';
+
+    const subjectSel = document.getElementById('mock-subject-select');
+    subjectSel.innerHTML = subjects.map(s =>
+        `<option value="${s.subject_code}">${_esc(s.subject_name)} (${s.total_questions} question${s.total_questions === 1 ? '' : 's'})</option>`
+    ).join('');
+
+    _populateMockTopics();
+}
+
+function _populateMockTopics() {
+    const code = document.getElementById('mock-subject-select').value;
+    const subject = _mockTestState.subjects.find(s => s.subject_code === code);
+    const topicSel = document.getElementById('mock-topic-select');
+    topicSel.innerHTML = (subject?.topics || []).map(t =>
+        `<option value="${_esc(t.topic)}">${_esc(t.topic)} (${t.count})</option>`
+    ).join('');
+}
+
+document.getElementById('mock-subject-select').addEventListener('change', _populateMockTopics);
+
+document.getElementById('mock-mode-select').addEventListener('change', () => {
+    const isTopical = document.getElementById('mock-mode-select').value === 'topical';
+    document.getElementById('mock-topic-group').style.display = isTopical ? '' : 'none';
+});
+
+document.getElementById('mock-start-btn').addEventListener('click', async () => {
+    const btn = document.getElementById('mock-start-btn');
+    const subjectCode = document.getElementById('mock-subject-select').value;
+    const mode = document.getElementById('mock-mode-select').value;
+    const topic = mode === 'topical' ? document.getElementById('mock-topic-select').value : null;
+
+    if (!subjectCode) { alert('Please select a subject.'); return; }
+    if (mode === 'topical' && !topic) { alert('Please select a topic.'); return; }
+
+    btn.disabled = true;
+    const originalHtml = btn.innerHTML;
+    btn.innerHTML = '<span class="loader"></span><span>Starting…</span>';
+
+    const result = await apiFetch('/api/mocktests/start', {
+        method: 'POST',
+        body: JSON.stringify({ subject_code: subjectCode, mode, topic }),
+    });
+
+    btn.disabled = false;
+    btn.innerHTML = originalHtml;
+    lucide.createIcons();
+
+    if (!result) { alert('Could not start the mock test. Please try again.'); return; }
+
+    _mockTestState.questions = result.questions;
+    _mockTestState.subjectCode = result.subject_code;
+    _mockTestState.subjectName = result.subject_name;
+    _mockTestState.mode = result.mode;
+    _mockTestState.topic = result.topic;
+    _mockTestState.remainingSeconds = result.duration_seconds;
+
+    _renderMockQuestions();
+    document.getElementById('mock-inprogress-title').textContent =
+        `${result.subject_name} — ${result.mode === 'topical' ? result.topic : 'Full Paper'}`;
+
+    document.getElementById('mocktests-setup-panel').classList.add('hidden');
+    document.getElementById('mocktests-inprogress-panel').classList.remove('hidden');
+
+    _startMockTimer();
+    document.getElementById('mocktests-inprogress-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    lucide.createIcons();
+});
+
+function _renderMockQuestions() {
+    const listEl = document.getElementById('mock-questions-list');
+    listEl.innerHTML = _mockTestState.questions.map((q, i) => {
+        if (q.question_type === 'MCQ' && q.options) {
+            return `
+                <div class="mcq-quiz-card">
+                    <div class="mcq-quiz-qno">Q${i + 1} · MCQ · ${q.marks} mark${q.marks === 1 ? '' : 's'}</div>
+                    <p class="mcq-quiz-text">${_esc(q.question_text)}</p>
+                    <div class="mock-mcq-options">
+                        ${['A', 'B', 'C', 'D'].filter(l => q.options[l]).map(letter => `
+                            <label class="mock-mcq-option">
+                                <input type="radio" name="mock-q-${q.id}" value="${letter}">
+                                <span class="mcq-opt-letter">${letter}</span>
+                                <span class="mcq-opt-text">${_esc(q.options[letter])}</span>
+                            </label>`).join('')}
+                    </div>
+                </div>`;
+        }
+        return `
+            <div class="mcq-quiz-card">
+                <div class="mcq-quiz-qno">Q${i + 1} · Structured · ${q.marks} mark${q.marks === 1 ? '' : 's'}</div>
+                <p class="mcq-quiz-text">${_esc(q.question_text)}</p>
+                <textarea class="form-input mock-answer-input" data-qid="${q.id}" rows="4" placeholder="Type your answer here…"></textarea>
+            </div>`;
+    }).join('');
+    lucide.createIcons();
+}
+
+function _startMockTimer() {
+    const timerEl = document.getElementById('mock-timer');
+    const tick = () => {
+        const mins = Math.floor(_mockTestState.remainingSeconds / 60);
+        const secs = _mockTestState.remainingSeconds % 60;
+        timerEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        timerEl.classList.toggle('mock-timer-low', _mockTestState.remainingSeconds <= 60);
+
+        if (_mockTestState.remainingSeconds <= 0) {
+            clearInterval(_mockTestState.timerHandle);
+            _mockTestState.timerHandle = null;
+            alert("Time's up! Submitting your answers now.");
+            _submitMockTest();
+            return;
+        }
+        _mockTestState.remainingSeconds--;
+    };
+    tick();
+    _mockTestState.timerHandle = setInterval(tick, 1000);
+}
+
+document.getElementById('mock-submit-btn').addEventListener('click', () => _submitMockTest());
+
+async function _submitMockTest() {
+    if (_mockTestState.timerHandle) { clearInterval(_mockTestState.timerHandle); _mockTestState.timerHandle = null; }
+
+    const btn = document.getElementById('mock-submit-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="loader"></span><span>Grading…</span>';
+
+    const answers = {};
+    _mockTestState.questions.forEach(q => {
+        if (q.question_type === 'MCQ') {
+            const checked = document.querySelector(`input[name="mock-q-${q.id}"]:checked`);
+            answers[q.id] = checked ? checked.value : '';
+        } else {
+            const ta = document.querySelector(`.mock-answer-input[data-qid="${q.id}"]`);
+            answers[q.id] = ta ? ta.value.trim() : '';
+        }
+    });
+
+    const result = await apiFetch('/api/mocktests/submit', {
+        method: 'POST',
+        body: JSON.stringify({ subject_code: _mockTestState.subjectCode, answers }),
+    });
+
+    btn.disabled = false;
+    btn.innerHTML = '<i data-lucide="send"></i><span>Submit Test</span>';
+
+    if (!result) { alert('Could not grade the mock test. Please try again.'); lucide.createIcons(); return; }
+
+    _renderMockResults(result);
+    document.getElementById('mocktests-inprogress-panel').classList.add('hidden');
+    document.getElementById('mocktests-results-panel').classList.remove('hidden');
+    document.getElementById('mocktests-results-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    activityLog('mock_test_submitted', _mockTestState.subjectName, {
+        subject: _mockTestState.subjectName, mode: _mockTestState.mode, score: result.score, max_score: result.max_score,
+    });
+    lucide.createIcons();
+}
+
+function _renderMockResults(result) {
+    document.getElementById('mock-results-score-badge').textContent = `${result.score}/${result.max_score} (${result.percentage}%)`;
+
+    const listEl = document.getElementById('mock-results-list');
+    listEl.innerHTML = result.results.map((r, i) => {
+        const verdictClass = r.verdict === 'Correct' ? 'notes-verdict-correct'
+            : (r.verdict === 'Incorrect' || r.verdict === 'Not Answered') ? 'notes-verdict-incorrect' : 'notes-verdict-partial';
+        return `
+            <div class="mcq-quiz-card">
+                <div class="mcq-quiz-qno">Q${i + 1} · ${r.marks_awarded}/${r.marks} marks</div>
+                <p class="mcq-quiz-text">${_esc(r.question_text)}</p>
+                <p class="uni-notes"><strong>Your answer:</strong> ${_esc(r.student_answer) || '<em>Not answered</em>'}</p>
+                <div class="notes-answer-feedback">
+                    <span class="notes-verdict-badge ${verdictClass}">${_esc(r.verdict)}</span>
+                    <p class="notes-verdict-text">${_esc(r.feedback)}</p>
+                </div>
+                <div class="mcq-quiz-explanation">
+                    <p><strong>Model Answer:</strong> ${_esc(r.correct_answer)}</p>
+                    ${_formatText(r.explanation)}
+                </div>
+            </div>`;
+    }).join('');
+}
+
+document.getElementById('mock-retry-btn').addEventListener('click', () => {
+    _resetMockTestPanels();
 });
 
 // ============================================================

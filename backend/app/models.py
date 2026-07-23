@@ -117,6 +117,26 @@ class Scholarship(Base):
     official_url        = Column(String(300), nullable=False)
 
 
+class MockQuestion(Base):
+    """
+    Real Cambridge O Level past-paper questions, supplied and curated by the
+    site owner (not AI-generated) — the bank mock tests are assembled from.
+    """
+    __tablename__ = "mock_questions"
+
+    id             = Column(Integer, primary_key=True, autoincrement=True)
+    subject_code   = Column(String(10), ForeignKey("subjects.code"), nullable=False, index=True)
+    topic          = Column(String(150), nullable=False, default="")   # e.g. "Algebra"; "" if untagged
+    paper          = Column(String(50), nullable=False, default="")    # e.g. "Paper 1", "Paper 2"
+    question_type  = Column(String(20), nullable=False)                # "MCQ" | "Structured"
+    question_text  = Column(Text, nullable=False)
+    options_json   = Column(Text, nullable=True)                       # {"A":..,"B":..,"C":..,"D":..} for MCQ
+    correct_answer = Column(Text, nullable=False)                      # letter for MCQ, model answer for Structured
+    explanation    = Column(Text, nullable=False, default="")
+    marks          = Column(Integer, nullable=False, default=1)
+    source         = Column(String(200), nullable=False, default="")   # e.g. "4024/12 May/June 2023, Q7"
+
+
 class DiagnosticExample(Base):
     """
     Stores every completed script diagnostic as a few-shot training example.

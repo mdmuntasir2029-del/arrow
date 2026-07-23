@@ -1,7 +1,7 @@
 import json
 import os
 from app.core.database import Base, engine, SessionLocal
-from app.models import Subject, SubjectStats, SubjectPrerequisite, UniversityPathway, UniversityEntry, DiagnosticExample, QsUniversity, Scholarship
+from app.models import Subject, SubjectStats, SubjectPrerequisite, UniversityPathway, UniversityEntry, DiagnosticExample, QsUniversity, Scholarship, MockQuestion
 
 # ── O Level subjects ──────────────────────────────────────────────────────────
 # Codes verified against the official cambridgeinternational.org syllabus list.
@@ -826,6 +826,44 @@ def _backfill_scholarship_deadlines(db):
         print("Backfilled deadline_note for existing scholarships.")
 
 
+# Real Cambridge O Level past-paper questions, supplied by the site owner (not
+# AI-generated). Each entry:
+#   {"subject_code": "4024", "topic": "Algebra", "paper": "Paper 1",
+#    "question_type": "MCQ"|"Structured", "question_text": "...",
+#    "options": {"A":"..","B":"..","C":"..","D":".."} or None,
+#    "correct_answer": "...", "explanation": "...", "marks": 1,
+#    "source": "4024/12 May/June 2023, Q7"}
+# "source" is the de-dup key (per subject) so re-running the seed on a restart
+# never creates duplicates and new questions can be added incrementally.
+MOCK_QUESTIONS = []
+
+
+def _seed_mock_questions(db):
+    if not MOCK_QUESTIONS:
+        return
+    existing = {
+        (row.subject_code, row.source)
+        for row in db.query(MockQuestion.subject_code, MockQuestion.source).all()
+    }
+    added = 0
+    for q in MOCK_QUESTIONS:
+        key = (q["subject_code"], q["source"])
+        if key in existing:
+            continue
+        db.add(MockQuestion(
+            subject_code=q["subject_code"], topic=q.get("topic", ""), paper=q.get("paper", ""),
+            question_type=q["question_type"], question_text=q["question_text"],
+            options_json=json.dumps(q["options"]) if q.get("options") else None,
+            correct_answer=q["correct_answer"], explanation=q.get("explanation", ""),
+            marks=q.get("marks", 1), source=q["source"],
+        ))
+        existing.add(key)
+        added += 1
+    if added:
+        db.commit()
+        print(f"Seeded {added} new mock test questions.")
+
+
 def _seed_qs_universities(db):
     """
     Loads the QS World University Rankings directory (name + country, real published
@@ -915,6 +953,9 @@ def seed_database():
             _seed_scholarships(db)
         else:
             _backfill_scholarship_deadlines(db)
+
+        # ── Mock test question bank (incremental — runs every startup) ────────
+        _seed_mock_questions(db)
 
         print("Database seeding completed.")
     except Exception as e:
