@@ -4226,15 +4226,14 @@ input::placeholder, textarea::placeholder { color: #94a3b8; opacity: 1; }
     user-select: none;
 }
 
-/* ── University Eligibility nav button (standalone, accent-styled) ── */
+/* ── "Tools" nav buttons (University Checker / Scholarship Finder / Mock Tests) ──
+   Subtly differentiated from plain nav items, not a bold standalone CTA. */
 .nav-btn--uni {
-    margin-top: 12px;
-    background: linear-gradient(135deg, rgba(26,107,92,0.18), rgba(30,77,140,0.12));
-    border: 1.5px solid rgba(26,107,92,0.22);
-    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 8px;
 }
-.nav-btn--uni:hover { background: linear-gradient(135deg, rgba(26,107,92,0.28), rgba(30,77,140,0.2)); }
-.nav-btn--uni.active { background: linear-gradient(135deg, #1a6b5c, #1e4d8c); }
+.nav-btn--uni:hover { background: rgba(255, 255, 255, 0.07); }
 
 /* ── UC Curriculum chooser ── */
 .uc-curriculum-chooser {
