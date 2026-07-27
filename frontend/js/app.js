@@ -1173,6 +1173,22 @@ async function openCameraCapture(onCapture) {
     const video = document.getElementById('camera-video');
     const errorEl = document.getElementById('camera-error');
     const captureBtn = document.getElementById('camera-capture-btn');
+    const cancelBtn = document.getElementById('camera-cancel-btn');
+    const closeBtn = document.getElementById('camera-modal-close');
+
+    const cleanup = () => {
+        if (_cameraStream) { _cameraStream.getTracks().forEach(t => t.stop()); _cameraStream = null; }
+        video.srcObject = null;
+        modal.style.display = 'none';
+        captureBtn.onclick = null;
+        cancelBtn.onclick = null;
+        closeBtn.onclick = null;
+    };
+
+    // Wire Cancel/Close first so the modal is always dismissible, even if
+    // camera access below fails or is denied.
+    cancelBtn.onclick = cleanup;
+    closeBtn.onclick = cleanup;
 
     errorEl.style.display = 'none';
     modal.style.display = 'flex';
@@ -1192,15 +1208,6 @@ async function openCameraCapture(onCapture) {
         return;
     }
 
-    const cleanup = () => {
-        if (_cameraStream) { _cameraStream.getTracks().forEach(t => t.stop()); _cameraStream = null; }
-        video.srcObject = null;
-        modal.style.display = 'none';
-        captureBtn.onclick = null;
-        document.getElementById('camera-cancel-btn').onclick = null;
-        document.getElementById('camera-modal-close').onclick = null;
-    };
-
     captureBtn.onclick = () => {
         const canvas = document.createElement('canvas');
         canvas.width = video.videoWidth;
@@ -1214,8 +1221,6 @@ async function openCameraCapture(onCapture) {
             cleanup();
         }, 'image/jpeg', 0.92);
     };
-    document.getElementById('camera-cancel-btn').onclick = cleanup;
-    document.getElementById('camera-modal-close').onclick = cleanup;
 }
 
 document.getElementById('diag-camera-btn').addEventListener('click', () => {
