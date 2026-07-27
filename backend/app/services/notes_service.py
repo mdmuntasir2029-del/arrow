@@ -56,6 +56,34 @@ def _file_to_content_block(file_bytes: bytes, filename: str, content_type: str =
     }
 
 
+# Below this standard-deviation of grayscale pixel values, an image is treated as
+# blank (empty page, lens cap, solid-colour photo) — chosen conservatively so real
+# content (even faint pencil handwriting) isn't mistaken for blank. Only applies to
+# actual images; PDFs are never rasterized here and always go straight to Claude.
+_BLANK_IMAGE_STDDEV_THRESHOLD = 10.0
+
+
+def _is_blank_image(file_bytes: bytes, filename: str = "", content_type: str = "") -> bool:
+    """
+    Free, deterministic pre-check for an obviously blank/empty image, run before
+    spending an API call on it. Returns False (never blocks) for PDFs, corrupt
+    images, or anything ImageStat can't process — the AI-side handwriting check
+    is the fallback for every case this doesn't confidently catch.
+    """
+    is_pdf = content_type == "application/pdf" or (filename or "").lower().endswith(".pdf")
+    if is_pdf:
+        return False
+    try:
+        from io import BytesIO
+        from PIL import Image, ImageStat
+        with Image.open(BytesIO(file_bytes)) as img:
+            stat = ImageStat.Stat(img.convert("L"))
+            return stat.stddev[0] < _BLANK_IMAGE_STDDEV_THRESHOLD
+    except Exception as e:
+        logger.warning(f"Blank-image pre-check could not process {filename}: {e}")
+        return False
+
+
 _SYSTEM_PROMPT = (
     "You are an expert exam question setter and tutor. You read photographs of a student's "
     "handwritten study notes and generate original practice questions that test understanding "
@@ -110,6 +138,9 @@ def generate_questions_from_notes(
     client = _get_client()
     if client is None:
         raise RuntimeError("ANTHROPIC_API_KEY is not configured — cannot generate questions.")
+
+    if images and all(_is_blank_image(fb, fn, ct) for fb, fn, ct in images):
+        raise NoHandwritingDetectedError("These pages appear to be blank.")
 
     count = max(3, min(int(count or 8), 15))
 

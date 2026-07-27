@@ -86,6 +86,34 @@ def _file_to_content_block(file_bytes: bytes, filename: str, content_type: str =
     }
 
 
+# Below this standard-deviation of grayscale pixel values, an image is treated as
+# blank (empty page, lens cap, solid-colour photo) — chosen conservatively so real
+# content (even faint pencil handwriting) isn't mistaken for blank. Only applies to
+# actual images; PDFs are never rasterized here and always go straight to Claude.
+_BLANK_IMAGE_STDDEV_THRESHOLD = 10.0
+
+
+def _is_blank_image(file_bytes: bytes, filename: str = "", content_type: str = "") -> bool:
+    """
+    Free, deterministic pre-check for an obviously blank/empty image, run before
+    spending an API call on it. Returns False (never blocks) for PDFs, corrupt
+    images, or anything ImageStat can't process — the AI-side handwriting check
+    is the fallback for every case this doesn't confidently catch.
+    """
+    is_pdf = content_type == "application/pdf" or (filename or "").lower().endswith(".pdf")
+    if is_pdf:
+        return False
+    try:
+        from io import BytesIO
+        from PIL import Image, ImageStat
+        with Image.open(BytesIO(file_bytes)) as img:
+            stat = ImageStat.Stat(img.convert("L"))
+            return stat.stddev[0] < _BLANK_IMAGE_STDDEV_THRESHOLD
+    except Exception as e:
+        logger.warning(f"Blank-image pre-check could not process {filename}: {e}")
+        return False
+
+
 _TRANSCRIPT_SYSTEM = (
     "You are an expert academic transcript and result-slip parser with deep familiarity with South Asian, "
     "British, and international school assessment systems. You excel at reading low-quality scans, "
@@ -701,6 +729,9 @@ def diagnose_handwritten_script_with_llm(
 
     if client is None:
         raise RuntimeError("ANTHROPIC_API_KEY is not configured — cannot analyse script.")
+
+    if _is_blank_image(image_bytes, filename, content_type):
+        raise NoHandwritingDetectedError("This page appears to be blank.")
 
     try:
         content_block = _file_to_content_block(image_bytes, filename, content_type)
