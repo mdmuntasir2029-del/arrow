@@ -23,8 +23,8 @@ from app.schemas import (
     MockSubjectInfo, MockStartRequest, MockStartResponse, MockSubmitRequest, MockSubmitResponse,
 )
 from app.services.recommendation import get_recommendations_workflow
-from app.services.ocr_service import parse_transcript_with_llm, diagnose_handwritten_script_with_llm
-from app.services.notes_service import generate_questions_from_notes, check_short_answer
+from app.services.ocr_service import parse_transcript_with_llm, diagnose_handwritten_script_with_llm, NoHandwritingDetectedError
+from app.services.notes_service import generate_questions_from_notes, check_short_answer, NoHandwritingDetectedError as NoNotesHandwritingDetectedError
 from app.services.chat_service import chat_with_llm
 from app.services.scholarship_service import match_scholarships
 from app.services.mock_test_service import list_mock_subjects, start_mock_test, submit_mock_test
@@ -189,6 +189,8 @@ async def upload_diagnostics(
             content_type=file.content_type,
         )
         return analysis
+    except NoHandwritingDetectedError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to diagnose script: {str(e)}")
 
@@ -215,6 +217,8 @@ async def generate_questions(
         images = [(await f.read(), f.filename, f.content_type) for f in files]
         result = generate_questions_from_notes(images, subject_hint=subject_hint, count=count)
         return result
+    except NoNotesHandwritingDetectedError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to generate questions: {str(e)}")
 

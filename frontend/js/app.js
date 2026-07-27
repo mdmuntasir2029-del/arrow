@@ -40,7 +40,7 @@ function switchTab(tabName) {
         advisor: 'O Level Advisor — Arrow',
         'al-advisor': 'A Level Advisor — Arrow',
         'uni-checker': 'Check University Eligibility — Arrow',
-        diagnostics: 'Script Checker — Arrow',
+        diagnostics: 'Scripted — Arrow',
         'notes-quiz': 'Notes → Questions — Arrow',
         'ssc-advisor': 'HSC Advisor — Arrow',
         'new-ssc-advisor': 'SSC Advisor — Arrow',
@@ -58,7 +58,7 @@ function switchTab(tabName) {
         advisor: ['O Level Advisor', 'Build, audit, and optimize your O Level subject profile'],
         'al-advisor': ['A Level Advisor', 'Check A Level equivalence and match universities'],
         'uni-checker': ['Check University Eligibility', 'Enter your grades and match universities worldwide'],
-        diagnostics: ['Script Checker', 'Upload handwritten exam scripts for keyword gap analysis'],
+        diagnostics: ['Scripted', 'Upload handwritten exam scripts for keyword gap analysis'],
         'notes-quiz': ['Notes → Questions', 'Turn your handwritten notes into an AI-generated practice quiz'],
         'ssc-advisor': ['HSC Advisor', 'Analyse your SSC results and check HSC college eligibility'],
         'new-ssc-advisor': ['SSC Advisor', 'Analyse your 8th grade results and find your best SSC stream'],
@@ -172,6 +172,11 @@ async function apiFetch(endpoint, options = {}) {
     }
 }
 
+// Set by apiUpload right before it returns null on a non-403 failure, so a caller that
+// wants the server's specific reason (e.g. "This page is blank") can read it immediately
+// after a failed call without changing apiUpload's existing null-on-failure contract.
+let _lastUploadErrorDetail = '';
+
 async function apiUpload(endpoint, file, extraFields = {}, withAuth = false, signal = null) {
     const formData = new FormData();
     formData.append('file', file);
@@ -181,6 +186,7 @@ async function apiUpload(endpoint, file, extraFields = {}, withAuth = false, sig
         const auth = authLoad();
         if (auth?.token) headers['Authorization'] = `Bearer ${auth.token}`;
     }
+    _lastUploadErrorDetail = '';
     try {
         const res = await fetch(`${API_BASE}${endpoint}`, {
             method: 'POST',
@@ -193,7 +199,11 @@ async function apiUpload(endpoint, file, extraFields = {}, withAuth = false, sig
             _showAccountStatusModal(data.detail || 'Access denied. Please contact the admin.');
             return null;
         }
-        if (!res.ok) throw new Error(`Upload error: ${res.status}`);
+        if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            _lastUploadErrorDetail = data.detail || '';
+            throw new Error(`Upload error: ${res.status}`);
+        }
         return await res.json();
     } catch (err) {
         if (err.name !== 'AbortError') console.error(`Upload failed: ${endpoint}`, err);
@@ -1137,6 +1147,70 @@ for (let i = 0; i < 4; i++) {
     });
 }
 
+// ============================================================
+// Camera Capture — live in-page snap-a-photo, reusable across upload flows.
+// Currently wired to Scripted's page slots.
+// ============================================================
+let _cameraStream = null;
+
+async function openCameraCapture(onCapture) {
+    const modal = document.getElementById('camera-modal');
+    const video = document.getElementById('camera-video');
+    const errorEl = document.getElementById('camera-error');
+    const captureBtn = document.getElementById('camera-capture-btn');
+
+    errorEl.style.display = 'none';
+    modal.style.display = 'flex';
+
+    try {
+        _cameraStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'environment' },
+            audio: false,
+        });
+        video.srcObject = _cameraStream;
+    } catch (err) {
+        console.error('Camera access failed', err);
+        errorEl.textContent = err.name === 'NotAllowedError'
+            ? 'Camera permission was denied. Please allow camera access and try again.'
+            : 'Could not access a camera on this device.';
+        errorEl.style.display = 'flex';
+        return;
+    }
+
+    const cleanup = () => {
+        if (_cameraStream) { _cameraStream.getTracks().forEach(t => t.stop()); _cameraStream = null; }
+        video.srcObject = null;
+        modal.style.display = 'none';
+        captureBtn.onclick = null;
+        document.getElementById('camera-cancel-btn').onclick = null;
+        document.getElementById('camera-modal-close').onclick = null;
+    };
+
+    captureBtn.onclick = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext('2d').drawImage(video, 0, 0);
+        canvas.toBlob(blob => {
+            if (blob) {
+                const file = new File([blob], `capture-${Date.now()}.jpg`, { type: 'image/jpeg' });
+                onCapture(file);
+            }
+            cleanup();
+        }, 'image/jpeg', 0.92);
+    };
+    document.getElementById('camera-cancel-btn').onclick = cleanup;
+    document.getElementById('camera-modal-close').onclick = cleanup;
+}
+
+document.getElementById('diag-camera-btn').addEventListener('click', () => {
+    openCameraCapture(file => {
+        const emptyIdx = _diagSlotFiles.findIndex(f => !f);
+        if (emptyIdx === -1) { alert('All 4 page slots are full — remove one first.'); return; }
+        _diagSetSlot(emptyIdx, file);
+    });
+});
+
 // ── Subject lists ──────────────────────────────────────────────────────────────
 const CAMBRIDGE_SUBJECTS = {
     cambridge_ol: [
@@ -1235,7 +1309,7 @@ document.getElementById('run-diagnostic-btn').addEventListener('click', async ()
         if (signal.aborted) break;
         if (!r) {
             _resetDiagnosticButtons();
-            alert(`Analysis failed for ${f.name} — the server could not process the image. Please try again.`);
+            alert(_lastUploadErrorDetail || `Analysis failed for ${f.name} — the server could not process the image. Please try again.`);
             return;
         }
         results.push(r);
@@ -1451,7 +1525,7 @@ function buildDiagnosticHTML(result) {
 
     return `
         <div class="eval-header">
-            <h3 style="font-size:.95rem">Script Checker Report</h3>
+            <h3 style="font-size:.95rem">Scripted Report</h3>
             <span class="badge badge-info">${isMCQ ? 'MCQ' : 'Structured'} · ${count} Q</span>
         </div>
         <div class="eval-section">
@@ -1566,13 +1640,17 @@ document.getElementById('generate-notes-quiz-btn').addEventListener('click', asy
             _showAccountStatusModal(data.detail || 'Access denied. Please contact the admin.');
             return;
         }
-        if (!res.ok) throw new Error(`API error: ${res.status}`);
+        if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            throw new Error(data.detail || `API error: ${res.status}`);
+        }
         const result = await res.json();
         renderNotesQuiz(result);
         activityLog('notes_quiz_generated', `${_notesFiles.length} page(s)`);
     } catch (err) {
         console.error('Notes question generation failed', err);
-        alert('Question generation failed — the server could not process your notes. Please try again.');
+        alert(err.message && !err.message.startsWith('API error') ? err.message
+            : 'Question generation failed — the server could not process your notes. Please try again.');
     } finally {
         btn.innerHTML = '<i data-lucide="sparkles"></i><span>Generate Questions</span>';
         btn.disabled = false;
@@ -2106,7 +2184,7 @@ const _origTitles = {
     dashboard: ['Subject Analytics Dashboard', 'Global Cambridge O & A Level grade distribution tracking'],
     advisor: ['O Level Selection Advisor', 'Build and audit your O Level subject profile'],
     'al-advisor': ['A Level Advisor & University Guide', 'Select A Levels, check HSC equivalence, and get matched university recommendations'],
-    diagnostics: ['Script Checker', 'Upload handwritten exam scripts for Cambridge keyword gap analysis'],
+    diagnostics: ['Scripted', 'Upload handwritten exam scripts for Cambridge keyword gap analysis'],
 };
 
 // ============================================================
@@ -3774,7 +3852,7 @@ const PROFILE_TAB_NAMES = {
     advisor: 'O Level Advisor',
     'al-advisor': 'A Level Advisor',
     'uni-checker': 'University Eligibility Check',
-    diagnostics: 'Script Checker',
+    diagnostics: 'Scripted',
     'notes-quiz': 'Notes → Questions',
     'ssc-advisor': 'HSC Advisor',
     'new-ssc-advisor': 'SSC Advisor',

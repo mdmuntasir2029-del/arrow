@@ -9,6 +9,11 @@ logger = logging.getLogger(__name__)
 
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
 
+
+class NoHandwritingDetectedError(Exception):
+    """Raised when the model determines the uploaded page has no analysable handwritten content."""
+    pass
+
 _GRADE_MAP = {
     # Cambridge / IGCSE letter grades
     "a+": "A*", "a*": "A*",
@@ -576,7 +581,9 @@ _BOARD_SYSTEM_PROMPTS = {
 
 # JSON shape for MCQ papers — includes full question text + all options for interactive quiz
 _MCQ_JSON_SHAPE = (
-    '{"question_context":"<subject code + worksheet or paper title if visible>",'
+    '{"handwriting_detected":true,'
+    '"content_check_note":"",'
+    '"question_context":"<subject code + worksheet or paper title if visible>",'
     '"question_type":"MCQ",'
     '"total_questions":<integer count of MCQ questions visible>,'
     '"structured_analysis":null,'
@@ -592,7 +599,9 @@ _MCQ_JSON_SHAPE = (
 
 # JSON shape for Cambridge structured Q&A papers — one entry per question/sub-part on the page
 _STRUCTURED_JSON_SHAPE = (
-    '{"question_context":"<overall paper/page topic, e.g. subject + paper + section>",'
+    '{"handwriting_detected":true,'
+    '"content_check_note":"",'
+    '"question_context":"<overall paper/page topic, e.g. subject + paper + section>",'
     '"question_type":"Structured",'
     '"total_questions":<integer count of distinct questions or lettered sub-parts analysed>,'
     '"mcq_analysis":null,'
@@ -607,8 +616,19 @@ _STRUCTURED_JSON_SHAPE = (
     ']}'
 )
 
+_HANDWRITING_CHECK_INSTRUCTION = (
+    "STEP 0 — Check the image is actually a handwritten student answer script BEFORE anything else:\n"
+    "  Set handwriting_detected to false (and leave the analysis arrays empty) if the page is blank, "
+    "shows only printed/typed text with no handwritten student response, is an unrelated photo, or "
+    "the handwriting present is too illegible/sparse to meaningfully analyse. In content_check_note, "
+    "briefly say what you actually see instead (e.g. \"This page is blank\" or \"This shows only "
+    "printed question text with no handwritten answer\"). Only proceed to Steps 1-2 below if "
+    "handwriting_detected is true.\n\n"
+)
+
 _CAMBRIDGE_OL_USER_PROMPT = (
     "Analyse this photographed Cambridge O Level exam page.\n\n"
+    + _HANDWRITING_CHECK_INSTRUCTION +
     "STEP 1 — Identify the question format:\n"
     "  • MCQ paper: Questions show lettered options A B C D.\n"
     "  • Structured Q&A paper: Questions require written prose or calculation answers.\n\n"
@@ -632,6 +652,7 @@ _CAMBRIDGE_OL_USER_PROMPT = (
 
 _CAMBRIDGE_AL_USER_PROMPT = (
     "Analyse this photographed Cambridge A Level exam page.\n\n"
+    + _HANDWRITING_CHECK_INSTRUCTION +
     "STEP 1 — Identify the question format:\n"
     "  • MCQ paper: Questions show lettered options A B C D.\n"
     "  • Structured Q&A paper: Questions require written prose or calculation answers.\n\n"
@@ -716,6 +737,10 @@ def diagnose_handwritten_script_with_llm(
         if m:
             raw = m.group(0)
         result = json.loads(raw)
+
+        if not result.get("handwriting_detected", True):
+            note = result.get("content_check_note") or "No handwritten answer content was detected in this page."
+            raise NoHandwritingDetectedError(note)
 
         # Persist the first analysed structured question as a new few-shot example.
         # MCQ pages have no free-text explanation/remediation to learn from, so only

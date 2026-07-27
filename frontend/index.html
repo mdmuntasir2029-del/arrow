@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7/css/flag-icons.min.css">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="css/style.css?v=48">
+    <link rel="stylesheet" href="css/style.css?v=49">
 </head>
 <body>
     <div class="app-container">
@@ -53,7 +53,7 @@
                 </button>
                 <button class="nav-btn" data-tab="diagnostics">
                     <i data-lucide="file-check-2"></i>
-                    <span>Script Checker</span>
+                    <span>Scripted</span>
                 </button>
                 <button class="nav-btn" data-tab="notes-quiz">
                     <i data-lucide="notebook-pen"></i>
@@ -234,6 +234,29 @@
                     <p class="auth-switch">Already have an account? <button class="auth-link" id="switch-to-login">Sign in</button></p>
                 </div>
 
+            </div>
+        </div>
+
+        <!-- Camera Capture Modal (reusable — currently wired to Scripted) -->
+        <div class="modal-backdrop" id="camera-modal" style="display:none" role="dialog" aria-modal="true">
+            <div class="modal-card camera-modal-card">
+                <button class="modal-close" id="camera-modal-close" aria-label="Close">&times;</button>
+                <div class="modal-header">
+                    <div class="modal-icon"><i data-lucide="camera" style="width:22px;height:22px"></i></div>
+                    <h3 class="modal-title">Capture a Page</h3>
+                    <p class="modal-sub">Position the page in frame, then capture</p>
+                </div>
+                <div class="camera-preview-wrap">
+                    <video id="camera-video" autoplay playsinline muted></video>
+                    <p class="camera-error" id="camera-error" style="display:none"></p>
+                </div>
+                <div class="camera-modal-actions">
+                    <button class="btn btn-secondary" id="camera-cancel-btn" type="button">Cancel</button>
+                    <button class="btn btn-primary" id="camera-capture-btn" type="button">
+                        <i data-lucide="circle-dot"></i>
+                        <span>Capture</span>
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -484,7 +507,7 @@
                     </div>
                     <div class="feature-card" onclick="switchTab('diagnostics')">
                         <div class="feature-icon"><i data-lucide="eye"></i></div>
-                        <h3>Script Checker</h3>
+                        <h3>Scripted</h3>
                         <p>Upload handwritten exam sheets to map errors to conceptual issues vs. structural command keyword gaps.</p>
                     </div>
                 </div>
@@ -1066,7 +1089,7 @@
                 <div class="auth-wall" id="diagnostics-auth-wall">
                     <div class="auth-wall-inner">
                         <div class="auth-wall-icon"><i data-lucide="lock-keyhole"></i></div>
-                        <h3>Sign in to access Script Checker</h3>
+                        <h3>Sign in to access Scripted</h3>
                         <p>Create a free Arrow account or sign in to upload and analyse handwritten exam scripts.</p>
                         <div class="auth-wall-btns">
                             <button class="btn btn-primary" onclick="openModal('login')">Sign In</button>
@@ -1169,7 +1192,14 @@
                                 <button class="diag-slot-clear" id="diag-slot-clear-3" data-slot="3" style="display:none" aria-label="Remove page 4">×</button>
                             </div>
                         </div>
-                        
+
+                        <div class="diag-camera-trigger">
+                            <button class="btn btn-secondary btn-block" id="diag-camera-btn" type="button">
+                                <i data-lucide="camera"></i>
+                                <span>Use Camera</span>
+                            </button>
+                        </div>
+
                         <div class="diagnostic-actions">
                             <button class="btn btn-primary btn-block" id="run-diagnostic-btn">
                                 <i data-lucide="sparkles"></i>
@@ -1193,7 +1223,7 @@
 
                         <div class="evaluation-content hidden" id="diagnostic-content">
                             <div class="eval-header" id="diag-eval-header">
-                                <h3>Script Checker Report</h3>
+                                <h3>Scripted Report</h3>
                                 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
                                     <span class="badge badge-info" id="diag-type-badge">—</span>
                                 </div>
@@ -2126,6 +2156,6 @@
         </div>
     </div>
 
-    <script src="js/app.js?v=51"></script>
+    <script src="js/app.js?v=53"></script>
 </body>
 </html>

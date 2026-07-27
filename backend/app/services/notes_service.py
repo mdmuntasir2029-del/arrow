@@ -11,6 +11,11 @@ logger = logging.getLogger(__name__)
 
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
 
+
+class NoHandwritingDetectedError(Exception):
+    """Raised when the model determines the uploaded pages show no analysable handwritten notes."""
+    pass
+
 _client = None
 
 def _get_client():
@@ -65,15 +70,23 @@ _SYSTEM_PROMPT = (
 )
 
 _USER_PROMPT_TEMPLATE = (
-    "These photographs show a student's handwritten study notes{subject_clause}. Generate exactly "
-    "{count} original practice questions that test the material covered in these notes only.\n\n"
+    "These photographs are claimed to show a student's handwritten study notes{subject_clause}.\n\n"
+    "STEP 0 — First check whether the images actually show handwritten notes. Set handwriting_detected "
+    "to false (and return an empty questions array) if NONE of the pages show genuine handwritten "
+    "content — e.g. they are blank, show only printed/typed text, or are unrelated photos. In "
+    "content_check_note, briefly say what you actually see instead. Only proceed to generate "
+    "questions if at least one page shows real handwritten notes.\n\n"
+    "STEP 1 — If handwriting is present, generate exactly {count} original practice questions that "
+    "test the material covered in these notes only.\n\n"
     "For each question:\n"
     "  - If MCQ: give 4 plausible options (A-D), the correct_answer as the letter, and an "
     "explanation of why that option is correct and briefly why the others are wrong.\n"
     "  - If Short Answer: set options to null, correct_answer to a concise model answer "
     "(1-3 sentences), and an explanation of the key reasoning/points expected.\n\n"
     "Return ONLY valid JSON (no markdown fences, no commentary), exactly this shape:\n"
-    '{{"topic_summary":"<1-2 sentence summary of what these notes cover>",'
+    '{{"handwriting_detected":true,'
+    '"content_check_note":"",'
+    '"topic_summary":"<1-2 sentence summary of what these notes cover>",'
     '"questions":['
     '{{"question_no":1,"question_type":"<MCQ|Short Answer>",'
     '"question_text":"<the question>",'
@@ -119,7 +132,13 @@ def generate_questions_from_notes(
         m = re.search(r"\{[\s\S]*\}", raw)
         if m:
             raw = m.group(0)
-        return json.loads(raw)
+        result = json.loads(raw)
+
+        if not result.get("handwriting_detected", True):
+            note = result.get("content_check_note") or "No handwritten notes were detected in these pages."
+            raise NoHandwritingDetectedError(note)
+
+        return result
     except Exception as e:
         logger.error(f"Notes question generation error: {e}")
         raise
