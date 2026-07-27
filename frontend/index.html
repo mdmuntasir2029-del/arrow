@@ -2156,6 +2156,17 @@
         </div>
     </div>
 
-    <script src="js/app.js?v=53"></script>
+    <!-- Generic notice modal (e.g. "no handwriting detected" reasons) -->
+    <div class="modal-backdrop" id="notice-modal" style="display:none" role="dialog" aria-modal="true">
+        <div class="modal-card" style="max-width:420px;text-align:center">
+            <button class="modal-close" id="notice-modal-close" aria-label="Close">&times;</button>
+            <div class="modal-icon" id="notice-modal-icon"><i data-lucide="alert-triangle" style="width:22px;height:22px"></i></div>
+            <h3 class="modal-title" id="notice-modal-title">Notice</h3>
+            <p class="modal-sub" id="notice-modal-message" style="white-space:pre-line;margin-top:6px"></p>
+            <button class="btn btn-primary" id="notice-modal-ok-btn" style="margin-top:20px">OK</button>
+        </div>
+    </div>
+
+    <script src="js/app.js?v=54"></script>
 </body>
 </html>

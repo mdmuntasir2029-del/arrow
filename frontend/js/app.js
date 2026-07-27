@@ -143,6 +143,21 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
 // ============================================================
 // API Helpers
 // ============================================================
+function showNoticeModal(message, title = 'Notice') {
+    const modal = document.getElementById('notice-modal');
+    if (!modal) { alert(message); return; }
+    document.getElementById('notice-modal-title').textContent = title;
+    document.getElementById('notice-modal-message').textContent = message;
+    modal.style.display = 'flex';
+    lucide.createIcons();
+}
+document.getElementById('notice-modal-close')?.addEventListener('click', () => {
+    document.getElementById('notice-modal').style.display = 'none';
+});
+document.getElementById('notice-modal-ok-btn')?.addEventListener('click', () => {
+    document.getElementById('notice-modal').style.display = 'none';
+});
+
 function _showAccountStatusModal(message) {
     const modal = document.getElementById('account-status-modal');
     const msg   = document.getElementById('account-status-message');
@@ -1309,7 +1324,11 @@ document.getElementById('run-diagnostic-btn').addEventListener('click', async ()
         if (signal.aborted) break;
         if (!r) {
             _resetDiagnosticButtons();
-            alert(_lastUploadErrorDetail || `Analysis failed for ${f.name} — the server could not process the image. Please try again.`);
+            if (_lastUploadErrorDetail) {
+                showNoticeModal(_lastUploadErrorDetail, 'Could Not Analyze This Page');
+            } else {
+                alert(`Analysis failed for ${f.name} — the server could not process the image. Please try again.`);
+            }
             return;
         }
         results.push(r);
@@ -1649,8 +1668,11 @@ document.getElementById('generate-notes-quiz-btn').addEventListener('click', asy
         activityLog('notes_quiz_generated', `${_notesFiles.length} page(s)`);
     } catch (err) {
         console.error('Notes question generation failed', err);
-        alert(err.message && !err.message.startsWith('API error') ? err.message
-            : 'Question generation failed — the server could not process your notes. Please try again.');
+        if (err.message && !err.message.startsWith('API error')) {
+            showNoticeModal(err.message, 'Could Not Generate Questions');
+        } else {
+            alert('Question generation failed — the server could not process your notes. Please try again.');
+        }
     } finally {
         btn.innerHTML = '<i data-lucide="sparkles"></i><span>Generate Questions</span>';
         btn.disabled = false;
