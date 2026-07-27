@@ -1621,6 +1621,13 @@ document.getElementById('notes-dropzone').addEventListener('drop', e => {
     _notesFiles = [..._notesFiles, ...dropped].slice(0, 4);
     _renderNotesFileList();
 });
+document.getElementById('notes-camera-btn').addEventListener('click', () => {
+    openCameraCapture(file => {
+        if (_notesFiles.length >= 4) { alert('You can attach at most 4 pages — remove one first.'); return; }
+        _notesFiles = [..._notesFiles, file];
+        _renderNotesFileList();
+    });
+});
 document.getElementById('notes-file-list').addEventListener('click', e => {
     const btn = e.target.closest('.notes-file-remove');
     if (!btn) return;
