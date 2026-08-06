@@ -835,7 +835,19 @@ def _backfill_scholarship_deadlines(db):
 #    "source": "4024/12 May/June 2023, Q7"}
 # "source" is the de-dup key (per subject) so re-running the seed on a restart
 # never creates duplicates and new questions can be added incrementally.
-MOCK_QUESTIONS = []
+from app.data.mock_questions_physics_5054_measurement import QUESTIONS as _PHYSICS_5054_MEASUREMENT
+
+MOCK_QUESTIONS = [
+    {
+        "subject_code": "5054", "topic": "Measurement", "paper": "Practice MCQ Set",
+        "question_type": "MCQ",
+        "question_text": q["question_text"], "options": q["options"],
+        "correct_answer": q["correct_answer"], "explanation": q.get("explanation", ""),
+        "marks": q.get("marks", 1),
+        "source": f"O Level Physics Measurement Practice Series, Q{i}",
+    }
+    for i, q in enumerate(_PHYSICS_5054_MEASUREMENT, start=1)
+]
 
 
 def _seed_mock_questions(db):
