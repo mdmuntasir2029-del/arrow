@@ -146,11 +146,52 @@
                                 <input class="form-input" id="login-password" type="password" placeholder="••••••••" autocomplete="current-password" required>
                                 <button type="button" class="pw-toggle" data-target="login-password"><i data-lucide="eye" style="width:15px;height:15px"></i></button>
                             </div>
+                            <p style="text-align:right;margin:6px 0 0"><button type="button" class="auth-link" id="open-forgot-btn" style="font-size:.82rem">Forgot password?</button></p>
                         </div>
                         <p class="auth-error" id="login-error" style="display:none"></p>
                         <button class="btn btn-primary btn-full" type="submit" id="login-submit-btn">Sign In</button>
                     </form>
                     <p class="auth-switch">Don't have an account? <button class="auth-link" id="switch-to-register">Create one</button></p>
+                </div>
+
+                <!-- Forgot password panel -->
+                <div id="auth-panel-forgot" style="display:none">
+                    <div class="modal-header">
+                        <div class="modal-icon"><i data-lucide="key-round" style="width:22px;height:22px"></i></div>
+                        <h3 class="modal-title">Reset your password</h3>
+                        <p class="modal-sub" id="forgot-step-1-sub">Enter your account email and we'll send you a reset code.</p>
+                    </div>
+
+                    <!-- Step 1: request a code -->
+                    <form id="forgot-request-form">
+                        <div class="form-group">
+                            <label class="form-label">Email address</label>
+                            <input class="form-input" id="forgot-email" type="email" placeholder="you@example.com" autocomplete="email" required>
+                        </div>
+                        <p class="auth-error" id="forgot-request-error" style="display:none"></p>
+                        <button class="btn btn-primary btn-full" type="submit" id="forgot-request-btn">Send Reset Code</button>
+                    </form>
+
+                    <!-- Step 2: enter code + new password -->
+                    <form id="forgot-verify-form" style="display:none">
+                        <p class="modal-sub" style="margin:0 0 16px">Enter the 6-digit code sent to <strong id="forgot-verify-email"></strong> and choose a new password.</p>
+                        <div class="form-group">
+                            <label class="form-label">Reset code</label>
+                            <input class="form-input" id="forgot-code" type="text" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="one-time-code" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">New password</label>
+                            <div class="input-pw-wrap">
+                                <input class="form-input" id="forgot-new-password" type="password" placeholder="••••••••" autocomplete="new-password" minlength="6" required>
+                                <button type="button" class="pw-toggle" data-target="forgot-new-password"><i data-lucide="eye" style="width:15px;height:15px"></i></button>
+                            </div>
+                        </div>
+                        <p class="auth-error" id="forgot-verify-error" style="display:none"></p>
+                        <button class="btn btn-primary btn-full" type="submit" id="forgot-verify-btn">Reset Password</button>
+                        <button class="auth-link" type="button" id="forgot-resend-btn" style="margin-top:10px;display:block;width:100%;text-align:center">Didn't get a code? Send again</button>
+                    </form>
+
+                    <p class="auth-switch"><button class="auth-link" id="switch-forgot-to-login">Back to sign in</button></p>
                 </div>
 
                 <!-- Register panel -->
@@ -2174,6 +2215,6 @@
         </div>
     </div>
 
-    <script src="js/app.js?v=56"></script>
+    <script src="js/app.js?v=57"></script>
 </body>
 </html>

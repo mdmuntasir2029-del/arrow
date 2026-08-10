@@ -3770,8 +3770,20 @@ function authUpdateUI() {
 function openModal(panel) {
     document.getElementById('auth-panel-login').style.display    = panel === 'login'    ? '' : 'none';
     document.getElementById('auth-panel-register').style.display = panel === 'register' ? '' : 'none';
-    document.getElementById('login-error').style.display    = 'none';
+    document.getElementById('auth-panel-forgot').style.display   = panel === 'forgot'   ? '' : 'none';
+    const loginErrEl = document.getElementById('login-error');
+    loginErrEl.style.display = 'none';
+    loginErrEl.classList.remove('auth-success');
     document.getElementById('register-error').style.display = 'none';
+    if (panel === 'forgot') {
+        document.getElementById('forgot-request-form').style.display = '';
+        document.getElementById('forgot-verify-form').style.display  = 'none';
+        document.getElementById('forgot-request-error').style.display = 'none';
+        document.getElementById('forgot-verify-error').style.display  = 'none';
+        document.getElementById('forgot-step-1-sub').textContent = "Enter your account email and we'll send you a reset code.";
+        const loginEmail = document.getElementById('login-email').value.trim();
+        if (loginEmail) document.getElementById('forgot-email').value = loginEmail;
+    }
     document.getElementById('auth-modal').style.display = 'flex';
     lucide.createIcons();
 }
@@ -3798,6 +3810,72 @@ document.getElementById('auth-modal-close').addEventListener('click',  closeModa
 document.getElementById('auth-modal').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
 document.getElementById('switch-to-register').addEventListener('click', () => openModal('register'));
 document.getElementById('switch-to-login').addEventListener('click',    () => openModal('login'));
+document.getElementById('open-forgot-btn').addEventListener('click',        () => openModal('forgot'));
+document.getElementById('switch-forgot-to-login').addEventListener('click', () => openModal('login'));
+
+// ── Forgot password: step 1, request a code ──
+document.getElementById('forgot-request-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = document.getElementById('forgot-request-btn');
+    const errEl = document.getElementById('forgot-request-error');
+    const email = document.getElementById('forgot-email').value.trim();
+    btn.textContent = 'Sending…'; btn.disabled = true;
+    errEl.style.display = 'none';
+    try {
+        await authFetch('/api/auth/forgot-password', { email });
+        document.getElementById('forgot-verify-email').textContent = email;
+        document.getElementById('forgot-request-form').style.display = 'none';
+        document.getElementById('forgot-verify-form').style.display  = '';
+        document.getElementById('forgot-code').focus();
+    } catch (err) {
+        errEl.textContent = err.message;
+        errEl.style.display = '';
+    } finally {
+        btn.textContent = 'Send Reset Code'; btn.disabled = false;
+    }
+});
+
+// ── Forgot password: step 2, verify code + set new password ──
+document.getElementById('forgot-verify-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = document.getElementById('forgot-verify-btn');
+    const errEl = document.getElementById('forgot-verify-error');
+    btn.textContent = 'Resetting…'; btn.disabled = true;
+    errEl.style.display = 'none';
+    try {
+        await authFetch('/api/auth/reset-password', {
+            email: document.getElementById('forgot-email').value.trim(),
+            code: document.getElementById('forgot-code').value.trim(),
+            new_password: document.getElementById('forgot-new-password').value,
+        });
+        openModal('login');
+        document.getElementById('login-email').value = document.getElementById('forgot-email').value.trim();
+        const loginErr = document.getElementById('login-error');
+        loginErr.textContent = 'Password updated — sign in with your new password.';
+        loginErr.classList.add('auth-success');
+        loginErr.style.display = '';
+    } catch (err) {
+        errEl.textContent = err.message;
+        errEl.style.display = '';
+    } finally {
+        btn.textContent = 'Reset Password'; btn.disabled = false;
+    }
+});
+
+// ── Forgot password: resend code ──
+document.getElementById('forgot-resend-btn').addEventListener('click', async () => {
+    const btn = document.getElementById('forgot-resend-btn');
+    const email = document.getElementById('forgot-email').value.trim();
+    const originalText = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Sending…';
+    try {
+        await authFetch('/api/auth/forgot-password', { email });
+        btn.textContent = 'Code sent!';
+        setTimeout(() => { btn.textContent = originalText; btn.disabled = false; }, 3000);
+    } catch {
+        btn.textContent = originalText; btn.disabled = false;
+    }
+});
 
 // Password visibility toggles
 document.querySelectorAll('.pw-toggle').forEach(btn => {
@@ -3816,6 +3894,7 @@ document.getElementById('login-form').addEventListener('submit', async e => {
     const errEl = document.getElementById('login-error');
     btn.textContent = 'Signing in…'; btn.disabled = true;
     errEl.style.display = 'none';
+    errEl.classList.remove('auth-success');
     try {
         const data = await authFetch('/api/auth/login', {
             email: document.getElementById('login-email').value.trim(),
