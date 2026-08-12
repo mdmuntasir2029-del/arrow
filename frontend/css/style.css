@@ -4354,6 +4354,7 @@ input::placeholder, textarea::placeholder { color: #94a3b8; opacity: 1; }
 .admin-act-btn.act-suspend   { background: rgba(251,191,36,.18); color: #fbbf24; }
 .admin-act-btn.act-unsuspend { background: rgba(26,107,92,.18);  color: #34d399; }
 .admin-act-btn.act-pw      { background: rgba(99,102,241,.18); color: #818cf8; }
+.admin-act-btn.act-delete  { background: #dc2626; color: #fff; font-weight: 600; }
 
 
 /* ============================================================

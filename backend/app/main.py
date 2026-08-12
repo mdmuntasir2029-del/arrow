@@ -455,6 +455,22 @@ def admin_set_password(user_id: int, body: AdminSetPasswordRequest, db: Session 
     return {"message": "Password updated."}
 
 
+@app.delete("/admin/users/{user_id}")
+def delete_user(user_id: int, db: Session = Depends(get_db), current_admin: User = Depends(verify_admin_user)):
+    """Permanently deletes a user and their activity log. Irreversible."""
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    if user.id == current_admin.id:
+        raise HTTPException(status_code=400, detail="You cannot delete your own account.")
+    # Delete dependent rows explicitly rather than relying on the DB having
+    # the ON DELETE CASCADE constraint actually applied.
+    db.query(ActivityLog).filter(ActivityLog.user_id == user_id).delete(synchronize_session=False)
+    db.delete(user)
+    db.commit()
+    return {"message": "User permanently deleted."}
+
+
 @app.get("/admin/debug")
 def admin_debug(_: None = Depends(verify_admin_user)):
     safe_url = DATABASE_URL

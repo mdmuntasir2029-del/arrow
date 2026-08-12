@@ -4184,6 +4184,7 @@ async function loadAdminUsers() {
                         <button class="admin-act-btn ${u.is_banned ? 'act-unban' : 'act-ban'}" onclick="adminToggleBan(${u.id})">${banLabel}</button>
                         <button class="admin-act-btn ${u.is_suspended ? 'act-unsuspend' : 'act-suspend'}" onclick="adminToggleSuspend(${u.id})" ${u.is_banned ? 'disabled' : ''}>${suspLabel}</button>
                         <button class="admin-act-btn act-pw" onclick="adminSetPassword(${u.id}, '${u.name.replace(/'/g, "\\'").replace(/"/g, '\\"')}')">Set PW</button>
+                        <button class="admin-act-btn act-delete" onclick="adminDeleteUser(${u.id}, '${u.email.replace(/'/g, "\\'").replace(/"/g, '\\"')}')">Delete</button>
                     </td>
                 </tr>`;
             }).join('');
@@ -4263,6 +4264,23 @@ async function adminSetPassword(userId, userName) {
         });
         if (!res.ok) throw new Error((await res.json()).detail || 'Request failed');
         alert('Password updated successfully.');
+    } catch (err) { alert('Error: ' + err.message); }
+}
+
+async function adminDeleteUser(userId, userEmail) {
+    const confirmed = confirm(
+        `Permanently delete ${userEmail}?\n\nThis cannot be undone — their account and activity history will be erased immediately.`
+    );
+    if (!confirmed) return;
+    const auth = authLoad();
+    if (!auth) return;
+    try {
+        const res = await fetch(`/admin/users/${userId}`, {
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${auth.token}` },
+        });
+        if (!res.ok) throw new Error((await res.json()).detail || 'Request failed');
+        loadAdminUsers();
     } catch (err) { alert('Error: ' + err.message); }
 }
 
