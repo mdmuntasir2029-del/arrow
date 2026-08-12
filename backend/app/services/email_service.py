@@ -11,6 +11,12 @@ SMTP_PASS = os.getenv("SMTP_PASS", "")
 FROM_EMAIL = os.getenv("FROM_EMAIL", "") or SMTP_USER
 
 
+class EmailDeliveryError(Exception):
+    """Raised when the SMTP server itself couldn't be reached (DNS/network/timeout),
+    as opposed to a protocol-level failure like bad credentials — so callers can
+    surface a specific "network issue" message instead of a generic failure."""
+
+
 def _connect_smtp_ipv4(host: str, port: int, timeout: int = 10) -> smtplib.SMTP:
     """
     Some hosts (Railway included) only route outbound IPv4, but SMTP hosts like
@@ -60,7 +66,11 @@ def send_otp_email(to_email: str, code: str) -> None:
     msg.attach(MIMEText(plain, "plain"))
     msg.attach(MIMEText(html, "html"))
 
-    smtp = _connect_smtp_ipv4(SMTP_HOST, SMTP_PORT)
+    try:
+        smtp = _connect_smtp_ipv4(SMTP_HOST, SMTP_PORT)
+    except OSError as exc:
+        raise EmailDeliveryError(f"Could not reach the email server ({SMTP_HOST}:{SMTP_PORT}): {exc}") from exc
+
     try:
         smtp.starttls()
         smtp.login(SMTP_USER, SMTP_PASS)

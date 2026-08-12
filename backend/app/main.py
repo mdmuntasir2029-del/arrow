@@ -38,7 +38,7 @@ from app.services.chat_service import chat_with_llm
 from app.services.scholarship_service import match_scholarships
 from app.services.mock_test_service import list_mock_subjects, start_mock_test, submit_mock_test
 from app.services.auth_service import hash_password, verify_password, create_token, get_current_user, get_optional_user, get_current_token, revoke_token
-from app.services.email_service import send_otp_email
+from app.services.email_service import send_otp_email, EmailDeliveryError
 
 # In-memory OTP store: email → {code, expires_at_unix, attempts_left}
 _otp_store: dict = {}
@@ -458,6 +458,12 @@ def forgot_password(request: Request, body: ForgotPasswordRequest, db: Session =
         }
         try:
             send_otp_email(body.email, code)
+        except EmailDeliveryError as exc:
+            logger.error(f"OTP email network failure: {exc}")
+            raise HTTPException(
+                status_code=503,
+                detail="We couldn't reach the email server due to a network issue. Please try again in a few minutes.",
+            )
         except Exception as exc:
             logger.warning(f"OTP email send failed: {exc}")
     # Always return 200 — don't reveal whether the email is registered
