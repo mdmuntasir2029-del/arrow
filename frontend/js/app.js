@@ -14,6 +14,7 @@ const appState = {
     selectedHistoryFile: null,
     selectedDiagnosticFiles: [],
     gradeDistChart: null,
+    academicProfile: null,   // server-side persistent grade records, loaded lazily — see loadAcademicProfileFromServer()
 };
 
 // ============================================================
@@ -123,7 +124,12 @@ function switchTab(tabName) {
         document.getElementById('uc-national-mode').style.display = 'none';
         document.getElementById('qs-directory-card').style.display = '';
         if (!qsDirState.loaded) loadQsCountries();
+        hydrateHistoryTable('uc-grades-body', 'A');
     }
+
+    // Advisor tabs: hydrate grade tables from the persistent academic profile
+    if (tabName === 'advisor') hydrateHistoryTable('history-grades-body', 'O');
+    if (tabName === 'al-advisor') hydrateHistoryTable('al-history-grades-body', 'O');
 
     // Reinitialize icons for new tab content
     lucide.createIcons();
@@ -536,6 +542,78 @@ document.getElementById('add-history-row-btn').addEventListener('click', () => a
 // Table starts empty — populated by transcript upload or manual Add Subject
 
 // ============================================================
+// Persistent Academic Profile — grades entered once, synced with the
+// server, and reused across the O/A Level Advisors and University Checker
+// instead of being retyped in every tab. Signed-out users get no profile
+// (tables just start empty, same as before this existed).
+// ============================================================
+async function loadAcademicProfileFromServer() {
+    const auth = authLoad();
+    if (!auth?.token) { appState.academicProfile = []; return; }
+    try {
+        const res = await fetch(`${API_BASE}/api/profile/academic`, {
+            headers: { Authorization: `Bearer ${auth.token}` },
+        });
+        appState.academicProfile = res.ok ? (await res.json()).records : [];
+    } catch {
+        appState.academicProfile = [];
+    }
+}
+
+function hydrateHistoryTable(tbodyId, level) {
+    const tbody = document.getElementById(tbodyId);
+    if (!tbody || tbody.children.length > 0) return;   // don't clobber in-progress edits
+    if (!appState.academicProfile || !appState.academicProfile.length) return;
+    const rows = appState.academicProfile.filter(r => r.level === level);
+    if (!rows.length) return;
+    if (tbodyId === 'uc-grades-body') {
+        rows.forEach(r => { if (r.subject_code) addUcRow(r.subject_code, r.grade); });
+    } else if (tbodyId === 'history-grades-body') {
+        rows.forEach(r => addHistoryRow(r.subject_name, r.grade));
+    } else if (tbodyId === 'al-history-grades-body') {
+        rows.forEach(r => addAlHistoryRow(r.subject_name, r.grade));
+    }
+}
+
+async function persistAcademicProfile(level, records) {
+    const auth = authLoad();
+    if (!auth?.token) return;
+    try {
+        const res = await fetch(`${API_BASE}/api/profile/academic`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${auth.token}` },
+            body: JSON.stringify({ level, records }),
+        });
+        if (res.ok) appState.academicProfile = (await res.json()).records;
+    } catch { /* offline — grades still work locally this session, just not synced */ }
+}
+
+function _historyRowsToRecords(tbodyId, level) {
+    const records = [];
+    document.querySelectorAll(`#${tbodyId} tr`).forEach(row => {
+        const input = row.querySelector('input[type="text"]');
+        const select = row.querySelector('select');
+        if (input && select && input.value.trim() && select.value) {
+            records.push({ level, subject_name: input.value.trim(), grade: select.value });
+        }
+    });
+    return records;
+}
+
+function _ucRowsToRecords() {
+    const records = [];
+    document.querySelectorAll('#uc-grades-body tr').forEach(row => {
+        const codeSel = row.querySelector('.uc-code-sel');
+        const gradeSel = row.querySelector('.uc-grade-sel');
+        if (codeSel && gradeSel && codeSel.value && gradeSel.value) {
+            const subj = appState.subjects.find(s => s.code === codeSel.value);
+            records.push({ level: 'A', subject_name: subj ? subj.name : codeSel.value, subject_code: codeSel.value, grade: gradeSel.value });
+        }
+    });
+    return records;
+}
+
+// ============================================================
 // Subject Detail (overview sub-page, linked from subject names
 // in the O Level and A Level Advisors)
 // ============================================================
@@ -779,6 +857,7 @@ document.getElementById('generate-recommendation-btn').addEventListener('click',
 
     renderRecommendationResults(result);
     saveAcademicProfile(middleSchoolHistory, careerTrack, destinationCountry, 'O Level Advisor');
+    persistAcademicProfile('O', _historyRowsToRecords('history-grades-body', 'O'));
 
     btn.innerHTML = '<span>Compile Selection Report</span><i data-lucide="sparkles"></i>';
     btn.disabled = false;
@@ -1998,6 +2077,7 @@ document.getElementById('al-generate-btn').addEventListener('click', async () =>
 
     renderAlResults(result);
     saveAcademicProfile(history, payload.career_track, payload.destination_country, 'A Level Advisor');
+    persistAcademicProfile('O', _historyRowsToRecords('al-history-grades-body', 'O'));
 
     btn.innerHTML = '<span>Generate A Level Report</span><i data-lucide="sparkles"></i>';
     btn.disabled = false;
@@ -2427,6 +2507,7 @@ document.getElementById('uc-check-btn').addEventListener('click', async () => {
     if (result && result.university_guide) {
         renderUcResults(result.university_guide);
         saveAcademicProfile(history, payload.career_track, payload.destination_country, 'University Checker');
+        persistAcademicProfile('A', _ucRowsToRecords());
         // Track the search event and each matched university
         const country = payload.destination_country;
         activityLog('uni_checker_search', country, { country, career: payload.career_track });
@@ -4297,6 +4378,54 @@ async function loadAdminUsers() {
 
 document.getElementById('admin-refresh-btn').addEventListener('click', loadAdminUsers);
 
+document.getElementById('admin-mock-import-btn').addEventListener('click', async () => {
+    const btn = document.getElementById('admin-mock-import-btn');
+    const resultEl = document.getElementById('admin-mock-import-result');
+    resultEl.innerHTML = '';
+
+    let questions;
+    try {
+        questions = JSON.parse(document.getElementById('admin-mock-import-textarea').value);
+        if (!Array.isArray(questions)) throw new Error('not an array');
+    } catch {
+        resultEl.innerHTML = '<span style="color:#f87171">Invalid JSON — paste an array of question objects.</span>';
+        return;
+    }
+
+    const auth = authLoad();
+    if (!auth?.token) {
+        resultEl.innerHTML = '<span style="color:#f87171">You must be signed in as an admin.</span>';
+        return;
+    }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="loader"></span><span>Importing…</span>';
+    try {
+        const res = await fetch('/admin/mock-questions/bulk', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${auth.token}` },
+            body: JSON.stringify({ questions }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            resultEl.innerHTML = `<span style="color:#f87171">${_esc(data.detail || 'Import failed.')}</span>`;
+            return;
+        }
+        resultEl.innerHTML =
+            `<strong style="color:#34d399">${data.added} question${data.added !== 1 ? 's' : ''} added.</strong>` +
+            (data.errors.length
+                ? `<br><span style="color:#f87171">${data.errors.length} error${data.errors.length !== 1 ? 's' : ''}:</span>` +
+                  `<ul style="margin:6px 0 0 18px">${data.errors.map(e => `<li>${_esc(e)}</li>`).join('')}</ul>`
+                : '');
+    } catch {
+        resultEl.innerHTML = '<span style="color:#f87171">Network error — please try again.</span>';
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="upload"></i><span>Import Questions</span>';
+        lucide.createIcons();
+    }
+});
+
 async function adminToggleBan(userId) {
     const auth = authLoad();
     if (!auth) return;
@@ -4365,6 +4494,7 @@ document.addEventListener('DOMContentLoaded', () => {
     lucide.createIcons();
     loadSubjects();
     authUpdateUI();
+    loadAcademicProfileFromServer();
 
     // Initialise UC supplementary data for default country
     const defaultCountry = document.getElementById('uc-country').value;

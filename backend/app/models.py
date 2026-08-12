@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Integer, Float, ForeignKey, Text, Boolean, DateTime, UniqueConstraint
+from sqlalchemy import Column, String, Integer, Float, ForeignKey, Text, Boolean, DateTime, UniqueConstraint, Index
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.core.database import Base
@@ -202,3 +202,46 @@ class ActivityLog(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     user = relationship("User", back_populates="activity_logs")
+
+
+class AcademicRecord(Base):
+    """
+    A user's persistent subject+grade profile, entered once and reused across
+    the O Level Advisor, A Level Advisor, and University Checker instead of
+    being retyped per tab. subject_code is only populated when the row came
+    from a real Subject dropdown (University Checker); the advisor tabs use
+    free-text subject names, so it's left null there.
+    """
+    __tablename__ = "academic_records"
+    __table_args__ = (UniqueConstraint("user_id", "level", "subject_name", name="uq_academic_record_user_level_subject"),)
+
+    id           = Column(Integer, primary_key=True, autoincrement=True)
+    user_id      = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    level        = Column(String(1), nullable=False)          # "O" or "A"
+    subject_name = Column(String(120), nullable=False)
+    subject_code = Column(String(10), ForeignKey("subjects.code"), nullable=True)
+    grade        = Column(String(2), nullable=False)
+    updated_at   = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class SavedResult(Base):
+    """
+    Generic per-user JSON snapshot, reused across features: advisor "Share"
+    buttons, the mock-test results dashboard, the notes-quiz review screen,
+    and the Overview tab's "latest result" lookups. `kind` discriminates the
+    payload shape, interpreted by the frontend renderer, not enforced here.
+    share_slug stays null until the user explicitly shares a result — only
+    then does the (otherwise private) payload become reachable, unauthenticated,
+    via GET /share/{slug}.
+    """
+    __tablename__ = "saved_results"
+
+    id           = Column(Integer, primary_key=True, autoincrement=True)
+    user_id      = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    kind         = Column(String(40), nullable=False, index=True)
+    payload_json = Column(Text, nullable=False)
+    share_slug   = Column(String(32), nullable=True, unique=True, index=True)
+    created_at   = Column(DateTime(timezone=True), server_default=func.now())
+
+
+Index("ix_saved_results_user_kind_created", SavedResult.user_id, SavedResult.kind, SavedResult.created_at)

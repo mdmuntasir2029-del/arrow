@@ -1,4 +1,5 @@
 import hashlib
+import json
 import logging
 import os
 import secrets
@@ -16,7 +17,7 @@ from typing import List, Optional
 logger = logging.getLogger(__name__)
 
 from app.core.database import get_db, Base, engine, DATABASE_URL
-from app.models import Subject, SubjectStats, UniversityEntry, User, ActivityLog, QsUniversity, Scholarship
+from app.models import Subject, SubjectStats, UniversityEntry, User, ActivityLog, QsUniversity, Scholarship, MockQuestion, AcademicRecord, SavedResult
 from app.schemas import (
     SubjectSchema, SubjectStatsSchema, RecommendationRequest,
     RecommendationResponse, DiagnosticResult,
@@ -30,6 +31,9 @@ from app.schemas import (
     NotesQuestionsResult, NotesAnswerCheckRequest, NotesAnswerCheckResult,
     ScholarshipSchema, ScholarshipMatchRequest, ScholarshipMatchResponse,
     MockSubjectInfo, MockStartRequest, MockStartResponse, MockSubmitRequest, MockSubmitResponse,
+    MockQuestionSchema, MockQuestionCreate, MockQuestionBulkImportRequest, MockQuestionBulkImportResult,
+    AcademicRecordItem, AcademicProfileResponse, AcademicProfileReplaceRequest,
+    ShareResponse, SharedResultResponse,
 )
 from app.services.recommendation import get_recommendations_workflow
 from app.services.ocr_service import parse_transcript_with_llm, diagnose_handwritten_script_with_llm, NoHandwritingDetectedError
@@ -39,6 +43,7 @@ from app.services.scholarship_service import match_scholarships
 from app.services.mock_test_service import list_mock_subjects, start_mock_test, submit_mock_test
 from app.services.auth_service import hash_password, verify_password, create_token, get_current_user, get_optional_user, get_current_token, revoke_token
 from app.services.email_service import send_otp_email, EmailDeliveryError
+from app.services.results_service import save_result, get_latest_result
 
 # In-memory OTP store: email → {code, expires_at_unix, attempts_left}
 _otp_store: dict = {}
@@ -445,6 +450,77 @@ def update_profile(body: UpdateProfileRequest, db: Session = Depends(get_db), cu
     return {"message": "Profile updated.", "country": current_user.country or "", "city": current_user.city or ""}
 
 
+# ── Persistent academic profile ─────────────────────────────────────────────────
+@app.get("/api/profile/academic", response_model=AcademicProfileResponse)
+def get_academic_profile(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """Returns the user's saved subject+grade records (both O and A level),
+    entered once and reused across the O/A Level Advisors and University Checker."""
+    records = db.query(AcademicRecord).filter(AcademicRecord.user_id == current_user.id).all()
+    return AcademicProfileResponse(records=[
+        AcademicRecordItem(level=r.level, subject_name=r.subject_name, subject_code=r.subject_code, grade=r.grade)
+        for r in records
+    ])
+
+
+@app.put("/api/profile/academic", response_model=AcademicProfileResponse)
+def replace_academic_profile(body: AcademicProfileReplaceRequest, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """Replaces the records for just one level (O or A) — scoped so saving from
+    one advisor tab can't wipe the other level's data."""
+    if body.level not in ("O", "A"):
+        raise HTTPException(status_code=400, detail='level must be "O" or "A"')
+    db.query(AcademicRecord).filter(
+        AcademicRecord.user_id == current_user.id, AcademicRecord.level == body.level
+    ).delete(synchronize_session=False)
+    for item in body.records:
+        db.add(AcademicRecord(
+            user_id=current_user.id,
+            level=body.level,
+            subject_name=item.subject_name.strip(),
+            subject_code=item.subject_code,
+            grade=item.grade,
+        ))
+    db.commit()
+    records = db.query(AcademicRecord).filter(AcademicRecord.user_id == current_user.id).all()
+    return AcademicProfileResponse(records=[
+        AcademicRecordItem(level=r.level, subject_name=r.subject_name, subject_code=r.subject_code, grade=r.grade)
+        for r in records
+    ])
+
+
+# ── Saved results / share links ─────────────────────────────────────────────────
+@app.post("/api/results/{result_id}/share", response_model=ShareResponse)
+def share_result(result_id: int, request: Request, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    result = db.query(SavedResult).filter(SavedResult.id == result_id).first()
+    if not result:
+        raise HTTPException(status_code=404, detail="Result not found")
+    if result.user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="You don't own this result")
+    if not result.share_slug:
+        for _ in range(3):
+            candidate = secrets.token_urlsafe(16)
+            if not db.query(SavedResult).filter(SavedResult.share_slug == candidate).first():
+                result.share_slug = candidate
+                break
+        db.commit()
+        db.refresh(result)
+    origin = str(request.base_url).rstrip("/")
+    return ShareResponse(share_slug=result.share_slug, share_url=f"{origin}/share/{result.share_slug}")
+
+
+@app.get("/share/{slug}", response_model=SharedResultResponse)
+def get_shared_result(slug: str, db: Session = Depends(get_db)):
+    """Fully public, unauthenticated — anyone with the link can view this one
+    snapshot. Deliberately excludes user_id/id from the response."""
+    result = db.query(SavedResult).filter(SavedResult.share_slug == slug).first()
+    if not result:
+        raise HTTPException(status_code=404, detail="Shared result not found")
+    return SharedResultResponse(
+        kind=result.kind,
+        payload=json.loads(result.payload_json),
+        created_at=result.created_at.isoformat() if result.created_at else None,
+    )
+
+
 @app.post("/api/auth/forgot-password")
 @limiter.limit("5/hour")
 def forgot_password(request: Request, body: ForgotPasswordRequest, db: Session = Depends(get_db)):
@@ -622,6 +698,109 @@ def delete_university(entry_id: int, db: Session = Depends(get_db), _: None = De
         raise HTTPException(status_code=404, detail="University entry not found")
     db.delete(entry)
     db.commit()
+
+
+# ── Admin: Mock Question bank ───────────────────────────────────────────────────
+@app.get("/admin/mock-questions", response_model=List[MockQuestionSchema])
+def list_mock_questions(
+    subject_code: Optional[str] = None,
+    question_type: Optional[str] = None,
+    db: Session = Depends(get_db),
+    _: None = Depends(verify_admin_user),
+):
+    q = db.query(MockQuestion)
+    if subject_code:
+        q = q.filter(MockQuestion.subject_code == subject_code)
+    if question_type:
+        q = q.filter(MockQuestion.question_type == question_type)
+    return q.order_by(MockQuestion.subject_code, MockQuestion.topic, MockQuestion.id).all()
+
+
+@app.get("/admin/mock-questions/{question_id}", response_model=MockQuestionSchema)
+def get_mock_question(question_id: int, db: Session = Depends(get_db), _: None = Depends(verify_admin_user)):
+    q = db.query(MockQuestion).filter(MockQuestion.id == question_id).first()
+    if not q:
+        raise HTTPException(status_code=404, detail="Mock question not found")
+    return q
+
+
+@app.post("/admin/mock-questions", response_model=MockQuestionSchema, status_code=201)
+def create_mock_question(body: MockQuestionCreate, db: Session = Depends(get_db), _: None = Depends(verify_admin_user)):
+    if not db.query(Subject).filter(Subject.code == body.subject_code).first():
+        raise HTTPException(status_code=400, detail=f"subject_code '{body.subject_code}' not found")
+    q = MockQuestion(**body.model_dump())
+    db.add(q)
+    db.commit()
+    db.refresh(q)
+    return q
+
+
+@app.put("/admin/mock-questions/{question_id}", response_model=MockQuestionSchema)
+def update_mock_question(question_id: int, body: MockQuestionCreate, db: Session = Depends(get_db), _: None = Depends(verify_admin_user)):
+    q = db.query(MockQuestion).filter(MockQuestion.id == question_id).first()
+    if not q:
+        raise HTTPException(status_code=404, detail="Mock question not found")
+    for field, value in body.model_dump().items():
+        setattr(q, field, value)
+    db.commit()
+    db.refresh(q)
+    return q
+
+
+@app.delete("/admin/mock-questions/{question_id}", status_code=204)
+def delete_mock_question(question_id: int, db: Session = Depends(get_db), _: None = Depends(verify_admin_user)):
+    q = db.query(MockQuestion).filter(MockQuestion.id == question_id).first()
+    if not q:
+        raise HTTPException(status_code=404, detail="Mock question not found")
+    db.delete(q)
+    db.commit()
+
+
+@app.post("/admin/mock-questions/bulk", response_model=MockQuestionBulkImportResult)
+def bulk_import_mock_questions(body: MockQuestionBulkImportRequest, db: Session = Depends(get_db), _: None = Depends(verify_admin_user)):
+    """
+    Lets an admin paste a JSON array of questions straight into the MockQuestion
+    bank without editing seed.py and redeploying. Valid rows are still inserted
+    even if other rows in the same batch fail — errors are collected per row
+    (1-based index into the submitted array) instead of aborting the whole import.
+    """
+    valid_codes = {s.code for s in db.query(Subject.code).all()}
+    added = 0
+    errors: List[str] = []
+    for i, item in enumerate(body.questions, start=1):
+        if item.subject_code not in valid_codes:
+            errors.append(f"Row {i}: subject_code '{item.subject_code}' not found")
+            continue
+        if item.question_type == "MCQ":
+            if not item.options_json:
+                errors.append(f"Row {i}: MCQ questions require options_json")
+                continue
+            try:
+                parsed_options = json.loads(item.options_json)
+            except (TypeError, ValueError):
+                errors.append(f"Row {i}: options_json is not valid JSON")
+                continue
+            options_json = json.dumps(parsed_options)
+        else:
+            options_json = None
+        if item.marks <= 0:
+            errors.append(f"Row {i}: marks must be greater than 0")
+            continue
+        db.add(MockQuestion(
+            subject_code=item.subject_code,
+            topic=item.topic,
+            paper=item.paper,
+            question_type=item.question_type,
+            question_text=item.question_text,
+            options_json=options_json,
+            correct_answer=item.correct_answer,
+            explanation=item.explanation,
+            marks=item.marks,
+            source=item.source,
+        ))
+        added += 1
+    db.commit()
+    return MockQuestionBulkImportResult(added=added, errors=errors)
 
 
 # ── Chat ──────────────────────────────────────────────────────────────────────

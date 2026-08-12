@@ -1556,6 +1556,26 @@
                     </div>
                     <p style="font-size:.78rem;color:var(--text-muted);margin-top:14px" id="analytics-total"></p>
                 </div>
+
+                <!-- Mock Question Bulk Import -->
+                <div class="glass-card" id="admin-mock-import-card" style="margin-top:20px">
+                    <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
+                        <i data-lucide="upload" style="width:22px;height:22px;color:var(--accent)"></i>
+                        <h3 class="card-title" style="margin:0">Import Mock Questions</h3>
+                    </div>
+                    <p style="color:var(--text-secondary);font-size:.82rem;margin-bottom:12px">
+                        Paste a JSON array of question objects — fields: <code>subject_code, topic, paper, question_type
+                        ("MCQ" or "Structured"), question_text, options_json, correct_answer, explanation, marks, source</code>.
+                        Valid rows are imported even if others in the batch fail.
+                    </p>
+                    <textarea id="admin-mock-import-textarea" rows="10"
+                        placeholder='[&#10;  {&#10;    "subject_code": "5054",&#10;    "topic": "Measurement",&#10;    "paper": "Paper 1",&#10;    "question_type": "MCQ",&#10;    "question_text": "What is the SI unit of length?",&#10;    "options_json": "{\"A\":\"kg\",\"B\":\"m\",\"C\":\"s\",\"D\":\"A\"}",&#10;    "correct_answer": "B",&#10;    "explanation": "The metre is the SI base unit of length.",&#10;    "marks": 1,&#10;    "source": "4024/12 May/June 2023, Q7"&#10;  }&#10;]'
+                        style="width:100%;font-family:ui-monospace,monospace;font-size:.8rem;padding:12px;border-radius:10px;background:var(--bg-secondary);color:var(--text-primary);border:1px solid var(--border-color)"></textarea>
+                    <button class="btn btn-primary" id="admin-mock-import-btn" style="margin-top:12px">
+                        <i data-lucide="upload"></i><span>Import Questions</span>
+                    </button>
+                    <div id="admin-mock-import-result" style="margin-top:12px;font-size:.82rem"></div>
+                </div>
             </section>
 
             <!-- TAB: CHECK UNIVERSITY ELIGIBILITY -->
@@ -2218,6 +2238,6 @@
         </div>
     </div>
 
-    <script src="js/app.js?v=60"></script>
+    <script src="js/app.js?v=61"></script>
 </body>
 </html>

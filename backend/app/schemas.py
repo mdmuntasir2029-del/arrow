@@ -279,6 +279,49 @@ class MockSubmitResponse(BaseModel):
     percentage: float
     results: List[MockQuestionResult]
 
+# ── Mock Tests: admin management ────────────────────────────────────────────────
+class MockQuestionSchema(BaseModel):
+    id: int
+    subject_code: str
+    topic: str = ""
+    paper: str = ""
+    question_type: str
+    question_text: str
+    options_json: Optional[str] = None
+    correct_answer: str
+    explanation: str = ""
+    marks: int = 1
+    source: str = ""
+
+    class Config:
+        from_attributes = True
+
+class MockQuestionCreate(BaseModel):
+    subject_code: str
+    topic: str = ""
+    paper: str = ""
+    question_type: str            # "MCQ" | "Structured"
+    question_text: str
+    options_json: Optional[str] = None
+    correct_answer: str
+    explanation: str = ""
+    marks: int = 1
+    source: str = ""
+
+    @field_validator("question_type")
+    @classmethod
+    def _valid_question_type(cls, v):
+        if v not in ("MCQ", "Structured"):
+            raise ValueError('question_type must be "MCQ" or "Structured"')
+        return v
+
+class MockQuestionBulkImportRequest(BaseModel):
+    questions: List[MockQuestionCreate]
+
+class MockQuestionBulkImportResult(BaseModel):
+    added: int
+    errors: List[str]
+
 # ── Auth ──────────────────────────────────────────────────────────────────────
 class RegisterRequest(BaseModel):
     name: str = Field(..., min_length=2, max_length=120)
@@ -316,6 +359,30 @@ class ResetPasswordRequest(BaseModel):
     new_password: str = Field(..., min_length=8, max_length=128)
 
     _check_password = field_validator("new_password")(_validate_password_strength)
+
+# ── Persistent academic profile ─────────────────────────────────────────────────
+class AcademicRecordItem(BaseModel):
+    level: str                    # "O" | "A"
+    subject_name: str
+    subject_code: Optional[str] = None
+    grade: str
+
+class AcademicProfileResponse(BaseModel):
+    records: List[AcademicRecordItem]
+
+class AcademicProfileReplaceRequest(BaseModel):
+    level: str                    # scopes the replace to just this level's bucket
+    records: List[AcademicRecordItem]
+
+# ── Saved results / share links ─────────────────────────────────────────────────
+class ShareResponse(BaseModel):
+    share_slug: str
+    share_url: str
+
+class SharedResultResponse(BaseModel):
+    kind: str
+    payload: dict
+    created_at: Optional[str] = None
 
 # ── Analytics ─────────────────────────────────────────────────────────────────
 class AnalyticsEventRequest(BaseModel):
