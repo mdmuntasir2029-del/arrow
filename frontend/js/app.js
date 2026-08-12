@@ -2686,12 +2686,18 @@ async function selectQsCountry(country) {
     document.getElementById('qs-results-view').style.display = '';
 }
 
+// QsUniversity rows have no stored URL (unlike UniversityEntry's website_url) —
+// link to an admissions-specific search instead of leaving the name as plain text.
+function _qsAdmissionLink(name) {
+    return `https://www.google.com/search?q=${encodeURIComponent(name + ' university admissions')}`;
+}
+
 function renderQsResultsTable(unis) {
     const showCountry = qsDirState.showCountryColumn;
     document.getElementById('qs-directory-body').innerHTML = unis.map(u => `
         <tr>
             <td><span class="qs-rank-pill">#${_esc(u.rank)}</span></td>
-            <td>${_esc(u.name)}</td>
+            <td><a href="${_qsAdmissionLink(u.name)}" target="_blank" rel="noopener noreferrer" class="uni-card-name-link">${_esc(u.name)}</a></td>
             ${showCountry ? `<td>${_esc(u.country)}</td>` : ''}
         </tr>`).join('') || `<tr><td colspan="${showCountry ? 3 : 2}" class="qs-directory-empty">No matches.</td></tr>`;
 }
@@ -2734,7 +2740,7 @@ async function runQsGlobalSearch(term) {
     document.getElementById('qs-global-search-body').innerHTML = data.results.map(u => `
         <tr>
             <td><span class="qs-rank-pill">#${_esc(u.rank)}</span></td>
-            <td>${_esc(u.name)}</td>
+            <td><a href="${_qsAdmissionLink(u.name)}" target="_blank" rel="noopener noreferrer" class="uni-card-name-link">${_esc(u.name)}</a></td>
             <td>${_esc(u.country)}</td>
         </tr>`).join('') || '<tr><td colspan="3" class="qs-directory-empty">No matches found.</td></tr>';
 }
@@ -4923,6 +4929,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     authUpdateUI();
     loadAcademicProfileFromServer();
     loadHomeOverview();
+    const copyrightYearEl = document.getElementById('app-copyright-year');
+    if (copyrightYearEl) copyrightYearEl.textContent = new Date().getFullYear();
 
     // Initialise UC supplementary data for default country
     const defaultCountry = document.getElementById('uc-country').value;

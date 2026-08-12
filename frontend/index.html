@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7/css/flag-icons.min.css">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="css/style.css?v=53">
+    <link rel="stylesheet" href="css/style.css?v=54">
 </head>
 <body>
     <div class="app-container">
@@ -582,6 +582,21 @@
                         <div class="feature-icon"><i data-lucide="eye"></i></div>
                         <h3>Scripted</h3>
                         <p>Upload handwritten exam sheets to map errors to conceptual issues vs. structural command keyword gaps.</p>
+                    </div>
+                    <div class="feature-card" onclick="switchTab('notes-quiz')">
+                        <div class="feature-icon"><i data-lucide="file-edit"></i></div>
+                        <h3>Notes → Questions</h3>
+                        <p>Turn a photo of your handwritten study notes into an original practice quiz in seconds.</p>
+                    </div>
+                    <div class="feature-card" onclick="switchTab('mocktests')">
+                        <div class="feature-icon"><i data-lucide="timer"></i></div>
+                        <h3>Mock Tests</h3>
+                        <p>Timed practice papers built from real Cambridge O Level past-paper questions, graded instantly.</p>
+                    </div>
+                    <div class="feature-card" onclick="switchTab('scholarships')">
+                        <div class="feature-icon"><i data-lucide="graduation-cap"></i></div>
+                        <h3>Scholarship Finder</h3>
+                        <p>Personalized matches from a directory of real international undergraduate scholarships.</p>
                     </div>
                 </div>
             </section>
@@ -2120,8 +2135,8 @@
 
                 <!-- Setup panel -->
                 <div class="glass-card" id="mocktests-setup-panel">
-                    <h3>Mock Tests</h3>
-                    <p class="section-description">Timed practice papers built from real Cambridge O Level past-paper questions.</p>
+                    <h3>Start a Test</h3>
+                    <p class="section-description">Pick a subject and mode — full papers are timed to match real Cambridge exam conditions.</p>
 
                     <div id="mocktests-empty-state" style="display:none">
                         <p style="color:var(--text-secondary);padding:20px 0">No mock test content is available yet for any subject — check back soon.</p>
@@ -2232,7 +2247,7 @@
         </main>
     </div>
 
-    <div class="app-copyright">© 2025 Arrow &nbsp;·&nbsp; Muntasir Zaman &nbsp;·&nbsp; All rights reserved</div>
+    <div class="app-copyright">© <span id="app-copyright-year">2025</span> Arrow &nbsp;·&nbsp; Muntasir Zaman &nbsp;·&nbsp; All rights reserved</div>
 
     <!-- Arrow AI Chat Widget -->
     <div id="chat-widget">
@@ -2309,6 +2324,6 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="js/app.js?v=64"></script>
+    <script src="js/app.js?v=65"></script>
 </body>
 </html>

@@ -2030,6 +2030,19 @@ a {
     align-items: start;
 }
 
+/* Keep the results/placeholder pane in view while a long form scrolls,
+   instead of leaving it stranded above a large empty gap. */
+.diagnostics-layout > .evaluation-pane {
+    position: sticky;
+    top: 20px;
+}
+
+@media (max-width: 1024px) {
+    .diagnostics-layout > .evaluation-pane {
+        position: static;
+    }
+}
+
 .drop-pane h3 {
     font-size: 1.15rem;
     margin-bottom: 0.5rem;
