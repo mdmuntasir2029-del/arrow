@@ -14,3 +14,4 @@ python-jose[cryptography]>=3.3.0
 passlib>=1.7.4
 psycopg2-binary>=2.9.0
 Pillow>=10.0.0  # blank-image pre-check (ocr_service.py, notes_service.py)
+slowapi>=0.1.9  # rate limiting on auth endpoints

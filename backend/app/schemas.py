@@ -1,5 +1,13 @@
-from pydantic import BaseModel, Field, EmailStr
+from pydantic import BaseModel, Field, EmailStr, field_validator
 from typing import List, Dict, Optional
+
+def _validate_password_strength(v: str) -> str:
+    """Shared policy: 8+ characters and at least 5 distinct characters (blocks '11111111'-style passwords)."""
+    if len(v) < 8:
+        raise ValueError("Password must be at least 8 characters long.")
+    if len(set(v)) < 5:
+        raise ValueError("Password must include at least 5 different characters.")
+    return v
 
 # ── Subject stats ─────────────────────────────────────────────────────────────
 class SubjectStatsSchema(BaseModel):
@@ -275,12 +283,16 @@ class MockSubmitResponse(BaseModel):
 class RegisterRequest(BaseModel):
     name: str = Field(..., min_length=2, max_length=120)
     email: EmailStr
-    password: str = Field(..., min_length=6, max_length=128)
+    password: str = Field(..., min_length=8, max_length=128)
     country: str = ""
     city: str = ""
 
+    _check_password = field_validator("password")(_validate_password_strength)
+
 class AdminSetPasswordRequest(BaseModel):
-    new_password: str = Field(..., min_length=6, max_length=128)
+    new_password: str = Field(..., min_length=8, max_length=128)
+
+    _check_password = field_validator("new_password")(_validate_password_strength)
 
 class UpdateProfileRequest(BaseModel):
     country: str = ""
@@ -301,7 +313,9 @@ class ForgotPasswordRequest(BaseModel):
 class ResetPasswordRequest(BaseModel):
     email: EmailStr
     code: str = Field(..., min_length=6, max_length=6)
-    new_password: str = Field(..., min_length=6, max_length=128)
+    new_password: str = Field(..., min_length=8, max_length=128)
+
+    _check_password = field_validator("new_password")(_validate_password_strength)
 
 # ── Analytics ─────────────────────────────────────────────────────────────────
 class AnalyticsEventRequest(BaseModel):

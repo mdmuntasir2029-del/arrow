@@ -1,10 +1,19 @@
+import hashlib
+import logging
 import os
 import secrets
 import time
-from fastapi import FastAPI, Depends, File, Form, UploadFile, HTTPException, status
+from fastapi import FastAPI, Depends, File, Form, Request, UploadFile, HTTPException, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.util import get_remote_address
 from sqlalchemy.orm import Session
 from typing import List, Optional
+
+logger = logging.getLogger(__name__)
 
 from app.core.database import get_db, Base, engine, DATABASE_URL
 from app.models import Subject, SubjectStats, UniversityEntry, User, ActivityLog, QsUniversity, Scholarship
@@ -28,11 +37,15 @@ from app.services.notes_service import generate_questions_from_notes, check_shor
 from app.services.chat_service import chat_with_llm
 from app.services.scholarship_service import match_scholarships
 from app.services.mock_test_service import list_mock_subjects, start_mock_test, submit_mock_test
-from app.services.auth_service import hash_password, verify_password, create_token, get_current_user, get_optional_user
+from app.services.auth_service import hash_password, verify_password, create_token, get_current_user, get_optional_user, get_current_token, revoke_token
 from app.services.email_service import send_otp_email
 
-# In-memory OTP store: email → (code, expires_at_unix)
+# In-memory OTP store: email → {code, expires_at_unix, attempts_left}
 _otp_store: dict = {}
+OTP_MAX_ATTEMPTS = 5
+
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
+UPLOAD_TOO_LARGE_DETAIL = "File must be no higher than 10 MB."
 
 ADMIN_EMAILS = frozenset({"auraboy161@gmail.com", "mdmuntasir.2029@gmail.com"})
 
@@ -41,11 +54,23 @@ def verify_admin_user(current_user: User = Depends(get_current_user)) -> User:
         raise HTTPException(status_code=403, detail="Admin access denied.")
     return current_user
 
+limiter = Limiter(key_func=get_remote_address)
+
 app = FastAPI(
     title="Cambridge Advisor API",
     description="Backend API powering the Cambridge O/A Level Advisor",
     version="1.0.0"
 )
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+
+@app.exception_handler(RequestValidationError)
+async def _validation_exception_handler(request: Request, exc: RequestValidationError):
+    """Flattens Pydantic's structured validation errors into one plain-text message
+    (e.g. password policy failures), instead of the default list-of-objects `detail`."""
+    messages = [err.get("msg", "Invalid input") for err in exc.errors()]
+    return JSONResponse(status_code=422, content={"detail": "; ".join(messages)})
 
 def _run_column_migrations():
     from sqlalchemy import text
@@ -90,10 +115,17 @@ def on_startup():
     _run_column_migrations()
     seed_database()
 
-# Enable CORS for Next.js development client
+# CORS — pinned to the actual frontend origins (production + local dev), not a wildcard.
+# The frontend is normally served from the same origin as this API, so this mostly matters
+# for local development against a deployed backend or vice versa.
+ALLOWED_ORIGINS = [
+    "https://arrow-production-a2fd.up.railway.app",
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
+]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], # In production, restrict this to the frontend origin
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -153,6 +185,8 @@ async def upload_transcript(
         
     try:
         contents = await file.read()
+        if len(contents) > MAX_UPLOAD_BYTES:
+            raise HTTPException(status_code=413, detail=UPLOAD_TOO_LARGE_DETAIL)
         parsed_grades, confidence = parse_transcript_with_llm(contents, file.filename, content_type=file.content_type)
         return {
             "success": True,
@@ -160,8 +194,11 @@ async def upload_transcript(
             "parsed_subjects": parsed_grades,
             "confidence": confidence
         }
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to process transcript: {str(e)}")
+        logger.error(f"Transcript processing failed: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail="Failed to process transcript. Please try again.")
 
 @app.post("/api/parser/diagnostics", response_model=DiagnosticResult)
 async def upload_diagnostics(
@@ -183,6 +220,8 @@ async def upload_diagnostics(
 
     try:
         contents = await file.read()
+        if len(contents) > MAX_UPLOAD_BYTES:
+            raise HTTPException(status_code=413, detail=UPLOAD_TOO_LARGE_DETAIL)
         analysis = diagnose_handwritten_script_with_llm(
             contents, file.filename, db=db,
             board_system=board_system, subject_hint=subject_hint,
@@ -191,8 +230,11 @@ async def upload_diagnostics(
         return analysis
     except NoHandwritingDetectedError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to diagnose script: {str(e)}")
+        logger.error(f"Script diagnosis failed: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail="Failed to diagnose script. Please try again.")
 
 
 @app.post("/api/notes/generate-questions", response_model=NotesQuestionsResult)
@@ -215,12 +257,18 @@ async def generate_questions(
 
     try:
         images = [(await f.read(), f.filename, f.content_type) for f in files]
+        for contents, _, _ in images:
+            if len(contents) > MAX_UPLOAD_BYTES:
+                raise HTTPException(status_code=413, detail=UPLOAD_TOO_LARGE_DETAIL)
         result = generate_questions_from_notes(images, subject_hint=subject_hint, count=count)
         return result
     except NoNotesHandwritingDetectedError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to generate questions: {str(e)}")
+        logger.error(f"Notes question generation failed: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail="Failed to generate questions. Please try again.")
 
 
 @app.post("/api/notes/check-answer", response_model=NotesAnswerCheckResult)
@@ -232,7 +280,8 @@ def check_notes_answer(request: NotesAnswerCheckRequest, _: User = Depends(get_c
         )
         return result
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to check answer: {str(e)}")
+        logger.error(f"Answer check failed: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail="Failed to check answer. Please try again.")
 
 
 # ── Mock Tests (real Cambridge O Level past-paper question bank) ───────────────
@@ -249,7 +298,8 @@ def start_mock(request: MockStartRequest, db: Session = Depends(get_db), _: User
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to start mock test: {str(e)}")
+        logger.error(f"Mock test start failed: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail="Failed to start mock test. Please try again.")
 
 
 @app.post("/api/mocktests/submit", response_model=MockSubmitResponse)
@@ -257,7 +307,8 @@ def submit_mock(request: MockSubmitRequest, db: Session = Depends(get_db), _: Us
     try:
         return submit_mock_test(request, db)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to grade mock test: {str(e)}")
+        logger.error(f"Mock test grading failed: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail="Failed to grade mock test. Please try again.")
 
 
 @app.post("/api/recommend", response_model=RecommendationResponse)
@@ -273,7 +324,8 @@ def get_recommendation(
         response = get_recommendations_workflow(request, db)
         return response
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Recommendation computation failed: {str(e)}")
+        logger.error(f"Recommendation computation failed: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail="Recommendation computation failed. Please try again.")
 
 
 # ── QS World University Rankings directory ─────────────────────────────────────
@@ -336,12 +388,14 @@ def match_scholarships_endpoint(
     try:
         return match_scholarships(request, db)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Scholarship matching failed: {str(e)}")
+        logger.error(f"Scholarship matching failed: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail="Scholarship matching failed. Please try again.")
 
 
 # ── Auth ──────────────────────────────────────────────────────────────────────
 @app.post("/api/auth/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
-def register(body: RegisterRequest, db: Session = Depends(get_db)):
+@limiter.limit("5/hour")
+def register(request: Request, body: RegisterRequest, db: Session = Depends(get_db)):
     if db.query(User).filter(User.email == body.email).first():
         raise HTTPException(status_code=409, detail="An account with this email already exists.")
     user = User(
@@ -358,7 +412,8 @@ def register(body: RegisterRequest, db: Session = Depends(get_db)):
 
 
 @app.post("/api/auth/login", response_model=AuthResponse)
-def login(body: LoginRequest, db: Session = Depends(get_db)):
+@limiter.limit("10/minute")
+def login(request: Request, body: LoginRequest, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.email == body.email).first()
     if not user or not verify_password(body.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Incorrect email or password.")
@@ -374,6 +429,13 @@ def me(current_user: User = Depends(get_current_user)):
     return AuthResponse(token="", name=current_user.name, email=current_user.email)
 
 
+@app.post("/api/auth/logout")
+def logout(token: str = Depends(get_current_token), _: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Revokes the current token immediately, instead of leaving it valid until its natural expiry."""
+    revoke_token(token, db)
+    return {"message": "Signed out."}
+
+
 @app.put("/api/auth/profile")
 def update_profile(body: UpdateProfileRequest, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Updates the current user's own country/city on their real account (shown in the Admin Panel)."""
@@ -384,23 +446,35 @@ def update_profile(body: UpdateProfileRequest, db: Session = Depends(get_db), cu
 
 
 @app.post("/api/auth/forgot-password")
-def forgot_password(body: ForgotPasswordRequest, db: Session = Depends(get_db)):
+@limiter.limit("5/hour")
+def forgot_password(request: Request, body: ForgotPasswordRequest, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.email == body.email).first()
     if user:
         code = f"{secrets.randbelow(1_000_000):06d}"
-        _otp_store[body.email] = (code, time.time() + 900)  # 15-minute TTL
+        _otp_store[body.email] = {
+            "code": code,
+            "expires_at": time.time() + 900,  # 15-minute TTL
+            "attempts_left": OTP_MAX_ATTEMPTS,
+        }
         try:
             send_otp_email(body.email, code)
         except Exception as exc:
-            print(f"[OTP email error] {exc}", flush=True)
+            logger.warning(f"OTP email send failed: {exc}")
     # Always return 200 — don't reveal whether the email is registered
     return {"message": "If this email is registered, a reset code has been sent."}
 
 
 @app.post("/api/auth/reset-password")
-def reset_password(body: ResetPasswordRequest, db: Session = Depends(get_db)):
+@limiter.limit("10/hour")
+def reset_password(request: Request, body: ResetPasswordRequest, db: Session = Depends(get_db)):
     entry = _otp_store.get(body.email)
-    if not entry or entry[0] != body.code or time.time() > entry[1]:
+    if not entry or time.time() > entry["expires_at"]:
+        raise HTTPException(status_code=400, detail="Invalid or expired code. Please request a new one.")
+    if entry["code"] != body.code:
+        entry["attempts_left"] -= 1
+        if entry["attempts_left"] <= 0:
+            _otp_store.pop(body.email, None)
+            raise HTTPException(status_code=400, detail="Too many incorrect attempts. Please request a new code.")
         raise HTTPException(status_code=400, detail="Invalid or expired code. Please request a new one.")
     user = db.query(User).filter(User.email == body.email).first()
     if not user:

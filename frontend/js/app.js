@@ -158,6 +158,15 @@ document.getElementById('notice-modal-ok-btn')?.addEventListener('click', () => 
     document.getElementById('notice-modal').style.display = 'none';
 });
 
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+function _rejectIfTooLarge(file) {
+    if (file && file.size > MAX_UPLOAD_BYTES) {
+        showNoticeModal('File must be no higher than 10 MB.', 'File Too Large');
+        return true;
+    }
+    return false;
+}
+
 function _showAccountStatusModal(message) {
     const modal = document.getElementById('account-status-modal');
     const msg   = document.getElementById('account-status-message');
@@ -1042,6 +1051,7 @@ transcriptFileInput.addEventListener('change', () => {
 });
 
 async function handleTranscriptFile(file) {
+    if (_rejectIfTooLarge(file)) return;
     appState.selectedHistoryFile = file;
     const infoEl = document.getElementById('transcript-file-info');
     infoEl.textContent = `Uploading: ${file.name} — extracting grades...`;
@@ -1084,6 +1094,7 @@ function _diagSyncState() {
 function _diagSetSlot(idx, file) {
     const isPdf = !!file && (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf'));
     if (!file || !(file.type.startsWith('image/') || isPdf)) { alert('Please select an image or PDF file.'); return; }
+    if (_rejectIfTooLarge(file)) return;
     _diagSlotFiles[idx] = file;
 
     const slot  = document.getElementById(`diag-slot-${idx}`);
@@ -1607,9 +1618,15 @@ function _renderNotesFileList() {
 document.getElementById('notes-dropzone').addEventListener('click', () => {
     document.getElementById('notes-file-input').click();
 });
-document.getElementById('notes-file-input').addEventListener('change', e => {
-    _notesFiles = [..._notesFiles, ...Array.from(e.target.files || [])].slice(0, 4);
+function _addNotesFiles(fileList) {
+    const oversized = fileList.some(f => f.size > MAX_UPLOAD_BYTES);
+    const accepted = fileList.filter(f => f.size <= MAX_UPLOAD_BYTES);
+    _notesFiles = [..._notesFiles, ...accepted].slice(0, 4);
     _renderNotesFileList();
+    if (oversized) showNoticeModal('File must be no higher than 10 MB.', 'File Too Large');
+}
+document.getElementById('notes-file-input').addEventListener('change', e => {
+    _addNotesFiles(Array.from(e.target.files || []));
     e.target.value = '';
 });
 document.getElementById('notes-dropzone').addEventListener('dragover', e => {
@@ -1623,12 +1640,12 @@ document.getElementById('notes-dropzone').addEventListener('drop', e => {
     e.preventDefault();
     document.getElementById('notes-dropzone').classList.remove('drag-over');
     const dropped = Array.from(e.dataTransfer.files || []).filter(f => f.type.startsWith('image/') || f.type === 'application/pdf');
-    _notesFiles = [..._notesFiles, ...dropped].slice(0, 4);
-    _renderNotesFileList();
+    _addNotesFiles(dropped);
 });
 document.getElementById('notes-camera-btn').addEventListener('click', () => {
     openCameraCapture(file => {
         if (_notesFiles.length >= 4) { alert('You can attach at most 4 pages — remove one first.'); return; }
+        if (_rejectIfTooLarge(file)) return;
         _notesFiles = [..._notesFiles, file];
         _renderNotesFileList();
     });
@@ -1907,6 +1924,7 @@ alTranscriptDropzone.addEventListener('drop', e => { e.preventDefault(); alTrans
 alTranscriptFileInput.addEventListener('change', () => { if (alTranscriptFileInput.files.length) handleAlTranscriptFile(alTranscriptFileInput.files[0]); });
 
 async function handleAlTranscriptFile(file) {
+    if (_rejectIfTooLarge(file)) return;
     const infoEl = document.getElementById('al-transcript-file-info');
     infoEl.textContent = `Uploading: ${file.name} — extracting grades...`;
     const result = await apiUpload('/api/parser/transcript', file, {}, true);
@@ -3840,13 +3858,20 @@ document.getElementById('forgot-verify-form').addEventListener('submit', async e
     e.preventDefault();
     const btn = document.getElementById('forgot-verify-btn');
     const errEl = document.getElementById('forgot-verify-error');
-    btn.textContent = 'Resetting…'; btn.disabled = true;
     errEl.style.display = 'none';
+    const newPassword = document.getElementById('forgot-new-password').value;
+    const pwIssue = _passwordPolicyIssue(newPassword);
+    if (pwIssue) {
+        errEl.textContent = pwIssue;
+        errEl.style.display = '';
+        return;
+    }
+    btn.textContent = 'Resetting…'; btn.disabled = true;
     try {
         await authFetch('/api/auth/reset-password', {
             email: document.getElementById('forgot-email').value.trim(),
             code: document.getElementById('forgot-code').value.trim(),
-            new_password: document.getElementById('forgot-new-password').value,
+            new_password: newPassword,
         });
         openModal('login');
         document.getElementById('login-email').value = document.getElementById('forgot-email').value.trim();
@@ -3876,6 +3901,33 @@ document.getElementById('forgot-resend-btn').addEventListener('click', async () 
         btn.textContent = originalText; btn.disabled = false;
     }
 });
+
+// Password policy: 8+ characters, at least 5 distinct characters — checked live
+// as the user types, and re-checked on submit before hitting the API.
+function _passwordPolicyIssue(pw) {
+    if (pw.length < 8) return 'At least 8 characters required.';
+    if (new Set(pw).size < 5) return 'Must include at least 5 different characters.';
+    return null;
+}
+function _wirePasswordHint(inputId, hintId) {
+    const input = document.getElementById(inputId);
+    const hint = document.getElementById(hintId);
+    if (!input || !hint) return;
+    const update = () => {
+        if (!input.value) {
+            hint.textContent = 'Min 8 characters, at least 5 different.';
+            hint.className = 'pw-strength-hint';
+            return;
+        }
+        const issue = _passwordPolicyIssue(input.value);
+        hint.textContent = issue || 'Looks good.';
+        hint.className = issue ? 'pw-strength-hint pw-hint-bad' : 'pw-strength-hint pw-hint-ok';
+    };
+    input.addEventListener('input', update);
+    update();
+}
+_wirePasswordHint('reg-password', 'reg-password-hint');
+_wirePasswordHint('forgot-new-password', 'forgot-new-password-hint');
 
 // Password visibility toggles
 document.querySelectorAll('.pw-toggle').forEach(btn => {
@@ -3930,8 +3982,15 @@ document.getElementById('register-form').addEventListener('submit', async e => {
     e.preventDefault();
     const btn = document.getElementById('register-submit-btn');
     const errEl = document.getElementById('register-error');
-    btn.textContent = 'Creating account…'; btn.disabled = true;
     errEl.style.display = 'none';
+    const password = document.getElementById('reg-password').value;
+    const pwIssue = _passwordPolicyIssue(password);
+    if (pwIssue) {
+        errEl.textContent = pwIssue;
+        errEl.style.display = '';
+        return;
+    }
+    btn.textContent = 'Creating account…'; btn.disabled = true;
     try {
         const country = document.getElementById('reg-country').value;
         const isBD = country === 'Bangladesh';
@@ -3941,7 +4000,7 @@ document.getElementById('register-form').addEventListener('submit', async e => {
         const data = await authFetch('/api/auth/register', {
             name:     document.getElementById('reg-name').value.trim(),
             email:    document.getElementById('reg-email').value.trim(),
-            password: document.getElementById('reg-password').value,
+            password,
             country,
             city,
         });
@@ -4116,8 +4175,17 @@ document.getElementById('profile-clear-files').addEventListener('click', () => {
     renderProfileFiles();
 });
 
-// Logout — clear auth then do a full page reload to reset all state
-document.getElementById('logout-btn').addEventListener('click', () => {
+// Logout — revoke the token server-side, then clear auth and do a full page reload
+document.getElementById('logout-btn').addEventListener('click', async () => {
+    const auth = authLoad();
+    if (auth?.token) {
+        try {
+            await fetch(`${API_BASE}/api/auth/logout`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${auth.token}` },
+            });
+        } catch { /* offline — token still expires naturally, just not revoked immediately */ }
+    }
     authClear();
     window.location.reload();
 });
@@ -4258,7 +4326,8 @@ async function adminToggleSuspend(userId) {
 async function adminSetPassword(userId, userName) {
     const newPw = prompt(`Set new password for ${userName}:`);
     if (!newPw) return;
-    if (newPw.length < 6) { alert('Password must be at least 6 characters.'); return; }
+    const pwIssue = _passwordPolicyIssue(newPw);
+    if (pwIssue) { alert(pwIssue); return; }
     const auth = authLoad();
     if (!auth) return;
     try {

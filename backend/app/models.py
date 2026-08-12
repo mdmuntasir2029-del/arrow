@@ -174,6 +174,21 @@ class User(Base):
     activity_logs = relationship("ActivityLog", back_populates="user", cascade="all, delete-orphan")
 
 
+class RevokedToken(Base):
+    """
+    Tokens invalidated before their natural JWT expiry (e.g. on sign-out).
+    Stores a hash of the token, not the token itself, so a DB read alone
+    can't be used to authenticate. expires_at mirrors the JWT's own "exp"
+    claim, so rows can be pruned once they're no longer checkable anyway.
+    """
+    __tablename__ = "revoked_tokens"
+
+    id         = Column(Integer, primary_key=True, autoincrement=True)
+    token_hash = Column(String(64), nullable=False, unique=True, index=True)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    revoked_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
 class ActivityLog(Base):
     """Server-side analytics: every significant user action is recorded here."""
     __tablename__ = "activity_logs"
