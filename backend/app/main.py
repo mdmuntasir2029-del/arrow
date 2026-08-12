@@ -33,7 +33,8 @@ from app.schemas import (
     MockSubjectInfo, MockStartRequest, MockStartResponse, MockSubmitRequest, MockSubmitResponse,
     MockQuestionSchema, MockQuestionCreate, MockQuestionBulkImportRequest, MockQuestionBulkImportResult,
     AcademicRecordItem, AcademicProfileResponse, AcademicProfileReplaceRequest,
-    ShareResponse, SharedResultResponse,
+    ShareResponse, SharedResultResponse, SavedResultListItem, OverviewResponse,
+    NotesQuizSaveRequest, NotesQuizSaveResponse,
 )
 from app.services.recommendation import get_recommendations_workflow
 from app.services.ocr_service import parse_transcript_with_llm, diagnose_handwritten_script_with_llm, NoHandwritingDetectedError
@@ -43,7 +44,7 @@ from app.services.scholarship_service import match_scholarships
 from app.services.mock_test_service import list_mock_subjects, start_mock_test, submit_mock_test
 from app.services.auth_service import hash_password, verify_password, create_token, get_current_user, get_optional_user, get_current_token, revoke_token
 from app.services.email_service import send_otp_email, EmailDeliveryError
-from app.services.results_service import save_result, get_latest_result
+from app.services.results_service import save_result, get_latest_result, list_results
 
 # In-memory OTP store: email → {code, expires_at_unix, attempts_left}
 _otp_store: dict = {}
@@ -289,6 +290,61 @@ def check_notes_answer(request: NotesAnswerCheckRequest, _: User = Depends(get_c
         raise HTTPException(status_code=500, detail="Failed to check answer. Please try again.")
 
 
+@app.post("/api/notes/save-quiz", response_model=NotesQuizSaveResponse)
+def save_notes_quiz(body: NotesQuizSaveRequest, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """
+    Persists the current notes-quiz session (questions + the student's answers/
+    verdicts so far) so it can be reviewed later from the Profile page. Called
+    after each answer is checked — updates the same row (via saved_result_id)
+    instead of creating a new one each time, so nothing is lost even if the
+    student doesn't finish every question.
+    """
+    payload = {"topic_summary": body.topic_summary, "questions": body.questions}
+    if body.saved_result_id:
+        row = db.query(SavedResult).filter(
+            SavedResult.id == body.saved_result_id,
+            SavedResult.user_id == current_user.id,
+            SavedResult.kind == "notes_quiz",
+        ).first()
+        if row:
+            row.payload_json = json.dumps(payload)
+            db.commit()
+            return NotesQuizSaveResponse(saved_result_id=row.id)
+    saved = save_result(db, current_user.id, "notes_quiz", payload)
+    return NotesQuizSaveResponse(saved_result_id=saved.id)
+
+
+@app.get("/api/notes/quiz-history", response_model=List[SavedResultListItem])
+def get_notes_quiz_history(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """Past notes-quiz attempts for the current user, most recent first."""
+    rows = list_results(db, current_user.id, "notes_quiz")
+    return [
+        SavedResultListItem(
+            id=r.id, kind=r.kind, payload=json.loads(r.payload_json),
+            share_slug=r.share_slug, created_at=r.created_at.isoformat() if r.created_at else None,
+        )
+        for r in rows
+    ]
+
+
+@app.get("/api/overview", response_model=OverviewResponse)
+def get_overview(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """Latest snapshot of each key result kind, for the landing-page Overview tab."""
+    def _item(kind: str):
+        row = get_latest_result(db, current_user.id, kind)
+        if not row:
+            return None
+        return SavedResultListItem(
+            id=row.id, kind=row.kind, payload=json.loads(row.payload_json),
+            share_slug=row.share_slug, created_at=row.created_at.isoformat() if row.created_at else None,
+        )
+    return OverviewResponse(
+        recommendation=_item("recommendation"),
+        mock_result=_item("mock_result"),
+        scholarship_match=_item("scholarship_match"),
+    )
+
+
 # ── Mock Tests (real Cambridge O Level past-paper question bank) ───────────────
 @app.get("/api/mocktests/subjects", response_model=List[MockSubjectInfo])
 def get_mock_subjects(db: Session = Depends(get_db), _: User = Depends(get_current_user)):
@@ -308,9 +364,17 @@ def start_mock(request: MockStartRequest, db: Session = Depends(get_db), _: User
 
 
 @app.post("/api/mocktests/submit", response_model=MockSubmitResponse)
-def submit_mock(request: MockSubmitRequest, db: Session = Depends(get_db), _: User = Depends(get_current_user)):
+def submit_mock(request: MockSubmitRequest, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     try:
-        return submit_mock_test(request, db)
+        response = submit_mock_test(request, db)
+        try:
+            saved = save_result(db, current_user.id, "mock_result", response.model_dump(exclude={"saved_result_id"}))
+            response.saved_result_id = saved.id
+        except Exception as exc:
+            logger.warning(f"Could not save mock test result snapshot: {exc}")
+        return response
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Mock test grading failed: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Failed to grade mock test. Please try again.")
@@ -320,14 +384,21 @@ def submit_mock(request: MockSubmitRequest, db: Session = Depends(get_db), _: Us
 def get_recommendation(
     request: RecommendationRequest,
     db: Session = Depends(get_db),
-    _: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Core recommendations engine matching input vectors to Cambridge paths.
     """
     try:
         response = get_recommendations_workflow(request, db)
+        try:
+            saved = save_result(db, current_user.id, "recommendation", response.model_dump(exclude={"saved_result_id"}))
+            response.saved_result_id = saved.id
+        except Exception as exc:
+            logger.warning(f"Could not save recommendation snapshot: {exc}")
         return response
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Recommendation computation failed: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Recommendation computation failed. Please try again.")
@@ -386,12 +457,19 @@ def list_scholarships(db: Session = Depends(get_db), _: User = Depends(get_curre
 def match_scholarships_endpoint(
     request: ScholarshipMatchRequest,
     db: Session = Depends(get_db),
-    _: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
     """Ranks the scholarship directory against a student's profile (nationality, career track, academic
     strength, ECAs, financial need) using Llama, with a match rationale per scholarship."""
     try:
-        return match_scholarships(request, db)
+        response = match_scholarships(request, db)
+        try:
+            save_result(db, current_user.id, "scholarship_match", response.model_dump())
+        except Exception as exc:
+            logger.warning(f"Could not save scholarship match snapshot: {exc}")
+        return response
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Scholarship matching failed: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Scholarship matching failed. Please try again.")
@@ -507,7 +585,7 @@ def share_result(result_id: int, request: Request, db: Session = Depends(get_db)
     return ShareResponse(share_slug=result.share_slug, share_url=f"{origin}/share/{result.share_slug}")
 
 
-@app.get("/share/{slug}", response_model=SharedResultResponse)
+@app.get("/api/share/{slug}", response_model=SharedResultResponse)
 def get_shared_result(slug: str, db: Session = Depends(get_db)):
     """Fully public, unauthenticated — anyone with the link can view this one
     snapshot. Deliberately excludes user_id/id from the response."""
@@ -519,6 +597,24 @@ def get_shared_result(slug: str, db: Session = Depends(get_db)):
         payload=json.loads(result.payload_json),
         created_at=result.created_at.isoformat() if result.created_at else None,
     )
+
+
+@app.get("/share/{slug}")
+def shared_result_page(slug: str):
+    """
+    The human-facing public share URL — serves the SPA shell (same as
+    read_root()) so the frontend's own router can detect the /share/{slug}
+    path client-side and fetch /api/share/{slug} to render a compact,
+    read-only view. Kept as a separate route/path from the JSON API above
+    so opening the link in a browser shows a page, not raw JSON.
+    """
+    index_path = FRONTEND_DIR / "index.html"
+    if index_path.exists():
+        return FileResponse(
+            str(index_path),
+            headers={"Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "no-cache"},
+        )
+    raise HTTPException(status_code=404, detail="Not found")
 
 
 @app.post("/api/auth/forgot-password")

@@ -1,5 +1,5 @@
 import json
-from typing import Optional
+from typing import List, Optional
 
 from sqlalchemy.orm import Session
 
@@ -30,4 +30,14 @@ def get_latest_result(db: Session, user_id: int, kind: str) -> Optional[SavedRes
         .filter(SavedResult.user_id == user_id, SavedResult.kind == kind)
         .order_by(SavedResult.created_at.desc())
         .first()
+    )
+
+
+def list_results(db: Session, user_id: int, kind: str, limit: int = 50) -> List[SavedResult]:
+    return (
+        db.query(SavedResult)
+        .filter(SavedResult.user_id == user_id, SavedResult.kind == kind)
+        .order_by(SavedResult.created_at.desc())
+        .limit(limit)
+        .all()
     )

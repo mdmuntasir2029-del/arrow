@@ -5,6 +5,96 @@
 const API_BASE = window.location.origin;
 
 // ============================================================
+// Public Share View — /share/{slug}
+// Runs before normal app init; if the URL matches, the whole app shell is
+// hidden and this renders a compact, read-only, unauthenticated view instead.
+// ============================================================
+async function _initSharedResultViewIfNeeded() {
+    const match = window.location.pathname.match(/^\/share\/([^/]+)/);
+    if (!match) return false;
+    const slug = match[1];
+
+    document.querySelector('.app-container').style.display = 'none';
+    document.getElementById('shared-result-view').style.display = 'flex';
+
+    try {
+        const res = await fetch(`${API_BASE}/api/share/${encodeURIComponent(slug)}`);
+        if (!res.ok) throw new Error('not found');
+        const data = await res.json();
+        document.getElementById('shared-view-loading').style.display = 'none';
+        _renderSharedResult(data);
+    } catch {
+        document.getElementById('shared-view-loading').style.display = 'none';
+        document.getElementById('shared-view-error').style.display = '';
+    }
+    lucide.createIcons();
+    return true;
+}
+
+function _renderSharedResult(data) {
+    const el = document.getElementById('shared-view-content');
+    el.style.display = '';
+    if (data.kind === 'recommendation') _renderSharedRecommendation(el, data.payload);
+    else if (data.kind === 'mock_result') _renderSharedMockResult(el, data.payload);
+    else el.innerHTML = '<p style="color:var(--text-secondary)">This result type can\'t be displayed yet.</p>';
+}
+
+function _renderSharedRecommendation(el, p) {
+    const career = p.university_guide ? p.university_guide.career_track : '';
+    el.innerHTML = `
+        <h2 style="margin:0 0 4px">Subject Compatibility Report</h2>
+        <p style="color:var(--text-secondary);margin:0 0 20px">${_esc(career)}</p>
+        <div class="shared-stat-grid">
+            <div class="shared-stat-box"><div class="stat-value">${Math.round(p.compatibility_score)}%</div><div class="stat-label">Compatibility Score</div></div>
+            <div class="shared-stat-box"><div class="stat-value">${_esc(p.stress_level)}</div><div class="stat-label">Stress Level</div></div>
+        </div>
+        <div class="shared-chart-wrap"><canvas id="shared-stress-chart"></canvas></div>
+        <p style="color:var(--text-secondary);line-height:1.7;white-space:pre-line">${_esc(p.ai_explanation || '')}</p>
+    `;
+    new Chart(document.getElementById('shared-stress-chart'), {
+        type: 'pie',
+        data: {
+            labels: ['Practical Workload', 'Reading/Writing Load', 'Content Density'],
+            datasets: [{
+                data: [p.stress_breakdown.practical_workload, p.stress_breakdown.reading_writing_load, p.stress_breakdown.content_density],
+                backgroundColor: ['#6366f1', '#f59e0b', '#ec4899'],
+            }],
+        },
+        options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } } },
+    });
+}
+
+function _renderSharedMockResult(el, p) {
+    const byTopic = {};
+    (p.results || []).forEach(r => {
+        const t = r.topic || 'General';
+        byTopic[t] = byTopic[t] || { earned: 0, total: 0 };
+        byTopic[t].earned += r.marks_awarded;
+        byTopic[t].total += r.marks;
+    });
+    const topics = Object.keys(byTopic);
+    const pcts = topics.map(t => byTopic[t].total ? Math.round(100 * byTopic[t].earned / byTopic[t].total) : 0);
+    const colorFor = pct => pct >= 70 ? '#34d399' : pct >= 40 ? '#f59e0b' : '#f87171';
+
+    el.innerHTML = `
+        <h2 style="margin:0 0 20px">Mock Test Result</h2>
+        <div class="shared-stat-grid">
+            <div class="shared-stat-box"><div class="stat-value">${Math.round(p.percentage)}%</div><div class="stat-label">Score</div></div>
+            <div class="shared-stat-box"><div class="stat-value">${p.score}/${p.max_score}</div><div class="stat-label">Marks</div></div>
+        </div>
+        ${topics.length >= 2 ? '<div class="shared-chart-wrap"><canvas id="shared-topic-chart"></canvas></div>' : ''}
+    `;
+    if (topics.length >= 2) {
+        new Chart(document.getElementById('shared-topic-chart'), {
+            type: 'pie',
+            data: { labels: topics, datasets: [{ data: pcts.map(p2 => Math.max(p2, 1)), backgroundColor: pcts.map(colorFor) }] },
+            options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+                tooltip: { callbacks: { label: ctx => `${ctx.label}: ${pcts[ctx.dataIndex]}% correct` } } } },
+        });
+    }
+}
+
+// ============================================================
 // State Management
 // ============================================================
 const appState = {
@@ -131,8 +221,47 @@ function switchTab(tabName) {
     if (tabName === 'advisor') hydrateHistoryTable('history-grades-body', 'O');
     if (tabName === 'al-advisor') hydrateHistoryTable('al-history-grades-body', 'O');
 
+    // Home: show a compact Overview of the user's latest results, if any
+    if (tabName === 'home') loadHomeOverview();
+
     // Reinitialize icons for new tab content
     lucide.createIcons();
+}
+
+async function loadHomeOverview() {
+    const section = document.getElementById('home-overview-section');
+    const auth = authLoad();
+    if (!auth?.token) { section.style.display = 'none'; return; }
+    try {
+        const res = await fetch(`${API_BASE}/api/overview`, { headers: { Authorization: `Bearer ${auth.token}` } });
+        if (!res.ok) { section.style.display = 'none'; return; }
+        const data = await res.json();
+        const hasAny = data.recommendation || data.mock_result || data.scholarship_match;
+        if (!hasAny) { section.style.display = 'none'; return; }
+        section.style.display = '';
+
+        if (data.recommendation) {
+            const p = data.recommendation.payload;
+            document.getElementById('overview-recommendation-body').innerHTML = `
+                <div style="font-size:1.6rem;font-weight:700;color:var(--accent)">${Math.round(p.compatibility_score)}%</div>
+                <div>Stress level: ${_esc(p.stress_level)}</div>`;
+        }
+        if (data.mock_result) {
+            const p = data.mock_result.payload;
+            document.getElementById('overview-mock-body').innerHTML = `
+                <div style="font-size:1.6rem;font-weight:700;color:var(--accent)">${Math.round(p.percentage)}%</div>
+                <div>${p.score}/${p.max_score} marks</div>`;
+        }
+        if (data.scholarship_match) {
+            const matches = data.scholarship_match.payload.matches || [];
+            if (matches.length) {
+                const top = matches[0];
+                document.getElementById('overview-scholarship-body').innerHTML = `
+                    <div style="font-weight:600;color:var(--text-primary)">${_esc(top.name)}</div>
+                    <div>${_esc(top.country)} · Fit score ${top.fit_score}</div>`;
+            }
+        }
+    } catch { section.style.display = 'none'; }
 }
 
 function _setAuthWall(tabName, show) {
@@ -1015,9 +1144,45 @@ function _compatibilityColor(score) {
 // ============================================================
 // Render Recommendation Results
 // ============================================================
+// Reusable "Share" button — used by advisor results (O/A Level) and, later,
+// the mock-test results dashboard. Injects a button that mints a public
+// read-only link via POST /api/results/{id}/share on click.
+async function _showShareButton(containerId, savedResultId) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    if (!savedResultId) { container.innerHTML = ''; return; }
+    const btnId = `_share-btn-${containerId}`;
+    const linkId = `_share-link-${containerId}`;
+    container.innerHTML = `
+        <button class="btn btn-ghost" id="${btnId}"><i data-lucide="share-2" style="width:14px;height:14px"></i><span>Share this result</span></button>
+        <span id="${linkId}" style="margin-left:10px;font-size:.82rem;vertical-align:middle"></span>`;
+    lucide.createIcons();
+    document.getElementById(btnId).addEventListener('click', async () => {
+        const auth = authLoad();
+        if (!auth?.token) return;
+        try {
+            const res = await fetch(`${API_BASE}/api/results/${savedResultId}/share`, {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${auth.token}` },
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) { showNoticeModal(data.detail || 'Could not create a share link.', 'Share Failed'); return; }
+            const linkEl = document.getElementById(linkId);
+            linkEl.innerHTML = `<a href="${_esc(data.share_url)}" target="_blank" rel="noopener noreferrer">${_esc(data.share_url)}</a> <button type="button" class="auth-link" id="_copy-${containerId}">Copy</button>`;
+            document.getElementById(`_copy-${containerId}`).addEventListener('click', () => {
+                navigator.clipboard.writeText(data.share_url);
+                document.getElementById(`_copy-${containerId}`).textContent = 'Copied!';
+            });
+        } catch {
+            showNoticeModal('Network error — please try again.', 'Share Failed');
+        }
+    });
+}
+
 function renderRecommendationResults(result) {
     const panel = document.getElementById('advisor-results-panel');
     panel.classList.add('visible');
+    _showShareButton('advisor-share-container', result.saved_result_id);
 
     // Compatibility gauge
     const score = result.compatibility_score;
@@ -1795,6 +1960,8 @@ function renderNotesQuiz(result) {
 
     const questions = result.questions || [];
     _notesQuizStore.questions = questions;
+    _notesQuizStore.savedResultId = null;
+    _notesQuizStore.topicSummary = result.topic_summary || '';
     document.getElementById('notes-quiz-count-badge').textContent = `${questions.length} Q`;
 
     const block = document.getElementById('notes-quiz-block');
@@ -1832,6 +1999,28 @@ function renderNotesQuiz(result) {
     }).join('');
 }
 
+// Persists the current notes-quiz session (all questions answered so far) so
+// it can be reviewed later from Profile → Notes Quizzes. Upserts via
+// _notesQuizStore.savedResultId so repeated calls update one row, not many.
+async function _persistNotesQuiz() {
+    const auth = authLoad();
+    if (!auth?.token) return;
+    const answered = _notesQuizStore.questions.filter(q => q.studentAnswer !== undefined);
+    if (!answered.length) return;
+    try {
+        const res = await fetch(`${API_BASE}/api/notes/save-quiz`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${auth.token}` },
+            body: JSON.stringify({
+                saved_result_id: _notesQuizStore.savedResultId,
+                topic_summary: _notesQuizStore.topicSummary,
+                questions: answered,
+            }),
+        });
+        if (res.ok) _notesQuizStore.savedResultId = (await res.json()).saved_result_id;
+    } catch { /* offline — quiz still works this session, just won't appear in review history */ }
+}
+
 document.getElementById('notes-quiz-block').addEventListener('click', async e => {
     const checkBtn = e.target.closest('.notes-check-btn');
     if (checkBtn) {
@@ -1867,6 +2056,10 @@ document.getElementById('notes-quiz-block').addEventListener('click', async e =>
             feedbackEl.style.display = '';
             if (expEl) expEl.style.display = '';
             checkBtn.textContent = 'Answer Checked';
+            q.studentAnswer = studentAnswer;
+            q.verdict = result.verdict;
+            q.feedback = result.feedback;
+            _persistNotesQuiz();
         } else {
             checkBtn.disabled = false;
             checkBtn.innerHTML = originalHtml;
@@ -1897,6 +2090,11 @@ document.getElementById('notes-quiz-block').addEventListener('click', async e =>
 
     const expEl = document.getElementById(`notes-exp-${qi}`);
     if (expEl) expEl.style.display = '';
+
+    q.studentAnswer = selected;
+    q.verdict = isCorrect ? 'Correct' : 'Incorrect';
+    q.feedback = isCorrect ? 'Correct.' : `The correct answer is ${q.correct_answer}.`;
+    _persistNotesQuiz();
 });
 
 // ============================================================
@@ -2192,6 +2390,7 @@ function buildLocalUniRecommendations(career, codes) {
 function renderAlResults(result) {
     const panel = document.getElementById('al-advisor-results-panel');
     panel.classList.add('visible');
+    _showShareButton('al-advisor-share-container', result.saved_result_id);
 
     const score = result.compatibility_score;
     const alGaugeColor = _compatibilityColor(score);
@@ -2978,8 +3177,43 @@ async function _submitMockTest() {
     lucide.createIcons();
 }
 
+let _mockTopicChart = null;
+
+function _renderMockResultsDashboard(results) {
+    const byTopic = {};
+    results.forEach(r => {
+        const t = r.topic || 'General';
+        byTopic[t] = byTopic[t] || { earned: 0, total: 0 };
+        byTopic[t].earned += r.marks_awarded;
+        byTopic[t].total += r.marks;
+    });
+    const topics = Object.keys(byTopic);
+    const dash = document.getElementById('mock-results-dashboard');
+    if (topics.length < 2) { dash.style.display = 'none'; return; }   // only one topic — a pie chart adds nothing
+    dash.style.display = '';
+
+    const pcts = topics.map(t => byTopic[t].total ? Math.round(100 * byTopic[t].earned / byTopic[t].total) : 0);
+    const colorFor = pct => pct >= 70 ? '#34d399' : pct >= 40 ? '#f59e0b' : '#f87171';
+
+    if (_mockTopicChart) _mockTopicChart.destroy();
+    _mockTopicChart = new Chart(document.getElementById('mock-topic-chart'), {
+        type: 'pie',
+        data: { labels: topics, datasets: [{ data: pcts.map(p => Math.max(p, 1)), backgroundColor: pcts.map(colorFor) }] },
+        options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+            tooltip: { callbacks: { label: ctx => `${ctx.label}: ${pcts[ctx.dataIndex]}% correct` } } } },
+    });
+
+    document.getElementById('mock-topic-breakdown-list').innerHTML = topics.map((t, i) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border-color)">
+            <span>${_esc(t)}</span>
+            <span style="font-weight:600;color:${colorFor(pcts[i])}">${pcts[i]}%</span>
+        </div>`).join('');
+}
+
 function _renderMockResults(result) {
     document.getElementById('mock-results-score-badge').textContent = `${result.score}/${result.max_score} (${result.percentage}%)`;
+    _showShareButton('mock-results-share-container', result.saved_result_id);
+    _renderMockResultsDashboard(result.results);
 
     const listEl = document.getElementById('mock-results-list');
     listEl.innerHTML = result.results.map((r, i) => {
@@ -4180,7 +4414,7 @@ function renderProfileFiles() {
     }).join('');
 }
 
-const PROFILE_PANELS = ['profile-panel-activity', 'profile-panel-files', 'profile-panel-address'];
+const PROFILE_PANELS = ['profile-panel-activity', 'profile-panel-files', 'profile-panel-address', 'profile-panel-quizzes'];
 
 function switchProfileTab(panelId) {
     PROFILE_PANELS.forEach(id => {
@@ -4227,6 +4461,60 @@ document.getElementById('profile-address-form').addEventListener('submit', async
     setTimeout(() => { msg.style.display = 'none'; }, 3000);
 });
 
+async function renderProfileQuizzes() {
+    const listEl = document.getElementById('profile-quizzes-list');
+    const auth = authLoad();
+    if (!auth?.token) { listEl.innerHTML = '<p style="color:var(--text-secondary);font-size:.85rem">Sign in to see your quiz history.</p>'; return; }
+    listEl.innerHTML = '<p style="color:var(--text-secondary);font-size:.85rem">Loading…</p>';
+    try {
+        const res = await fetch(`${API_BASE}/api/notes/quiz-history`, { headers: { Authorization: `Bearer ${auth.token}` } });
+        if (!res.ok) throw new Error('failed');
+        const attempts = await res.json();
+        if (!attempts.length) {
+            listEl.innerHTML = '<p style="color:var(--text-secondary);font-size:.85rem">No notes quizzes yet — try the Notes → Questions tool, then come back here to review your answers.</p>';
+            return;
+        }
+        listEl.innerHTML = attempts.map((a, ai) => {
+            const qs = a.payload.questions || [];
+            const correct = qs.filter(q => q.verdict === 'Correct').length;
+            const date = a.created_at ? new Date(a.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+            return `
+                <div class="mcq-quiz-card">
+                    <button type="button" class="profile-quiz-toggle" data-ai="${ai}" style="width:100%;text-align:left;background:none;border:none;cursor:pointer;padding:0;color:inherit">
+                        <div class="mcq-quiz-qno">${_esc(a.payload.topic_summary || 'Notes Quiz')} · ${date}</div>
+                        <p class="mcq-quiz-text" style="margin:4px 0 0">${correct}/${qs.length} correct <i data-lucide="chevron-down" style="width:14px;height:14px;vertical-align:middle"></i></p>
+                    </button>
+                    <div id="profile-quiz-detail-${ai}" style="display:none;margin-top:12px">
+                        ${qs.map((q, qi) => {
+                            const verdictClass = q.verdict === 'Correct' ? 'notes-verdict-correct'
+                                : q.verdict === 'Incorrect' ? 'notes-verdict-incorrect' : 'notes-verdict-partial';
+                            return `
+                                <div class="notes-short-card" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border-color)">
+                                    <p class="mcq-quiz-text">Q${q.question_no || qi + 1}. ${_esc(q.question_text)}</p>
+                                    <p class="uni-notes"><strong>Your answer:</strong> ${_esc(q.studentAnswer || '')}</p>
+                                    <div class="notes-answer-feedback">
+                                        <span class="notes-verdict-badge ${verdictClass}">${_esc(q.verdict || '')}</span>
+                                        ${q.feedback ? `<p class="notes-verdict-text">${_esc(q.feedback)}</p>` : ''}
+                                    </div>
+                                    <p class="uni-notes" style="margin-top:6px"><strong>Model Answer:</strong> ${_esc(q.correct_answer || '')}</p>
+                                </div>`;
+                        }).join('')}
+                    </div>
+                </div>`;
+        }).join('');
+        lucide.createIcons();
+    } catch {
+        listEl.innerHTML = '<p style="color:var(--text-secondary);font-size:.85rem">Could not load quiz history. Please try again.</p>';
+    }
+}
+
+document.getElementById('profile-quizzes-list').addEventListener('click', e => {
+    const btn = e.target.closest('.profile-quiz-toggle');
+    if (!btn) return;
+    const detail = document.getElementById(`profile-quiz-detail-${btn.dataset.ai}`);
+    if (detail) detail.style.display = detail.style.display === 'none' ? '' : 'none';
+});
+
 document.getElementById('profile-open-btn').addEventListener('click', () => switchTab('profile'));
 
 document.querySelectorAll('.profile-tab').forEach(btn => {
@@ -4235,6 +4523,7 @@ document.querySelectorAll('.profile-tab').forEach(btn => {
         if (btn.dataset.panel === 'profile-panel-activity')   renderProfileActivity();
         else if (btn.dataset.panel === 'profile-panel-files') renderProfileFiles();
         else if (btn.dataset.panel === 'profile-panel-address') renderProfileAddress();
+        else if (btn.dataset.panel === 'profile-panel-quizzes') renderProfileQuizzes();
     });
 });
 
@@ -4490,11 +4779,14 @@ async function adminDeleteUser(userId, userEmail) {
 // ============================================================
 // Initialize
 // ============================================================
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+    if (await _initSharedResultViewIfNeeded()) return;
+
     lucide.createIcons();
     loadSubjects();
     authUpdateUI();
     loadAcademicProfileFromServer();
+    loadHomeOverview();
 
     // Initialise UC supplementary data for default country
     const defaultCountry = document.getElementById('uc-country').value;

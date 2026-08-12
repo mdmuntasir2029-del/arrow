@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7/css/flag-icons.min.css">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="css/style.css?v=51">
+    <link rel="stylesheet" href="css/style.css?v=52">
 </head>
 <body>
     <div class="app-container">
@@ -337,6 +337,9 @@
                     <button class="profile-tab" data-panel="profile-panel-address">
                         <i data-lucide="map-pin" style="width:13px;height:13px"></i> Address
                     </button>
+                    <button class="profile-tab" data-panel="profile-panel-quizzes">
+                        <i data-lucide="book-open-check" style="width:13px;height:13px"></i> Notes Quizzes
+                    </button>
                 </div>
 
                 <!-- Activity panel -->
@@ -514,6 +517,13 @@
                         <p class="auth-success" id="addr-saved-msg" style="display:none;margin-top:12px">Address saved.</p>
                     </form>
                 </div>
+
+                <!-- Notes Quizzes panel -->
+                <div id="profile-panel-quizzes" class="glass-card profile-panel profile-panel--page" style="display:none">
+                    <div id="profile-quizzes-list" class="profile-log-list">
+                        <p style="color:var(--text-secondary);font-size:.85rem">Loading…</p>
+                    </div>
+                </div>
             </section>
 
             <!-- TAB: HOME -->
@@ -535,6 +545,25 @@
                     </div>
                     <div class="hero-visual">
                         <div class="glowing-orb"></div>
+                    </div>
+                </div>
+
+                <!-- Overview — signed-in users only, hidden otherwise -->
+                <div id="home-overview-section" style="display:none;margin:28px 0">
+                    <h2 style="margin:0 0 16px;font-size:1.15rem">Your Overview</h2>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px" id="home-overview-grid">
+                        <div class="glass-card" id="overview-card-recommendation">
+                            <h4 style="font-size:.85rem;color:var(--text-secondary);margin:0 0 10px">Latest Compatibility Score</h4>
+                            <div id="overview-recommendation-body" style="font-size:.85rem;color:var(--text-secondary)">No advisor results yet.</div>
+                        </div>
+                        <div class="glass-card" id="overview-card-mock">
+                            <h4 style="font-size:.85rem;color:var(--text-secondary);margin:0 0 10px">Most Recent Mock Result</h4>
+                            <div id="overview-mock-body" style="font-size:.85rem;color:var(--text-secondary)">No mock tests taken yet.</div>
+                        </div>
+                        <div class="glass-card" id="overview-card-scholarship">
+                            <h4 style="font-size:.85rem;color:var(--text-secondary);margin:0 0 10px">Top Scholarship Match</h4>
+                            <div id="overview-scholarship-body" style="font-size:.85rem;color:var(--text-secondary)">No scholarship matches yet.</div>
+                        </div>
                     </div>
                 </div>
 
@@ -803,6 +832,7 @@
                         <h2>Selection Optimization Audit</h2>
                         <span class="badge badge-success" id="score-badge">Compatibility: --%</span>
                     </div>
+                    <div id="advisor-share-container" style="margin:-8px 0 16px"></div>
 
                     <div class="results-layout-grid">
                         <!-- Left Side: Performance Gauges -->
@@ -1041,6 +1071,7 @@
                         <h2>A Level Selection Report</h2>
                         <span class="badge badge-success" id="al-score-badge">Compatibility: --%</span>
                     </div>
+                    <div id="al-advisor-share-container" style="margin:-8px 0 16px"></div>
 
                     <div class="results-layout-grid">
                         <div class="results-left-pane">
@@ -2134,6 +2165,19 @@
                         <h3>Results</h3>
                         <span class="badge badge-info" id="mock-results-score-badge">—</span>
                     </div>
+                    <div id="mock-results-share-container" style="margin-bottom:16px"></div>
+
+                    <!-- Strengths/weaknesses dashboard -->
+                    <div id="mock-results-dashboard" style="display:none;margin-bottom:24px">
+                        <h4 style="font-size:.9rem;font-weight:600;color:var(--text-secondary);margin-bottom:12px">Strengths & Weaknesses by Topic</h4>
+                        <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+                            <div class="shared-chart-wrap" style="margin-bottom:0">
+                                <canvas id="mock-topic-chart"></canvas>
+                            </div>
+                            <div id="mock-topic-breakdown-list" style="flex:1;min-width:220px"></div>
+                        </div>
+                    </div>
+
                     <div id="mock-results-list"></div>
                     <div class="diagnostic-actions">
                         <button class="btn btn-secondary btn-block" id="mock-retry-btn">
@@ -2238,6 +2282,25 @@
         </div>
     </div>
 
-    <script src="js/app.js?v=61"></script>
+    <!-- Public read-only "Share" view — shown instead of the app shell when the
+         URL is /share/{slug}. No sign-in, no sidebar. -->
+    <div id="shared-result-view" style="display:none">
+        <div class="shared-view-header">
+            <span class="logo-wordmark" style="font-size:1.3rem"><span class="logo-arr">→</span>rrow</span>
+        </div>
+        <div class="shared-view-body">
+            <div id="shared-view-loading" style="text-align:center;padding:60px 20px;color:var(--text-secondary)">
+                <span class="loader"></span> Loading shared result…
+            </div>
+            <div id="shared-view-error" style="display:none;text-align:center;padding:60px 20px;color:var(--text-secondary)">
+                <i data-lucide="link-2-off" style="width:32px;height:32px;margin-bottom:12px"></i>
+                <p>This shared link doesn't exist or has expired.</p>
+            </div>
+            <div id="shared-view-content" style="display:none"></div>
+        </div>
+        <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
+    </div>
+
+    <script src="js/app.js?v=62"></script>
 </body>
 </html>

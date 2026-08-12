@@ -118,6 +118,7 @@ class RecommendationResponse(BaseModel):
     pathways_map: FuturePathwaysMap
     university_guide: Optional[UniversityGuide] = None
     ai_explanation: str
+    saved_result_id: Optional[int] = None
 
 # ── Admin: University CRUD ────────────────────────────────────────────────────
 class UniversityEntrySchema(BaseModel):
@@ -272,12 +273,14 @@ class MockQuestionResult(BaseModel):
     marks_awarded: int
     verdict: str             # "Correct" | "Partially Correct" | "Incorrect" | "Not Answered"
     feedback: str
+    topic: str = ""
 
 class MockSubmitResponse(BaseModel):
     score: int
     max_score: int
     percentage: float
     results: List[MockQuestionResult]
+    saved_result_id: Optional[int] = None
 
 # ── Mock Tests: admin management ────────────────────────────────────────────────
 class MockQuestionSchema(BaseModel):
@@ -383,6 +386,26 @@ class SharedResultResponse(BaseModel):
     kind: str
     payload: dict
     created_at: Optional[str] = None
+
+class SavedResultListItem(BaseModel):
+    id: int
+    kind: str
+    payload: dict
+    share_slug: Optional[str] = None
+    created_at: Optional[str] = None
+
+class NotesQuizSaveRequest(BaseModel):
+    saved_result_id: Optional[int] = None   # if set and owned by the caller, updates that row instead of creating a new one
+    topic_summary: str = ""
+    questions: List[Dict]   # each item merges the generated question with student_answer/verdict/feedback
+
+class NotesQuizSaveResponse(BaseModel):
+    saved_result_id: int
+
+class OverviewResponse(BaseModel):
+    recommendation: Optional[SavedResultListItem] = None
+    mock_result: Optional[SavedResultListItem] = None
+    scholarship_match: Optional[SavedResultListItem] = None
 
 # ── Analytics ─────────────────────────────────────────────────────────────────
 class AnalyticsEventRequest(BaseModel):

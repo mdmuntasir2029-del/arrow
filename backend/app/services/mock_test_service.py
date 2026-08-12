@@ -120,7 +120,7 @@ def submit_mock_test(request: MockSubmitRequest, db: Session) -> MockSubmitRespo
             results.append(MockQuestionResult(
                 id=q.id, question_text=q.question_text, student_answer="", correct_answer=q.correct_answer,
                 explanation=q.explanation, marks=q.marks, marks_awarded=0,
-                verdict="Not Answered", feedback="No answer submitted.",
+                verdict="Not Answered", feedback="No answer submitted.", topic=q.topic or "General",
             ))
         elif q.question_type == "MCQ":
             correct = student_answer.strip().upper() == (q.correct_answer or "").strip().upper()
@@ -130,6 +130,7 @@ def submit_mock_test(request: MockSubmitRequest, db: Session) -> MockSubmitRespo
                 marks_awarded=q.marks if correct else 0,
                 verdict="Correct" if correct else "Incorrect",
                 feedback="Correct." if correct else f"The correct answer is {q.correct_answer}.",
+                topic=q.topic or "General",
             ))
         else:
             structured_to_grade.append((q, student_answer))
@@ -165,7 +166,7 @@ def submit_mock_test(request: MockSubmitRequest, db: Session) -> MockSubmitRespo
             results.append(MockQuestionResult(
                 id=q.id, question_text=q.question_text, student_answer=ans, correct_answer=q.correct_answer,
                 explanation=q.explanation, marks=q.marks, marks_awarded=awarded,
-                verdict=_verdict_from_marks(awarded, q.marks), feedback=feedback,
+                verdict=_verdict_from_marks(awarded, q.marks), feedback=feedback, topic=q.topic or "General",
             ))
 
     results.sort(key=lambda r: r.id)
