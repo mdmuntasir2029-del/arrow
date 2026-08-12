@@ -4066,17 +4066,22 @@ function renderProfileAddress() {
     document.getElementById('addr-saved-msg').style.display = 'none';
 }
 
-document.getElementById('profile-address-form').addEventListener('submit', e => {
+document.getElementById('profile-address-form').addEventListener('submit', async e => {
     e.preventDefault();
     const key = addrKey();
     if (!key) return;
+    const city    = document.getElementById('addr-city').value.trim();
+    const country = document.getElementById('addr-country').value.trim();
     localStorage.setItem(key, JSON.stringify({
         street:  document.getElementById('addr-street').value.trim(),
-        city:    document.getElementById('addr-city').value.trim(),
+        city,
         state:   document.getElementById('addr-state').value.trim(),
         zip:     document.getElementById('addr-zip').value.trim(),
-        country: document.getElementById('addr-country').value.trim(),
+        country,
     }));
+    // Street/state/zip have no home on the account record, so they stay local-only above.
+    // Country/city are real account fields (visible in the Admin Panel), so sync those too.
+    await apiFetch('/api/auth/profile', { method: 'PUT', body: JSON.stringify({ country, city }) });
     const msg = document.getElementById('addr-saved-msg');
     msg.style.display = '';
     setTimeout(() => { msg.style.display = 'none'; }, 3000);

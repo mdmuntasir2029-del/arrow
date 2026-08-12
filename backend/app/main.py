@@ -13,7 +13,7 @@ from app.schemas import (
     RecommendationResponse, DiagnosticResult,
     UniversityEntrySchema, UniversityEntryCreate,
     RegisterRequest, LoginRequest, AuthResponse,
-    ForgotPasswordRequest, ResetPasswordRequest,
+    ForgotPasswordRequest, ResetPasswordRequest, UpdateProfileRequest,
     AdminSetPasswordRequest, AnalyticsEventRequest,
     ChatRequest, ChatResponse,
     QsUniversityListResponse,
@@ -372,6 +372,15 @@ def login(body: LoginRequest, db: Session = Depends(get_db)):
 @app.get("/api/auth/me", response_model=AuthResponse)
 def me(current_user: User = Depends(get_current_user)):
     return AuthResponse(token="", name=current_user.name, email=current_user.email)
+
+
+@app.put("/api/auth/profile")
+def update_profile(body: UpdateProfileRequest, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """Updates the current user's own country/city on their real account (shown in the Admin Panel)."""
+    current_user.country = body.country.strip() or None
+    current_user.city = body.city.strip() or None
+    db.commit()
+    return {"message": "Profile updated.", "country": current_user.country or "", "city": current_user.city or ""}
 
 
 @app.post("/api/auth/forgot-password")

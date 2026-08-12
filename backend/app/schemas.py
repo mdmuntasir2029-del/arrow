@@ -282,6 +282,10 @@ class RegisterRequest(BaseModel):
 class AdminSetPasswordRequest(BaseModel):
     new_password: str = Field(..., min_length=6, max_length=128)
 
+class UpdateProfileRequest(BaseModel):
+    country: str = ""
+    city: str = ""
+
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str
