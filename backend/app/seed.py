@@ -1,5 +1,6 @@
 import json
 import os
+from datetime import datetime, timezone
 from app.core.database import Base, engine, SessionLocal
 from app.models import Subject, SubjectStats, SubjectPrerequisite, UniversityPathway, UniversityEntry, DiagnosticExample, QsUniversity, Scholarship, MockQuestion
 
@@ -709,6 +710,7 @@ SCHOLARSHIPS = [
         "tags": ["merit", "any-field", "leadership", "extracurriculars-weighted", "extremely-competitive"],
         "deadline_note": "The school-nomination and scholarship application are typically due in early November "
                     "each year, ahead of U of T's own international application deadline (mid-January).",
+        "deadline_date": "2026-11-06",
         "official_url": "https://future.utoronto.ca/pearson-scholarships",
     },
     {
@@ -722,6 +724,7 @@ SCHOLARSHIPS = [
         "deadline_note": "Automatically considered from UBC's regular undergraduate application, typically due "
                     "mid-to-late January each year; applying by UBC's earlier scholarship-priority deadline "
                     "(around late November) gives the strongest shot at being considered.",
+        "deadline_date": "2026-11-15",
         "official_url": "https://you.ubc.ca/financial-planning/scholarships-awards-international-students/international-scholars/",
     },
     {
@@ -735,6 +738,7 @@ SCHOLARSHIPS = [
         "tags": ["need-based", "developing-country-nationals-only", "extremely-competitive", "excludes-medicine"],
         "deadline_note": "Requires an Oxford UCAS application by mid-October first; the separate scholarship form "
                     "typically opens mid-January and is due in early February, only for applicants who received an offer.",
+        "deadline_date": "2026-10-15",
         "official_url": "https://www.ox.ac.uk/admissions/undergraduate/fees-and-funding/oxford-bursaries-and-scholarships/reach-oxford",
     },
     {
@@ -771,6 +775,7 @@ SCHOLARSHIPS = [
         "tags": ["merit", "any-field", "partial-award", "automatic-consideration"],
         "deadline_note": "Tied to Melbourne's Semester 1 (February) intake application, typically due by the end "
                     "of November the year before; a smaller Semester 2 (July) mid-year intake closes around end of May.",
+        "deadline_date": "2026-11-30",
         "official_url": "https://scholarships.unimelb.edu.au/awards/melbourne-international-undergraduate-scholarship",
     },
     {
@@ -796,9 +801,17 @@ SCHOLARSHIPS = [
         "tags": ["merit", "any-field", "leadership", "community-engagement-valued"],
         "deadline_note": "Tied to Clark's Regular Decision deadline of January 15 each year (notification "
                     "mid-to-late March); an earlier non-binding Early Action round with January notification is also available.",
+        "deadline_date": "2027-01-15",
         "official_url": "https://www.clarku.edu/financial-aid/prospective-students/international-students/first-year-scholarships/",
     },
 ]
+
+
+def _parse_deadline_date(s: dict):
+    raw = s.get("deadline_date")
+    if not raw:
+        return None
+    return datetime.strptime(raw, "%Y-%m-%d").replace(tzinfo=timezone.utc)
 
 
 def _seed_scholarships(db):
@@ -806,7 +819,7 @@ def _seed_scholarships(db):
         db.add(Scholarship(
             name=s["name"], country=s["country"], provider=s["provider"], level="Undergraduate",
             coverage=s["coverage"], eligibility_summary=s["eligibility_summary"],
-            deadline_note=s["deadline_note"],
+            deadline_note=s["deadline_note"], deadline_date=_parse_deadline_date(s),
             tags_json=json.dumps(s["tags"]), official_url=s["official_url"],
         ))
     db.commit()
@@ -814,16 +827,22 @@ def _seed_scholarships(db):
 
 
 def _backfill_scholarship_deadlines(db):
-    """One-time backfill for the scholarships table seeded before deadline_note existed."""
-    by_name = {s["name"]: s["deadline_note"] for s in SCHOLARSHIPS}
+    """One-time backfill for the scholarships table seeded before deadline_note/deadline_date existed."""
+    by_name = {s["name"]: s for s in SCHOLARSHIPS}
     changed = False
     for row in db.query(Scholarship).all():
-        if not row.deadline_note and row.name in by_name:
-            row.deadline_note = by_name[row.name]
+        s = by_name.get(row.name)
+        if not s:
+            continue
+        if not row.deadline_note:
+            row.deadline_note = s["deadline_note"]
+            changed = True
+        if not row.deadline_date and s.get("deadline_date"):
+            row.deadline_date = _parse_deadline_date(s)
             changed = True
     if changed:
         db.commit()
-        print("Backfilled deadline_note for existing scholarships.")
+        print("Backfilled deadline_note/deadline_date for existing scholarships.")
 
 
 # Real Cambridge O Level past-paper questions, supplied by the site owner (not

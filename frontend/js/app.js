@@ -2473,9 +2473,44 @@ function _qsRankBadgeHtml(qsRank) {
         : `<span class="qs-rank-mini qs-rank-mini-unranked">Unranked</span>`;
 }
 
+// Shared by the A Level Advisor's University Guide and the University Checker —
+// shows scholarships offered by the destination country, cross-linked from the
+// Scholarship Finder directory (previously these were entirely disconnected).
+function _renderRelatedScholarships(containerId, scholarships) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    if (!scholarships || !scholarships.length) { el.innerHTML = ''; return; }
+    el.innerHTML = `
+        <h4 style="font-size:.85rem;font-weight:600;color:var(--text-secondary);margin:16px 0 10px">
+            <i data-lucide="graduation-cap" style="width:14px;height:14px;vertical-align:middle"></i>
+            Scholarships in this country
+        </h4>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px">
+            ${scholarships.map(s => {
+                const dateLabel = s.deadline_date
+                    ? new Date(s.deadline_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+                    : null;
+                return `
+                    <div class="uni-card" style="padding:12px 14px">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+                            <a href="${_esc(s.official_url)}" target="_blank" rel="noopener noreferrer" style="font-weight:600;color:inherit;text-decoration:none">${_esc(s.name)}</a>
+                            ${dateLabel ? `<span class="badge badge-info">Deadline: ${dateLabel}</span>` : ''}
+                        </div>
+                        <p class="uni-notes" style="margin:4px 0 0">${_esc(s.deadline_note)}</p>
+                        ${s.deadline_date ? `
+                            <button type="button" class="btn btn-ghost scholarship-remind-btn" data-scholarship-id="${s.id}" style="margin-top:6px">
+                                <i data-lucide="bell" style="width:14px;height:14px"></i><span>Remind me before the deadline</span>
+                            </button>` : ''}
+                    </div>`;
+            }).join('')}
+        </div>`;
+    lucide.createIcons();
+}
+
 function renderUniversityGuide(guide) {
     const panel = document.getElementById('al-university-guide-panel');
     panel.style.display = '';
+    _renderRelatedScholarships('al-related-scholarships', guide.related_scholarships);
 
     const strongList = document.getElementById('al-strong-subjects-list');
     const weakList   = document.getElementById('al-weak-subjects-list');
@@ -2726,6 +2761,7 @@ document.getElementById('uc-check-btn').addEventListener('click', async () => {
 function renderUcResults(guide) {
     const panel = document.getElementById('uc-results-panel');
     panel.style.display = '';
+    _renderRelatedScholarships('uc-related-scholarships', guide.related_scholarships);
 
     // UCAS score badge
     if (guide.total_ucas != null) {
@@ -2976,12 +3012,46 @@ document.getElementById('find-scholarships-btn').addEventListener('click', async
                     <p class="uni-notes"><strong>Coverage:</strong> ${_esc(m.coverage)}</p>
                     <p class="uni-notes"><strong>Deadline:</strong> ${_esc(m.deadline_note)}</p>
                     <p class="uni-notes">${_esc(m.match_reason)}</p>
+                    ${m.id && m.deadline_date ? `
+                        <button type="button" class="btn btn-ghost scholarship-remind-btn" data-scholarship-id="${m.id}" style="margin-top:8px">
+                            <i data-lucide="bell" style="width:14px;height:14px"></i><span>Remind me before the deadline</span>
+                        </button>` : ''}
                 </div>
             </div>`;
     }).join('');
 
     document.getElementById('scholarships-results-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
     lucide.createIcons();
+});
+
+async function _handleScholarshipRemindClick(btn) {
+    const auth = authLoad();
+    if (!auth?.token) return;
+    btn.disabled = true;
+    try {
+        const res = await fetch(`${API_BASE}/api/scholarships/${btn.dataset.scholarshipId}/remind`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${auth.token}` },
+        });
+        if (res.ok) {
+            btn.innerHTML = '<i data-lucide="bell-ring" style="width:14px;height:14px"></i><span>We\'ll email you before the deadline</span>';
+            lucide.createIcons();
+        } else {
+            btn.disabled = false;
+            const data = await res.json().catch(() => ({}));
+            showNoticeModal(data.detail || 'Could not set a reminder.', 'Reminder Failed');
+        }
+    } catch {
+        btn.disabled = false;
+        showNoticeModal('Network error — please try again.', 'Reminder Failed');
+    }
+}
+
+['scholarships-list', 'al-related-scholarships', 'uc-related-scholarships'].forEach(id => {
+    document.getElementById(id)?.addEventListener('click', e => {
+        const btn = e.target.closest('.scholarship-remind-btn');
+        if (btn) _handleScholarshipRemindClick(btn);
+    });
 });
 
 // ============================================================

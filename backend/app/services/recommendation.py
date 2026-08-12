@@ -7,7 +7,7 @@ from app.models import Subject, SubjectPrerequisite
 from app.schemas import (
     RecommendationRequest, RecommendationResponse, StressBreakdown,
     PrerequisiteAlert, EquivalenceResult, FuturePathwaysMap,
-    UniversityGuide, UniversityOption
+    UniversityGuide, UniversityOption, RelatedScholarship,
 )
 from app.services import llama_service
 
@@ -2759,6 +2759,18 @@ def build_university_guide(request: RecommendationRequest, db: Session) -> Unive
         if top_missing:
             gap += f"To move from Reach to Match: {'; '.join(top_missing[:2])}."
 
+    # Cross-link scholarships offered by the same destination country — the
+    # Scholarship Finder and University Guide were previously fully disconnected.
+    from app.models import Scholarship
+    related_scholarships = [
+        RelatedScholarship(
+            id=s.id, name=s.name, provider=s.provider, deadline_note=s.deadline_note,
+            deadline_date=s.deadline_date.isoformat() if s.deadline_date else None,
+            official_url=s.official_url,
+        )
+        for s in db.query(Scholarship).filter(Scholarship.country == destination).all()
+    ]
+
     return UniversityGuide(
         career_track=career,
         strong_subjects=strong,
@@ -2766,6 +2778,7 @@ def build_university_guide(request: RecommendationRequest, db: Session) -> Unive
         recommendations=recommendations,
         gap_analysis=gap,
         total_ucas=total_ucas,
+        related_scholarships=related_scholarships,
     )
 
 

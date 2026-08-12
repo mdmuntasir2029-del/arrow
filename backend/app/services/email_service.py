@@ -46,6 +46,28 @@ def _build_otp_message(code: str) -> tuple[str, str, str]:
     return subject, plain, html
 
 
+def build_scholarship_reminder_message(scholarship_name: str, deadline_label: str, official_url: str) -> tuple[str, str, str]:
+    subject = f"Arrow — {scholarship_name} deadline is coming up"
+    plain = (
+        f"The application deadline for \"{scholarship_name}\" is {deadline_label}.\n\n"
+        f"Apply here: {official_url}\n\n"
+        "You're getting this because you asked Arrow to remind you about this scholarship."
+    )
+    html = f"""<!DOCTYPE html>
+<html><body style="font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;padding:40px 24px;color:#1e293b">
+  <h2 style="margin:0 0 8px;color:#4f46e5">Scholarship deadline coming up</h2>
+  <p style="margin:0 0 20px;color:#64748b">The application deadline for:</p>
+  <p style="font-size:1.2rem;font-weight:700;margin:0 0 8px">{scholarship_name}</p>
+  <p style="margin:0 0 24px;color:#1e293b">is <strong>{deadline_label}</strong>.</p>
+  <a href="{official_url}" style="display:inline-block;background:#4f46e5;color:#fff;text-decoration:none;
+     padding:10px 20px;border-radius:8px;font-weight:600">Apply now</a>
+  <p style="margin-top:28px;font-size:.82rem;color:#94a3b8">
+    You're getting this because you asked Arrow to remind you about this scholarship.
+  </p>
+</body></html>"""
+    return subject, plain, html
+
+
 def _send_via_brevo(to_email: str, subject: str, plain: str, html: str) -> None:
     """Sends via Brevo's HTTP API (plain HTTPS, port 443) instead of SMTP —
     Railway blocks outbound SMTP entirely (ports 587 and 465 both time out),
@@ -157,13 +179,15 @@ def _send_via_smtp(to_email: str, subject: str, plain: str, html: str) -> None:
         raise EmailDeliveryError(f"Could not reach the email server ({SMTP_HOST}:{SMTP_PORT}): {exc}") from exc
 
 
-def send_otp_email(to_email: str, code: str) -> None:
-    """Send a password-reset OTP. Falls back to stdout when nothing is configured."""
+def send_email(to_email: str, subject: str, plain: str, html: str, *, log_label: str = "Email") -> None:
+    """
+    Generic email send, used by send_otp_email and by scholarship deadline
+    reminders. Falls back to stdout when no provider is configured (local dev).
+    Checked in priority order: Brevo, then SendGrid, then SMTP.
+    """
     if not BREVO_API_KEY and not SENDGRID_API_KEY and not (SMTP_USER and SMTP_PASS):
-        print(f"[Arrow OTP] Reset code for {to_email}: {code}", flush=True)
+        print(f"[Arrow {log_label}] To {to_email}: {subject}\n{plain}", flush=True)
         return
-
-    subject, plain, html = _build_otp_message(code)
 
     if BREVO_API_KEY:
         _send_via_brevo(to_email, subject, plain, html)
@@ -171,3 +195,9 @@ def send_otp_email(to_email: str, code: str) -> None:
         _send_via_sendgrid(to_email, subject, plain, html)
     else:
         _send_via_smtp(to_email, subject, plain, html)
+
+
+def send_otp_email(to_email: str, code: str) -> None:
+    """Send a password-reset OTP."""
+    subject, plain, html = _build_otp_message(code)
+    send_email(to_email, subject, plain, html, log_label="OTP")

@@ -113,6 +113,9 @@ class Scholarship(Base):
     coverage            = Column(Text, nullable=False)          # what it pays for/how much
     eligibility_summary = Column(Text, nullable=False)
     deadline_note       = Column(Text, nullable=False, default="")  # typical annual application window
+    deadline_date       = Column(DateTime(timezone=True), nullable=True)  # next confirmed occurrence, only set when the
+                                                                            # scholarship has one real fixed date (not
+                                                                            # embassy/institution-variable) — see seed.py
     tags_json           = Column(Text, nullable=False, default="[]")  # e.g. ["merit","STEM","developing-country-nationals"]
     official_url        = Column(String(300), nullable=False)
 
@@ -245,3 +248,20 @@ class SavedResult(Base):
 
 
 Index("ix_saved_results_user_kind_created", SavedResult.user_id, SavedResult.kind, SavedResult.created_at)
+
+
+class ScholarshipReminder(Base):
+    """
+    A user's opt-in to get an email reminder ahead of a scholarship's deadline.
+    Only meaningful for scholarships with a real deadline_date — there's
+    nothing to schedule a reminder against otherwise. sent_at is set once the
+    reminder has actually gone out, so the daily scheduler doesn't re-send it.
+    """
+    __tablename__ = "scholarship_reminders"
+    __table_args__ = (UniqueConstraint("user_id", "scholarship_id", name="uq_scholarship_reminder_user_scholarship"),)
+
+    id             = Column(Integer, primary_key=True, autoincrement=True)
+    user_id        = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    scholarship_id = Column(Integer, ForeignKey("scholarships.id", ondelete="CASCADE"), nullable=False, index=True)
+    sent_at        = Column(DateTime(timezone=True), nullable=True)
+    created_at     = Column(DateTime(timezone=True), server_default=func.now())

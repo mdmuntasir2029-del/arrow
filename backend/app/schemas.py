@@ -56,6 +56,17 @@ class RecommendationRequest(BaseModel):
     selected_subjects: List[str]
 
 # ── Advisor response ──────────────────────────────────────────────────────────
+# Lightweight scholarship reference used to cross-link matching scholarships
+# into the University Guide (not the full match-scoring shape in the
+# Scholarship finder section below).
+class RelatedScholarship(BaseModel):
+    id: int
+    name: str
+    provider: str
+    deadline_note: str
+    deadline_date: Optional[str] = None
+    official_url: str
+
 class PrerequisiteAlert(BaseModel):
     subject_code: str
     subject_name: str
@@ -107,6 +118,7 @@ class UniversityGuide(BaseModel):
     recommendations: List[UniversityOption]
     gap_analysis: str
     total_ucas: int = 0
+    related_scholarships: List[RelatedScholarship] = []
 
 class RecommendationResponse(BaseModel):
     compatibility_score: float
@@ -173,6 +185,7 @@ class ScholarshipSchema(BaseModel):
     coverage: str
     eligibility_summary: str
     deadline_note: str
+    deadline_date: Optional[str] = None   # only set for scholarships with one real fixed date — see seed.py
     official_url: str
 
     class Config:
@@ -188,11 +201,13 @@ class ScholarshipMatchRequest(BaseModel):
     financial_need: str = "Somewhat important"
 
 class ScholarshipMatch(BaseModel):
+    id: Optional[int] = None
     name: str
     country: str
     provider: str
     coverage: str
     deadline_note: str
+    deadline_date: Optional[str] = None
     official_url: str
     fit_score: int
     match_reason: str
@@ -200,6 +215,16 @@ class ScholarshipMatch(BaseModel):
 class ScholarshipMatchResponse(BaseModel):
     matches: List[ScholarshipMatch]
     summary: str
+
+class ScholarshipReminderCreate(BaseModel):
+    scholarship_id: int
+
+class ScholarshipReminderSchema(BaseModel):
+    id: int
+    scholarship_id: int
+    scholarship_name: str
+    deadline_date: Optional[str] = None
+    sent_at: Optional[str] = None
 
 # ── Script diagnostics ────────────────────────────────────────────────────────
 class DiagnosticResult(BaseModel):

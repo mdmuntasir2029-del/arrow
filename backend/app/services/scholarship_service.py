@@ -36,8 +36,9 @@ def _fallback_response(scholarships) -> ScholarshipMatchResponse:
     return ScholarshipMatchResponse(
         matches=[
             ScholarshipMatch(
-                name=s.name, country=s.country, provider=s.provider, coverage=s.coverage,
-                deadline_note=s.deadline_note, official_url=s.official_url, fit_score=0,
+                id=s.id, name=s.name, country=s.country, provider=s.provider, coverage=s.coverage,
+                deadline_note=s.deadline_note, deadline_date=s.deadline_date.isoformat() if s.deadline_date else None,
+                official_url=s.official_url, fit_score=0,
                 match_reason="Automatic matching is temporarily unavailable — showing the full scholarship "
                               "directory unranked. Please check eligibility on the official page.",
             )
@@ -69,7 +70,9 @@ def match_scholarships(request: ScholarshipMatchRequest, db: Session) -> Scholar
             {
                 "name": s.name, "country": s.country, "provider": s.provider,
                 "coverage": s.coverage, "eligibility_summary": s.eligibility_summary,
-                "deadline_note": s.deadline_note, "tags": json.loads(s.tags_json),
+                "deadline_note": s.deadline_note,
+                "deadline_date": s.deadline_date.date().isoformat() if s.deadline_date else None,
+                "tags": json.loads(s.tags_json),
             }
             for s in scholarships
         ],
@@ -90,8 +93,9 @@ def match_scholarships(request: ScholarshipMatchRequest, db: Session) -> Scholar
             if not isinstance(match_reason, str) or not match_reason:
                 continue
             matches_by_name[s.name] = ScholarshipMatch(
-                name=s.name, country=s.country, provider=s.provider, coverage=s.coverage,
-                deadline_note=s.deadline_note, official_url=s.official_url,
+                id=s.id, name=s.name, country=s.country, provider=s.provider, coverage=s.coverage,
+                deadline_note=s.deadline_note, deadline_date=s.deadline_date.isoformat() if s.deadline_date else None,
+                official_url=s.official_url,
                 fit_score=fit_score, match_reason=match_reason,
             )
         if not matches_by_name:

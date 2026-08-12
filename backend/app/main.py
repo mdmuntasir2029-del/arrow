@@ -1,9 +1,11 @@
+import asyncio
 import hashlib
 import json
 import logging
 import os
 import secrets
 import time
+from datetime import datetime, timedelta, timezone
 from fastapi import FastAPI, Depends, File, Form, Request, UploadFile, HTTPException, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -16,8 +18,8 @@ from typing import List, Optional
 
 logger = logging.getLogger(__name__)
 
-from app.core.database import get_db, Base, engine, DATABASE_URL
-from app.models import Subject, SubjectStats, UniversityEntry, User, ActivityLog, QsUniversity, Scholarship, MockQuestion, AcademicRecord, SavedResult
+from app.core.database import get_db, Base, engine, DATABASE_URL, SessionLocal
+from app.models import Subject, SubjectStats, UniversityEntry, User, ActivityLog, QsUniversity, Scholarship, MockQuestion, AcademicRecord, SavedResult, ScholarshipReminder
 from app.schemas import (
     SubjectSchema, SubjectStatsSchema, RecommendationRequest,
     RecommendationResponse, DiagnosticResult,
@@ -35,6 +37,7 @@ from app.schemas import (
     AcademicRecordItem, AcademicProfileResponse, AcademicProfileReplaceRequest,
     ShareResponse, SharedResultResponse, SavedResultListItem, OverviewResponse,
     NotesQuizSaveRequest, NotesQuizSaveResponse,
+    ScholarshipReminderCreate, ScholarshipReminderSchema,
 )
 from app.services.recommendation import get_recommendations_workflow
 from app.services.ocr_service import parse_transcript_with_llm, diagnose_handwritten_script_with_llm, NoHandwritingDetectedError
@@ -43,7 +46,7 @@ from app.services.chat_service import chat_with_llm
 from app.services.scholarship_service import match_scholarships
 from app.services.mock_test_service import list_mock_subjects, start_mock_test, submit_mock_test
 from app.services.auth_service import hash_password, verify_password, create_token, get_current_user, get_optional_user, get_current_token, revoke_token
-from app.services.email_service import send_otp_email, EmailDeliveryError
+from app.services.email_service import send_otp_email, send_email, build_scholarship_reminder_message, EmailDeliveryError
 from app.services.results_service import save_result, get_latest_result, list_results
 
 # In-memory OTP store: email → {code, expires_at_unix, attempts_left}
@@ -89,6 +92,7 @@ def _run_column_migrations():
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS is_suspended BOOLEAN NOT NULL DEFAULT FALSE",
             "ALTER TABLE university_entries ADD COLUMN IF NOT EXISTS website_url VARCHAR(500)",
             "ALTER TABLE scholarships ADD COLUMN IF NOT EXISTS deadline_note TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE scholarships ADD COLUMN IF NOT EXISTS deadline_date TIMESTAMPTZ",
         ]
         if pg
         else [
@@ -98,6 +102,7 @@ def _run_column_migrations():
             "ALTER TABLE users ADD COLUMN is_suspended INTEGER NOT NULL DEFAULT 0",
             "ALTER TABLE university_entries ADD COLUMN website_url TEXT",
             "ALTER TABLE scholarships ADD COLUMN deadline_note TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE scholarships ADD COLUMN deadline_date TEXT",
         ]
     )
     with engine.connect() as conn:
@@ -112,14 +117,72 @@ def _run_column_migrations():
                     pass
 
 
+REMINDER_WINDOW_DAYS = 14
+REMINDER_CHECK_INTERVAL_SECONDS = 24 * 3600
+
+
+def _as_aware_utc(dt: datetime) -> datetime:
+    """SQLite drops tzinfo on read (Postgres doesn't) — normalize either case
+    to an aware UTC datetime so comparisons never raise naive-vs-aware errors."""
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
+def _check_and_send_scholarship_reminders() -> None:
+    """
+    Sends a reminder email for any opted-in scholarship whose deadline_date
+    falls within REMINDER_WINDOW_DAYS and hasn't been sent yet. Reminders for
+    deadlines that have already passed by the time we check are just marked
+    sent (skipped) rather than emailed — nothing useful to remind about.
+    """
+    db = SessionLocal()
+    try:
+        now = datetime.now(timezone.utc)
+        window_end = now + timedelta(days=REMINDER_WINDOW_DAYS)
+        due = (
+            db.query(ScholarshipReminder, Scholarship, User)
+            .join(Scholarship, ScholarshipReminder.scholarship_id == Scholarship.id)
+            .join(User, ScholarshipReminder.user_id == User.id)
+            .filter(ScholarshipReminder.sent_at.is_(None))
+            .filter(Scholarship.deadline_date.isnot(None))
+            .all()
+        )
+        due = [row for row in due if _as_aware_utc(row[1].deadline_date) <= window_end]
+        for reminder, scholarship, user in due:
+            if _as_aware_utc(scholarship.deadline_date) >= now:
+                try:
+                    deadline_label = scholarship.deadline_date.strftime("%d %B %Y")
+                    subject, plain, html = build_scholarship_reminder_message(
+                        scholarship.name, deadline_label, scholarship.official_url
+                    )
+                    send_email(user.email, subject, plain, html, log_label="Scholarship Reminder")
+                except Exception as exc:
+                    logger.warning(f"Could not send scholarship reminder to {user.email}: {exc}")
+                    continue  # leave sent_at unset so it's retried on the next check
+            reminder.sent_at = now
+        if due:
+            db.commit()
+    finally:
+        db.close()
+
+
+async def _scholarship_reminder_loop() -> None:
+    while True:
+        try:
+            _check_and_send_scholarship_reminders()
+        except Exception:
+            logger.error("Scholarship reminder check failed", exc_info=True)
+        await asyncio.sleep(REMINDER_CHECK_INTERVAL_SECONDS)
+
+
 @app.on_event("startup")
-def on_startup():
+async def on_startup():
     from app.seed import seed_database
     # Migrations first so models with new columns can be queried during seeding.
     # For fresh installs the ALTER TABLEs fail silently (tables don't exist yet);
     # create_all inside seed_database() then builds them with the full schema.
     _run_column_migrations()
     seed_database()
+    asyncio.create_task(_scholarship_reminder_loop())
 
 # CORS — pinned to the actual frontend origins (production + local dev), not a wildcard.
 # The frontend is normally served from the same origin as this API, so this mostly matters
@@ -473,6 +536,57 @@ def match_scholarships_endpoint(
     except Exception as e:
         logger.error(f"Scholarship matching failed: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Scholarship matching failed. Please try again.")
+
+
+@app.post("/api/scholarships/{scholarship_id}/remind", response_model=ScholarshipReminderSchema, status_code=201)
+def create_scholarship_reminder(scholarship_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    scholarship = db.query(Scholarship).filter(Scholarship.id == scholarship_id).first()
+    if not scholarship:
+        raise HTTPException(status_code=404, detail="Scholarship not found")
+    if not scholarship.deadline_date:
+        raise HTTPException(status_code=400, detail="This scholarship doesn't have a confirmed deadline date to remind you about.")
+
+    existing = db.query(ScholarshipReminder).filter(
+        ScholarshipReminder.user_id == current_user.id,
+        ScholarshipReminder.scholarship_id == scholarship_id,
+    ).first()
+    reminder = existing or ScholarshipReminder(user_id=current_user.id, scholarship_id=scholarship_id)
+    if not existing:
+        db.add(reminder)
+        db.commit()
+        db.refresh(reminder)
+    return ScholarshipReminderSchema(
+        id=reminder.id, scholarship_id=scholarship.id, scholarship_name=scholarship.name,
+        deadline_date=scholarship.deadline_date.isoformat(),
+        sent_at=reminder.sent_at.isoformat() if reminder.sent_at else None,
+    )
+
+
+@app.delete("/api/scholarships/{scholarship_id}/remind", status_code=204)
+def delete_scholarship_reminder(scholarship_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    db.query(ScholarshipReminder).filter(
+        ScholarshipReminder.user_id == current_user.id,
+        ScholarshipReminder.scholarship_id == scholarship_id,
+    ).delete(synchronize_session=False)
+    db.commit()
+
+
+@app.get("/api/scholarships/reminders", response_model=List[ScholarshipReminderSchema])
+def list_scholarship_reminders(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    rows = (
+        db.query(ScholarshipReminder, Scholarship)
+        .join(Scholarship, ScholarshipReminder.scholarship_id == Scholarship.id)
+        .filter(ScholarshipReminder.user_id == current_user.id)
+        .all()
+    )
+    return [
+        ScholarshipReminderSchema(
+            id=reminder.id, scholarship_id=scholarship.id, scholarship_name=scholarship.name,
+            deadline_date=scholarship.deadline_date.isoformat() if scholarship.deadline_date else None,
+            sent_at=reminder.sent_at.isoformat() if reminder.sent_at else None,
+        )
+        for reminder, scholarship in rows
+    ]
 
 
 # ── Auth ──────────────────────────────────────────────────────────────────────
