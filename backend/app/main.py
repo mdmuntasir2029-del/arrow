@@ -40,7 +40,7 @@ from app.schemas import (
     ScholarshipReminderCreate, ScholarshipReminderSchema,
 )
 from app.services.recommendation import get_recommendations_workflow
-from app.services.ocr_service import parse_transcript_with_llm, diagnose_handwritten_script_with_llm, NoHandwritingDetectedError
+from app.services.ocr_service import parse_transcript_with_llm, diagnose_handwritten_script_with_llm, NoHandwritingDetectedError, OcrFallbackTriggered
 from app.services.notes_service import generate_questions_from_notes, check_short_answer, NoHandwritingDetectedError as NoNotesHandwritingDetectedError
 from app.services.chat_service import chat_with_llm
 from app.services.scholarship_service import match_scholarships
@@ -263,6 +263,15 @@ async def upload_transcript(
             "parsed_subjects": parsed_grades,
             "confidence": confidence
         }
+    except OcrFallbackTriggered as ocr:
+        return {
+            "success": True,
+            "filename": file.filename,
+            "parsed_subjects": {},
+            "confidence": 0.0,
+            "ocr_fallback": True,
+            "raw_text": ocr.raw_text,
+        }
     except HTTPException:
         raise
     except Exception as e:
@@ -299,6 +308,8 @@ async def upload_diagnostics(
         return analysis
     except NoHandwritingDetectedError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    except OcrFallbackTriggered as ocr:
+        return DiagnosticResult(ocr_fallback=True, raw_text=ocr.raw_text)
     except HTTPException:
         raise
     except Exception as e:
@@ -333,6 +344,8 @@ async def generate_questions(
         return result
     except NoNotesHandwritingDetectedError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    except OcrFallbackTriggered as ocr:
+        return NotesQuestionsResult(ocr_fallback=True, raw_text=ocr.raw_text)
     except HTTPException:
         raise
     except Exception as e:

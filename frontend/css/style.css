@@ -4572,6 +4572,27 @@ input::placeholder, textarea::placeholder { color: #94a3b8; opacity: 1; }
 
 #chat-send-btn:disabled { opacity: .5; cursor: default; }
 
+/* ── OCR-only fallback notice (AI analysis unavailable) ── */
+.ocr-fallback-box {
+    margin-top: 12px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    background: rgba(245, 158, 11, .08);
+    border: 1px solid rgba(245, 158, 11, .3);
+}
+.ocr-fallback-box .ocr-fallback-title {
+    display: flex; align-items: center; gap: 8px;
+    color: #f59e0b; font-weight: 600; font-size: .85rem; margin-bottom: 8px;
+}
+.ocr-fallback-box .ocr-fallback-note {
+    font-size: .8rem; color: var(--text-secondary); margin-bottom: 10px;
+}
+.ocr-fallback-box textarea {
+    width: 100%; min-height: 160px; font-family: ui-monospace, monospace; font-size: .8rem;
+    padding: 10px; border-radius: 8px; background: var(--bg-secondary);
+    color: var(--text-primary); border: 1px solid var(--border-color); resize: vertical;
+}
+
 /* ── Public Share view (/share/{slug}) ── */
 #shared-result-view {
     min-height: 100vh;

@@ -14,6 +14,73 @@ class NoHandwritingDetectedError(Exception):
     """Raised when the model determines the uploaded page has no analysable handwritten content."""
     pass
 
+
+class OcrFallbackUnavailable(Exception):
+    """Raised when even the local Tesseract fallback can't produce text (binary
+    missing on this host, or extraction itself failed) — nothing more we can do."""
+
+
+class OcrFallbackTriggered(Exception):
+    """Not a real error — signals to the API layer that the AI call failed but
+    a raw-text local OCR fallback succeeded. Carries the extracted text so the
+    endpoint can return it instead of a hard failure."""
+    def __init__(self, raw_text: str):
+        self.raw_text = raw_text
+        super().__init__("AI analysis unavailable; local OCR fallback text extracted instead.")
+
+
+def extract_text_with_tesseract(file_bytes: bytes, filename: str = "", content_type: str = "") -> str:
+    """
+    Local, zero-API-dependency OCR fallback for when the AI vision API is
+    down/unconfigured/erroring — genuinely resilient to an Anthropic outage,
+    unlike retrying against the same provider. Handles both images (PIL +
+    pytesseract) and PDFs (rendered page-by-page via PyMuPDF, then OCR'd).
+    Raises OcrFallbackUnavailable if the tesseract binary isn't installed on
+    this host or extraction otherwise fails/finds no text.
+    """
+    try:
+        import pytesseract
+        from PIL import Image
+        from io import BytesIO
+
+        is_pdf = content_type == "application/pdf" or (filename or "").lower().endswith(".pdf")
+        if is_pdf:
+            import fitz  # PyMuPDF
+            texts = []
+            with fitz.open(stream=file_bytes, filetype="pdf") as doc:
+                for page in doc:
+                    pix = page.get_pixmap(dpi=200)
+                    img = Image.open(BytesIO(pix.tobytes("png")))
+                    texts.append(pytesseract.image_to_string(img))
+            text = "\n\n".join(t.strip() for t in texts if t.strip())
+        else:
+            with Image.open(BytesIO(file_bytes)) as img:
+                text = pytesseract.image_to_string(img)
+
+        text = text.strip()
+        if not text:
+            raise OcrFallbackUnavailable("No text could be extracted from this file.")
+        return text
+    except OcrFallbackUnavailable:
+        raise
+    except Exception as e:
+        logger.warning(f"Tesseract OCR fallback unavailable: {e}")
+        raise OcrFallbackUnavailable(str(e)) from e
+
+
+def _fall_back_to_ocr_or_reraise(image_bytes: bytes, filename: str, content_type: str, original_exc: Exception):
+    """
+    Call this from an `except` block on an AI-call failure. Tries the local
+    OCR fallback; if that also fails, re-raises original_exc unchanged so
+    existing error handling/messages are untouched when there's truly nothing
+    else to offer. Always raises — never returns normally.
+    """
+    try:
+        raw_text = extract_text_with_tesseract(image_bytes, filename, content_type)
+    except OcrFallbackUnavailable:
+        raise original_exc
+    raise OcrFallbackTriggered(raw_text)
+
 _GRADE_MAP = {
     # Cambridge / IGCSE letter grades
     "a+": "A*", "a*": "A*",
@@ -208,7 +275,10 @@ def parse_transcript_with_llm(image_bytes: bytes, filename: str, content_type: s
     client = _get_client()
 
     if client is None:
-        raise RuntimeError("ANTHROPIC_API_KEY is not configured — cannot parse transcript.")
+        _fall_back_to_ocr_or_reraise(
+            image_bytes, filename, content_type,
+            RuntimeError("ANTHROPIC_API_KEY is not configured — cannot parse transcript."),
+        )
 
     raw = ""
     try:
@@ -244,10 +314,10 @@ def parse_transcript_with_llm(image_bytes: bytes, filename: str, content_type: s
 
     except json.JSONDecodeError as e:
         logger.error(f"Transcript JSON decode error: {e} | raw={raw!r:.200}")
-        raise
+        _fall_back_to_ocr_or_reraise(image_bytes, filename, content_type, e)
     except Exception as e:
         logger.error(f"Transcript parse error: {e}")
-        raise
+        _fall_back_to_ocr_or_reraise(image_bytes, filename, content_type, e)
 
 
 def _build_few_shot_block(db) -> str:
@@ -728,7 +798,10 @@ def diagnose_handwritten_script_with_llm(
     board = board_system if board_system in _BOARD_SYSTEM_PROMPTS else "cambridge_ol"
 
     if client is None:
-        raise RuntimeError("ANTHROPIC_API_KEY is not configured — cannot analyse script.")
+        _fall_back_to_ocr_or_reraise(
+            image_bytes, filename, content_type,
+            RuntimeError("ANTHROPIC_API_KEY is not configured — cannot analyse script."),
+        )
 
     if _is_blank_image(image_bytes, filename, content_type):
         raise NoHandwritingDetectedError("This page appears to be blank.")
@@ -799,6 +872,8 @@ def diagnose_handwritten_script_with_llm(
 
         return result
 
+    except NoHandwritingDetectedError:
+        raise  # deliberate content signal, not a failure — never falls back to OCR
     except Exception as e:
         logger.error(f"Claude diagnostics error: {e}")
-        raise
+        _fall_back_to_ocr_or_reraise(image_bytes, filename, content_type, e)

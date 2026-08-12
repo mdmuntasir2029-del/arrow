@@ -228,7 +228,7 @@ class ScholarshipReminderSchema(BaseModel):
 
 # ── Script diagnostics ────────────────────────────────────────────────────────
 class DiagnosticResult(BaseModel):
-    question_context: str
+    question_context: str = ""
     question_type: Optional[str] = None    # "MCQ" | "Structured"
     total_questions: Optional[int] = None
     # MCQ papers: list of {question_no, question_text, options, correct_answer, explanation}
@@ -236,11 +236,17 @@ class DiagnosticResult(BaseModel):
     # Structured papers: list of {question_no, question_topic, student_answer,
     #                              command_word, gap_type, explanation, remediation_tips}
     structured_analysis: Optional[List] = None
+    # Set when the AI analysis was unavailable and a local OCR fallback extracted
+    # raw text instead — the frontend shows a distinct "text only" view for this.
+    ocr_fallback: bool = False
+    raw_text: Optional[str] = None
 
 # ── Notes → practice questions ─────────────────────────────────────────────────
 class NotesQuestionsResult(BaseModel):
-    topic_summary: str
-    questions: List[Dict]  # {question_no, question_type, question_text, options, correct_answer, explanation}
+    topic_summary: str = ""
+    questions: List[Dict] = []  # {question_no, question_type, question_text, options, correct_answer, explanation}
+    ocr_fallback: bool = False
+    raw_text: Optional[str] = None
 
 class NotesAnswerCheckRequest(BaseModel):
     question_text: str

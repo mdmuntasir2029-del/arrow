@@ -15,3 +15,5 @@ passlib>=1.7.4
 psycopg2-binary>=2.9.0
 Pillow>=10.0.0  # blank-image pre-check (ocr_service.py, notes_service.py)
 slowapi>=0.1.9  # rate limiting on auth endpoints
+pytesseract>=0.3.10  # local OCR fallback when the AI vision API is unavailable (needs the tesseract system binary — see nixpacks.toml)
+PyMuPDF>=1.24.0  # renders PDF pages to images for the OCR fallback, pure-wheel (no system dependency, unlike poppler)

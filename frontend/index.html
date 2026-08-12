@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7/css/flag-icons.min.css">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="css/style.css?v=52">
+    <link rel="stylesheet" href="css/style.css?v=53">
 </head>
 <body>
     <div class="app-container">
@@ -661,6 +661,7 @@
                             <input type="file" id="transcript-file-input" accept="image/*,application/pdf" style="display: none;">
                             <span class="file-info" id="transcript-file-info"></span>
                         </div>
+                        <div id="transcript-ocr-fallback" class="ocr-fallback-box" style="display:none"></div>
 
                         <div class="manual-input-area">
                             <div class="section-title">
@@ -949,6 +950,7 @@
                             <input type="file" id="al-transcript-file-input" accept="image/*,application/pdf" style="display:none;">
                             <span class="file-info" id="al-transcript-file-info"></span>
                         </div>
+                        <div id="al-transcript-ocr-fallback" class="ocr-fallback-box" style="display:none"></div>
                         <div class="manual-input-area">
                             <div class="section-title">
                                 <h4>O Level Grade Ledger</h4>
@@ -1315,6 +1317,9 @@
 
                             <!-- Structured Q&A per-question cards (rendered by JS) -->
                             <div id="diag-structured-block" style="display:none"></div>
+
+                            <!-- AI-unavailable OCR-only fallback (rendered by JS) -->
+                            <div id="diag-ocr-fallback" class="ocr-fallback-box" style="display:none"></div>
                         </div>
                     </div>
                 </div>
@@ -1387,11 +1392,12 @@
                                 <h3>Practice Quiz</h3>
                                 <span class="badge badge-info" id="notes-quiz-count-badge">—</span>
                             </div>
-                            <div class="eval-section">
+                            <div class="eval-section" id="notes-quiz-summary-section">
                                 <span class="section-label">What These Notes Cover</span>
                                 <div class="eval-box" id="notes-quiz-summary">—</div>
                             </div>
                             <div id="notes-quiz-block"></div>
+                            <div id="notes-quiz-ocr-fallback" class="ocr-fallback-box" style="display:none"></div>
                         </div>
                     </div>
                 </div>
@@ -2303,6 +2309,6 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="js/app.js?v=63"></script>
+    <script src="js/app.js?v=64"></script>
 </body>
 </html>

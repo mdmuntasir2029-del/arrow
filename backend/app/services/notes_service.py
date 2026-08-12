@@ -6,6 +6,7 @@ import logging
 from typing import Any, Dict, List, Tuple
 
 from app.services import llama_service
+from app.services.ocr_service import extract_text_with_tesseract, OcrFallbackUnavailable, OcrFallbackTriggered
 
 logger = logging.getLogger(__name__)
 
@@ -15,6 +16,23 @@ ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
 class NoHandwritingDetectedError(Exception):
     """Raised when the model determines the uploaded pages show no analysable handwritten notes."""
     pass
+
+
+def _fall_back_to_ocr_or_reraise(images: List[Tuple[bytes, str, str]], original_exc: Exception):
+    """Same fallback contract as ocr_service._fall_back_to_ocr_or_reraise, but
+    runs across every uploaded page and joins the extracted text. Always
+    raises — either OcrFallbackTriggered (fallback text) or original_exc
+    unchanged (Tesseract also unavailable)."""
+    texts = []
+    for file_bytes, filename, content_type in images:
+        try:
+            texts.append(extract_text_with_tesseract(file_bytes, filename, content_type))
+        except OcrFallbackUnavailable:
+            continue
+    combined = "\n\n---\n\n".join(texts)
+    if not combined.strip():
+        raise original_exc
+    raise OcrFallbackTriggered(combined)
 
 _client = None
 
@@ -137,7 +155,7 @@ def generate_questions_from_notes(
     """
     client = _get_client()
     if client is None:
-        raise RuntimeError("ANTHROPIC_API_KEY is not configured — cannot generate questions.")
+        _fall_back_to_ocr_or_reraise(images, RuntimeError("ANTHROPIC_API_KEY is not configured — cannot generate questions."))
 
     if images and all(_is_blank_image(fb, fn, ct) for fb, fn, ct in images):
         raise NoHandwritingDetectedError("These pages appear to be blank.")
@@ -170,9 +188,11 @@ def generate_questions_from_notes(
             raise NoHandwritingDetectedError(note)
 
         return result
+    except NoHandwritingDetectedError:
+        raise  # deliberate content signal, not a failure — never falls back to OCR
     except Exception as e:
         logger.error(f"Notes question generation error: {e}")
-        raise
+        _fall_back_to_ocr_or_reraise(images, e)
 
 
 _CHECK_SYSTEM_PROMPT = """You are grading a student's short-answer response against a model answer. \

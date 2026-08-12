@@ -1294,15 +1294,37 @@ transcriptFileInput.addEventListener('change', () => {
     if (transcriptFileInput.files.length) handleTranscriptFile(transcriptFileInput.files[0]);
 });
 
+// Shared by all three AI-upload flows: when the AI analysis API is down but a
+// local OCR fallback extracted raw text, show it plainly instead of the
+// normal structured result — so the student isn't just stuck with an error.
+function _renderOcrFallback(containerId, rawText) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    el.style.display = '';
+    el.innerHTML = `
+        <div class="ocr-fallback-title"><i data-lucide="alert-triangle" style="width:15px;height:15px"></i>AI analysis is temporarily unavailable</div>
+        <p class="ocr-fallback-note">We extracted the raw text from your file with OCR so you're not stuck — please review it and fill in/copy details manually.</p>
+        <textarea readonly>${_esc(rawText || '')}</textarea>`;
+    lucide.createIcons();
+}
+
 async function handleTranscriptFile(file) {
     if (_rejectIfTooLarge(file)) return;
     appState.selectedHistoryFile = file;
     const infoEl = document.getElementById('transcript-file-info');
+    const fallbackEl = document.getElementById('transcript-ocr-fallback');
+    fallbackEl.style.display = 'none';
     infoEl.textContent = `Uploading: ${file.name} — extracting grades...`;
 
     const result = await apiUpload('/api/parser/transcript', file, {}, true);
     resourceStore('transcript', file.name);
     activityLog('transcript_upload', file.name);
+
+    if (result && result.ocr_fallback) {
+        infoEl.innerHTML = `<span style="color:#f59e0b;">&#9888; AI analysis unavailable — showing extracted text below.</span>`;
+        _renderOcrFallback('transcript-ocr-fallback', result.raw_text);
+        return;
+    }
 
     if (result && result.parsed_subjects) {
         const subjects = result.parsed_subjects;
@@ -1779,6 +1801,18 @@ function renderDiagnosticResults(result) {
     document.getElementById('diagnostic-placeholder').classList.add('hidden');
     document.getElementById('diagnostic-content').classList.remove('hidden');
 
+    const fallbackEl = document.getElementById('diag-ocr-fallback');
+    if (result.ocr_fallback) {
+        document.getElementById('diag-context-section').style.display = 'none';
+        document.getElementById('diag-mcq-block').style.display = 'none';
+        document.getElementById('diag-structured-block').style.display = 'none';
+        document.getElementById('diag-type-badge').textContent = 'Text only';
+        _renderOcrFallback('diag-ocr-fallback', result.raw_text);
+        return;
+    }
+    fallbackEl.style.display = 'none';
+    document.getElementById('diag-context-section').style.display = '';
+
     document.getElementById('diag-question').textContent = result.question_context || '';
 
     const isMCQ = result.question_type === 'MCQ';
@@ -1798,8 +1832,22 @@ function renderDiagnosticResults(result) {
 // Build a self-contained HTML string for one diagnostic result (used in multi-page view).
 // Returns a header + context box + a placeholder the caller fills via renderMCQQuiz/renderStructuredQuiz.
 function buildDiagnosticHTML(result) {
-    const isMCQ = result.question_type === 'MCQ';
     const esc = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+    if (result.ocr_fallback) {
+        return `
+            <div class="eval-header">
+                <h3 style="font-size:.95rem">Scripted Report</h3>
+                <span class="badge badge-info">Text only</span>
+            </div>
+            <div class="ocr-fallback-box">
+                <div class="ocr-fallback-title"><i data-lucide="alert-triangle" style="width:15px;height:15px"></i>AI analysis is temporarily unavailable</div>
+                <p class="ocr-fallback-note">We extracted the raw text from this page with OCR so you're not stuck — please review it manually.</p>
+                <textarea readonly>${esc(result.raw_text)}</textarea>
+            </div>`;
+    }
+
+    const isMCQ = result.question_type === 'MCQ';
     const count = isMCQ ? (result.mcq_analysis || []).length : (result.structured_analysis || []).length;
 
     return `
@@ -1842,6 +1890,7 @@ function renderMultiDiagnosticResults(results, filenames) {
             renderStructuredQuiz(result.structured_analysis || [], placeholder, `p${i}`);
         }
     });
+    lucide.createIcons();
 }
 
 // ============================================================
@@ -1956,6 +2005,17 @@ document.getElementById('generate-notes-quiz-btn').addEventListener('click', asy
 function renderNotesQuiz(result) {
     document.getElementById('notes-quiz-placeholder').classList.add('hidden');
     document.getElementById('notes-quiz-content').classList.remove('hidden');
+
+    const fallbackEl = document.getElementById('notes-quiz-ocr-fallback');
+    if (result.ocr_fallback) {
+        document.getElementById('notes-quiz-summary-section').style.display = 'none';
+        document.getElementById('notes-quiz-block').innerHTML = '';
+        document.getElementById('notes-quiz-count-badge').textContent = 'Text only';
+        _renderOcrFallback('notes-quiz-ocr-fallback', result.raw_text);
+        return;
+    }
+    fallbackEl.style.display = 'none';
+    document.getElementById('notes-quiz-summary-section').style.display = '';
     document.getElementById('notes-quiz-summary').textContent = result.topic_summary || '';
 
     const questions = result.questions || [];
@@ -2203,8 +2263,14 @@ alTranscriptFileInput.addEventListener('change', () => { if (alTranscriptFileInp
 async function handleAlTranscriptFile(file) {
     if (_rejectIfTooLarge(file)) return;
     const infoEl = document.getElementById('al-transcript-file-info');
+    document.getElementById('al-transcript-ocr-fallback').style.display = 'none';
     infoEl.textContent = `Uploading: ${file.name} — extracting grades...`;
     const result = await apiUpload('/api/parser/transcript', file, {}, true);
+    if (result && result.ocr_fallback) {
+        infoEl.innerHTML = `<span style="color:#f59e0b;">&#9888; AI analysis unavailable — showing extracted text below.</span>`;
+        _renderOcrFallback('al-transcript-ocr-fallback', result.raw_text);
+        return;
+    }
     if (result && result.parsed_subjects) {
         const subjects = result.parsed_subjects;
         const count = Object.keys(subjects).length;
