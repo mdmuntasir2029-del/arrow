@@ -1,5 +1,6 @@
 import os
 import smtplib
+import socket
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 
@@ -8,6 +9,23 @@ SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
 SMTP_USER = os.getenv("SMTP_USER", "")
 SMTP_PASS = os.getenv("SMTP_PASS", "")
 FROM_EMAIL = os.getenv("FROM_EMAIL", "") or SMTP_USER
+
+
+def _connect_smtp_ipv4(host: str, port: int, timeout: int = 10) -> smtplib.SMTP:
+    """
+    Some hosts (Railway included) only route outbound IPv4, but SMTP hosts like
+    smtp.gmail.com resolve to both an A and an AAAA record — connecting by
+    hostname lets the OS pick the IPv6 address and fail with
+    "Network is unreachable" before credentials are ever checked. Resolve to
+    an IPv4 address explicitly and connect to that, while restoring the
+    original hostname afterwards so STARTTLS still verifies the certificate
+    against "smtp.gmail.com" rather than the raw IP.
+    """
+    ipv4_addr = socket.getaddrinfo(host, port, socket.AF_INET, socket.SOCK_STREAM)[0][4][0]
+    smtp = smtplib.SMTP(timeout=timeout)
+    smtp.connect(ipv4_addr, port)
+    smtp._host = host
+    return smtp
 
 
 def send_otp_email(to_email: str, code: str) -> None:
@@ -42,7 +60,10 @@ def send_otp_email(to_email: str, code: str) -> None:
     msg.attach(MIMEText(plain, "plain"))
     msg.attach(MIMEText(html, "html"))
 
-    with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=10) as smtp:
+    smtp = _connect_smtp_ipv4(SMTP_HOST, SMTP_PORT)
+    try:
         smtp.starttls()
         smtp.login(SMTP_USER, SMTP_PASS)
         smtp.sendmail(FROM_EMAIL, [to_email], msg.as_string())
+    finally:
+        smtp.quit()
