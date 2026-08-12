@@ -4,52 +4,27 @@ import socket
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 
+import httpx
+
+SENDGRID_API_KEY = os.getenv("SENDGRID_API_KEY", "")
+
 SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com")
 SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
 SMTP_USER = os.getenv("SMTP_USER", "")
 SMTP_PASS = os.getenv("SMTP_PASS", "")
-FROM_EMAIL = os.getenv("FROM_EMAIL", "") or SMTP_USER
+FROM_EMAIL = os.getenv("FROM_EMAIL", "") or SMTP_USER or "no-reply@arrow.app"
 
 
 class EmailDeliveryError(Exception):
-    """Raised when the SMTP server couldn't be reached or the connection died
-    mid-handshake (DNS failure / unreachable / timeout / reset) — as opposed to
-    a protocol-level failure like bad credentials — so callers can surface a
-    specific "network issue" message instead of a generic failure."""
+    """Raised when the email couldn't actually be transmitted — SMTP unreachable/
+    timed out, or the SendGrid API unreachable/erroring server-side — as opposed
+    to a config/credential problem (bad API key, unverified sender, wrong SMTP
+    password). Callers surface this specific case as a "network issue" message;
+    everything else just logs server-side and fails silently to the client."""
 
 
-def _connect_smtp(host: str, port: int, timeout: int = 15) -> smtplib.SMTP:
-    """
-    Some hosts (Railway included) only route outbound IPv4, but SMTP hosts like
-    smtp.gmail.com resolve to both an A and an AAAA record — letting the OS
-    pick the IPv6 address causes a hang or "Network is unreachable" before
-    credentials are ever checked. Force IPv4 resolution for the duration of
-    this connection by patching socket.getaddrinfo, so the hostname itself is
-    still used throughout (correct TLS certificate verification either way).
-    Uses implicit TLS (SMTP_SSL) on port 465, STARTTLS on everything else —
-    some networks allow the plain-text handshake through but block/hang on
-    the STARTTLS upgrade specifically, and 465 sidesteps that entirely.
-    """
-    orig_getaddrinfo = socket.getaddrinfo
-
-    def _ipv4_only(h, p, family=0, type=0, proto=0, flags=0):
-        return orig_getaddrinfo(h, p, socket.AF_INET, type, proto, flags)
-
-    socket.getaddrinfo = _ipv4_only
-    try:
-        smtp_cls = smtplib.SMTP_SSL if port == 465 else smtplib.SMTP
-        return smtp_cls(host, port, timeout=timeout)
-    finally:
-        socket.getaddrinfo = orig_getaddrinfo
-
-
-def send_otp_email(to_email: str, code: str) -> None:
-    """Send a password-reset OTP.  Falls back to stdout when SMTP is not configured."""
-    if not SMTP_USER or not SMTP_PASS:
-        print(f"[Arrow OTP] Reset code for {to_email}: {code}", flush=True)
-        return
-
-    subject = f"Arrow — your password reset code"
+def _build_otp_message(code: str) -> tuple[str, str, str]:
+    subject = "Arrow — your password reset code"
     plain = (
         f"Your Arrow password reset code is: {code}\n\n"
         "This code expires in 15 minutes. "
@@ -67,7 +42,66 @@ def send_otp_email(to_email: str, code: str) -> None:
     If you didn't request this, no action is needed — your password has not changed.
   </p>
 </body></html>"""
+    return subject, plain, html
 
+
+def _send_via_sendgrid(to_email: str, subject: str, plain: str, html: str) -> None:
+    """Sends via SendGrid's HTTP API (plain HTTPS, port 443) instead of SMTP —
+    Railway blocks outbound SMTP entirely (ports 587 and 465 both time out),
+    but regular HTTPS requests work fine since the app itself runs on HTTPS."""
+    payload = {
+        "personalizations": [{"to": [{"email": to_email}]}],
+        "from": {"email": FROM_EMAIL, "name": "Arrow"},
+        "subject": subject,
+        "content": [
+            {"type": "text/plain", "value": plain},
+            {"type": "text/html", "value": html},
+        ],
+    }
+    try:
+        resp = httpx.post(
+            "https://api.sendgrid.com/v3/mail/send",
+            json=payload,
+            headers={"Authorization": f"Bearer {SENDGRID_API_KEY}"},
+            timeout=15,
+        )
+    except httpx.TransportError as exc:
+        raise EmailDeliveryError(f"Could not reach SendGrid: {exc}") from exc
+
+    if resp.status_code >= 500:
+        raise EmailDeliveryError(f"SendGrid server error ({resp.status_code}): {resp.text[:300]}")
+    if resp.status_code >= 400:
+        # Config problem (bad API key, unverified sender, bad payload) — not a
+        # network issue, so this stays a generic failure to the caller.
+        raise RuntimeError(f"SendGrid rejected the request ({resp.status_code}): {resp.text[:300]}")
+
+
+def _connect_smtp(host: str, port: int, timeout: int = 15) -> smtplib.SMTP:
+    """
+    Some hosts only route outbound IPv4, but SMTP hosts like smtp.gmail.com
+    resolve to both an A and an AAAA record — letting the OS pick the IPv6
+    address causes a hang or "Network is unreachable" before credentials are
+    ever checked. Force IPv4 resolution for the duration of this connection by
+    patching socket.getaddrinfo, so the hostname itself is still used
+    throughout (correct TLS certificate verification either way). Uses
+    implicit TLS (SMTP_SSL) on port 465, STARTTLS on everything else.
+    """
+    orig_getaddrinfo = socket.getaddrinfo
+
+    def _ipv4_only(h, p, family=0, type=0, proto=0, flags=0):
+        return orig_getaddrinfo(h, p, socket.AF_INET, type, proto, flags)
+
+    socket.getaddrinfo = _ipv4_only
+    try:
+        smtp_cls = smtplib.SMTP_SSL if port == 465 else smtplib.SMTP
+        return smtp_cls(host, port, timeout=timeout)
+    finally:
+        socket.getaddrinfo = orig_getaddrinfo
+
+
+def _send_via_smtp(to_email: str, subject: str, plain: str, html: str) -> None:
+    """Kept as a fallback for hosts that don't block outbound SMTP (e.g. local
+    dev, or non-Railway hosts). Not usable on Railway — see _send_via_sendgrid."""
     msg = MIMEMultipart("alternative")
     msg["Subject"] = subject
     msg["From"] = FROM_EMAIL
@@ -91,3 +125,17 @@ def send_otp_email(to_email: str, code: str) -> None:
         raise  # protocol-level failure (e.g. bad credentials) — not a network issue
     except OSError as exc:
         raise EmailDeliveryError(f"Could not reach the email server ({SMTP_HOST}:{SMTP_PORT}): {exc}") from exc
+
+
+def send_otp_email(to_email: str, code: str) -> None:
+    """Send a password-reset OTP. Falls back to stdout when nothing is configured."""
+    if not SENDGRID_API_KEY and not (SMTP_USER and SMTP_PASS):
+        print(f"[Arrow OTP] Reset code for {to_email}: {code}", flush=True)
+        return
+
+    subject, plain, html = _build_otp_message(code)
+
+    if SENDGRID_API_KEY:
+        _send_via_sendgrid(to_email, subject, plain, html)
+    else:
+        _send_via_smtp(to_email, subject, plain, html)
