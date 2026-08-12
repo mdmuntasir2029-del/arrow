@@ -12,26 +12,35 @@ FROM_EMAIL = os.getenv("FROM_EMAIL", "") or SMTP_USER
 
 
 class EmailDeliveryError(Exception):
-    """Raised when the SMTP server itself couldn't be reached (DNS/network/timeout),
-    as opposed to a protocol-level failure like bad credentials — so callers can
-    surface a specific "network issue" message instead of a generic failure."""
+    """Raised when the SMTP server couldn't be reached or the connection died
+    mid-handshake (DNS failure / unreachable / timeout / reset) — as opposed to
+    a protocol-level failure like bad credentials — so callers can surface a
+    specific "network issue" message instead of a generic failure."""
 
 
-def _connect_smtp_ipv4(host: str, port: int, timeout: int = 10) -> smtplib.SMTP:
+def _connect_smtp(host: str, port: int, timeout: int = 15) -> smtplib.SMTP:
     """
     Some hosts (Railway included) only route outbound IPv4, but SMTP hosts like
-    smtp.gmail.com resolve to both an A and an AAAA record — connecting by
-    hostname lets the OS pick the IPv6 address and fail with
-    "Network is unreachable" before credentials are ever checked. Resolve to
-    an IPv4 address explicitly and connect to that, while restoring the
-    original hostname afterwards so STARTTLS still verifies the certificate
-    against "smtp.gmail.com" rather than the raw IP.
+    smtp.gmail.com resolve to both an A and an AAAA record — letting the OS
+    pick the IPv6 address causes a hang or "Network is unreachable" before
+    credentials are ever checked. Force IPv4 resolution for the duration of
+    this connection by patching socket.getaddrinfo, so the hostname itself is
+    still used throughout (correct TLS certificate verification either way).
+    Uses implicit TLS (SMTP_SSL) on port 465, STARTTLS on everything else —
+    some networks allow the plain-text handshake through but block/hang on
+    the STARTTLS upgrade specifically, and 465 sidesteps that entirely.
     """
-    ipv4_addr = socket.getaddrinfo(host, port, socket.AF_INET, socket.SOCK_STREAM)[0][4][0]
-    smtp = smtplib.SMTP(timeout=timeout)
-    smtp.connect(ipv4_addr, port)
-    smtp._host = host
-    return smtp
+    orig_getaddrinfo = socket.getaddrinfo
+
+    def _ipv4_only(h, p, family=0, type=0, proto=0, flags=0):
+        return orig_getaddrinfo(h, p, socket.AF_INET, type, proto, flags)
+
+    socket.getaddrinfo = _ipv4_only
+    try:
+        smtp_cls = smtplib.SMTP_SSL if port == 465 else smtplib.SMTP
+        return smtp_cls(host, port, timeout=timeout)
+    finally:
+        socket.getaddrinfo = orig_getaddrinfo
 
 
 def send_otp_email(to_email: str, code: str) -> None:
@@ -67,13 +76,18 @@ def send_otp_email(to_email: str, code: str) -> None:
     msg.attach(MIMEText(html, "html"))
 
     try:
-        smtp = _connect_smtp_ipv4(SMTP_HOST, SMTP_PORT)
+        smtp = _connect_smtp(SMTP_HOST, SMTP_PORT)
+        try:
+            if SMTP_PORT != 465:
+                smtp.starttls()
+            smtp.login(SMTP_USER, SMTP_PASS)
+            smtp.sendmail(FROM_EMAIL, [to_email], msg.as_string())
+        finally:
+            try:
+                smtp.quit()
+            except Exception:
+                pass  # don't let cleanup mask the real error from the try block above
+    except smtplib.SMTPException:
+        raise  # protocol-level failure (e.g. bad credentials) — not a network issue
     except OSError as exc:
         raise EmailDeliveryError(f"Could not reach the email server ({SMTP_HOST}:{SMTP_PORT}): {exc}") from exc
-
-    try:
-        smtp.starttls()
-        smtp.login(SMTP_USER, SMTP_PASS)
-        smtp.sendmail(FROM_EMAIL, [to_email], msg.as_string())
-    finally:
-        smtp.quit()
