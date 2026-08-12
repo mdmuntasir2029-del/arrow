@@ -4262,7 +4262,7 @@ input::placeholder, textarea::placeholder { color: #94a3b8; opacity: 1; }
     text-align: center;
     padding: 6px 12px;
     font-size: .7rem;
-    color: #94a3b8;
+    color: #5a6477;
     background: rgba(247,243,236,0.85);
     backdrop-filter: blur(6px);
     border-top: 1px solid rgba(26,31,46,0.06);
@@ -4277,7 +4277,7 @@ input::placeholder, textarea::placeholder { color: #94a3b8; opacity: 1; }
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: .1em;
-    color: rgba(255,255,255,0.35);
+    color: rgba(255,255,255,0.55);
     padding: 16px 16px 5px;
     user-select: none;
 }

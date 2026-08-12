@@ -3436,7 +3436,7 @@ function gradeClass(g) {
 
 function buildGradeSelect(name) {
     const opts = ['A+','A','A-','B','C','D','F'].map(g => `<option value="${g}">${g}</option>`).join('');
-    return `<select name="${name}">${opts}</select>`;
+    return `<select name="${_esc(name)}" aria-label="Grade for ${_esc(name)}">${opts}</select>`;
 }
 
 // ── SSC Stream pills ──────────────────────────────────────────

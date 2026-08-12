@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7/css/flag-icons.min.css">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="css/style.css?v=54">
+    <link rel="stylesheet" href="css/style.css?v=55">
 </head>
 <body>
     <div class="app-container">
@@ -1208,7 +1208,7 @@
                         <!-- Subject selector -->
                         <div id="cambridge-subject-row" style="margin-top:14px">
                             <span class="board-selector-label">Subject</span>
-                            <select id="cambridge-subject-select" class="styled-select" style="margin-top:6px;width:100%">
+                            <select id="cambridge-subject-select" class="styled-select" style="margin-top:6px;width:100%" aria-label="Subject">
                                 <option value="">— select a subject —</option>
                                 <option value="Physics 5054">Physics 5054</option>
                                 <option value="Chemistry 5070">Chemistry 5070</option>
@@ -1366,7 +1366,7 @@
                         </div>
 
                         <div class="form-group" style="margin-top:14px">
-                            <label class="form-label">Number of Questions</label>
+                            <label class="form-label" for="notes-count-select">Number of Questions</label>
                             <select id="notes-count-select" class="styled-select" style="width:100%">
                                 <option value="5">5 questions</option>
                                 <option value="8" selected>8 questions</option>
@@ -1995,7 +1995,7 @@
                         <p class="schol-autofill-note" id="schol-autofill-note" style="display:none"></p>
 
                         <div class="form-group" style="margin-top:14px">
-                            <label class="form-label">Nationality</label>
+                            <label class="form-label" for="schol-nationality">Nationality</label>
                             <select id="schol-nationality" class="styled-select" style="width:100%">
                                 <option value="Bangladesh">Bangladesh</option>
                                 <option value="Pakistan">Pakistan</option>
@@ -2016,7 +2016,7 @@
                         </div>
 
                         <div class="form-group" style="margin-top:14px">
-                            <label class="form-label">Intended Field of Study</label>
+                            <label class="form-label" for="schol-career">Intended Field of Study</label>
                             <select id="schol-career" class="styled-select" style="width:100%">
                                 <option value="Engineering">Engineering</option>
                                 <option value="Medicine">Medicine</option>
@@ -2028,7 +2028,7 @@
                         </div>
 
                         <div class="form-group" style="margin-top:14px">
-                            <label class="form-label">Preferred Study Destination</label>
+                            <label class="form-label" for="schol-destination">Preferred Study Destination</label>
                             <select id="schol-destination" class="styled-select" style="width:100%">
                                 <option value="Any">Any / No preference</option>
                                 <option value="Bangladesh">Bangladesh</option>
@@ -2053,7 +2053,7 @@
                         </div>
 
                         <div class="form-group" style="margin-top:14px">
-                            <label class="form-label">Academic Strength</label>
+                            <label class="form-label" for="schol-academic">Academic Strength</label>
                             <select id="schol-academic" class="styled-select" style="width:100%">
                                 <option value="Exceptional (A*/A across the board)">Exceptional (A*/A across the board)</option>
                                 <option value="Strong (mostly A/B)" selected>Strong (mostly A/B)</option>
@@ -2082,7 +2082,7 @@
                         </div>
 
                         <div class="form-group" style="margin-top:14px">
-                            <label class="form-label">How important is financial support?</label>
+                            <label class="form-label" for="schol-need">How important is financial support?</label>
                             <select id="schol-need" class="styled-select" style="width:100%">
                                 <option value="Not essential">Not essential — merit matters more</option>
                                 <option value="Somewhat important" selected>Somewhat important</option>
@@ -2144,18 +2144,18 @@
 
                     <div id="mocktests-picker" style="display:none">
                         <div class="form-group" style="margin-top:14px">
-                            <label class="form-label">Subject</label>
+                            <label class="form-label" for="mock-subject-select">Subject</label>
                             <select id="mock-subject-select" class="styled-select" style="width:100%"></select>
                         </div>
                         <div class="form-group" style="margin-top:14px">
-                            <label class="form-label">Mode</label>
+                            <label class="form-label" for="mock-mode-select">Mode</label>
                             <select id="mock-mode-select" class="styled-select" style="width:100%">
                                 <option value="full">Full Paper (all questions)</option>
                                 <option value="topical">Topical (choose a topic)</option>
                             </select>
                         </div>
                         <div class="form-group" id="mock-topic-group" style="margin-top:14px;display:none">
-                            <label class="form-label">Topic</label>
+                            <label class="form-label" for="mock-topic-select">Topic</label>
                             <select id="mock-topic-select" class="styled-select" style="width:100%"></select>
                         </div>
                         <div class="diagnostic-actions">
@@ -2247,7 +2247,7 @@
         </main>
     </div>
 
-    <div class="app-copyright">© <span id="app-copyright-year">2025</span> Arrow &nbsp;·&nbsp; Muntasir Zaman &nbsp;·&nbsp; All rights reserved</div>
+    <footer class="app-copyright">© <span id="app-copyright-year">2025</span> Arrow &nbsp;·&nbsp; Muntasir Zaman &nbsp;·&nbsp; All rights reserved</footer>
 
     <!-- Arrow AI Chat Widget -->
     <div id="chat-widget">
@@ -2324,6 +2324,6 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="js/app.js?v=65"></script>
+    <script src="js/app.js?v=66"></script>
 </body>
 </html>
