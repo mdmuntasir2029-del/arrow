@@ -16,6 +16,12 @@ async function _initSharedResultViewIfNeeded() {
 
     document.querySelector('.app-container').style.display = 'none';
     document.getElementById('shared-result-view').style.display = 'flex';
+    // The global fixed-position footer sits outside .app-container, so hiding
+    // that alone doesn't hide it — it would otherwise overlap this page's own
+    // footer text, and never gets the dynamic-year fix below since this path
+    // returns before that code runs.
+    const globalFooter = document.querySelector('.app-copyright');
+    if (globalFooter) globalFooter.style.display = 'none';
 
     try {
         const res = await fetch(`${API_BASE}/api/share/${encodeURIComponent(slug)}`);
