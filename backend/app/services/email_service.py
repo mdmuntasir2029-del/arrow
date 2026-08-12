@@ -6,6 +6,7 @@ from email.mime.multipart import MIMEMultipart
 
 import httpx
 
+BREVO_API_KEY = os.getenv("BREVO_API_KEY", "")
 SENDGRID_API_KEY = os.getenv("SENDGRID_API_KEY", "")
 
 SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com")
@@ -16,11 +17,11 @@ FROM_EMAIL = os.getenv("FROM_EMAIL", "") or SMTP_USER or "no-reply@arrow.app"
 
 
 class EmailDeliveryError(Exception):
-    """Raised when the email couldn't actually be transmitted — SMTP unreachable/
-    timed out, or the SendGrid API unreachable/erroring server-side — as opposed
-    to a config/credential problem (bad API key, unverified sender, wrong SMTP
-    password). Callers surface this specific case as a "network issue" message;
-    everything else just logs server-side and fails silently to the client."""
+    """Raised when the email couldn't actually be transmitted — the Brevo/SendGrid
+    API unreachable or erroring server-side, or SMTP unreachable/timed out — as
+    opposed to a config/credential problem (bad API key, unverified sender, wrong
+    SMTP password). Callers surface this specific case as a "network issue"
+    message; everything else just logs server-side and fails silently to the client."""
 
 
 def _build_otp_message(code: str) -> tuple[str, str, str]:
@@ -43,6 +44,35 @@ def _build_otp_message(code: str) -> tuple[str, str, str]:
   </p>
 </body></html>"""
     return subject, plain, html
+
+
+def _send_via_brevo(to_email: str, subject: str, plain: str, html: str) -> None:
+    """Sends via Brevo's HTTP API (plain HTTPS, port 443) instead of SMTP —
+    Railway blocks outbound SMTP entirely (ports 587 and 465 both time out),
+    but regular HTTPS requests work fine since the app itself runs on HTTPS."""
+    payload = {
+        "sender": {"email": FROM_EMAIL, "name": "Arrow"},
+        "to": [{"email": to_email}],
+        "subject": subject,
+        "textContent": plain,
+        "htmlContent": html,
+    }
+    try:
+        resp = httpx.post(
+            "https://api.brevo.com/v3/smtp/email",
+            json=payload,
+            headers={"api-key": BREVO_API_KEY, "Content-Type": "application/json"},
+            timeout=15,
+        )
+    except httpx.TransportError as exc:
+        raise EmailDeliveryError(f"Could not reach Brevo: {exc}") from exc
+
+    if resp.status_code >= 500:
+        raise EmailDeliveryError(f"Brevo server error ({resp.status_code}): {resp.text[:300]}")
+    if resp.status_code >= 400:
+        # Config problem (bad API key, unverified sender, bad payload) — not a
+        # network issue, so this stays a generic failure to the caller.
+        raise RuntimeError(f"Brevo rejected the request ({resp.status_code}): {resp.text[:300]}")
 
 
 def _send_via_sendgrid(to_email: str, subject: str, plain: str, html: str) -> None:
@@ -129,13 +159,15 @@ def _send_via_smtp(to_email: str, subject: str, plain: str, html: str) -> None:
 
 def send_otp_email(to_email: str, code: str) -> None:
     """Send a password-reset OTP. Falls back to stdout when nothing is configured."""
-    if not SENDGRID_API_KEY and not (SMTP_USER and SMTP_PASS):
+    if not BREVO_API_KEY and not SENDGRID_API_KEY and not (SMTP_USER and SMTP_PASS):
         print(f"[Arrow OTP] Reset code for {to_email}: {code}", flush=True)
         return
 
     subject, plain, html = _build_otp_message(code)
 
-    if SENDGRID_API_KEY:
+    if BREVO_API_KEY:
+        _send_via_brevo(to_email, subject, plain, html)
+    elif SENDGRID_API_KEY:
         _send_via_sendgrid(to_email, subject, plain, html)
     else:
         _send_via_smtp(to_email, subject, plain, html)
