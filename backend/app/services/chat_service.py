@@ -55,6 +55,6 @@ def chat_with_llm(message: str, history: List[Dict]) -> str:
             messages=messages,
         )
         return resp.content[0].text
-    except Exception as exc:
+    except Exception:
         logger.exception("Chat LLM error")
-        return f"Sorry, I couldn't process that right now. ({exc})"
+        return "Sorry, I couldn't process that right now. Please try again in a moment."

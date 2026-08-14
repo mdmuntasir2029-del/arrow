@@ -16,6 +16,10 @@
     <!-- Chart.js for rich data visualization -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
+    <!-- html2canvas — renders a DOM element to a downloadable PNG, used for
+         "Download as image" on advisor/mock results and the Grades Overview -->
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
     <!-- Flag icons (SVG, renders consistently everywhere — unlike emoji flags, which some
          browser/OS combos, e.g. Firefox on Windows, refuse to render) -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7/css/flag-icons.min.css">
@@ -340,6 +344,9 @@
                     <button class="profile-tab" data-panel="profile-panel-quizzes">
                         <i data-lucide="book-open-check" style="width:13px;height:13px"></i> Notes Quizzes
                     </button>
+                    <button class="profile-tab" data-panel="profile-panel-grades">
+                        <i data-lucide="graduation-cap" style="width:13px;height:13px"></i> Grades Overview
+                    </button>
                 </div>
 
                 <!-- Activity panel -->
@@ -521,6 +528,19 @@
                 <!-- Notes Quizzes panel -->
                 <div id="profile-panel-quizzes" class="glass-card profile-panel profile-panel--page" style="display:none">
                     <div id="profile-quizzes-list" class="profile-log-list">
+                        <p style="color:var(--text-secondary);font-size:.85rem">Loading…</p>
+                    </div>
+                </div>
+
+                <!-- Grades Overview panel -->
+                <div id="profile-panel-grades" class="glass-card profile-panel profile-panel--page" style="display:none">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px">
+                        <h4 class="profile-section-title" style="margin:0">Grades Overview</h4>
+                        <button class="btn btn-ghost" id="profile-grades-download-btn">
+                            <i data-lucide="image-down" style="width:14px;height:14px"></i><span>Download as image</span>
+                        </button>
+                    </div>
+                    <div id="profile-grades-content">
                         <p style="color:var(--text-secondary);font-size:.85rem">Loading…</p>
                     </div>
                 </div>
@@ -2305,6 +2325,11 @@
         </div>
     </div>
 
+    <!-- Off-screen render target for "Download as image" — positioned in normal
+         layout flow (not display:none) so html2canvas can capture it, just
+         outside the viewport so nobody sees it flash. -->
+    <div id="download-card-root" style="position:fixed;top:0;left:-3000px;width:640px;background:var(--bg-primary)"></div>
+
     <!-- Public read-only "Share" view — shown instead of the app shell when the
          URL is /share/{slug}. No sign-in, no sidebar. -->
     <div id="shared-result-view" style="display:none">
@@ -2324,6 +2349,6 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=68"></script>
+    <script src="/js/app.js?v=69"></script>
 </body>
 </html>

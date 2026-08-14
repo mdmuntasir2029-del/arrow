@@ -209,11 +209,14 @@ class ActivityLog(Base):
 
 class AcademicRecord(Base):
     """
-    A user's persistent subject+grade profile, entered once and reused across
-    the O Level Advisor, A Level Advisor, and University Checker instead of
-    being retyped per tab. subject_code is only populated when the row came
-    from a real Subject dropdown (University Checker); the advisor tabs use
-    free-text subject names, so it's left null there.
+    A user's persistent subject+grade profile, entered once and reused instead
+    of being retyped per tab. Three genuinely independent buckets, keyed by
+    `level`: "M" (pre-O-Level/middle-school history — O Level Advisor's own),
+    "O" (completed O-Level results — A Level Advisor's own), "A" (completed
+    A-Level results — University Checker's own). subject_code is only
+    populated when the row came from a real Subject dropdown (University
+    Checker); the advisor tabs use free-text subject names, so it's left null
+    there.
     """
     __tablename__ = "academic_records"
     __table_args__ = (UniqueConstraint("user_id", "level", "subject_name", name="uq_academic_record_user_level_subject"),)
@@ -265,3 +268,21 @@ class ScholarshipReminder(Base):
     scholarship_id = Column(Integer, ForeignKey("scholarships.id", ondelete="CASCADE"), nullable=False, index=True)
     sent_at        = Column(DateTime(timezone=True), nullable=True)
     created_at     = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class GradesCommentaryCache(Base):
+    """
+    One cached AI commentary per user on their full grades overview
+    (AcademicRecord across all three buckets). `fingerprint` is a hash of the
+    exact grade set the commentary was generated from — regenerated only when
+    the fingerprint no longer matches the user's current grades, so it's
+    generated once per grade change and reused until the next one, not on
+    every page view.
+    """
+    __tablename__ = "grades_commentary_cache"
+
+    id          = Column(Integer, primary_key=True, autoincrement=True)
+    user_id     = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, unique=True, index=True)
+    fingerprint = Column(String(64), nullable=False)
+    commentary  = Column(Text, nullable=False)
+    generated_at = Column(DateTime(timezone=True), server_default=func.now())

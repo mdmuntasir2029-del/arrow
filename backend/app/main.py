@@ -35,7 +35,7 @@ from app.schemas import (
     MockSubjectInfo, MockStartRequest, MockStartResponse, MockSubmitRequest, MockSubmitResponse,
     MockQuestionSchema, MockQuestionCreate, MockQuestionBulkImportRequest, MockQuestionBulkImportResult,
     AcademicRecordItem, AcademicProfileResponse, AcademicProfileReplaceRequest,
-    ShareResponse, SharedResultResponse, SavedResultListItem, OverviewResponse,
+    ShareResponse, SharedResultResponse, SavedResultListItem, OverviewResponse, GradesOverviewResponse,
     NotesQuizSaveRequest, NotesQuizSaveResponse,
     ScholarshipReminderCreate, ScholarshipReminderSchema,
 )
@@ -48,6 +48,7 @@ from app.services.mock_test_service import list_mock_subjects, start_mock_test, 
 from app.services.auth_service import hash_password, verify_password, create_token, get_current_user, get_optional_user, get_current_token, revoke_token
 from app.services.email_service import send_otp_email, send_email, build_scholarship_reminder_message, EmailDeliveryError
 from app.services.results_service import save_result, get_latest_result, list_results
+from app.services.grades_overview_service import get_grades_overview
 
 # In-memory OTP store: email → {code, expires_at_unix, attempts_left}
 _otp_store: dict = {}
@@ -700,6 +701,17 @@ def replace_academic_profile(body: AcademicProfileReplaceRequest, db: Session = 
         AcademicRecordItem(level=r.level, subject_name=r.subject_name, subject_code=r.subject_code, grade=r.grade)
         for r in records
     ])
+
+
+@app.get("/api/profile/grades-overview", response_model=GradesOverviewResponse)
+def get_grades_overview_endpoint(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """
+    Read-only grade summary across all three buckets plus an AI commentary,
+    regenerated only when the underlying grades have actually changed since
+    the last generation (see grades_overview_service._fingerprint).
+    """
+    result = get_grades_overview(db, current_user.id)
+    return GradesOverviewResponse(**result)
 
 
 # ── Saved results / share links ─────────────────────────────────────────────────

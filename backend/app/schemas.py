@@ -396,7 +396,7 @@ class ResetPasswordRequest(BaseModel):
 
 # ── Persistent academic profile ─────────────────────────────────────────────────
 class AcademicRecordItem(BaseModel):
-    level: str                    # "O" | "A"
+    level: str                    # "M" (middle school) | "O" (O-Level results) | "A" (A-Level results)
     subject_name: str
     subject_code: Optional[str] = None
     grade: str
@@ -405,8 +405,13 @@ class AcademicProfileResponse(BaseModel):
     records: List[AcademicRecordItem]
 
 class AcademicProfileReplaceRequest(BaseModel):
-    level: str                    # scopes the replace to just this level's bucket
+    level: str                    # scopes the replace to just this bucket
     records: List[AcademicRecordItem]
+
+class GradesOverviewResponse(BaseModel):
+    records: List[AcademicRecordItem]
+    commentary: str
+    generated_at: Optional[str] = None
 
 # ── Saved results / share links ─────────────────────────────────────────────────
 class ShareResponse(BaseModel):
