@@ -19,7 +19,7 @@ from typing import List, Optional
 logger = logging.getLogger(__name__)
 
 from app.core.database import get_db, Base, engine, DATABASE_URL, SessionLocal
-from app.models import Subject, SubjectStats, UniversityEntry, User, ActivityLog, QsUniversity, Scholarship, MockQuestion, AcademicRecord, SavedResult, ScholarshipReminder
+from app.models import Subject, SubjectStats, UniversityEntry, User, ActivityLog, QsUniversity, Scholarship, MockQuestion, AcademicRecord, SavedResult, ScholarshipReminder, MigrationFlag
 from app.schemas import (
     SubjectSchema, SubjectStatsSchema, RecommendationRequest,
     RecommendationResponse, DiagnosticResult,
@@ -118,6 +118,33 @@ def _run_column_migrations():
                     pass
 
 
+def _run_data_migrations():
+    """
+    One-time data cleanups that can't be expressed as a column ALTER (see
+    _run_column_migrations above). Each migration is guarded by a MigrationFlag
+    row so it applies exactly once ever, no matter how many times the app
+    restarts/redeploys.
+    """
+    db = SessionLocal()
+    try:
+        KEY = "clear_ambiguous_o_bucket_pre_bucket_split"
+        if not db.query(MigrationFlag).filter(MigrationFlag.key == KEY).first():
+            # Before AcademicRecord had separate "M"/"O"/"A" buckets, the O Level
+            # Advisor's middle-school history and the A Level Advisor's O-Level
+            # results shared one "O" bucket, and PUT /api/profile/academic
+            # replaces a whole bucket at once — so whichever tab a student saved
+            # last silently overwrote the other tab's data with its own subjects.
+            # Any "O" row still dated from before this cleanup is therefore of
+            # unknown/unreliable origin (could be either tab's data). They're
+            # cleared once here; both tabs now write to their own bucket, so
+            # trustworthy data reappears the next time each tab is saved.
+            db.query(AcademicRecord).filter(AcademicRecord.level == "O").delete()
+            db.add(MigrationFlag(key=KEY))
+            db.commit()
+    finally:
+        db.close()
+
+
 REMINDER_WINDOW_DAYS = 14
 REMINDER_CHECK_INTERVAL_SECONDS = 24 * 3600
 
@@ -183,6 +210,7 @@ async def on_startup():
     # create_all inside seed_database() then builds them with the full schema.
     _run_column_migrations()
     seed_database()
+    _run_data_migrations()
     asyncio.create_task(_scholarship_reminder_loop())
 
 # CORS — pinned to the actual frontend origins (production + local dev), not a wildcard.

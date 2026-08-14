@@ -286,3 +286,17 @@ class GradesCommentaryCache(Base):
     fingerprint = Column(String(64), nullable=False)
     commentary  = Column(Text, nullable=False)
     generated_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class MigrationFlag(Base):
+    """
+    Marks a one-time data migration (as opposed to a schema/column migration,
+    see _run_column_migrations in main.py) as already applied, so it runs
+    exactly once across all restarts/redeploys instead of repeating forever.
+    See _run_data_migrations in main.py for the migrations that check this.
+    """
+    __tablename__ = "migration_flags"
+
+    id         = Column(Integer, primary_key=True, autoincrement=True)
+    key        = Column(String(80), nullable=False, unique=True)
+    applied_at = Column(DateTime(timezone=True), server_default=func.now())
