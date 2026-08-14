@@ -223,8 +223,12 @@ function switchTab(tabName) {
         hydrateHistoryTable('uc-grades-body', 'A');
     }
 
-    // Advisor tabs: hydrate grade tables from the persistent academic profile
-    if (tabName === 'advisor') hydrateHistoryTable('history-grades-body', 'O');
+    // Advisor tabs: hydrate grade tables from the persistent academic profile.
+    // "M" = pre-O-Level/middle-school history (O Level Advisor's own bucket),
+    // "O" = completed O-Level results (A Level Advisor's own bucket) — these
+    // used to share one "O" bucket, which meant editing one silently changed
+    // the other; now genuinely separate.
+    if (tabName === 'advisor') hydrateHistoryTable('history-grades-body', 'M');
     if (tabName === 'al-advisor') hydrateHistoryTable('al-history-grades-body', 'O');
 
     // Home: show a compact Overview of the user's latest results, if any
@@ -992,7 +996,7 @@ document.getElementById('generate-recommendation-btn').addEventListener('click',
 
     renderRecommendationResults(result);
     saveAcademicProfile(middleSchoolHistory, careerTrack, destinationCountry, 'O Level Advisor');
-    persistAcademicProfile('O', _historyRowsToRecords('history-grades-body', 'O'));
+    persistAcademicProfile('M', _historyRowsToRecords('history-grades-body', 'M'));
 
     btn.innerHTML = '<span>Compile Selection Report</span><i data-lucide="sparkles"></i>';
     btn.disabled = false;

@@ -2969,9 +2969,16 @@ def check_equivalence(selected_subjects: List[Subject], request: RecommendationR
             if "5070" not in selected_codes: missing.append("Chemistry (5070)")
             if "5090" not in selected_codes and "2210" not in selected_codes:
                 missing.append("Biology (5090) or Computer Science (2210)")
-        is_el = len(missing) == 0 and len(selected_subjects) >= 5
-        msg = ("Your subjects comply with Bangladesh Equivalence Committee SSC-equivalence requirements." if is_el
-               else f"Equivalence warning: Requires ≥5 subjects. Missing: {', '.join(missing)}.")
+        count_ok = len(selected_subjects) >= 5
+        is_el = len(missing) == 0 and count_ok
+        if is_el:
+            msg = "Your subjects comply with Bangladesh Equivalence Committee SSC-equivalence requirements."
+        elif not count_ok:
+            msg = f"Equivalence warning: at least 5 subjects are required (you currently have {len(selected_subjects)})."
+            if missing:
+                msg += f" Also missing: {', '.join(missing)}."
+        else:
+            msg = f"Equivalence warning: missing subject(s) required for a {request.career_track} track — {', '.join(missing)}."
         return EquivalenceResult(country="Bangladesh (Equivalence Committee)", is_eligible=is_el,
             missing_mandatory=missing, mandatory_count_satisfied=len(selected_subjects),
             mandatory_count_required=5, message=msg)
@@ -3004,10 +3011,16 @@ def _al_equivalence(selected_subjects, selected_codes, country, request) -> Equi
         if career == "medicine":
             if "9700" not in selected_codes: missing.append("Biology (9700)")
             if "9701" not in selected_codes: missing.append("Chemistry (9701)")
-        is_el = n >= 2 and len(missing) == 0
-        msg = ("Your A Level combination satisfies Bangladesh HSC-equivalence and university entry requirements." if is_el
-               else f"HSC equivalence requires ≥2 A Levels. Stream gaps: {', '.join(missing)}." if missing
-               else f"Select at least 2 A Level subjects (you have {n}).")
+        count_ok = n >= 2
+        is_el = count_ok and len(missing) == 0
+        if is_el:
+            msg = "Your A Level combination satisfies Bangladesh HSC-equivalence and university entry requirements."
+        elif not count_ok:
+            msg = f"Select at least 2 A Level subjects (you currently have {n})."
+            if missing:
+                msg += f" Also missing for a {request.career_track} track: {', '.join(missing)}."
+        else:
+            msg = f"Missing subject(s) required for a {request.career_track} track — {', '.join(missing)}."
         return EquivalenceResult(country="Bangladesh (HSC Equivalence / University Entry)", is_eligible=is_el,
             missing_mandatory=missing, mandatory_count_satisfied=n, mandatory_count_required=2, message=msg)
 

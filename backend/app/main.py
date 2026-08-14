@@ -656,9 +656,19 @@ def update_profile(body: UpdateProfileRequest, db: Session = Depends(get_db), cu
 
 
 # ── Persistent academic profile ─────────────────────────────────────────────────
+# Three genuinely separate buckets, keyed by AcademicRecord.level:
+#   "M" — pre-O-Level / middle-school history (O Level Advisor's own bucket)
+#   "O" — completed O-Level results (A Level Advisor's own bucket)
+#   "A" — completed A-Level results (University Checker's own bucket)
+# These used to share "O" between M and O-Level-results, which meant editing one
+# tab's grades silently overwrote what another tab showed — split apart per
+# explicit user feedback that this was wrong, not the intended design.
+ACADEMIC_PROFILE_LEVELS = ("M", "O", "A")
+
+
 @app.get("/api/profile/academic", response_model=AcademicProfileResponse)
 def get_academic_profile(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    """Returns the user's saved subject+grade records (both O and A level),
+    """Returns the user's saved subject+grade records across all three buckets,
     entered once and reused across the O/A Level Advisors and University Checker."""
     records = db.query(AcademicRecord).filter(AcademicRecord.user_id == current_user.id).all()
     return AcademicProfileResponse(records=[
@@ -669,10 +679,10 @@ def get_academic_profile(db: Session = Depends(get_db), current_user: User = Dep
 
 @app.put("/api/profile/academic", response_model=AcademicProfileResponse)
 def replace_academic_profile(body: AcademicProfileReplaceRequest, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    """Replaces the records for just one level (O or A) — scoped so saving from
-    one advisor tab can't wipe the other level's data."""
-    if body.level not in ("O", "A"):
-        raise HTTPException(status_code=400, detail='level must be "O" or "A"')
+    """Replaces the records for just one bucket — scoped so saving from one tab
+    can't touch either of the other two buckets' data."""
+    if body.level not in ACADEMIC_PROFILE_LEVELS:
+        raise HTTPException(status_code=400, detail=f'level must be one of {ACADEMIC_PROFILE_LEVELS}')
     db.query(AcademicRecord).filter(
         AcademicRecord.user_id == current_user.id, AcademicRecord.level == body.level
     ).delete(synchronize_session=False)
