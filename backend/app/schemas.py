@@ -240,6 +240,9 @@ class DiagnosticResult(BaseModel):
     # raw text instead — the frontend shows a distinct "text only" view for this.
     ocr_fallback: bool = False
     raw_text: Optional[str] = None
+    # True when the student also uploaded an official mark scheme and it was
+    # actually used to grade this page (vs. the model's general subject knowledge).
+    mark_scheme_used: bool = False
 
 # ── Notes → practice questions ─────────────────────────────────────────────────
 class NotesQuestionsResult(BaseModel):

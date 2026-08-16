@@ -777,6 +777,16 @@ _BOARD_PROMPTS_USER = {
     "cambridge_al": _CAMBRIDGE_AL_USER_PROMPT,
 }
 
+_MARK_SCHEME_INSTRUCTION = (
+    "The document below is the OFFICIAL MARK SCHEME the student supplied for this exact question/paper — "
+    "not a general syllabus reference. Treat it as the authoritative source of the correct answers, required "
+    "keywords/mark points, and how marks are allocated. Cross-check the student's handwritten answer (above) "
+    "against this mark scheme directly, point by point, rather than relying only on your own general subject "
+    "knowledge. Where your own knowledge would suggest something different from what this mark scheme says, "
+    "defer to the mark scheme. In each explanation, quote or closely paraphrase the specific mark-scheme "
+    "wording/mark point the student did or didn't hit, so the feedback is traceable to this document."
+)
+
 def diagnose_handwritten_script_with_llm(
     image_bytes: bytes,
     filename: str,
@@ -784,6 +794,9 @@ def diagnose_handwritten_script_with_llm(
     board_system: str = "cambridge_ol",
     subject_hint: str = "",
     content_type: str = "",
+    mark_scheme_bytes: bytes = None,
+    mark_scheme_filename: str = None,
+    mark_scheme_content_type: str = None,
 ) -> Dict[str, Any]:
     """
     Analyzes a photographed (or scanned/PDF) handwritten exam page.
@@ -793,6 +806,11 @@ def diagnose_handwritten_script_with_llm(
     When db is supplied the function:
       - injects up to 5 recent examples as few-shot context into the prompt
       - persists the result as a new DiagnosticExample row for future analyses
+
+    When mark_scheme_bytes is supplied (optional — a photo/scan/PDF of the
+    official mark scheme for this specific question/paper), it's attached as a
+    second document and the model is told to grade against it directly rather
+    than relying only on its own general Cambridge mark-scheme knowledge.
     """
     client = _get_client()
     board = board_system if board_system in _BOARD_SYSTEM_PROMPTS else "cambridge_ol"
@@ -818,19 +836,22 @@ def diagnose_handwritten_script_with_llm(
             if ctx:
                 system_prompt = system_prompt + "\n\n" + ctx
 
+        message_content = [content_block]
+        if mark_scheme_bytes:
+            mark_scheme_block = _file_to_content_block(
+                mark_scheme_bytes, mark_scheme_filename or "", mark_scheme_content_type or ""
+            )
+            message_content += [
+                {"type": "text", "text": _MARK_SCHEME_INSTRUCTION},
+                mark_scheme_block,
+            ]
+        message_content.append({"type": "text", "text": prompt})
+
         response = client.messages.create(
             model="claude-sonnet-4-6",
             max_tokens=8192,
             system=system_prompt,
-            messages=[
-                {
-                    "role": "user",
-                    "content": [
-                        content_block,
-                        {"type": "text", "text": prompt},
-                    ],
-                }
-            ],
+            messages=[{"role": "user", "content": message_content}],
         )
 
         raw = response.content[0].text.strip()
@@ -845,6 +866,8 @@ def diagnose_handwritten_script_with_llm(
         if not result.get("handwriting_detected", True):
             note = result.get("content_check_note") or "No handwritten answer content was detected in this page."
             raise NoHandwritingDetectedError(note)
+
+        result["mark_scheme_used"] = bool(mark_scheme_bytes)
 
         # Persist the first analysed structured question as a new few-shot example.
         # MCQ pages have no free-text explanation/remediation to learn from, so only

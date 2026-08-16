@@ -1247,6 +1247,20 @@
                             </select>
                         </div>
 
+                        <!-- Mark Scheme (optional) — when provided, the script is checked against
+                             this document directly instead of only the AI's general subject knowledge -->
+                        <div class="form-group" style="margin-top:14px">
+                            <label class="form-label" for="diag-mark-scheme-input">
+                                Mark Scheme <span style="opacity:.55;font-weight:400">(optional — checks your answers against the actual mark scheme)</span>
+                            </label>
+                            <div class="upload-dropzone" id="diag-mark-scheme-dropzone" style="padding:14px">
+                                <i data-lucide="file-check-2" class="dropzone-icon" style="width:22px;height:22px"></i>
+                                <p style="font-size:.85rem">Drag mark scheme image/PDF here or <span>browse files</span></p>
+                                <input type="file" id="diag-mark-scheme-input" accept="image/*,application/pdf" style="display:none;">
+                                <span class="file-info" id="diag-mark-scheme-info"></span>
+                            </div>
+                        </div>
+
                         <div class="diag-slots" style="margin-top:16px">
                             <div class="diag-slot" id="diag-slot-0" data-slot="0">
                                 <input type="file" id="diag-slot-input-0" accept="image/*,application/pdf" style="display:none">
@@ -1339,6 +1353,7 @@
                                 <h3>Scripted Report</h3>
                                 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
                                     <span class="badge badge-info" id="diag-type-badge">—</span>
+                                    <span class="badge badge-success" id="diag-markscheme-badge" style="display:none">Checked vs. mark scheme</span>
                                 </div>
                             </div>
 
@@ -2349,6 +2364,6 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=69"></script>
+    <script src="/js/app.js?v=70"></script>
 </body>
 </html>

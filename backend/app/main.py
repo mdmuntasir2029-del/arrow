@@ -312,6 +312,7 @@ async def upload_diagnostics(
     file: UploadFile = File(...),
     board_system: str = Form("cambridge_ol"),
     subject_hint: str = Form(""),
+    mark_scheme: Optional[UploadFile] = File(None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -320,10 +321,21 @@ async def upload_diagnostics(
     keyword gaps vs. core conceptual errors.
     board_system: cambridge_ol | cambridge_al
     subject_hint: subject name, e.g. "Physics 5054"
+    mark_scheme: optional photo/scan/PDF of the official mark scheme for this
+    question/paper — when present, the model grades against it directly instead
+    of relying only on its own general subject knowledge.
     """
     is_pdf = file.content_type == "application/pdf"
     if not (is_pdf or file.content_type.startswith("image/")):
         raise HTTPException(status_code=400, detail="Please upload a photo/image or PDF of the handwritten script.")
+
+    mark_scheme_bytes = None
+    if mark_scheme is not None:
+        if not (mark_scheme.content_type == "application/pdf" or mark_scheme.content_type.startswith("image/")):
+            raise HTTPException(status_code=400, detail="Please upload a photo/image or PDF of the mark scheme.")
+        mark_scheme_bytes = await mark_scheme.read()
+        if len(mark_scheme_bytes) > MAX_UPLOAD_BYTES:
+            raise HTTPException(status_code=413, detail=UPLOAD_TOO_LARGE_DETAIL)
 
     try:
         contents = await file.read()
@@ -333,6 +345,9 @@ async def upload_diagnostics(
             contents, file.filename, db=db,
             board_system=board_system, subject_hint=subject_hint,
             content_type=file.content_type,
+            mark_scheme_bytes=mark_scheme_bytes,
+            mark_scheme_filename=mark_scheme.filename if mark_scheme else None,
+            mark_scheme_content_type=mark_scheme.content_type if mark_scheme else None,
         )
         return analysis
     except NoHandwritingDetectedError as e:

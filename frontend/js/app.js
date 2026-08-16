@@ -1602,6 +1602,50 @@ for (let i = 0; i < 4; i++) {
     });
 }
 
+// ── Mark Scheme upload (optional) — attached to every page evaluated in this
+// submission, so the AI grades against the actual mark scheme instead of only
+// its own general subject knowledge ──────────────────────────────────────────
+let _diagMarkSchemeFile = null;
+
+function _diagSetMarkScheme(file) {
+    const isPdf = !!file && (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf'));
+    if (!file || !(file.type.startsWith('image/') || isPdf)) { alert('Please select an image or PDF file for the mark scheme.'); return; }
+    if (_rejectIfTooLarge(file)) return;
+    _diagMarkSchemeFile = file;
+    document.getElementById('diag-mark-scheme-info').innerHTML =
+        `<span style="color:#34d399;">&#10003; ${_esc(file.name)}</span> — <a href="#" id="diag-mark-scheme-remove">Remove</a>`;
+}
+
+function _diagClearMarkScheme() {
+    _diagMarkSchemeFile = null;
+    document.getElementById('diag-mark-scheme-info').innerHTML = '';
+    document.getElementById('diag-mark-scheme-input').value = '';
+}
+
+const diagMarkSchemeDropzone = document.getElementById('diag-mark-scheme-dropzone');
+const diagMarkSchemeInput = document.getElementById('diag-mark-scheme-input');
+
+diagMarkSchemeDropzone.addEventListener('click', e => {
+    if (e.target.id === 'diag-mark-scheme-remove') return;
+    diagMarkSchemeInput.click();
+});
+diagMarkSchemeDropzone.addEventListener('dragover', e => { e.preventDefault(); diagMarkSchemeDropzone.classList.add('drag-over'); });
+diagMarkSchemeDropzone.addEventListener('dragleave', () => diagMarkSchemeDropzone.classList.remove('drag-over'));
+diagMarkSchemeDropzone.addEventListener('drop', e => {
+    e.preventDefault();
+    diagMarkSchemeDropzone.classList.remove('drag-over');
+    if (e.dataTransfer.files.length) _diagSetMarkScheme(e.dataTransfer.files[0]);
+});
+diagMarkSchemeInput.addEventListener('change', () => {
+    if (diagMarkSchemeInput.files.length) _diagSetMarkScheme(diagMarkSchemeInput.files[0]);
+});
+document.getElementById('diag-mark-scheme-info').addEventListener('click', e => {
+    if (e.target.id !== 'diag-mark-scheme-remove') return;
+    e.preventDefault();
+    e.stopPropagation();
+    _diagClearMarkScheme();
+});
+
 // ============================================================
 // Camera Capture — live in-page snap-a-photo, reusable across upload flows.
 // Currently wired to Scripted's page slots.
@@ -1757,6 +1801,7 @@ document.getElementById('run-diagnostic-btn').addEventListener('click', async ()
     _diagAbortController = new AbortController();
     const signal = _diagAbortController.signal;
     const params = { board_system: boardSystem, subject_hint: subjectHint };
+    if (_diagMarkSchemeFile) params.mark_scheme = _diagMarkSchemeFile;
 
     // Process pages sequentially — avoids duplicate responses from concurrent API calls,
     // and lets Stop take effect between pages.
@@ -1981,6 +2026,7 @@ function renderDiagnosticResults(result) {
     const isMCQ = result.question_type === 'MCQ';
     const count = isMCQ ? (result.mcq_analysis || []).length : (result.structured_analysis || []).length;
     document.getElementById('diag-type-badge').textContent = `${isMCQ ? 'MCQ' : 'Structured'} · ${count} Q`;
+    document.getElementById('diag-markscheme-badge').style.display = result.mark_scheme_used ? '' : 'none';
 
     document.getElementById('diag-mcq-block').style.display        = isMCQ ? '' : 'none';
     document.getElementById('diag-structured-block').style.display = isMCQ ? 'none' : '';
@@ -2016,7 +2062,10 @@ function buildDiagnosticHTML(result) {
     return `
         <div class="eval-header">
             <h3 style="font-size:.95rem">Scripted Report</h3>
-            <span class="badge badge-info">${isMCQ ? 'MCQ' : 'Structured'} · ${count} Q</span>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <span class="badge badge-info">${isMCQ ? 'MCQ' : 'Structured'} · ${count} Q</span>
+                ${result.mark_scheme_used ? '<span class="badge badge-success">Checked vs. mark scheme</span>' : ''}
+            </div>
         </div>
         <div class="eval-section">
             <span class="section-label">Context / Question Topic</span>
