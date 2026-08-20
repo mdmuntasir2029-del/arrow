@@ -1583,6 +1583,7 @@ for (let i = 0; i < 4; i++) {
 
     slot.addEventListener('click', e => {
         if (e.target.closest('.diag-slot-clear')) return;
+        _diagLastPasteTarget = 'slot';
         input.click();
     });
     input.addEventListener('change', () => {
@@ -1627,6 +1628,7 @@ const diagMarkSchemeInput = document.getElementById('diag-mark-scheme-input');
 
 diagMarkSchemeDropzone.addEventListener('click', e => {
     if (e.target.id === 'diag-mark-scheme-remove') return;
+    _diagLastPasteTarget = 'markScheme';
     diagMarkSchemeInput.click();
 });
 diagMarkSchemeDropzone.addEventListener('dragover', e => { e.preventDefault(); diagMarkSchemeDropzone.classList.add('drag-over'); });
@@ -1644,6 +1646,34 @@ document.getElementById('diag-mark-scheme-info').addEventListener('click', e => 
     e.preventDefault();
     e.stopPropagation();
     _diagClearMarkScheme();
+});
+
+// ── Paste-to-upload — lets a student paste a copied/screenshotted image
+// straight into Scripted (Ctrl+V) instead of only drag-drop/browse/camera.
+// Defaults to filling the next empty script page slot (the primary use case);
+// routes to the mark scheme box instead if that's the zone last clicked.
+let _diagLastPasteTarget = 'slot';
+
+document.addEventListener('paste', e => {
+    if (appState.currentTab !== 'diagnostics') return;
+    const activeTag = document.activeElement?.tagName;
+    if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return; // don't hijack real text paste
+
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    const imageItem = [...items].find(it => it.type.startsWith('image/'));
+    if (!imageItem) return;
+    const file = imageItem.getAsFile();
+    if (!file) return;
+    e.preventDefault();
+
+    if (_diagLastPasteTarget === 'markScheme') {
+        _diagSetMarkScheme(file);
+        return;
+    }
+    const emptyIdx = _diagSlotFiles.findIndex(f => !f);
+    if (emptyIdx === -1) { alert('All 4 page slots are full — remove one first.'); return; }
+    _diagSetSlot(emptyIdx, file);
 });
 
 // ============================================================
