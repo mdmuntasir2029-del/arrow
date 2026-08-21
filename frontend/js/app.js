@@ -1659,12 +1659,26 @@ document.addEventListener('paste', e => {
     const activeTag = document.activeElement?.tagName;
     if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return; // don't hijack real text paste
 
-    const items = e.clipboardData?.items;
-    if (!items) return;
-    const imageItem = [...items].find(it => it.type.startsWith('image/'));
-    if (!imageItem) return;
-    const file = imageItem.getAsFile();
-    if (!file) return;
+    const cd = e.clipboardData;
+    if (!cd) { console.warn('[Scripted paste] no clipboardData on paste event'); return; }
+
+    // Two different ways browsers expose a pasted image — .items (standard
+    // DataTransferItemList) is the primary path, but some copy sources
+    // (e.g. copying an image file from Windows Explorer) only populate the
+    // plain .files list, so that's checked too before giving up.
+    let file = null;
+    if (cd.items && cd.items.length) {
+        const imageItem = [...cd.items].find(it => it.kind === 'file' && it.type.startsWith('image/'));
+        if (imageItem) file = imageItem.getAsFile();
+    }
+    if (!file && cd.files && cd.files.length) {
+        file = [...cd.files].find(f => f.type.startsWith('image/')) || null;
+    }
+    if (!file) {
+        console.warn('[Scripted paste] clipboard had no image — item types:',
+            cd.items ? [...cd.items].map(it => `${it.kind}:${it.type}`) : '(no items)');
+        return;
+    }
     e.preventDefault();
 
     if (_diagLastPasteTarget === 'markScheme') {
