@@ -52,19 +52,31 @@ def parse_mock_questions_from_file(file_bytes: bytes, filename: str, content_typ
         text = file_bytes.decode("utf-8", errors="replace")
         user_content = [{"type": "text", "text": f"Extract every question from this document as instructed:\n\n{text}"}]
 
-    response = client.messages.create(
+    # A past paper can hold 100+ questions — each detailed MCQ/Structured item
+    # easily runs a few hundred tokens, so a large batch can exceed the old
+    # 8192-token cap and get cut off mid-JSON. max_tokens this large requires
+    # streaming (SDK/HTTP timeout otherwise), so use .stream() + get_final_message().
+    with client.messages.stream(
         model="claude-sonnet-4-6",
-        max_tokens=8192,
+        max_tokens=64000,
         system=_SYSTEM_PROMPT,
         messages=[{"role": "user", "content": user_content}],
-    )
+    ) as stream:
+        response = stream.get_final_message()
 
     raw = response.content[0].text.strip()
     raw = re.sub(r"```(?:json)?", "", raw).strip().rstrip("`").strip()
     m = re.search(r"\[[\s\S]*\]", raw)
     if m:
         raw = m.group(0)
-    questions = json.loads(raw)
+    try:
+        questions = json.loads(raw)
+    except json.JSONDecodeError as e:
+        if response.stop_reason == "max_tokens":
+            logger.error(f"Mock question extraction hit max_tokens and produced truncated JSON. Raw tail: {raw[-500:]}")
+            raise ValueError("The file has too many questions to extract in one go — try splitting it into smaller files.") from e
+        logger.error(f"Mock question extraction returned invalid JSON. Raw tail: {raw[-500:]}")
+        raise
     if not isinstance(questions, list):
         raise ValueError("Model did not return a JSON array of questions.")
 

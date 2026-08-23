@@ -1128,6 +1128,10 @@ async def parse_mock_questions_file(
 
     try:
         parsed = parse_mock_questions_from_file(contents, file.filename or "", file.content_type or "")
+    except ValueError as e:
+        # Specific, actionable failures (e.g. "too many questions to extract
+        # in one go") — surface the real reason instead of a generic message.
+        raise HTTPException(status_code=422, detail=str(e))
     except Exception as e:
         logger.error(f"Mock question file parsing failed: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Could not parse questions from this file. Please check the file and try again.")
