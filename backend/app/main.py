@@ -33,7 +33,7 @@ from app.schemas import (
     NotesQuestionsResult, NotesAnswerCheckRequest, NotesAnswerCheckResult,
     ScholarshipSchema, ScholarshipMatchRequest, ScholarshipMatchResponse,
     MockSubjectInfo, MockStartRequest, MockStartResponse, MockSubmitRequest, MockSubmitResponse,
-    MockQuestionSchema, MockQuestionCreate, MockQuestionBulkImportRequest, MockQuestionBulkImportResult,
+    MockQuestionSchema, MockQuestionCreate, MockQuestionBulkImportRequest, MockQuestionBulkImportResult, MockQuestionFileParseResult,
     AcademicRecordItem, AcademicProfileResponse, AcademicProfileReplaceRequest,
     ShareResponse, SharedResultResponse, SavedResultListItem, OverviewResponse, GradesOverviewResponse,
     NotesQuizSaveRequest, NotesQuizSaveResponse,
@@ -49,6 +49,7 @@ from app.services.auth_service import hash_password, verify_password, create_tok
 from app.services.email_service import send_otp_email, send_email, build_scholarship_reminder_message, EmailDeliveryError
 from app.services.results_service import save_result, get_latest_result, list_results
 from app.services.grades_overview_service import get_grades_overview
+from app.services.mock_question_import_service import parse_mock_questions_from_file
 
 # In-memory OTP store: email → {code, expires_at_unix, attempts_left}
 _otp_store: dict = {}
@@ -1089,6 +1090,60 @@ def bulk_import_mock_questions(body: MockQuestionBulkImportRequest, db: Session 
         added += 1
     db.commit()
     return MockQuestionBulkImportResult(added=added, errors=errors)
+
+
+@app.post("/admin/mock-questions/parse-file", response_model=MockQuestionFileParseResult)
+async def parse_mock_questions_file(
+    file: UploadFile = File(...),
+    subject_code: str = Form(...),
+    paper: str = Form(""),
+    source: str = Form(""),
+    db: Session = Depends(get_db),
+    _: None = Depends(verify_admin_user),
+):
+    """
+    Lets an admin upload a past-paper PDF or plain text/Markdown file and has
+    Claude extract its questions into the same shape the manual bulk-import
+    textarea expects. Nothing is written to the DB here — the admin reviews
+    (and can hand-edit) the result before importing it via the existing
+    /admin/mock-questions/bulk endpoint, same as a manually pasted JSON array.
+    """
+    ct = (file.content_type or "").lower()
+    name = (file.filename or "").lower()
+    is_pdf = ct == "application/pdf" or name.endswith(".pdf")
+    is_text = ct in ("text/plain", "text/markdown", "text/x-markdown") or name.endswith((".md", ".markdown", ".txt"))
+    if not (is_pdf or is_text):
+        raise HTTPException(status_code=400, detail="Please upload a PDF, Markdown (.md), or plain text (.txt) file.")
+
+    if not db.query(Subject.code).filter(Subject.code == subject_code).first():
+        raise HTTPException(status_code=400, detail=f"Unknown subject_code '{subject_code}'.")
+
+    contents = await file.read()
+    if len(contents) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail=UPLOAD_TOO_LARGE_DETAIL)
+
+    try:
+        parsed = parse_mock_questions_from_file(contents, file.filename or "", file.content_type or "")
+    except Exception as e:
+        logger.error(f"Mock question file parsing failed: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail="Could not parse questions from this file. Please check the file and try again.")
+
+    questions = [
+        {
+            "subject_code": subject_code,
+            "topic": item.get("topic", ""),
+            "paper": paper,
+            "question_type": item.get("question_type", "Structured"),
+            "question_text": item.get("question_text", ""),
+            "options_json": json.dumps(item["options"]) if item.get("options") else None,
+            "correct_answer": item.get("correct_answer", ""),
+            "explanation": item.get("explanation", ""),
+            "marks": item.get("marks", 1),
+            "source": source,
+        }
+        for item in parsed
+    ]
+    return MockQuestionFileParseResult(questions=questions)
 
 
 # ── Chat ──────────────────────────────────────────────────────────────────────

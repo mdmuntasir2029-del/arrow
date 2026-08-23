@@ -366,6 +366,11 @@ function switchTab(tabName) {
     // Auto-load admin users when entering admin tab
     if (tabName === 'admin') {
         loadAdminUsers();
+        const sel = document.getElementById('admin-mock-parse-subject');
+        if (sel && sel.options.length <= 1 && appState.subjects.length) {
+            sel.innerHTML = '<option value="">— select a subject —</option>' +
+                appState.subjects.map(s => `<option value="${s.code}">${_esc(s.name)} (${s.code})</option>`).join('');
+        }
     }
 
     // Populate profile page when entering it
@@ -5200,6 +5205,63 @@ document.getElementById('admin-mock-import-btn').addEventListener('click', async
     } finally {
         btn.disabled = false;
         btn.innerHTML = '<i data-lucide="upload"></i><span>Import Questions</span>';
+        lucide.createIcons();
+    }
+});
+
+document.getElementById('admin-mock-parse-btn').addEventListener('click', async () => {
+    const btn = document.getElementById('admin-mock-parse-btn');
+    const resultEl = document.getElementById('admin-mock-parse-result');
+    resultEl.innerHTML = '';
+
+    const subjectCode = document.getElementById('admin-mock-parse-subject').value;
+    const paper = document.getElementById('admin-mock-parse-paper').value.trim();
+    const source = document.getElementById('admin-mock-parse-source').value.trim();
+    const fileInput = document.getElementById('admin-mock-parse-file-input');
+    const file = fileInput.files[0];
+
+    if (!subjectCode) {
+        resultEl.innerHTML = '<span style="color:#f87171">Please select a subject first.</span>';
+        return;
+    }
+    if (!file) {
+        resultEl.innerHTML = '<span style="color:#f87171">Please choose a PDF, Markdown, or text file.</span>';
+        return;
+    }
+
+    const auth = authLoad();
+    if (!auth?.token) {
+        resultEl.innerHTML = '<span style="color:#f87171">You must be signed in as an admin.</span>';
+        return;
+    }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="loader"></span><span>Extracting…</span>';
+    try {
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('subject_code', subjectCode);
+        formData.append('paper', paper);
+        formData.append('source', source);
+
+        const res = await fetch('/admin/mock-questions/parse-file', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${auth.token}` },
+            body: formData,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            resultEl.innerHTML = `<span style="color:#f87171">${_esc(data.detail || 'Extraction failed.')}</span>`;
+            return;
+        }
+        document.getElementById('admin-mock-import-textarea').value = JSON.stringify(data.questions, null, 2);
+        resultEl.innerHTML = `<span style="color:#34d399">Extracted ${data.questions.length} question${data.questions.length !== 1 ? 's' : ''} — review below, then click Import Questions.</span>`;
+    } catch (err) {
+        console.error('Mock question file parse failed', err);
+        resultEl.innerHTML = '<span style="color:#f87171">Extraction failed — please try again.</span>';
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="sparkles"></i><span>Extract Questions</span>';
         lucide.createIcons();
     }
 });

@@ -359,6 +359,9 @@ class MockQuestionBulkImportResult(BaseModel):
     added: int
     errors: List[str]
 
+class MockQuestionFileParseResult(BaseModel):
+    questions: List[MockQuestionCreate]
+
 # ── Auth ──────────────────────────────────────────────────────────────────────
 class RegisterRequest(BaseModel):
     name: str = Field(..., min_length=2, max_length=120)

@@ -1656,6 +1656,24 @@
                         ("MCQ" or "Structured"), question_text, options_json, correct_answer, explanation, marks, source</code>.
                         Valid rows are imported even if others in the batch fail.
                     </p>
+
+                    <!-- Auto-extract from a past paper — fills the textarea below for review, doesn't import directly -->
+                    <div style="background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:10px;padding:14px;margin-bottom:16px">
+                        <h4 style="font-size:.8rem;font-weight:600;margin:0 0 10px">Or auto-extract from a PDF / Markdown / text file</h4>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+                            <select id="admin-mock-parse-subject" class="styled-select" aria-label="Subject">
+                                <option value="">— select a subject —</option>
+                            </select>
+                            <input type="text" id="admin-mock-parse-paper" class="styled-select" placeholder="Paper label (optional), e.g. Paper 1">
+                        </div>
+                        <input type="text" id="admin-mock-parse-source" class="styled-select" style="width:100%;margin-bottom:10px" placeholder="Source citation (optional), e.g. 4024/12 May/June 2023">
+                        <input type="file" id="admin-mock-parse-file-input" accept=".pdf,.md,.markdown,.txt,application/pdf,text/plain,text/markdown" style="width:100%;margin-bottom:10px">
+                        <button class="btn btn-secondary" id="admin-mock-parse-btn">
+                            <i data-lucide="sparkles"></i><span>Extract Questions</span>
+                        </button>
+                        <div id="admin-mock-parse-result" style="margin-top:10px;font-size:.82rem"></div>
+                    </div>
+
                     <textarea id="admin-mock-import-textarea" rows="10"
                         placeholder='[&#10;  {&#10;    "subject_code": "5054",&#10;    "topic": "Measurement",&#10;    "paper": "Paper 1",&#10;    "question_type": "MCQ",&#10;    "question_text": "What is the SI unit of length?",&#10;    "options_json": "{\"A\":\"kg\",\"B\":\"m\",\"C\":\"s\",\"D\":\"A\"}",&#10;    "correct_answer": "B",&#10;    "explanation": "The metre is the SI base unit of length.",&#10;    "marks": 1,&#10;    "source": "4024/12 May/June 2023, Q7"&#10;  }&#10;]'
                         style="width:100%;font-family:ui-monospace,monospace;font-size:.8rem;padding:12px;border-radius:10px;background:var(--bg-secondary);color:var(--text-primary);border:1px solid var(--border-color)"></textarea>
@@ -2364,6 +2382,6 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=72"></script>
+    <script src="/js/app.js?v=73"></script>
 </body>
 </html>
