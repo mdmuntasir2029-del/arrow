@@ -5161,54 +5161,6 @@ async function loadAdminUsers() {
 
 document.getElementById('admin-refresh-btn').addEventListener('click', loadAdminUsers);
 
-document.getElementById('admin-mock-import-btn').addEventListener('click', async () => {
-    const btn = document.getElementById('admin-mock-import-btn');
-    const resultEl = document.getElementById('admin-mock-import-result');
-    resultEl.innerHTML = '';
-
-    let questions;
-    try {
-        questions = JSON.parse(document.getElementById('admin-mock-import-textarea').value);
-        if (!Array.isArray(questions)) throw new Error('not an array');
-    } catch {
-        resultEl.innerHTML = '<span style="color:#f87171">Invalid JSON — paste an array of question objects.</span>';
-        return;
-    }
-
-    const auth = authLoad();
-    if (!auth?.token) {
-        resultEl.innerHTML = '<span style="color:#f87171">You must be signed in as an admin.</span>';
-        return;
-    }
-
-    btn.disabled = true;
-    btn.innerHTML = '<span class="loader"></span><span>Importing…</span>';
-    try {
-        const res = await fetch('/admin/mock-questions/bulk', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${auth.token}` },
-            body: JSON.stringify({ questions }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-            resultEl.innerHTML = `<span style="color:#f87171">${_esc(data.detail || 'Import failed.')}</span>`;
-            return;
-        }
-        resultEl.innerHTML =
-            `<strong style="color:#34d399">${data.added} question${data.added !== 1 ? 's' : ''} added.</strong>` +
-            (data.errors.length
-                ? `<br><span style="color:#f87171">${data.errors.length} error${data.errors.length !== 1 ? 's' : ''}:</span>` +
-                  `<ul style="margin:6px 0 0 18px">${data.errors.map(e => `<li>${_esc(e)}</li>`).join('')}</ul>`
-                : '');
-    } catch {
-        resultEl.innerHTML = '<span style="color:#f87171">Network error — please try again.</span>';
-    } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<i data-lucide="upload"></i><span>Import Questions</span>';
-        lucide.createIcons();
-    }
-});
-
 document.getElementById('admin-mock-parse-btn').addEventListener('click', async () => {
     const btn = document.getElementById('admin-mock-parse-btn');
     const resultEl = document.getElementById('admin-mock-parse-result');
@@ -5236,7 +5188,7 @@ document.getElementById('admin-mock-parse-btn').addEventListener('click', async 
     }
 
     btn.disabled = true;
-    btn.innerHTML = '<span class="loader"></span><span>Extracting…</span>';
+    btn.innerHTML = '<span class="loader"></span><span>Extracting & importing…</span>';
     try {
         const formData = new FormData();
         formData.append('file', file);
@@ -5254,14 +5206,19 @@ document.getElementById('admin-mock-parse-btn').addEventListener('click', async 
             resultEl.innerHTML = `<span style="color:#f87171">${_esc(data.detail || 'Extraction failed.')}</span>`;
             return;
         }
-        document.getElementById('admin-mock-import-textarea').value = JSON.stringify(data.questions, null, 2);
-        resultEl.innerHTML = `<span style="color:#34d399">Extracted ${data.questions.length} question${data.questions.length !== 1 ? 's' : ''} — review below, then click Import Questions.</span>`;
+        resultEl.innerHTML =
+            `<strong style="color:#34d399">${data.added} question${data.added !== 1 ? 's' : ''} added.</strong>` +
+            (data.errors.length
+                ? `<br><span style="color:#f87171">${data.errors.length} error${data.errors.length !== 1 ? 's' : ''}:</span>` +
+                  `<ul style="margin:6px 0 0 18px">${data.errors.map(e => `<li>${_esc(e)}</li>`).join('')}</ul>`
+                : '');
+        fileInput.value = '';
     } catch (err) {
         console.error('Mock question file parse failed', err);
         resultEl.innerHTML = '<span style="color:#f87171">Extraction failed — please try again.</span>';
     } finally {
         btn.disabled = false;
-        btn.innerHTML = '<i data-lucide="sparkles"></i><span>Extract Questions</span>';
+        btn.innerHTML = '<i data-lucide="sparkles"></i><span>Extract & Import Questions</span>';
         lucide.createIcons();
     }
 });

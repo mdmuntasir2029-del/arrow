@@ -33,7 +33,7 @@ from app.schemas import (
     NotesQuestionsResult, NotesAnswerCheckRequest, NotesAnswerCheckResult,
     ScholarshipSchema, ScholarshipMatchRequest, ScholarshipMatchResponse,
     MockSubjectInfo, MockStartRequest, MockStartResponse, MockSubmitRequest, MockSubmitResponse,
-    MockQuestionSchema, MockQuestionCreate, MockQuestionBulkImportRequest, MockQuestionBulkImportResult, MockQuestionFileParseResult,
+    MockQuestionSchema, MockQuestionCreate, MockQuestionBulkImportRequest, MockQuestionBulkImportResult,
     AcademicRecordItem, AcademicProfileResponse, AcademicProfileReplaceRequest,
     ShareResponse, SharedResultResponse, SavedResultListItem, OverviewResponse, GradesOverviewResponse,
     NotesQuizSaveRequest, NotesQuizSaveResponse,
@@ -1045,18 +1045,18 @@ def delete_mock_question(question_id: int, db: Session = Depends(get_db), _: Non
     db.commit()
 
 
-@app.post("/admin/mock-questions/bulk", response_model=MockQuestionBulkImportResult)
-def bulk_import_mock_questions(body: MockQuestionBulkImportRequest, db: Session = Depends(get_db), _: None = Depends(verify_admin_user)):
+def _bulk_import_mock_questions(db: Session, questions: List[MockQuestionCreate]) -> MockQuestionBulkImportResult:
     """
-    Lets an admin paste a JSON array of questions straight into the MockQuestion
-    bank without editing seed.py and redeploying. Valid rows are still inserted
-    even if other rows in the same batch fail — errors are collected per row
-    (1-based index into the submitted array) instead of aborting the whole import.
+    Shared row-validation + insert logic for importing mock questions, used by
+    both the manual JSON bulk-import endpoint and the auto-extract-from-file
+    endpoint. Valid rows are still inserted even if other rows in the same
+    batch fail — errors are collected per row (1-based index) instead of
+    aborting the whole import.
     """
     valid_codes = {s.code for s in db.query(Subject.code).all()}
     added = 0
     errors: List[str] = []
-    for i, item in enumerate(body.questions, start=1):
+    for i, item in enumerate(questions, start=1):
         if item.subject_code not in valid_codes:
             errors.append(f"Row {i}: subject_code '{item.subject_code}' not found")
             continue
@@ -1092,7 +1092,13 @@ def bulk_import_mock_questions(body: MockQuestionBulkImportRequest, db: Session 
     return MockQuestionBulkImportResult(added=added, errors=errors)
 
 
-@app.post("/admin/mock-questions/parse-file", response_model=MockQuestionFileParseResult)
+@app.post("/admin/mock-questions/bulk", response_model=MockQuestionBulkImportResult)
+def bulk_import_mock_questions(body: MockQuestionBulkImportRequest, db: Session = Depends(get_db), _: None = Depends(verify_admin_user)):
+    """Lets an admin import a JSON array of questions straight into the MockQuestion bank without editing seed.py and redeploying."""
+    return _bulk_import_mock_questions(db, body.questions)
+
+
+@app.post("/admin/mock-questions/parse-file", response_model=MockQuestionBulkImportResult)
 async def parse_mock_questions_file(
     file: UploadFile = File(...),
     subject_code: str = Form(...),
@@ -1102,11 +1108,9 @@ async def parse_mock_questions_file(
     _: None = Depends(verify_admin_user),
 ):
     """
-    Lets an admin upload a past-paper PDF or plain text/Markdown file and has
-    Claude extract its questions into the same shape the manual bulk-import
-    textarea expects. Nothing is written to the DB here — the admin reviews
-    (and can hand-edit) the result before importing it via the existing
-    /admin/mock-questions/bulk endpoint, same as a manually pasted JSON array.
+    Lets an admin upload a past-paper PDF or plain text/Markdown file; Claude
+    extracts its questions and they're imported directly using the same
+    row-validation as the manual JSON bulk import.
     """
     ct = (file.content_type or "").lower()
     name = (file.filename or "").lower()
@@ -1128,22 +1132,28 @@ async def parse_mock_questions_file(
         logger.error(f"Mock question file parsing failed: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Could not parse questions from this file. Please check the file and try again.")
 
-    questions = [
-        {
-            "subject_code": subject_code,
-            "topic": item.get("topic", ""),
-            "paper": paper,
-            "question_type": item.get("question_type", "Structured"),
-            "question_text": item.get("question_text", ""),
-            "options_json": json.dumps(item["options"]) if item.get("options") else None,
-            "correct_answer": item.get("correct_answer", ""),
-            "explanation": item.get("explanation", ""),
-            "marks": item.get("marks", 1),
-            "source": source,
-        }
-        for item in parsed
-    ]
-    return MockQuestionFileParseResult(questions=questions)
+    questions: List[MockQuestionCreate] = []
+    conversion_errors: List[str] = []
+    for i, item in enumerate(parsed, start=1):
+        try:
+            questions.append(MockQuestionCreate(
+                subject_code=subject_code,
+                topic=item.get("topic", ""),
+                paper=paper,
+                question_type=item.get("question_type", "Structured"),
+                question_text=item.get("question_text", ""),
+                options_json=json.dumps(item["options"]) if item.get("options") else None,
+                correct_answer=item.get("correct_answer", ""),
+                explanation=item.get("explanation", ""),
+                marks=item.get("marks", 1),
+                source=source,
+            ))
+        except Exception:
+            conversion_errors.append(f"Extracted question {i}: could not be converted to a valid question")
+
+    result = _bulk_import_mock_questions(db, questions)
+    result.errors = conversion_errors + result.errors
+    return result
 
 
 # ── Chat ──────────────────────────────────────────────────────────────────────
