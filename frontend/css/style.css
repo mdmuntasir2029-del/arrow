@@ -672,14 +672,54 @@ a {
     position: fixed;
     inset: 0;
     z-index: 500;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     background: var(--gradient-hero);
-    overflow: hidden;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scroll-snap-type: y proximity;
 }
 
 .app-hidden { display: none !important; }
+
+.landing-hero {
+    position: relative;
+    height: 100vh;
+    min-height: 560px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    scroll-snap-align: start;
+}
+
+.landing-scroll-hint {
+    position: absolute;
+    left: 50%;
+    bottom: 2rem;
+    transform: translateX(-50%);
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    font-family: var(--font-primary);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    animation: scrollHintBounce 2.2s ease-in-out infinite;
+}
+
+.landing-scroll-hint:hover { color: var(--accent-primary-light); }
+
+.landing-scroll-hint i { width: 18px; height: 18px; }
+
+@keyframes scrollHintBounce {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50%      { transform: translateX(-50%) translateY(8px); }
+}
 
 .landing-bg {
     position: absolute;
@@ -869,11 +909,103 @@ a {
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 
+/* Platform overview — reached by scrolling past the hero */
+.landing-overview {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5rem 24px;
+    scroll-snap-align: start;
+}
+
+.landing-overview-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    text-align: center;
+}
+
+.landing-overview-title {
+    font-size: 2.1rem;
+    font-weight: 800;
+    line-height: 1.25;
+    margin-bottom: 0.5rem;
+}
+
+.landing-overview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.5rem;
+    text-align: left;
+    margin: 2.5rem 0 3rem;
+}
+
+.landing-feature-card {
+    position: relative;
+    background: rgba(255, 255, 255, 0.35);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: var(--radius-lg);
+    padding: 1.75rem;
+    cursor: pointer;
+    overflow: hidden;
+    /* opacity/transform here drive the scroll-reveal (staggered via
+       transition-delay below); box-shadow is for hover only, which also
+       resets transition-delay to 0s so hovering never feels laggy */
+    transition: opacity 0.6s ease, transform 0.6s ease, box-shadow 0.35s ease;
+    opacity: 0;
+    transform: translateY(28px);
+}
+
+.landing-feature-card::before {
+    /* mirror sheen, same treatment as the landing buttons */
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, transparent 55%);
+    pointer-events: none;
+}
+
+.landing-feature-card.in-view {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.landing-feature-card:nth-child(1) { transition-delay: 0s; }
+.landing-feature-card:nth-child(2) { transition-delay: 0.08s; }
+.landing-feature-card:nth-child(3) { transition-delay: 0.16s; }
+.landing-feature-card:nth-child(4) { transition-delay: 0.24s; }
+.landing-feature-card:nth-child(5) { transition-delay: 0.32s; }
+.landing-feature-card:nth-child(6) { transition-delay: 0.4s; }
+
+.landing-feature-card.in-view:hover {
+    transform: translateY(-6px);
+    box-shadow: var(--shadow-glow-strong);
+    transition-delay: 0s;
+}
+
+.landing-feature-card h3 {
+    font-size: 1.05rem;
+    margin-bottom: 0.5rem;
+    position: relative;
+}
+
+.landing-feature-card p {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    position: relative;
+}
+
 @media (max-width: 640px) {
     .landing-logo { font-size: 2.8rem; }
     .landing-logo-glow { width: 130px; height: 130px; }
     .landing-tagline { font-size: 1.5rem; }
     .landing-cta-row { flex-direction: column; align-items: stretch; }
+    .landing-overview-title { font-size: 1.6rem; }
+    .landing-scroll-hint { bottom: 1.25rem; }
 }
 
 /* ============================================================

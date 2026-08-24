@@ -323,7 +323,7 @@ function switchTab(tabName) {
 
     // Update browser tab title
     const tabTitleMap = {
-        home: 'Arrow',
+        home: 'Overview — Arrow',
         dashboard: 'Subject Analytics — Arrow',
         advisor: 'O Level Advisor — Arrow',
         'al-advisor': 'A Level Advisor — Arrow',
@@ -339,9 +339,9 @@ function switchTab(tabName) {
     };
     document.title = tabTitleMap[tabName] || 'Arrow';
 
-    // Update header text — home tab has no header to keep the hero clean
+    // Update header text
     const titles = {
-        home: ['', ''],
+        home: ['Overview', 'A quick look at your latest results, plus every tool in one place'],
         dashboard: ['Subject Analytics', 'Year-on-year entry trends and grade distributions'],
         advisor: ['O Level Advisor', 'Build, audit, and optimize your O Level subject profile'],
         'al-advisor': ['A Level Advisor', 'Check A Level equivalence and match universities'],
@@ -438,11 +438,16 @@ function switchTab(tabName) {
 // Landing Page — the first thing a visitor sees; the sidebar/app shell is
 // hidden behind it until "Tools" (or a successful sign-in) is clicked.
 // ============================================================
-function enterApp() {
+function enterApp(tabName = 'home') {
     const landing = document.getElementById('landing-page');
     const app = document.getElementById('app-container');
     if (landing) landing.classList.add('app-hidden');
     if (app) app.classList.remove('app-hidden');
+    // The Overview tab starts statically marked "active" in the HTML, so
+    // switchTab() never actually runs on page load — call it here so the
+    // page title/header populate instead of staying blank. Callers that want
+    // a different starting tab (e.g. a feature-card preview) pass it in.
+    switchTab(tabName);
 }
 
 function _onLandingPage() {
@@ -453,6 +458,30 @@ function _onLandingPage() {
 document.getElementById('landing-enter-btn').addEventListener('click', () => enterApp());
 document.getElementById('landing-signin-btn').addEventListener('click', () => openModal('login'));
 document.getElementById('landing-signup-btn').addEventListener('click', () => openModal('register'));
+document.getElementById('landing-overview-enter-btn').addEventListener('click', () => enterApp());
+
+document.getElementById('landing-scroll-hint').addEventListener('click', () => {
+    document.getElementById('landing-overview').scrollIntoView({ behavior: 'smooth' });
+});
+
+// Clicking a platform-overview feature card previews the tool by entering
+// the app straight into that tab, instead of just the default Overview tab.
+document.querySelectorAll('.landing-feature-card[data-enter-tab]').forEach(card => {
+    card.addEventListener('click', () => enterApp(card.dataset.enterTab));
+});
+
+// Reveal each platform-overview card with a staggered fade/slide-in as it
+// scrolls into view (see the transition-delay rules in style.css), instead
+// of everything just being visible instantly.
+const _landingCardObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+        if (entry.isIntersecting) {
+            entry.target.classList.add('in-view');
+            _landingCardObserver.unobserve(entry.target);
+        }
+    });
+}, { threshold: 0.15 });
+document.querySelectorAll('.landing-feature-card').forEach(card => _landingCardObserver.observe(card));
 
 async function loadHomeOverview() {
     const section = document.getElementById('home-overview-section');
