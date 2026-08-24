@@ -204,6 +204,8 @@ async function _initSharedResultViewIfNeeded() {
     const slug = match[1];
 
     document.querySelector('.app-container').style.display = 'none';
+    const landingEl = document.getElementById('landing-page');
+    if (landingEl) landingEl.style.display = 'none';
     document.getElementById('shared-result-view').style.display = 'flex';
     // The global fixed-position footer sits outside .app-container, so hiding
     // that alone doesn't hide it — it would otherwise overlap this page's own
@@ -431,6 +433,26 @@ function switchTab(tabName) {
     // Reinitialize icons for new tab content
     lucide.createIcons();
 }
+
+// ============================================================
+// Landing Page — the first thing a visitor sees; the sidebar/app shell is
+// hidden behind it until "Tools" (or a successful sign-in) is clicked.
+// ============================================================
+function enterApp() {
+    const landing = document.getElementById('landing-page');
+    const app = document.getElementById('app-container');
+    if (landing) landing.classList.add('app-hidden');
+    if (app) app.classList.remove('app-hidden');
+}
+
+function _onLandingPage() {
+    const landing = document.getElementById('landing-page');
+    return !!landing && !landing.classList.contains('app-hidden');
+}
+
+document.getElementById('landing-enter-btn').addEventListener('click', () => enterApp());
+document.getElementById('landing-signin-btn').addEventListener('click', () => openModal('login'));
+document.getElementById('landing-signup-btn').addEventListener('click', () => openModal('register'));
 
 async function loadHomeOverview() {
     const section = document.getElementById('home-overview-section');
@@ -4673,6 +4695,7 @@ document.getElementById('login-form').addEventListener('submit', async e => {
         authSave(data);
         authUpdateUI();
         closeModal();
+        if (_onLandingPage()) enterApp();
     } catch (err) {
         errEl.textContent = err.message + ' ';
         const regLink = document.createElement('button');
@@ -4725,6 +4748,7 @@ document.getElementById('register-form').addEventListener('submit', async e => {
         authSave(data);
         authUpdateUI();
         closeModal();
+        if (_onLandingPage()) enterApp();
     } catch (err) {
         errEl.textContent = err.message;
         errEl.style.display = '';
