@@ -104,6 +104,7 @@ a {
    ============================================================ */
 .sidebar {
     width: var(--sidebar-width);
+    height: 100vh;
     background: var(--bg-secondary);
     border-right: 1px solid var(--border-color);
     display: flex;
@@ -117,7 +118,22 @@ a {
     transition: width var(--transition-slow);
     overflow-y: auto;
     overflow-x: hidden;
+    overscroll-behavior-y: contain;
+    /* Explicit, visible scrollbar — the OS-default one all but disappears
+       against this dark background, which is why scrolling here can look
+       unavailable even though it works. Firefox: */
+    scrollbar-width: thin;
+    scrollbar-color: rgba(34, 137, 122, 0.6) transparent;
 }
+
+/* Explicit, visible scrollbar — WebKit/Chromium/Edge */
+.sidebar::-webkit-scrollbar { width: 8px; }
+.sidebar::-webkit-scrollbar-track { background: transparent; }
+.sidebar::-webkit-scrollbar-thumb {
+    background: rgba(34, 137, 122, 0.6);
+    border-radius: 4px;
+}
+.sidebar::-webkit-scrollbar-thumb:hover { background: rgba(34, 137, 122, 0.85); }
 
 .logo-area {
     padding: 0 1.5rem;
