@@ -25,7 +25,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7/css/flag-icons.min.css">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="/css/style.css?v=60">
+    <link rel="stylesheet" href="/css/style.css?v=61">
 </head>
 <body>
     <!-- Landing Page — the first thing a visitor sees; the tool sidebar/app
@@ -41,7 +41,7 @@
             <div class="landing-content">
                 <div class="landing-logo-wrap">
                     <div class="landing-logo-glow"></div>
-                    <h1 class="landing-logo"><span class="logo-arr">→</span>rrow</h1>
+                    <img class="landing-logo" src="/img/arrow-logo.png" alt="Arrow">
                 </div>
                 <h2 class="landing-tagline">All That You Need For Studying — <span class="gradient-text">In One Place</span></h2>
                 <p class="landing-sub">No more getting flooded with different AI tools. Arrow is your one-stop academic self-help website.</p>
@@ -111,106 +111,6 @@
         </section>
     </div>
 
-    <div class="app-container app-hidden" id="app-container">
-        <!-- Sidebar Navigation -->
-        <aside class="sidebar">
-            <div class="logo-area">
-                <div class="logo-glow"></div>
-                <h2 class="logo-wordmark"><span class="logo-arr">→</span>rrow</h2>
-            </div>
-            
-            <nav class="nav-menu">
-                <button class="nav-btn active" data-tab="home">
-                    <i data-lucide="layout-dashboard"></i>
-                    <span>Overview</span>
-                </button>
-
-                <div class="nav-group-label">Foreign Curriculum</div>
-                <button class="nav-btn" data-tab="dashboard">
-                    <i data-lucide="bar-chart-2"></i>
-                    <span>Subject Analytics</span>
-                </button>
-                <button class="nav-btn" data-tab="advisor">
-                    <i data-lucide="compass"></i>
-                    <span>O Level Advisor</span>
-                </button>
-                <button class="nav-btn" data-tab="al-advisor">
-                    <i data-lucide="graduation-cap"></i>
-                    <span>A Level Advisor</span>
-                </button>
-                <button class="nav-btn" data-tab="diagnostics">
-                    <i data-lucide="file-check-2"></i>
-                    <span>Scripted</span>
-                </button>
-                <button class="nav-btn" data-tab="notes-quiz">
-                    <i data-lucide="notebook-pen"></i>
-                    <span>Notes → Questions</span>
-                </button>
-
-                <div class="nav-group-label">National Curriculum</div>
-                <button class="nav-btn" data-tab="ssc-advisor">
-                    <i data-lucide="award"></i>
-                    <span>HSC Advisor</span>
-                </button>
-                <button class="nav-btn" data-tab="new-ssc-advisor">
-                    <i data-lucide="book-open"></i>
-                    <span>SSC Advisor</span>
-                </button>
-
-                <div class="nav-group-label">Tools</div>
-                <button class="nav-btn nav-btn--uni" data-tab="uni-checker">
-                    <i data-lucide="building-2"></i>
-                    <span>University Checker</span>
-                </button>
-                <button class="nav-btn nav-btn--uni" data-tab="scholarships">
-                    <i data-lucide="hand-coins"></i>
-                    <span>Scholarship Finder</span>
-                </button>
-                <button class="nav-btn nav-btn--uni" data-tab="mocktests">
-                    <i data-lucide="timer"></i>
-                    <span>Mock Tests</span>
-                </button>
-
-                <button class="nav-btn nav-btn--admin" data-tab="admin" id="nav-admin-btn" style="margin-top:8px">
-                    <i data-lucide="shield"></i>
-                    <span>Admin Panel</span>
-                </button>
-            </nav>
-            
-            <div class="sidebar-footer">
-                <!-- Auth widget -->
-                <div id="auth-widget-guest" class="auth-widget">
-                    <p class="auth-widget-label">Your Account</p>
-                    <button class="auth-signin-btn" id="open-login-btn">
-                        <i data-lucide="log-in" style="width:15px;height:15px"></i>
-                        <span>Sign In</span>
-                    </button>
-                    <button class="auth-signup-btn" id="open-register-btn">
-                        <i data-lucide="user-plus" style="width:14px;height:14px"></i>
-                        <span>Create Account</span>
-                    </button>
-                </div>
-                <div id="auth-widget-user" class="auth-widget" style="display:none">
-                    <div class="auth-user-row">
-                        <div class="auth-avatar" id="auth-avatar">A</div>
-                        <div class="auth-user-info">
-                            <span class="auth-user-name" id="auth-user-name">User</span>
-                            <span class="auth-user-email" id="auth-user-email"></span>
-                        </div>
-                    </div>
-                    <button class="auth-nav-btn auth-nav-btn--accent" id="profile-open-btn">
-                        <i data-lucide="user-circle-2" style="width:13px;height:13px"></i>
-                        <span>My Profile</span>
-                    </button>
-                    <button class="auth-nav-btn auth-nav-btn--ghost" id="logout-btn">
-                        <i data-lucide="log-out" style="width:13px;height:13px"></i>
-                        <span>Sign Out</span>
-                    </button>
-                </div>
-                <p style="margin-top:10px">v1.0.0 &bull; Dark Mode Active</p>
-            </div>
-        </aside>
-
         <!-- Auth Modal -->
         <div class="modal-backdrop" id="auth-modal" style="display:none" role="dialog" aria-modal="true">
             <div class="modal-card">
@@ -219,7 +119,7 @@
                 <!-- Login panel -->
                 <div id="auth-panel-login">
                     <div class="modal-header">
-                        <h2 class="logo-wordmark" style="font-size:1.6rem;margin-bottom:6px"><span class="logo-arr">→</span>rrow</h2>
+                        <img class="logo-wordmark-img" style="height:32px;margin-bottom:6px" src="/img/arrow-logo-dark-bg.png" alt="Arrow">
                         <p class="modal-sub">Sign in to your Arrow account</p>
                     </div>
                     <form id="login-form" autocomplete="on">
@@ -390,6 +290,109 @@
                 </div>
             </div>
         </div>
+
+    <div class="app-container app-hidden" id="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="logo-area">
+                <div class="logo-glow"></div>
+                <button type="button" class="logo-link" id="sidebar-logo-btn" aria-label="Return to landing page">
+                    <img class="logo-wordmark-img" src="/img/arrow-logo-dark-bg.png" alt="Arrow">
+                </button>
+            </div>
+            
+            <nav class="nav-menu">
+                <button class="nav-btn active" data-tab="home">
+                    <i data-lucide="layout-dashboard"></i>
+                    <span>Overview</span>
+                </button>
+
+                <div class="nav-group-label">Foreign Curriculum</div>
+                <button class="nav-btn" data-tab="dashboard">
+                    <i data-lucide="bar-chart-2"></i>
+                    <span>Subject Analytics</span>
+                </button>
+                <button class="nav-btn" data-tab="advisor">
+                    <i data-lucide="compass"></i>
+                    <span>O Level Advisor</span>
+                </button>
+                <button class="nav-btn" data-tab="al-advisor">
+                    <i data-lucide="graduation-cap"></i>
+                    <span>A Level Advisor</span>
+                </button>
+                <button class="nav-btn" data-tab="diagnostics">
+                    <i data-lucide="file-check-2"></i>
+                    <span>Scripted</span>
+                </button>
+                <button class="nav-btn" data-tab="notes-quiz">
+                    <i data-lucide="notebook-pen"></i>
+                    <span>Notes → Questions</span>
+                </button>
+
+                <div class="nav-group-label">National Curriculum</div>
+                <button class="nav-btn" data-tab="ssc-advisor">
+                    <i data-lucide="award"></i>
+                    <span>HSC Advisor</span>
+                </button>
+                <button class="nav-btn" data-tab="new-ssc-advisor">
+                    <i data-lucide="book-open"></i>
+                    <span>SSC Advisor</span>
+                </button>
+
+                <div class="nav-group-label">Tools</div>
+                <button class="nav-btn nav-btn--uni" data-tab="uni-checker">
+                    <i data-lucide="building-2"></i>
+                    <span>University Checker</span>
+                </button>
+                <button class="nav-btn nav-btn--uni" data-tab="scholarships">
+                    <i data-lucide="hand-coins"></i>
+                    <span>Scholarship Finder</span>
+                </button>
+                <button class="nav-btn nav-btn--uni" data-tab="mocktests">
+                    <i data-lucide="timer"></i>
+                    <span>Mock Tests</span>
+                </button>
+
+                <button class="nav-btn nav-btn--admin" data-tab="admin" id="nav-admin-btn" style="margin-top:8px">
+                    <i data-lucide="shield"></i>
+                    <span>Admin Panel</span>
+                </button>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <!-- Auth widget -->
+                <div id="auth-widget-guest" class="auth-widget">
+                    <p class="auth-widget-label">Your Account</p>
+                    <button class="auth-signin-btn" id="open-login-btn">
+                        <i data-lucide="log-in" style="width:15px;height:15px"></i>
+                        <span>Sign In</span>
+                    </button>
+                    <button class="auth-signup-btn" id="open-register-btn">
+                        <i data-lucide="user-plus" style="width:14px;height:14px"></i>
+                        <span>Create Account</span>
+                    </button>
+                </div>
+                <div id="auth-widget-user" class="auth-widget" style="display:none">
+                    <div class="auth-user-row">
+                        <div class="auth-avatar" id="auth-avatar">A</div>
+                        <div class="auth-user-info">
+                            <span class="auth-user-name" id="auth-user-name">User</span>
+                            <span class="auth-user-email" id="auth-user-email"></span>
+                        </div>
+                    </div>
+                    <button class="auth-nav-btn auth-nav-btn--accent" id="profile-open-btn">
+                        <i data-lucide="user-circle-2" style="width:13px;height:13px"></i>
+                        <span>My Profile</span>
+                    </button>
+                    <button class="auth-nav-btn auth-nav-btn--ghost" id="logout-btn">
+                        <i data-lucide="log-out" style="width:13px;height:13px"></i>
+                        <span>Sign Out</span>
+                    </button>
+                </div>
+                <p style="margin-top:10px">v1.0.0 &bull; Dark Mode Active</p>
+            </div>
+        </aside>
+
 
 
         <!-- Main Content Area -->
@@ -2421,7 +2424,7 @@
          URL is /share/{slug}. No sign-in, no sidebar. -->
     <div id="shared-result-view" style="display:none">
         <div class="shared-view-header">
-            <span class="logo-wordmark" style="font-size:1.3rem"><span class="logo-arr">→</span>rrow</span>
+            <img class="logo-wordmark-img" style="height:26px" src="/img/arrow-logo.png" alt="Arrow">
         </div>
         <div class="shared-view-body">
             <div id="shared-view-loading" style="text-align:center;padding:60px 20px;color:var(--text-secondary)">
@@ -2436,6 +2439,6 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=76"></script>
+    <script src="/js/app.js?v=77"></script>
 </body>
 </html>

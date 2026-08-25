@@ -455,10 +455,24 @@ function _onLandingPage() {
     return !!landing && !landing.classList.contains('app-hidden');
 }
 
+// Reverse of enterApp() — clicking the sidebar logo takes the user back to
+// the landing page (reset to the top of the hero, not wherever they'd
+// previously scrolled to on it).
+function exitToLanding() {
+    const landing = document.getElementById('landing-page');
+    const app = document.getElementById('app-container');
+    if (app) app.classList.add('app-hidden');
+    if (landing) {
+        landing.classList.remove('app-hidden');
+        landing.scrollTo({ top: 0, behavior: 'instant' });
+    }
+}
+
 document.getElementById('landing-enter-btn').addEventListener('click', () => enterApp());
 document.getElementById('landing-signin-btn').addEventListener('click', () => openModal('login'));
 document.getElementById('landing-signup-btn').addEventListener('click', () => openModal('register'));
 document.getElementById('landing-overview-enter-btn').addEventListener('click', () => enterApp());
+document.getElementById('sidebar-logo-btn').addEventListener('click', () => exitToLanding());
 
 document.getElementById('landing-scroll-hint').addEventListener('click', () => {
     document.getElementById('landing-overview').scrollIntoView({ behavior: 'smooth' });
