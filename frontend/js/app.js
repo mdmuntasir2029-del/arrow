@@ -308,6 +308,16 @@ const appState = {
 // Tab Navigation
 // ============================================================
 function switchTab(tabName) {
+    // A mock test is actively running — don't silently abandon it (this also
+    // covers _resetMockTestPanels() wiping mid-test state on tab re-entry).
+    if (_mockTestState.timerHandle && tabName !== 'mocktests') {
+        _confirmLeaveMockTest(() => _switchTabImmediate(tabName));
+        return;
+    }
+    _switchTabImmediate(tabName);
+}
+
+function _switchTabImmediate(tabName) {
     // Update nav buttons
     document.querySelectorAll('.nav-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.tab === tabName);
@@ -459,6 +469,14 @@ function _onLandingPage() {
 // the landing page (reset to the top of the hero, not wherever they'd
 // previously scrolled to on it).
 function exitToLanding() {
+    if (_mockTestState.timerHandle) {
+        _confirmLeaveMockTest(() => _exitToLandingImmediate());
+        return;
+    }
+    _exitToLandingImmediate();
+}
+
+function _exitToLandingImmediate() {
     const landing = document.getElementById('landing-page');
     const app = document.getElementById('app-container');
     if (app) app.classList.add('app-hidden');
@@ -467,6 +485,40 @@ function exitToLanding() {
         landing.scrollTo({ top: 0, behavior: 'instant' });
     }
 }
+
+// ============================================================
+// Mock Test "are you leaving?" guard — a running test's timer/answers would
+// otherwise be silently discarded by any in-app navigation away from it.
+// ============================================================
+let _pendingLeaveAction = null;
+
+function _confirmLeaveMockTest(onConfirmLeave) {
+    _pendingLeaveAction = onConfirmLeave;
+    document.getElementById('mock-leave-modal').style.display = 'flex';
+}
+
+document.getElementById('mock-leave-yes-btn').addEventListener('click', () => {
+    document.getElementById('mock-leave-modal').style.display = 'none';
+    const action = _pendingLeaveAction;
+    _pendingLeaveAction = null;
+    if (_mockTestState.timerHandle) { clearInterval(_mockTestState.timerHandle); _mockTestState.timerHandle = null; }
+    if (action) action();
+});
+
+document.getElementById('mock-leave-keepgoing-btn').addEventListener('click', () => {
+    document.getElementById('mock-leave-modal').style.display = 'none';
+    _pendingLeaveAction = null;
+});
+
+// Real browser-level navigation (refresh, close tab, typed URL) can't be
+// intercepted with a custom modal — browsers only allow the native prompt,
+// and only if beforeunload is cancelled.
+window.addEventListener('beforeunload', e => {
+    if (_mockTestState.timerHandle) {
+        e.preventDefault();
+        e.returnValue = '';
+    }
+});
 
 document.getElementById('landing-enter-btn').addEventListener('click', () => enterApp());
 document.getElementById('landing-signin-btn').addEventListener('click', () => openModal('login'));
@@ -3501,9 +3553,22 @@ function _populateMockTopics() {
     const code = document.getElementById('mock-subject-select').value;
     const subject = _mockTestState.subjects.find(s => s.subject_code === code);
     const topicSel = document.getElementById('mock-topic-select');
-    topicSel.innerHTML = (subject?.topics || []).map(t =>
-        `<option value="${_esc(t.topic)}">${_esc(t.topic)} (${t.count})</option>`
-    ).join('');
+    const topics = subject?.topics || [];
+
+    // Group narrow sub-topics under their broader syllabus chapter (e.g.
+    // "Time"/"Length"/"Mass" under "Measurement and Physical Quantities")
+    // instead of listing every mini-topic flat in one long list.
+    const byChapter = {};
+    topics.forEach(t => {
+        const chapter = t.chapter || 'General';
+        (byChapter[chapter] = byChapter[chapter] || []).push(t);
+    });
+
+    topicSel.innerHTML = Object.keys(byChapter).sort().map(chapter => `
+        <optgroup label="${_esc(chapter)}">
+            ${byChapter[chapter].map(t => `<option value="${_esc(t.topic)}">${_esc(t.topic)} (${t.count})</option>`).join('')}
+        </optgroup>
+    `).join('');
 }
 
 document.getElementById('mock-subject-select').addEventListener('change', _populateMockTopics);

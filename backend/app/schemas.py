@@ -264,6 +264,7 @@ class NotesAnswerCheckResult(BaseModel):
 # ── Mock Tests ────────────────────────────────────────────────────────────────
 class MockSubjectTopic(BaseModel):
     topic: str
+    chapter: str = ""   # broader syllabus unit this topic belongs under, e.g. "Measurement and Physical Quantities"
     count: int
 
 class MockSubjectInfo(BaseModel):
@@ -320,6 +321,7 @@ class MockSubmitResponse(BaseModel):
 class MockQuestionSchema(BaseModel):
     id: int
     subject_code: str
+    chapter: str = ""
     topic: str = ""
     paper: str = ""
     question_type: str
@@ -335,6 +337,7 @@ class MockQuestionSchema(BaseModel):
 
 class MockQuestionCreate(BaseModel):
     subject_code: str
+    chapter: str = ""
     topic: str = ""
     paper: str = ""
     question_type: str            # "MCQ" | "Structured"

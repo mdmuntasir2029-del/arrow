@@ -95,6 +95,7 @@ def _run_column_migrations():
             "ALTER TABLE university_entries ADD COLUMN IF NOT EXISTS website_url VARCHAR(500)",
             "ALTER TABLE scholarships ADD COLUMN IF NOT EXISTS deadline_note TEXT NOT NULL DEFAULT ''",
             "ALTER TABLE scholarships ADD COLUMN IF NOT EXISTS deadline_date TIMESTAMPTZ",
+            "ALTER TABLE mock_questions ADD COLUMN IF NOT EXISTS chapter VARCHAR(150) NOT NULL DEFAULT ''",
         ]
         if pg
         else [
@@ -105,6 +106,7 @@ def _run_column_migrations():
             "ALTER TABLE university_entries ADD COLUMN website_url TEXT",
             "ALTER TABLE scholarships ADD COLUMN deadline_note TEXT NOT NULL DEFAULT ''",
             "ALTER TABLE scholarships ADD COLUMN deadline_date TEXT",
+            "ALTER TABLE mock_questions ADD COLUMN chapter TEXT NOT NULL DEFAULT ''",
         ]
     )
     with engine.connect() as conn:
@@ -142,6 +144,14 @@ def _run_data_migrations():
             db.query(AcademicRecord).filter(AcademicRecord.level == "O").delete()
             db.add(MigrationFlag(key=KEY))
             db.commit()
+
+        # Backfill "chapter" on existing mock questions seeded before that
+        # column existed — naturally idempotent (the WHERE clause stops
+        # matching once applied), so no MigrationFlag guard needed.
+        db.query(MockQuestion).filter(
+            MockQuestion.subject_code == "5054", MockQuestion.topic == "Measurement", MockQuestion.chapter == ""
+        ).update({MockQuestion.chapter: "Measurement and Physical Quantities"})
+        db.commit()
     finally:
         db.close()
 
@@ -1077,6 +1087,7 @@ def _bulk_import_mock_questions(db: Session, questions: List[MockQuestionCreate]
             continue
         db.add(MockQuestion(
             subject_code=item.subject_code,
+            chapter=item.chapter,
             topic=item.topic,
             paper=item.paper,
             question_type=item.question_type,
@@ -1142,6 +1153,7 @@ async def parse_mock_questions_file(
         try:
             questions.append(MockQuestionCreate(
                 subject_code=subject_code,
+                chapter=item.get("chapter", ""),
                 topic=item.get("topic", ""),
                 paper=paper,
                 question_type=item.get("question_type", "Structured"),

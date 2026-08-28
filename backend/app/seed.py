@@ -858,7 +858,7 @@ from app.data.mock_questions_physics_5054_measurement import QUESTIONS as _PHYSI
 
 MOCK_QUESTIONS = [
     {
-        "subject_code": "5054", "topic": "Measurement", "paper": "Practice MCQ Set",
+        "subject_code": "5054", "chapter": "Measurement and Physical Quantities", "topic": "Measurement", "paper": "Practice MCQ Set",
         "question_type": "MCQ",
         "question_text": q["question_text"], "options": q["options"],
         "correct_answer": q["correct_answer"], "explanation": q.get("explanation", ""),
@@ -882,7 +882,7 @@ def _seed_mock_questions(db):
         if key in existing:
             continue
         db.add(MockQuestion(
-            subject_code=q["subject_code"], topic=q.get("topic", ""), paper=q.get("paper", ""),
+            subject_code=q["subject_code"], chapter=q.get("chapter", ""), topic=q.get("topic", ""), paper=q.get("paper", ""),
             question_type=q["question_type"], question_text=q["question_text"],
             options_json=json.dumps(q["options"]) if q.get("options") else None,
             correct_answer=q["correct_answer"], explanation=q.get("explanation", ""),

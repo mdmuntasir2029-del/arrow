@@ -129,7 +129,8 @@ class MockQuestion(Base):
 
     id             = Column(Integer, primary_key=True, autoincrement=True)
     subject_code   = Column(String(10), ForeignKey("subjects.code"), nullable=False, index=True)
-    topic          = Column(String(150), nullable=False, default="")   # e.g. "Algebra"; "" if untagged
+    chapter        = Column(String(150), nullable=False, default="")   # broad syllabus unit, e.g. "Measurement and Physical Quantities"; "" if untagged
+    topic          = Column(String(150), nullable=False, default="")   # narrow sub-topic within the chapter, e.g. "Time"; "" if untagged
     paper          = Column(String(50), nullable=False, default="")    # e.g. "Paper 1", "Paper 2"
     question_type  = Column(String(20), nullable=False)                # "MCQ" | "Structured"
     question_text  = Column(Text, nullable=False)

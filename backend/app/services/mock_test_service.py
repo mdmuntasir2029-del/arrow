@@ -34,14 +34,29 @@ def list_mock_subjects(db: Session) -> List[MockSubjectInfo]:
     out = []
     for code, qs in by_subject.items():
         topic_counts: Dict[str, int] = {}
+        # A topic should belong to exactly one chapter, but tag it defensively
+        # per-topic (not globally) in case of inconsistent tagging across rows —
+        # majority chapter wins for that topic.
+        topic_chapter_counts: Dict[str, Dict[str, int]] = {}
         for q in qs:
             key = q.topic or "General"
             topic_counts[key] = topic_counts.get(key, 0) + 1
+            chapter = q.chapter or "General"
+            chapter_counts = topic_chapter_counts.setdefault(key, {})
+            chapter_counts[chapter] = chapter_counts.get(chapter, 0) + 1
+        topics = [
+            MockSubjectTopic(
+                topic=t,
+                chapter=max(topic_chapter_counts[t].items(), key=lambda kv: kv[1])[0],
+                count=c,
+            )
+            for t, c in sorted(topic_counts.items())
+        ]
         out.append(MockSubjectInfo(
             subject_code=code,
             subject_name=subjects.get(code, code),
             total_questions=len(qs),
-            topics=[MockSubjectTopic(topic=t, count=c) for t, c in sorted(topic_counts.items())],
+            topics=topics,
         ))
     return sorted(out, key=lambda s: s.subject_name)
 
