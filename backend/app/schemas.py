@@ -404,6 +404,9 @@ class MockQuestionBulkImportResult(BaseModel):
     added: int
     errors: List[str]
 
+class MockQuestionBulkDeleteResult(BaseModel):
+    deleted: int
+
 # ── Auth ──────────────────────────────────────────────────────────────────────
 class RegisterRequest(BaseModel):
     name: str = Field(..., min_length=2, max_length=120)

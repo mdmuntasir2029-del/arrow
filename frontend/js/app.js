@@ -5727,6 +5727,36 @@ function _wireMockImportCard(idPrefix, kind) {
 _wireMockImportCard('admin-mock-parse', 'topical');
 _wireMockImportCard('admin-mockbank-parse', 'mock');
 
+// "Clear All" — wipes a whole bank (Topical Training or Mock Tests) in one
+// call, for re-uploading a fresh batch without deleting rows one at a time.
+function _wireMockClearButton(btnId, kind, bankLabel) {
+    document.getElementById(btnId).addEventListener('click', async () => {
+        const confirmed = confirm(
+            `Permanently delete ALL ${bankLabel} questions?\n\nThis cannot be undone. Do this only if you're about to re-upload a fresh batch.`
+        );
+        if (!confirmed) return;
+        const auth = authLoad();
+        if (!auth?.token) return;
+        const btn = document.getElementById(btnId);
+        btn.disabled = true;
+        try {
+            const res = await fetch(`/admin/mock-questions/bulk?kind=${kind}`, {
+                method: 'DELETE',
+                headers: { Authorization: `Bearer ${auth.token}` },
+            });
+            if (!res.ok) throw new Error((await res.json()).detail || 'Request failed');
+            const data = await res.json();
+            alert(`Deleted ${data.deleted} question${data.deleted === 1 ? '' : 's'} from the ${bankLabel} bank.`);
+        } catch (err) {
+            alert('Error: ' + err.message);
+        } finally {
+            btn.disabled = false;
+        }
+    });
+}
+_wireMockClearButton('admin-mock-clear-btn', 'topical', 'Topical Training');
+_wireMockClearButton('admin-mockbank-clear-btn', 'mock', 'Mock Tests');
+
 async function adminToggleBan(userId) {
     const auth = authLoad();
     if (!auth) return;

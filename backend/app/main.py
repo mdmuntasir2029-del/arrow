@@ -34,7 +34,7 @@ from app.schemas import (
     ScholarshipSchema, ScholarshipMatchRequest, ScholarshipMatchResponse,
     MockSubjectInfo, MockStartRequest, MockStartResponse, MockSubmitRequest, MockSubmitResponse,
     MockPerformanceResponse, MockFlashcardQuestion, MockWeaknessTestRequest,
-    MockQuestionSchema, MockQuestionCreate, MockQuestionBulkImportRequest, MockQuestionBulkImportResult,
+    MockQuestionSchema, MockQuestionCreate, MockQuestionBulkImportRequest, MockQuestionBulkImportResult, MockQuestionBulkDeleteResult,
     AcademicRecordItem, AcademicProfileResponse, AcademicProfileReplaceRequest,
     ShareResponse, SharedResultResponse, SavedResultListItem, OverviewResponse, GradesOverviewResponse,
     NotesQuizSaveRequest, NotesQuizSaveResponse,
@@ -1108,6 +1108,31 @@ def update_mock_question(question_id: int, body: MockQuestionCreate, db: Session
     db.commit()
     db.refresh(q)
     return q
+
+
+@app.delete("/admin/mock-questions/bulk", response_model=MockQuestionBulkDeleteResult)
+def bulk_delete_mock_questions(
+    kind: str, subject_code: Optional[str] = None,
+    db: Session = Depends(get_db), _: None = Depends(verify_admin_user),
+):
+    """
+    Wipes a whole bank (or one subject within it) in one call — e.g. clearing
+    Topical Training before a fresh batch of uploads, without deleting rows
+    one at a time. `kind` is required so this can never accidentally hit
+    every bank at once.
+
+    Registered BEFORE delete_mock_question below — /admin/mock-questions/{question_id}
+    would otherwise match "bulk" as a question_id first (routes are matched in
+    registration order) and 422 on failing to parse it as an int.
+    """
+    if kind not in ("topical", "mock", "weakness"):
+        raise HTTPException(status_code=400, detail='kind must be "topical", "mock", or "weakness"')
+    q = db.query(MockQuestion).filter(MockQuestion.kind == kind)
+    if subject_code:
+        q = q.filter(MockQuestion.subject_code == subject_code)
+    deleted = q.delete(synchronize_session=False)
+    db.commit()
+    return MockQuestionBulkDeleteResult(deleted=deleted)
 
 
 @app.delete("/admin/mock-questions/{question_id}", status_code=204)

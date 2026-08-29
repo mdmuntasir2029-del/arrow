@@ -1728,9 +1728,14 @@
 
                 <!-- Topical Question Bulk Import — feeds the Topical Training bank -->
                 <div class="glass-card" id="admin-mock-import-card" style="margin-top:20px">
-                    <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
-                        <i data-lucide="upload" style="width:22px;height:22px;color:var(--accent)"></i>
-                        <h3 class="card-title" style="margin:0">Import Topical Questions</h3>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px">
+                        <div style="display:flex;align-items:center;gap:14px">
+                            <i data-lucide="upload" style="width:22px;height:22px;color:var(--accent)"></i>
+                            <h3 class="card-title" style="margin:0">Import Topical Questions</h3>
+                        </div>
+                        <button class="btn btn-secondary" id="admin-mock-clear-btn" style="border-color:rgba(220,38,38,.4);color:#dc2626">
+                            <i data-lucide="trash-2" style="width:15px;height:15px"></i><span>Clear All</span>
+                        </button>
                     </div>
                     <p style="color:var(--text-secondary);font-size:.82rem;margin-bottom:12px">
                         Upload a past paper as PDF, Markdown, or plain text and Claude extracts every question —
@@ -1756,9 +1761,14 @@
 
                 <!-- Mock Test Question Bulk Import — feeds the separate, fully-randomized Mock Tests bank -->
                 <div class="glass-card" id="admin-mockbank-import-card" style="margin-top:20px">
-                    <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
-                        <i data-lucide="upload" style="width:22px;height:22px;color:var(--accent)"></i>
-                        <h3 class="card-title" style="margin:0">Import Mock Test Questions</h3>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px">
+                        <div style="display:flex;align-items:center;gap:14px">
+                            <i data-lucide="upload" style="width:22px;height:22px;color:var(--accent)"></i>
+                            <h3 class="card-title" style="margin:0">Import Mock Test Questions</h3>
+                        </div>
+                        <button class="btn btn-secondary" id="admin-mockbank-clear-btn" style="border-color:rgba(220,38,38,.4);color:#dc2626">
+                            <i data-lucide="trash-2" style="width:15px;height:15px"></i><span>Clear All</span>
+                        </button>
                     </div>
                     <p style="color:var(--text-secondary);font-size:.82rem;margin-bottom:12px">
                         Upload a real mock/past paper the same way — these questions go into the separate Mock
@@ -2614,6 +2624,6 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=82"></script>
+    <script src="/js/app.js?v=83"></script>
 </body>
 </html>
