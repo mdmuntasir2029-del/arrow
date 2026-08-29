@@ -3549,11 +3549,18 @@ async function loadMockSubjects() {
     _populateMockTopics();
 }
 
+// A native <select> can't make a whole <optgroup> selectable, so a whole-chapter
+// test is offered as a regular option (first in its group, visually set apart)
+// whose value carries this prefix — read back off in the start-test handler below.
+const _MOCK_CHAPTER_VALUE_PREFIX = '__chapter__::';
+
 function _populateMockTopics() {
     const code = document.getElementById('mock-subject-select').value;
     const subject = _mockTestState.subjects.find(s => s.subject_code === code);
     const topicSel = document.getElementById('mock-topic-select');
     const topics = subject?.topics || [];
+    const chapterCounts = {};
+    (subject?.chapters || []).forEach(c => { chapterCounts[c.chapter] = c.count; });
 
     // Group narrow sub-topics under their broader syllabus chapter (e.g.
     // "Time"/"Length"/"Mass" under "Measurement and Physical Quantities")
@@ -3564,11 +3571,15 @@ function _populateMockTopics() {
         (byChapter[chapter] = byChapter[chapter] || []).push(t);
     });
 
-    topicSel.innerHTML = Object.keys(byChapter).sort().map(chapter => `
+    topicSel.innerHTML = Object.keys(byChapter).sort().map(chapter => {
+        const count = chapterCounts[chapter] ?? byChapter[chapter].reduce((n, t) => n + t.count, 0);
+        return `
         <optgroup label="${_esc(chapter)}">
+            <option value="${_MOCK_CHAPTER_VALUE_PREFIX}${_esc(chapter)}">— All of ${_esc(chapter)} (${count}) —</option>
             ${byChapter[chapter].map(t => `<option value="${_esc(t.topic)}">${_esc(t.topic)} (${t.count})</option>`).join('')}
         </optgroup>
-    `).join('');
+    `;
+    }).join('');
 }
 
 document.getElementById('mock-subject-select').addEventListener('change', _populateMockTopics);
@@ -3582,10 +3593,13 @@ document.getElementById('mock-start-btn').addEventListener('click', async () => 
     const btn = document.getElementById('mock-start-btn');
     const subjectCode = document.getElementById('mock-subject-select').value;
     const mode = document.getElementById('mock-mode-select').value;
-    const topic = mode === 'topical' ? document.getElementById('mock-topic-select').value : null;
+    const selectedValue = mode === 'topical' ? document.getElementById('mock-topic-select').value : null;
+    const isChapterSelection = !!selectedValue && selectedValue.startsWith(_MOCK_CHAPTER_VALUE_PREFIX);
+    const topic = (mode === 'topical' && !isChapterSelection) ? selectedValue : null;
+    const chapter = isChapterSelection ? selectedValue.slice(_MOCK_CHAPTER_VALUE_PREFIX.length) : null;
 
     if (!subjectCode) { alert('Please select a subject.'); return; }
-    if (mode === 'topical' && !topic) { alert('Please select a topic.'); return; }
+    if (mode === 'topical' && !selectedValue) { alert('Please select a topic.'); return; }
 
     btn.disabled = true;
     const originalHtml = btn.innerHTML;
@@ -3593,7 +3607,7 @@ document.getElementById('mock-start-btn').addEventListener('click', async () => 
 
     const result = await apiFetch('/api/mocktests/start', {
         method: 'POST',
-        body: JSON.stringify({ subject_code: subjectCode, mode, topic }),
+        body: JSON.stringify({ subject_code: subjectCode, mode, topic, chapter }),
     });
 
     btn.disabled = false;
@@ -3610,8 +3624,10 @@ document.getElementById('mock-start-btn').addEventListener('click', async () => 
     _mockTestState.remainingSeconds = result.duration_seconds;
 
     _renderMockQuestions();
-    document.getElementById('mock-inprogress-title').textContent =
-        `${result.subject_name} — ${result.mode === 'topical' ? result.topic : 'Full Paper'}`;
+    const scopeLabel = result.mode === 'topical'
+        ? (result.chapter ? `All of ${result.chapter}` : result.topic)
+        : 'Full Paper';
+    document.getElementById('mock-inprogress-title').textContent = `${result.subject_name} — ${scopeLabel}`;
 
     document.getElementById('mocktests-setup-panel').classList.add('hidden');
     document.getElementById('mocktests-inprogress-panel').classList.remove('hidden');

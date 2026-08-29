@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.models import MockQuestion, Subject
 from app.schemas import (
-    MockSubjectInfo, MockSubjectTopic, MockStartRequest, MockStartResponse,
+    MockSubjectInfo, MockSubjectTopic, MockSubjectChapter, MockStartRequest, MockStartResponse,
     MockQuestionPublic, MockSubmitRequest, MockSubmitResponse, MockQuestionResult,
 )
 from app.services import llama_service
@@ -52,11 +52,19 @@ def list_mock_subjects(db: Session) -> List[MockSubjectInfo]:
             )
             for t, c in sorted(topic_counts.items())
         ]
+        # Chapter-level totals, so a student can pick "all of Motion" instead
+        # of one narrow sub-topic — sums each topic's count into its
+        # (majority-vote) chapter, matching what `topics` above already used.
+        chapter_counts: Dict[str, int] = {}
+        for t in topics:
+            chapter_counts[t.chapter] = chapter_counts.get(t.chapter, 0) + t.count
+        chapters = [MockSubjectChapter(chapter=c, count=n) for c, n in sorted(chapter_counts.items())]
         out.append(MockSubjectInfo(
             subject_code=code,
             subject_name=subjects.get(code, code),
             total_questions=len(qs),
             topics=topics,
+            chapters=chapters,
         ))
     return sorted(out, key=lambda s: s.subject_name)
 
@@ -68,16 +76,26 @@ def _duration_for(questions: List[MockQuestion]) -> int:
 
 def start_mock_test(request: MockStartRequest, db: Session) -> MockStartResponse:
     q = db.query(MockQuestion).filter(MockQuestion.subject_code == request.subject_code)
+    chapter_selected = False
     if request.mode == "topical":
-        if not request.topic:
-            raise ValueError("A topic is required for a topical mock test.")
-        q = q.filter(MockQuestion.topic == request.topic)
+        if request.chapter and not request.topic:
+            # Whole-chapter test — e.g. "give me an exam on all of Motion"
+            # rather than one narrow sub-topic within it.
+            q = q.filter(MockQuestion.chapter == request.chapter)
+            chapter_selected = True
+        elif request.topic:
+            q = q.filter(MockQuestion.topic == request.topic)
+        else:
+            raise ValueError("A topic or chapter is required for a topical mock test.")
     questions = q.all()
     if not questions:
         raise ValueError("No mock test questions are available for this subject/topic yet.")
 
     random.shuffle(questions)
-    if request.mode == "full":
+    if request.mode == "full" or chapter_selected:
+        # A whole chapter can span many narrow topics (and so many more
+        # questions than a single-topic test) — cap it the same way "full
+        # paper" mode is capped, to keep it a reasonably-timed exam.
         questions = questions[:_FULL_MODE_CAP]
 
     subject = db.query(Subject).filter(Subject.code == request.subject_code).first()
@@ -88,6 +106,7 @@ def start_mock_test(request: MockStartRequest, db: Session) -> MockStartResponse
         subject_name=subject.name if subject else request.subject_code,
         mode=request.mode,
         topic=request.topic,
+        chapter=request.chapter if chapter_selected else None,
         duration_seconds=duration,
         max_score=sum(q.marks for q in questions),
         questions=[

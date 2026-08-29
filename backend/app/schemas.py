@@ -267,16 +267,22 @@ class MockSubjectTopic(BaseModel):
     chapter: str = ""   # broader syllabus unit this topic belongs under, e.g. "Measurement and Physical Quantities"
     count: int
 
+class MockSubjectChapter(BaseModel):
+    chapter: str
+    count: int
+
 class MockSubjectInfo(BaseModel):
     subject_code: str
     subject_name: str
     total_questions: int
     topics: List[MockSubjectTopic]
+    chapters: List[MockSubjectChapter] = []   # broader syllabus units, so a student can test on "all of Motion" rather than one narrow topic
 
 class MockStartRequest(BaseModel):
     subject_code: str
     mode: str               # "topical" | "full"
     topic: Optional[str] = None
+    chapter: Optional[str] = None   # whole-chapter topical test (e.g. "Motion") — set instead of `topic`, not alongside it
 
 class MockQuestionPublic(BaseModel):
     id: int
@@ -290,6 +296,7 @@ class MockStartResponse(BaseModel):
     subject_name: str
     mode: str
     topic: Optional[str] = None
+    chapter: Optional[str] = None
     duration_seconds: int
     questions: List[MockQuestionPublic]
     max_score: int
