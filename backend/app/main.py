@@ -152,6 +152,33 @@ def _run_data_migrations():
             MockQuestion.subject_code == "5054", MockQuestion.topic == "Measurement", MockQuestion.chapter == ""
         ).update({MockQuestion.chapter: "Measurement and Physical Quantities"})
         db.commit()
+
+        # Split Physics 5054's catch-all "General" bucket (chapter == "") into
+        # the two real syllabus chapters its topics actually belong to — the
+        # AI-extraction imports that produced these rows predate the `chapter`
+        # column, so every one of them fell into the "General" fallback in the
+        # topic dropdown regardless of how narrow/specific its topic already
+        # was. Idempotent for the same reason as the backfill above.
+        PHYSICS_5054_CHAPTER_BY_TOPIC = {
+            "Measurement and Physical Quantities": [
+                "Choosing the Right Instrument", "Errors, Accuracy and Precision",
+                "Measuring Volume and Small Lengths", "Prefixes and Unit Conversion",
+                "SI Units and Base Quantities", "Scalars and Vectors",
+                "Standard Form and Significant Figures", "Taking Readings and Zero Error",
+                "Time, Period and the Simple Pendulum",
+            ],
+            "Motion": [
+                "Acceleration", "Air Resistance and Terminal Velocity",
+                "Calculating Speed and Average Speed", "Distance, Displacement, Speed and Velocity",
+                "Distance–Time Graphs", "Free Fall", "Uniformly Accelerated Motion",
+                "Velocity–Time Graphs",
+            ],
+        }
+        for chapter, topics in PHYSICS_5054_CHAPTER_BY_TOPIC.items():
+            db.query(MockQuestion).filter(
+                MockQuestion.subject_code == "5054", MockQuestion.topic.in_(topics), MockQuestion.chapter == ""
+            ).update({MockQuestion.chapter: chapter}, synchronize_session=False)
+        db.commit()
     finally:
         db.close()
 
