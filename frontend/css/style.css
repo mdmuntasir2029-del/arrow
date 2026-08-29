@@ -2919,13 +2919,139 @@ a {
     transition: border-color .15s, background .15s;
 }
 .mock-mcq-option:hover {
-    border-color: var(--accent-primary);
-    background: rgba(99, 102, 241, 0.06);
+    border-color: var(--accent);
+    background: rgba(26, 107, 92, 0.06);
 }
 .mock-mcq-option input[type="radio"] {
-    accent-color: var(--accent-primary);
+    accent-color: var(--accent);
     cursor: pointer;
 }
+.mock-mcq-option.mcq-opt-correct {
+    border-color: #34d399;
+    background: rgba(52, 211, 153, 0.1);
+}
+.mock-mcq-option.mcq-opt-incorrect {
+    border-color: #f87171;
+    background: rgba(248, 113, 113, 0.1);
+}
+
+/* Topical Training — two-column tree + flashcard layout */
+.topical-layout {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+}
+.topical-tree-panel {
+    flex: 0 0 320px;
+    max-height: calc(100vh - 220px);
+    overflow-y: auto;
+}
+.topical-flashcard-panel {
+    flex: 1;
+    min-width: 320px;
+}
+.topical-tree-title {
+    margin: 0 0 14px;
+    font-size: 1rem;
+    font-weight: 700;
+}
+.topical-tree-chapter { margin-bottom: 6px; }
+.topical-tree-chapter-header,
+.topical-tree-topic-header {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.85rem;
+    text-align: left;
+    color: var(--text-primary);
+    transition: border-color var(--transition-fast);
+}
+.topical-tree-chapter-header:hover,
+.topical-tree-topic-header:hover { border-color: var(--accent); }
+.topical-tree-chapter-header strong { font-weight: 700; }
+.topical-tree-meta {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+    font-weight: 400;
+    margin-top: 2px;
+}
+.topical-tree-chapter-header i,
+.topical-tree-topic-header i {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    color: var(--text-secondary);
+    transition: transform var(--transition-fast);
+}
+.topical-tree-chapter-header.expanded i,
+.topical-tree-topic-header.expanded i { transform: rotate(180deg); }
+.topical-tree-topics {
+    padding: 6px 0 2px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.topical-tree-topic-header { background: transparent; border-color: transparent; padding: 8px 10px; }
+.topical-tree-leaves {
+    padding: 4px 0 4px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.topical-tree-leaf {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: transparent;
+    border: none;
+    border-left: 2px solid var(--border-color);
+    border-radius: 0;
+    padding: 6px 10px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.8rem;
+    text-align: left;
+    color: var(--text-secondary);
+    transition: border-color var(--transition-fast), color var(--transition-fast), background var(--transition-fast);
+}
+.topical-tree-leaf:hover { color: var(--text-primary); background: var(--bg-tertiary); }
+.topical-tree-leaf.active {
+    border-left-color: var(--accent);
+    color: var(--accent);
+    font-weight: 700;
+    background: rgba(26, 107, 92, 0.08);
+}
+.topical-tree-leaf span { color: var(--text-secondary); font-weight: 400; }
+
+.topical-flashcard-progress {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-color);
+}
+.topical-flashcard-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 18px;
+    flex-wrap: wrap;
+}
+.topical-flashcard-actions .btn { flex: 1; min-width: 160px; justify-content: center; }
 
 /* Camera capture (Scripted, and reusable elsewhere) */
 .diag-camera-trigger { margin-top: 10px; }

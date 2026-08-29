@@ -25,7 +25,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7/css/flag-icons.min.css">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="/css/style.css?v=64">
+    <link rel="stylesheet" href="/css/style.css?v=65">
 </head>
 <body>
     <!-- Landing Page — the first thing a visitor sees; the tool sidebar/app
@@ -2325,10 +2325,65 @@
                 </div>
 
                 <!-- TOPICAL TRAINING sub-view (Phase B builds this out) -->
-                <div class="glass-card hidden" id="tyourself-topical-view">
+                <div class="hidden" id="tyourself-topical-view">
                     <button class="btn btn-secondary tyourself-back-btn"><i data-lucide="arrow-left"></i>&nbsp; Back</button>
-                    <div style="padding:40px 0;text-align:center;color:var(--text-secondary)">
-                        <p>Topical Training is coming soon.</p>
+
+                    <div class="topical-layout">
+                        <!-- LEFT: subject picker + chapter/topic tree -->
+                        <div class="glass-card topical-tree-panel">
+                            <h4 class="topical-tree-title">Exam Questions</h4>
+                            <select id="topical-subject-select" class="styled-select" style="width:100%;margin-bottom:14px"></select>
+                            <div id="topical-tree-empty" style="display:none">
+                                <p style="color:var(--text-secondary);font-size:.85rem;padding:12px 0">No topical content is available yet for this subject.</p>
+                            </div>
+                            <div id="topical-tree"></div>
+                        </div>
+
+                        <!-- RIGHT: one flashcard question at a time -->
+                        <div class="glass-card topical-flashcard-panel">
+                            <div id="topical-flashcard-empty">
+                                <p style="color:var(--text-secondary);padding:30px 0;text-align:center">Pick a topic on the left to start practicing.</p>
+                            </div>
+
+                            <div id="topical-flashcard-content" class="hidden">
+                                <div class="topical-flashcard-progress">
+                                    <span id="topical-progress-text">Q1 of 1</span>
+                                    <span id="topical-score-text"></span>
+                                </div>
+
+                                <p class="mcq-quiz-text" id="topical-question-text"></p>
+
+                                <div class="mock-mcq-options" id="topical-mcq-options"></div>
+                                <div class="hidden" id="topical-structured-wrap">
+                                    <textarea id="topical-structured-input" class="form-input" rows="4" placeholder="Type your answer here, then compare it against the model answer…"></textarea>
+                                </div>
+
+                                <div class="hidden" id="topical-feedback"></div>
+
+                                <div class="topical-flashcard-actions">
+                                    <button class="btn btn-secondary" id="topical-view-answer-btn">
+                                        <i data-lucide="eye"></i><span>View answer</span>
+                                    </button>
+                                    <button class="btn btn-primary" id="topical-submit-btn">
+                                        <i data-lucide="check"></i><span>Submit answer</span>
+                                    </button>
+                                    <button class="btn btn-primary hidden" id="topical-next-btn">
+                                        <span>Next Question</span><i data-lucide="arrow-right"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="hidden" id="topical-deck-complete">
+                                <div style="text-align:center;padding:30px 0">
+                                    <i data-lucide="party-popper" style="width:32px;height:32px;color:var(--accent)"></i>
+                                    <h4 style="margin:12px 0 6px">Set complete!</h4>
+                                    <p id="topical-deck-complete-score" style="color:var(--text-secondary)"></p>
+                                    <button class="btn btn-secondary" id="topical-restart-set-btn" style="margin-top:14px">
+                                        <i data-lucide="rotate-ccw"></i><span>Practice this set again</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -2530,6 +2585,6 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=80"></script>
+    <script src="/js/app.js?v=81"></script>
 </body>
 </html>

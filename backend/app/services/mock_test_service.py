@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.models import MockQuestion, Subject
 from app.schemas import (
     MockSubjectInfo, MockSubjectTopic, MockSubjectChapter, MockStartRequest, MockStartResponse,
-    MockQuestionPublic, MockSubmitRequest, MockSubmitResponse, MockQuestionResult,
+    MockQuestionPublic, MockFlashcardQuestion, MockSubmitRequest, MockSubmitResponse, MockQuestionResult,
     MockTopicPerformance, MockPerformanceResponse,
 )
 from app.services import llama_service
@@ -36,6 +36,7 @@ def list_mock_subjects(db: Session, kind: str = "topical") -> List[MockSubjectIn
     out = []
     for code, qs in by_subject.items():
         topic_counts: Dict[str, int] = {}
+        topic_type_counts: Dict[str, Dict[str, int]] = {}   # topic -> {"MCQ": n, "Structured": n} — feeds the Topical Training tree's two leaves per topic
         # A topic should belong to exactly one chapter, but tag it defensively
         # per-topic (not globally) in case of inconsistent tagging across rows —
         # majority chapter wins for that topic.
@@ -43,6 +44,8 @@ def list_mock_subjects(db: Session, kind: str = "topical") -> List[MockSubjectIn
         for q in qs:
             key = q.topic or "General"
             topic_counts[key] = topic_counts.get(key, 0) + 1
+            type_counts = topic_type_counts.setdefault(key, {})
+            type_counts[q.question_type] = type_counts.get(q.question_type, 0) + 1
             chapter = q.chapter or "General"
             chapter_counts = topic_chapter_counts.setdefault(key, {})
             chapter_counts[chapter] = chapter_counts.get(chapter, 0) + 1
@@ -51,6 +54,8 @@ def list_mock_subjects(db: Session, kind: str = "topical") -> List[MockSubjectIn
                 topic=t,
                 chapter=max(topic_chapter_counts[t].items(), key=lambda kv: kv[1])[0],
                 count=c,
+                mcq_count=topic_type_counts[t].get("MCQ", 0),
+                structured_count=topic_type_counts[t].get("Structured", 0),
             )
             for t, c in sorted(topic_counts.items())
         ]
@@ -69,6 +74,33 @@ def list_mock_subjects(db: Session, kind: str = "topical") -> List[MockSubjectIn
             chapters=chapters,
         ))
     return sorted(out, key=lambda s: s.subject_name)
+
+
+def get_topical_flashcards(db: Session, subject_code: str, topic: str, question_type: str) -> List[MockFlashcardQuestion]:
+    """
+    Topical Training's flashcard deck for one tree leaf (a topic's MCQ or
+    Structured questions). Unlike start_mock_test, this ships the answer key
+    with each question — self-paced practice, not a timed/gradable exam.
+    """
+    questions = (
+        db.query(MockQuestion)
+        .filter(
+            MockQuestion.kind == "topical",
+            MockQuestion.subject_code == subject_code,
+            MockQuestion.topic == topic,
+            MockQuestion.question_type == question_type,
+        )
+        .all()
+    )
+    random.shuffle(questions)
+    return [
+        MockFlashcardQuestion(
+            id=q.id, question_type=q.question_type, question_text=q.question_text,
+            options=json.loads(q.options_json) if q.options_json else None,
+            correct_answer=q.correct_answer, explanation=q.explanation, marks=q.marks,
+        )
+        for q in questions
+    ]
 
 
 def list_mock_bank_subjects(db: Session) -> List[MockSubjectInfo]:

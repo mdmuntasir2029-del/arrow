@@ -266,6 +266,8 @@ class MockSubjectTopic(BaseModel):
     topic: str
     chapter: str = ""   # broader syllabus unit this topic belongs under, e.g. "Measurement and Physical Quantities"
     count: int
+    mcq_count: int = 0
+    structured_count: int = 0
 
 class MockSubjectChapter(BaseModel):
     chapter: str
@@ -290,6 +292,21 @@ class MockQuestionPublic(BaseModel):
     question_type: str
     question_text: str
     options: Optional[Dict[str, str]] = None
+    marks: int
+
+class MockFlashcardQuestion(BaseModel):
+    """
+    Unlike MockQuestionPublic (used for timed tests, where the answer key is
+    deliberately withheld until submit), Topical Training is self-paced
+    practice — the correct answer/explanation ship with the question so
+    "View answer" and instant per-question feedback need no extra round trip.
+    """
+    id: int
+    question_type: str
+    question_text: str
+    options: Optional[Dict[str, str]] = None
+    correct_answer: str
+    explanation: str
     marks: int
 
 class MockStartResponse(BaseModel):

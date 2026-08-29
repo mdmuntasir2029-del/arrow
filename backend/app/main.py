@@ -33,7 +33,7 @@ from app.schemas import (
     NotesQuestionsResult, NotesAnswerCheckRequest, NotesAnswerCheckResult,
     ScholarshipSchema, ScholarshipMatchRequest, ScholarshipMatchResponse,
     MockSubjectInfo, MockStartRequest, MockStartResponse, MockSubmitRequest, MockSubmitResponse,
-    MockPerformanceResponse,
+    MockPerformanceResponse, MockFlashcardQuestion,
     MockQuestionSchema, MockQuestionCreate, MockQuestionBulkImportRequest, MockQuestionBulkImportResult,
     AcademicRecordItem, AcademicProfileResponse, AcademicProfileReplaceRequest,
     ShareResponse, SharedResultResponse, SavedResultListItem, OverviewResponse, GradesOverviewResponse,
@@ -45,7 +45,7 @@ from app.services.ocr_service import parse_transcript_with_llm, diagnose_handwri
 from app.services.notes_service import generate_questions_from_notes, check_short_answer, NoHandwritingDetectedError as NoNotesHandwritingDetectedError
 from app.services.chat_service import chat_with_llm
 from app.services.scholarship_service import match_scholarships
-from app.services.mock_test_service import list_mock_subjects, list_mock_bank_subjects, start_mock_test, submit_mock_test, get_performance_summary
+from app.services.mock_test_service import list_mock_subjects, list_mock_bank_subjects, start_mock_test, submit_mock_test, get_performance_summary, get_topical_flashcards
 from app.services.auth_service import hash_password, verify_password, create_token, get_current_user, get_optional_user, get_current_token, revoke_token
 from app.services.email_service import send_otp_email, send_email, build_scholarship_reminder_message, EmailDeliveryError
 from app.services.results_service import save_result, get_latest_result, list_results
@@ -525,6 +525,15 @@ def get_mock_bank_subjects(db: Session = Depends(get_db), _: User = Depends(get_
 def get_mock_performance(subject_code: Optional[str] = None, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Aggregate strengths/weaknesses by topic, built from every past mock-test attempt."""
     return get_performance_summary(db, current_user.id, subject_code)
+
+
+@app.get("/api/mocktests/topical/flashcards", response_model=List[MockFlashcardQuestion])
+def get_topical_flashcards_endpoint(
+    subject_code: str, topic: str, question_type: str,
+    db: Session = Depends(get_db), _: User = Depends(get_current_user),
+):
+    """One Topical Training tree leaf's flashcard deck (a topic's MCQ or Structured questions, answer key included)."""
+    return get_topical_flashcards(db, subject_code, topic, question_type)
 
 
 @app.post("/api/mocktests/start", response_model=MockStartResponse)

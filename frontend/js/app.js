@@ -3545,6 +3545,8 @@ function _showTyourselfMode(mode) {
     if (mode === 'mock') {
         _resetMockTestPanels();
         loadMockBankSubjects();
+    } else if (mode === 'topical') {
+        loadTopicalSubjects();
     }
 }
 
@@ -3657,6 +3659,224 @@ document.getElementById('mock-start-btn').addEventListener('click', async () => 
     _startMockTimer();
     document.getElementById('mocktests-inprogress-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
     lucide.createIcons();
+});
+
+// ---- "Topical Training" mode: left chapter/topic tree + one-question-at-a-time flashcards ----
+const _topicalState = {
+    subjects: [],
+    deck: [],
+    index: 0,
+    correctCount: 0,
+    answeredCount: 0,
+};
+
+async function loadTopicalSubjects() {
+    const subjects = await apiFetch('/api/mocktests/subjects');
+    _topicalState.subjects = subjects || [];
+
+    const sel = document.getElementById('topical-subject-select');
+    const emptyState = document.getElementById('topical-tree-empty');
+
+    if (!subjects || subjects.length === 0) {
+        sel.innerHTML = '';
+        emptyState.style.display = '';
+        document.getElementById('topical-tree').innerHTML = '';
+        return;
+    }
+    emptyState.style.display = 'none';
+    sel.innerHTML = subjects.map(s =>
+        `<option value="${s.subject_code}">${_esc(s.subject_name)} (${s.total_questions} question${s.total_questions === 1 ? '' : 's'})</option>`
+    ).join('');
+
+    _renderTopicalTree(subjects[0]);
+    _resetTopicalFlashcardPanel();
+}
+
+document.getElementById('topical-subject-select').addEventListener('change', () => {
+    const subject = _topicalState.subjects.find(s => s.subject_code === document.getElementById('topical-subject-select').value);
+    if (subject) _renderTopicalTree(subject);
+    _resetTopicalFlashcardPanel();
+});
+
+function _renderTopicalTree(subject) {
+    const byChapter = {};
+    (subject.topics || []).forEach(t => {
+        const chapter = t.chapter || 'General';
+        (byChapter[chapter] = byChapter[chapter] || []).push(t);
+    });
+
+    const container = document.getElementById('topical-tree');
+    container.innerHTML = Object.keys(byChapter).sort().map(chapter => {
+        const topics = byChapter[chapter];
+        const chapterCount = topics.reduce((n, t) => n + t.count, 0);
+        return `
+        <div class="topical-tree-chapter">
+            <button class="topical-tree-chapter-header" type="button">
+                <span><strong>${_esc(chapter)}</strong><span class="topical-tree-meta">${topics.length} topic${topics.length === 1 ? '' : 's'} · ${chapterCount} question${chapterCount === 1 ? '' : 's'}</span></span>
+                <i data-lucide="chevron-down"></i>
+            </button>
+            <div class="topical-tree-topics hidden">
+                ${topics.map(t => `
+                    <div class="topical-tree-topic">
+                        <button class="topical-tree-topic-header" type="button">
+                            <span>${_esc(t.topic)}</span>
+                            <i data-lucide="chevron-down"></i>
+                        </button>
+                        <div class="topical-tree-leaves hidden">
+                            ${t.mcq_count ? `<button class="topical-tree-leaf" type="button" data-topic="${_esc(t.topic)}" data-type="MCQ">Multiple Choice Questions <span>(${t.mcq_count})</span></button>` : ''}
+                            ${t.structured_count ? `<button class="topical-tree-leaf" type="button" data-topic="${_esc(t.topic)}" data-type="Structured">Theory Questions <span>(${t.structured_count})</span></button>` : ''}
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+        </div>`;
+    }).join('');
+    lucide.createIcons();
+}
+
+// Event delegation — the tree is rebuilt wholesale on every subject change,
+// so listeners are bound once on the stable container rather than per-node.
+document.getElementById('topical-tree').addEventListener('click', e => {
+    const chapterHeader = e.target.closest('.topical-tree-chapter-header');
+    if (chapterHeader) {
+        chapterHeader.classList.toggle('expanded');
+        chapterHeader.nextElementSibling.classList.toggle('hidden');
+        return;
+    }
+    const topicHeader = e.target.closest('.topical-tree-topic-header');
+    if (topicHeader) {
+        topicHeader.classList.toggle('expanded');
+        topicHeader.nextElementSibling.classList.toggle('hidden');
+        return;
+    }
+    const leaf = e.target.closest('.topical-tree-leaf');
+    if (leaf) {
+        document.querySelectorAll('.topical-tree-leaf.active').forEach(el => el.classList.remove('active'));
+        leaf.classList.add('active');
+        _loadTopicalFlashcards(document.getElementById('topical-subject-select').value, leaf.dataset.topic, leaf.dataset.type);
+    }
+});
+
+function _resetTopicalFlashcardPanel() {
+    document.getElementById('topical-flashcard-empty').classList.remove('hidden');
+    document.getElementById('topical-flashcard-content').classList.add('hidden');
+    document.getElementById('topical-deck-complete').classList.add('hidden');
+}
+
+async function _loadTopicalFlashcards(subjectCode, topic, questionType) {
+    const deck = await apiFetch(`/api/mocktests/topical/flashcards?subject_code=${encodeURIComponent(subjectCode)}&topic=${encodeURIComponent(topic)}&question_type=${encodeURIComponent(questionType)}`);
+    if (!deck || deck.length === 0) {
+        alert('Could not load questions for this topic. Please try again.');
+        return;
+    }
+    _topicalState.deck = deck;
+    _topicalState.index = 0;
+    _topicalState.correctCount = 0;
+    _topicalState.answeredCount = 0;
+
+    document.getElementById('topical-flashcard-empty').classList.add('hidden');
+    document.getElementById('topical-deck-complete').classList.add('hidden');
+    document.getElementById('topical-flashcard-content').classList.remove('hidden');
+    _renderTopicalFlashcard();
+}
+
+function _renderTopicalFlashcard() {
+    const q = _topicalState.deck[_topicalState.index];
+    document.getElementById('topical-progress-text').textContent = `Q${_topicalState.index + 1} of ${_topicalState.deck.length}`;
+    document.getElementById('topical-score-text').textContent =
+        _topicalState.answeredCount ? `${_topicalState.correctCount}/${_topicalState.answeredCount} correct so far` : '';
+    document.getElementById('topical-question-text').textContent = q.question_text;
+
+    const mcqWrap = document.getElementById('topical-mcq-options');
+    const structuredWrap = document.getElementById('topical-structured-wrap');
+    const isMcq = q.question_type === 'MCQ' && q.options;
+    mcqWrap.classList.toggle('hidden', !isMcq);
+    structuredWrap.classList.toggle('hidden', isMcq);
+
+    if (isMcq) {
+        mcqWrap.innerHTML = ['A', 'B', 'C', 'D'].filter(l => q.options[l]).map(letter => `
+            <label class="mock-mcq-option" data-letter="${letter}">
+                <input type="radio" name="topical-q-${q.id}" value="${letter}">
+                <span class="mcq-opt-letter">${letter}</span>
+                <span class="mcq-opt-text">${_esc(q.options[letter])}</span>
+            </label>`).join('');
+    } else {
+        document.getElementById('topical-structured-input').value = '';
+    }
+
+    const feedback = document.getElementById('topical-feedback');
+    feedback.classList.add('hidden');
+    feedback.innerHTML = '';
+
+    document.getElementById('topical-submit-btn').classList.remove('hidden');
+    document.getElementById('topical-view-answer-btn').classList.remove('hidden');
+    document.getElementById('topical-next-btn').classList.add('hidden');
+    lucide.createIcons();
+}
+
+function _revealTopicalAnswer(fromSubmit) {
+    const q = _topicalState.deck[_topicalState.index];
+    const feedback = document.getElementById('topical-feedback');
+    const isMcq = q.question_type === 'MCQ' && q.options;
+
+    if (isMcq && fromSubmit) {
+        const checked = document.querySelector(`input[name="topical-q-${q.id}"]:checked`);
+        if (!checked) { alert('Please select an answer, or use "View answer" to skip.'); return false; }
+        const correct = checked.value === (q.correct_answer || '').toUpperCase();
+        document.querySelectorAll('#topical-mcq-options .mock-mcq-option').forEach(opt => {
+            if (opt.dataset.letter === q.correct_answer) opt.classList.add('mcq-opt-correct');
+            else if (opt === checked.closest('.mock-mcq-option')) opt.classList.add('mcq-opt-incorrect');
+        });
+        _topicalState.answeredCount++;
+        if (correct) _topicalState.correctCount++;
+        feedback.innerHTML = correct
+            ? '<div class="notes-verdict-badge notes-verdict-correct">Correct!</div>'
+            : `<div class="notes-verdict-badge notes-verdict-incorrect">Incorrect — correct answer is ${_esc(q.correct_answer)}</div>`;
+        document.getElementById('topical-score-text').textContent = `${_topicalState.correctCount}/${_topicalState.answeredCount} correct so far`;
+    } else if (isMcq) {
+        // "View answer" — peek without grading
+        document.querySelectorAll('#topical-mcq-options .mock-mcq-option').forEach(opt => {
+            if (opt.dataset.letter === q.correct_answer) opt.classList.add('mcq-opt-correct');
+        });
+        feedback.innerHTML = `<div class="notes-verdict-badge notes-verdict-partial">Correct answer: ${_esc(q.correct_answer)}</div>`;
+    } else {
+        feedback.innerHTML = `<p><strong>Model Answer:</strong> ${_esc(q.correct_answer)}</p>`;
+    }
+
+    if (q.explanation) feedback.innerHTML += _formatText(q.explanation);
+    feedback.classList.remove('hidden');
+
+    document.getElementById('topical-submit-btn').classList.add('hidden');
+    document.getElementById('topical-view-answer-btn').classList.add('hidden');
+    document.getElementById('topical-next-btn').classList.remove('hidden');
+    return true;
+}
+
+document.getElementById('topical-submit-btn').addEventListener('click', () => _revealTopicalAnswer(true));
+document.getElementById('topical-view-answer-btn').addEventListener('click', () => _revealTopicalAnswer(false));
+
+document.getElementById('topical-next-btn').addEventListener('click', () => {
+    if (_topicalState.index < _topicalState.deck.length - 1) {
+        _topicalState.index++;
+        _renderTopicalFlashcard();
+        return;
+    }
+    // Deck finished
+    document.getElementById('topical-flashcard-content').classList.add('hidden');
+    document.getElementById('topical-deck-complete').classList.remove('hidden');
+    document.getElementById('topical-deck-complete-score').textContent = _topicalState.answeredCount
+        ? `You scored ${_topicalState.correctCount}/${_topicalState.answeredCount} on the questions you answered.`
+        : 'You reviewed every question in this set.';
+    lucide.createIcons();
+});
+
+document.getElementById('topical-restart-set-btn').addEventListener('click', () => {
+    _topicalState.index = 0;
+    _topicalState.correctCount = 0;
+    _topicalState.answeredCount = 0;
+    document.getElementById('topical-deck-complete').classList.add('hidden');
+    document.getElementById('topical-flashcard-content').classList.remove('hidden');
+    _renderTopicalFlashcard();
 });
 
 function _renderMockQuestions() {
