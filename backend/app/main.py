@@ -1235,7 +1235,11 @@ async def parse_mock_questions_file(
         raise HTTPException(status_code=422, detail=str(e))
     except Exception as e:
         logger.error(f"Mock question file parsing failed: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail="Could not parse questions from this file. Please check the file and try again.")
+        # This endpoint is admin-only (verify_admin_user gates it above), so
+        # it's safe to surface the real exception here rather than a generic
+        # message — otherwise the only way to see why a specific file failed
+        # is digging through server logs.
+        raise HTTPException(status_code=500, detail=f"Could not parse questions from this file: {e}")
 
     questions: List[MockQuestionCreate] = []
     conversion_errors: List[str] = []
