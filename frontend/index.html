@@ -25,7 +25,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7/css/flag-icons.min.css">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="/css/style.css?v=63">
+    <link rel="stylesheet" href="/css/style.css?v=64">
 </head>
 <body>
     <!-- Landing Page — the first thing a visitor sees; the tool sidebar/app
@@ -92,9 +92,9 @@
                         <p>Turn a photo of your handwritten study notes into an original practice quiz in seconds.</p>
                     </div>
                     <div class="landing-feature-card" data-enter-tab="mocktests">
-                        <div class="feature-icon"><i data-lucide="timer"></i></div>
-                        <h3>Mock Tests</h3>
-                        <p>Timed practice papers built from real Cambridge O Level past-paper questions, graded instantly.</p>
+                        <div class="feature-icon"><i data-lucide="brain-circuit"></i></div>
+                        <h3>Test Yourself</h3>
+                        <p>Topical practice, weakness-targeted questions, and timed mock papers — all graded instantly.</p>
                     </div>
                     <div class="landing-feature-card" data-enter-tab="scholarships">
                         <div class="feature-icon"><i data-lucide="graduation-cap"></i></div>
@@ -363,8 +363,8 @@
                     <span>Scholarship Finder</span>
                 </button>
                 <button class="nav-btn nav-btn--uni" data-tab="mocktests">
-                    <i data-lucide="timer"></i>
-                    <span>Mock Tests</span>
+                    <i data-lucide="brain-circuit"></i>
+                    <span>Test Yourself</span>
                 </button>
 
                 <button class="nav-btn nav-btn--admin" data-tab="admin" id="nav-admin-btn" style="margin-top:8px">
@@ -690,9 +690,9 @@
                         <p>Turn a photo of your handwritten study notes into an original practice quiz in seconds.</p>
                     </div>
                     <div class="feature-card" onclick="switchTab('mocktests')">
-                        <div class="feature-icon"><i data-lucide="timer"></i></div>
-                        <h3>Mock Tests</h3>
-                        <p>Timed practice papers built from real Cambridge O Level past-paper questions, graded instantly.</p>
+                        <div class="feature-icon"><i data-lucide="brain-circuit"></i></div>
+                        <h3>Test Yourself</h3>
+                        <p>Topical practice, weakness-targeted questions, and timed mock papers — all graded instantly.</p>
                     </div>
                     <div class="feature-card" onclick="switchTab('scholarships')">
                         <div class="feature-icon"><i data-lucide="graduation-cap"></i></div>
@@ -1726,16 +1726,16 @@
                     <p style="font-size:.78rem;color:var(--text-muted);margin-top:14px" id="analytics-total"></p>
                 </div>
 
-                <!-- Mock Question Bulk Import -->
+                <!-- Topical Question Bulk Import — feeds the Topical Training bank -->
                 <div class="glass-card" id="admin-mock-import-card" style="margin-top:20px">
                     <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
                         <i data-lucide="upload" style="width:22px;height:22px;color:var(--accent)"></i>
-                        <h3 class="card-title" style="margin:0">Import Mock Questions</h3>
+                        <h3 class="card-title" style="margin:0">Import Topical Questions</h3>
                     </div>
                     <p style="color:var(--text-secondary);font-size:.82rem;margin-bottom:12px">
                         Upload a past paper as PDF, Markdown, or plain text and Claude extracts every question —
-                        MCQ options, correct answer, explanation, topic, and marks — and imports it straight into
-                        the mock-test question bank. Valid rows are imported even if others in the batch fail.
+                        MCQ options, correct answer, explanation, chapter, topic, and marks — and imports it straight
+                        into the Topical Training bank. Valid rows are imported even if others in the batch fail.
                     </p>
 
                     <div style="background:var(--bg-tertiary);border:1px solid var(--border-color);border-radius:10px;padding:14px">
@@ -1751,6 +1751,34 @@
                             <i data-lucide="sparkles"></i><span>Extract & Import Questions</span>
                         </button>
                         <div id="admin-mock-parse-result" style="margin-top:10px;font-size:.82rem"></div>
+                    </div>
+                </div>
+
+                <!-- Mock Test Question Bulk Import — feeds the separate, fully-randomized Mock Tests bank -->
+                <div class="glass-card" id="admin-mockbank-import-card" style="margin-top:20px">
+                    <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
+                        <i data-lucide="upload" style="width:22px;height:22px;color:var(--accent)"></i>
+                        <h3 class="card-title" style="margin:0">Import Mock Test Questions</h3>
+                    </div>
+                    <p style="color:var(--text-secondary);font-size:.82rem;margin-bottom:12px">
+                        Upload a real mock/past paper the same way — these questions go into the separate Mock
+                        Tests bank, which students draw from at random for full-paper practice (not browsable by
+                        chapter or topic).
+                    </p>
+
+                    <div style="background:var(--bg-tertiary);border:1px solid var(--border-color);border-radius:10px;padding:14px">
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+                            <select id="admin-mockbank-parse-subject" class="styled-select" aria-label="Subject">
+                                <option value="">— select a subject —</option>
+                            </select>
+                            <input type="text" id="admin-mockbank-parse-paper" class="styled-select" placeholder="Paper label (optional), e.g. Paper 1">
+                        </div>
+                        <input type="text" id="admin-mockbank-parse-source" class="styled-select" style="width:100%;margin-bottom:10px" placeholder="Source citation (optional), e.g. 4024/12 May/June 2023">
+                        <input type="file" id="admin-mockbank-parse-file-input" class="styled-file-input" accept=".pdf,.md,.markdown,.txt,application/pdf,text/plain,text/markdown" style="width:100%;margin-bottom:10px">
+                        <button class="btn btn-primary" id="admin-mockbank-parse-btn">
+                            <i data-lucide="sparkles"></i><span>Extract & Import Questions</span>
+                        </button>
+                        <div id="admin-mockbank-parse-result" style="margin-top:10px;font-size:.82rem"></div>
                     </div>
                 </div>
             </section>
@@ -2248,8 +2276,8 @@
                 <div class="auth-wall" id="mocktests-auth-wall">
                     <div class="auth-wall-inner">
                         <div class="auth-wall-icon"><i data-lucide="lock-keyhole"></i></div>
-                        <h3>Sign in to take mock tests</h3>
-                        <p>Create a free Arrow account or sign in to attempt timed mock tests.</p>
+                        <h3>Sign in to test yourself</h3>
+                        <p>Create a free Arrow account or sign in to practice and take timed mock tests.</p>
                         <div class="auth-wall-btns">
                             <button class="btn btn-primary" onclick="openModal('login')">Sign In</button>
                             <button class="btn btn-secondary" onclick="openModal('register')">Create Account</button>
@@ -2257,80 +2285,129 @@
                     </div>
                 </div>
 
-                <!-- Setup panel -->
-                <div class="glass-card" id="mocktests-setup-panel">
-                    <h3>Start a Test</h3>
-                    <p class="section-description">Pick a subject and mode — full papers are timed to match real Cambridge exam conditions.</p>
-
-                    <div id="mocktests-empty-state" style="display:none">
-                        <p style="color:var(--text-secondary);padding:20px 0">No mock test content is available yet for any subject — check back soon.</p>
+                <!-- HUB: performance summary + the three test-yourself modes -->
+                <div id="tyourself-hub">
+                    <div class="glass-card" id="tyourself-performance-card" style="display:none">
+                        <h3>Your Performance</h3>
+                        <p class="section-description">Strengths and weaknesses across every mock test you've taken.</p>
+                        <div id="tyourself-performance-empty" style="display:none">
+                            <p style="color:var(--text-secondary);padding:12px 0">Take a test to see your strengths and weaknesses here.</p>
+                        </div>
+                        <div id="tyourself-performance-content" style="display:none;flex-wrap:wrap;gap:20px;align-items:flex-start">
+                            <div class="shared-chart-wrap" style="margin-bottom:0">
+                                <canvas id="tyourself-performance-chart"></canvas>
+                            </div>
+                            <div id="tyourself-performance-list" style="flex:1;min-width:220px"></div>
+                        </div>
                     </div>
 
-                    <div id="mocktests-picker" style="display:none">
-                        <div class="form-group" style="margin-top:14px">
-                            <label class="form-label" for="mock-subject-select">Subject</label>
-                            <select id="mock-subject-select" class="styled-select" style="width:100%"></select>
-                        </div>
-                        <div class="form-group" style="margin-top:14px">
-                            <label class="form-label" for="mock-mode-select">Mode</label>
-                            <select id="mock-mode-select" class="styled-select" style="width:100%">
-                                <option value="full">Full Paper (all questions)</option>
-                                <option value="topical">Topical (choose a topic)</option>
-                            </select>
-                        </div>
-                        <div class="form-group" id="mock-topic-group" style="margin-top:14px;display:none">
-                            <label class="form-label" for="mock-topic-select">Topic</label>
-                            <select id="mock-topic-select" class="styled-select" style="width:100%"></select>
-                        </div>
-                        <div class="diagnostic-actions">
-                            <button class="btn btn-primary btn-block" id="mock-start-btn">
-                                <i data-lucide="play"></i>
-                                <span>Start Mock Test</span>
+                    <div class="glass-card">
+                        <h3>Test Yourself</h3>
+                        <p class="section-description">Choose how you want to practice.</p>
+                        <div class="tyourself-mode-grid">
+                            <button class="tyourself-mode-card" data-mode="topical">
+                                <i data-lucide="layers"></i>
+                                <h4>Topical Training</h4>
+                                <p>Practice chapter by chapter, one question at a time.</p>
+                            </button>
+                            <button class="tyourself-mode-card" data-mode="weakness">
+                                <i data-lucide="target"></i>
+                                <h4>Weakness Targeted Test</h4>
+                                <p>Fresh AI-generated questions on your repeated mistakes.</p>
+                            </button>
+                            <button class="tyourself-mode-card" data-mode="mock">
+                                <i data-lucide="timer"></i>
+                                <h4>Mock Tests</h4>
+                                <p>Randomized full papers, timed like the real exam.</p>
                             </button>
                         </div>
                     </div>
                 </div>
 
-                <!-- In-progress panel -->
-                <div class="glass-card hidden" id="mocktests-inprogress-panel">
-                    <div class="mock-test-header">
-                        <h3 id="mock-inprogress-title">Mock Test</h3>
-                        <div class="mock-timer" id="mock-timer">00:00</div>
-                    </div>
-                    <div id="mock-questions-list"></div>
-                    <div class="diagnostic-actions">
-                        <button class="btn btn-primary btn-block" id="mock-submit-btn">
-                            <i data-lucide="send"></i>
-                            <span>Submit Test</span>
-                        </button>
+                <!-- TOPICAL TRAINING sub-view (Phase B builds this out) -->
+                <div class="glass-card hidden" id="tyourself-topical-view">
+                    <button class="btn btn-secondary tyourself-back-btn"><i data-lucide="arrow-left"></i>&nbsp; Back</button>
+                    <div style="padding:40px 0;text-align:center;color:var(--text-secondary)">
+                        <p>Topical Training is coming soon.</p>
                     </div>
                 </div>
 
-                <!-- Results panel -->
-                <div class="glass-card hidden" id="mocktests-results-panel">
-                    <div class="eval-header">
-                        <h3>Results</h3>
-                        <span class="badge badge-info" id="mock-results-score-badge">—</span>
+                <!-- WEAKNESS TARGETED TEST sub-view (Phase C builds this out) -->
+                <div class="glass-card hidden" id="tyourself-weakness-view">
+                    <button class="btn btn-secondary tyourself-back-btn"><i data-lucide="arrow-left"></i>&nbsp; Back</button>
+                    <div style="padding:40px 0;text-align:center;color:var(--text-secondary)">
+                        <p>Weakness Targeted Tests are coming soon.</p>
                     </div>
-                    <div id="mock-results-share-container" style="margin-bottom:16px"></div>
+                </div>
 
-                    <!-- Strengths/weaknesses dashboard -->
-                    <div id="mock-results-dashboard" style="display:none;margin-bottom:24px">
-                        <h4 style="font-size:.9rem;font-weight:600;color:var(--text-secondary);margin-bottom:12px">Strengths & Weaknesses by Topic</h4>
-                        <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
-                            <div class="shared-chart-wrap" style="margin-bottom:0">
-                                <canvas id="mock-topic-chart"></canvas>
+                <!-- MOCK TESTS sub-view: randomized-only practice papers -->
+                <div class="hidden" id="tyourself-mock-view">
+                    <button class="btn btn-secondary tyourself-back-btn"><i data-lucide="arrow-left"></i>&nbsp; Back</button>
+
+                    <!-- Setup panel -->
+                    <div class="glass-card" id="mocktests-setup-panel">
+                        <h3>Start a Mock Test</h3>
+                        <p class="section-description">Pick a subject — questions are drawn at random for a full, timed paper.</p>
+
+                        <div id="mocktests-empty-state" style="display:none">
+                            <p style="color:var(--text-secondary);padding:20px 0">No mock test content is available yet for any subject — check back soon.</p>
+                        </div>
+
+                        <div id="mocktests-picker" style="display:none">
+                            <div class="form-group" style="margin-top:14px">
+                                <label class="form-label" for="mock-subject-select">Subject</label>
+                                <select id="mock-subject-select" class="styled-select" style="width:100%"></select>
                             </div>
-                            <div id="mock-topic-breakdown-list" style="flex:1;min-width:220px"></div>
+                            <div class="diagnostic-actions">
+                                <button class="btn btn-primary btn-block" id="mock-start-btn">
+                                    <i data-lucide="play"></i>
+                                    <span>Start Mock Test</span>
+                                </button>
+                            </div>
                         </div>
                     </div>
 
-                    <div id="mock-results-list"></div>
-                    <div class="diagnostic-actions">
-                        <button class="btn btn-secondary btn-block" id="mock-retry-btn">
-                            <i data-lucide="rotate-ccw"></i>
-                            <span>Take Another Mock Test</span>
-                        </button>
+                    <!-- In-progress panel -->
+                    <div class="glass-card hidden" id="mocktests-inprogress-panel">
+                        <div class="mock-test-header">
+                            <h3 id="mock-inprogress-title">Mock Test</h3>
+                            <div class="mock-timer" id="mock-timer">00:00</div>
+                        </div>
+                        <div id="mock-questions-list"></div>
+                        <div class="diagnostic-actions">
+                            <button class="btn btn-primary btn-block" id="mock-submit-btn">
+                                <i data-lucide="send"></i>
+                                <span>Submit Test</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Results panel -->
+                    <div class="glass-card hidden" id="mocktests-results-panel">
+                        <div class="eval-header">
+                            <h3>Results</h3>
+                            <span class="badge badge-info" id="mock-results-score-badge">—</span>
+                        </div>
+                        <div id="mock-results-share-container" style="margin-bottom:16px"></div>
+
+                        <!-- Strengths/weaknesses dashboard (this one attempt) -->
+                        <div id="mock-results-dashboard" style="display:none;margin-bottom:24px">
+                            <h4 style="font-size:.9rem;font-weight:600;color:var(--text-secondary);margin-bottom:12px">Strengths & Weaknesses by Topic</h4>
+                            <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+                                <div class="shared-chart-wrap" style="margin-bottom:0">
+                                    <canvas id="mock-topic-chart"></canvas>
+                                </div>
+                                <div id="mock-topic-breakdown-list" style="flex:1;min-width:220px"></div>
+                            </div>
+                        </div>
+
+                        <div id="mock-results-list"></div>
+                        <div class="diagnostic-actions">
+                            <button class="btn btn-secondary btn-block" id="mock-retry-btn">
+                                <i data-lucide="rotate-ccw"></i>
+                                <span>Take Another Mock Test</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -2453,6 +2530,6 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=79"></script>
+    <script src="/js/app.js?v=80"></script>
 </body>
 </html>

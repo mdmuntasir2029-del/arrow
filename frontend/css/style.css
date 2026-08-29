@@ -2825,6 +2825,51 @@ a {
     line-height: 1.5;
 }
 
+/* Test Yourself hub */
+.tyourself-mode-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+}
+.tyourself-mode-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    text-align: left;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 20px;
+    cursor: pointer;
+    font-family: inherit;
+    color: inherit;
+    transition: border-color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+.tyourself-mode-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(26, 107, 92, 0.12);
+}
+.tyourself-mode-card i {
+    width: 26px;
+    height: 26px;
+    color: var(--accent);
+}
+.tyourself-mode-card h4 {
+    margin: 4px 0 0;
+    font-size: 1rem;
+    font-weight: 700;
+}
+.tyourself-mode-card p {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--text-secondary);
+    line-height: 1.4;
+}
+.tyourself-back-btn { margin-bottom: 20px; }
+
 /* Mock Tests */
 .mock-test-header {
     display: flex;

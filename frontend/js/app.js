@@ -361,7 +361,7 @@ function _switchTabImmediate(tabName) {
         'ssc-advisor': ['HSC Advisor', 'Analyse your SSC results and check HSC college eligibility'],
         'new-ssc-advisor': ['SSC Advisor', 'Analyse your 8th grade results and find your best SSC stream'],
         scholarships: ['Scholarship Finder', 'Personalized matches from a directory of real international undergraduate scholarships'],
-        mocktests: ['Mock Tests', 'Timed practice papers built from real Cambridge O Level past-paper questions'],
+        mocktests: ['Test Yourself', 'Topical training, weakness-targeted questions, and timed mock papers'],
         admin: ['Admin Panel', 'View registered users and system information'],
         profile: ['My Profile', 'Activity log, uploaded files and personal details'],
     };
@@ -378,11 +378,13 @@ function _switchTabImmediate(tabName) {
     // Auto-load admin users when entering admin tab
     if (tabName === 'admin') {
         loadAdminUsers();
-        const sel = document.getElementById('admin-mock-parse-subject');
-        if (sel && sel.options.length <= 1 && appState.subjects.length) {
-            sel.innerHTML = '<option value="">— select a subject —</option>' +
-                appState.subjects.map(s => `<option value="${s.code}">${_esc(s.name)} (${s.code})</option>`).join('');
-        }
+        ['admin-mock-parse-subject', 'admin-mockbank-parse-subject'].forEach(id => {
+            const sel = document.getElementById(id);
+            if (sel && sel.options.length <= 1 && appState.subjects.length) {
+                sel.innerHTML = '<option value="">— select a subject —</option>' +
+                    appState.subjects.map(s => `<option value="${s.code}">${_esc(s.name)} (${s.code})</option>`).join('');
+            }
+        });
     }
 
     // Populate profile page when entering it
@@ -413,10 +415,9 @@ function _switchTabImmediate(tabName) {
         _prefillScholarshipsFromProfile();
     }
 
-    // Mock Tests: reset to the setup panel and (re)load available subjects on tab entry
+    // Test Yourself: always land back on the hub on tab entry
     if (tabName === 'mocktests' && authLoad()) {
-        _resetMockTestPanels();
-        loadMockSubjects();
+        _showTyourselfHub();
     }
 
     // University Checker: always reset to curriculum chooser on tab entry
@@ -3505,8 +3506,10 @@ async function _handleScholarshipRemindClick(btn) {
 });
 
 // ============================================================
-// Mock Tests — timed practice papers built from a real Cambridge O Level
-// past-paper question bank (topical or full-paper mode)
+// Test Yourself — hub (performance summary + 3 mode cards), plus the
+// "Mock Tests" mode itself (randomized-only practice papers). Topical
+// Training and Weakness Targeted Test get their own sections below (Phase
+// A ships them as coming-soon placeholders; Phase B/C fill them in).
 // ============================================================
 const _mockTestState = {
     subjects: [],
@@ -3514,6 +3517,7 @@ const _mockTestState = {
     subjectCode: '',
     subjectName: '',
     mode: 'full',
+    kind: 'mock',
     topic: null,
     remainingSeconds: 0,
     timerHandle: null,
@@ -3526,8 +3530,78 @@ function _resetMockTestPanels() {
     if (_mockTestState.timerHandle) { clearInterval(_mockTestState.timerHandle); _mockTestState.timerHandle = null; }
 }
 
-async function loadMockSubjects() {
-    const subjects = await apiFetch('/api/mocktests/subjects');
+// ---- Hub: mode navigation ----
+const _TYOURSELF_MODES = ['topical', 'weakness', 'mock'];
+
+function _showTyourselfHub() {
+    document.getElementById('tyourself-hub').style.display = '';
+    _TYOURSELF_MODES.forEach(m => document.getElementById(`tyourself-${m}-view`).classList.add('hidden'));
+    _loadPerformanceSummary();
+}
+
+function _showTyourselfMode(mode) {
+    document.getElementById('tyourself-hub').style.display = 'none';
+    _TYOURSELF_MODES.forEach(m => document.getElementById(`tyourself-${m}-view`).classList.toggle('hidden', m !== mode));
+    if (mode === 'mock') {
+        _resetMockTestPanels();
+        loadMockBankSubjects();
+    }
+}
+
+document.querySelectorAll('.tyourself-mode-card').forEach(card => {
+    card.addEventListener('click', () => _showTyourselfMode(card.dataset.mode));
+});
+
+document.querySelectorAll('.tyourself-back-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        // A mock test in progress shouldn't be silently abandoned by the back
+        // arrow either — same guard used for sidebar navigation.
+        if (_mockTestState.timerHandle) { _confirmLeaveMockTest(() => _showTyourselfHub()); return; }
+        _showTyourselfHub();
+    });
+});
+
+let _tyourselfPerformanceChart = null;
+
+async function _loadPerformanceSummary() {
+    const result = await apiFetch('/api/mocktests/performance');
+    const card = document.getElementById('tyourself-performance-card');
+    if (!result || !result.has_history) {
+        card.style.display = result ? '' : 'none';
+        document.getElementById('tyourself-performance-empty').style.display = result ? '' : 'none';
+        document.getElementById('tyourself-performance-content').style.display = 'none';
+        return;
+    }
+    card.style.display = '';
+    document.getElementById('tyourself-performance-empty').style.display = 'none';
+    document.getElementById('tyourself-performance-content').style.display = 'flex';
+
+    const topics = result.topics;
+    const colorFor = pct => pct >= 70 ? '#34d399' : pct >= 40 ? '#f59e0b' : '#f87171';
+    const labels = topics.map(t => t.topic);
+    const pcts = topics.map(t => t.accuracy_pct);
+
+    if (_tyourselfPerformanceChart) _tyourselfPerformanceChart.destroy();
+    _tyourselfPerformanceChart = new Chart(document.getElementById('tyourself-performance-chart'), {
+        type: 'bar',
+        data: { labels, datasets: [{ data: pcts, backgroundColor: pcts.map(colorFor) }] },
+        options: {
+            indexAxis: 'y',
+            plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `${ctx.raw}% correct` } } },
+            scales: { x: { min: 0, max: 100 } },
+        },
+    });
+
+    document.getElementById('tyourself-performance-list').innerHTML = topics.map(t => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border-color)">
+            <span>${_esc(t.topic)}<span style="color:var(--text-secondary);font-size:.8rem"> · ${t.attempts} attempt${t.attempts === 1 ? '' : 's'}</span></span>
+            <span style="font-weight:600;color:${colorFor(t.accuracy_pct)}">${t.accuracy_pct}%</span>
+        </div>`).join('');
+}
+
+// ---- "Mock Tests" mode: randomized-only practice papers ----
+async function loadMockBankSubjects() {
+    const subjects = await apiFetch('/api/mocktests/bank-subjects');
     _mockTestState.subjects = subjects || [];
 
     const emptyState = document.getElementById('mocktests-empty-state');
@@ -3545,61 +3619,12 @@ async function loadMockSubjects() {
     subjectSel.innerHTML = subjects.map(s =>
         `<option value="${s.subject_code}">${_esc(s.subject_name)} (${s.total_questions} question${s.total_questions === 1 ? '' : 's'})</option>`
     ).join('');
-
-    _populateMockTopics();
 }
-
-// A native <select> can't make a whole <optgroup> selectable, so a whole-chapter
-// test is offered as a regular option (first in its group, visually set apart)
-// whose value carries this prefix — read back off in the start-test handler below.
-const _MOCK_CHAPTER_VALUE_PREFIX = '__chapter__::';
-
-function _populateMockTopics() {
-    const code = document.getElementById('mock-subject-select').value;
-    const subject = _mockTestState.subjects.find(s => s.subject_code === code);
-    const topicSel = document.getElementById('mock-topic-select');
-    const topics = subject?.topics || [];
-    const chapterCounts = {};
-    (subject?.chapters || []).forEach(c => { chapterCounts[c.chapter] = c.count; });
-
-    // Group narrow sub-topics under their broader syllabus chapter (e.g.
-    // "Time"/"Length"/"Mass" under "Measurement and Physical Quantities")
-    // instead of listing every mini-topic flat in one long list.
-    const byChapter = {};
-    topics.forEach(t => {
-        const chapter = t.chapter || 'General';
-        (byChapter[chapter] = byChapter[chapter] || []).push(t);
-    });
-
-    topicSel.innerHTML = Object.keys(byChapter).sort().map(chapter => {
-        const count = chapterCounts[chapter] ?? byChapter[chapter].reduce((n, t) => n + t.count, 0);
-        return `
-        <optgroup label="${_esc(chapter)}">
-            <option value="${_MOCK_CHAPTER_VALUE_PREFIX}${_esc(chapter)}">— All of ${_esc(chapter)} (${count}) —</option>
-            ${byChapter[chapter].map(t => `<option value="${_esc(t.topic)}">${_esc(t.topic)} (${t.count})</option>`).join('')}
-        </optgroup>
-    `;
-    }).join('');
-}
-
-document.getElementById('mock-subject-select').addEventListener('change', _populateMockTopics);
-
-document.getElementById('mock-mode-select').addEventListener('change', () => {
-    const isTopical = document.getElementById('mock-mode-select').value === 'topical';
-    document.getElementById('mock-topic-group').style.display = isTopical ? '' : 'none';
-});
 
 document.getElementById('mock-start-btn').addEventListener('click', async () => {
     const btn = document.getElementById('mock-start-btn');
     const subjectCode = document.getElementById('mock-subject-select').value;
-    const mode = document.getElementById('mock-mode-select').value;
-    const selectedValue = mode === 'topical' ? document.getElementById('mock-topic-select').value : null;
-    const isChapterSelection = !!selectedValue && selectedValue.startsWith(_MOCK_CHAPTER_VALUE_PREFIX);
-    const topic = (mode === 'topical' && !isChapterSelection) ? selectedValue : null;
-    const chapter = isChapterSelection ? selectedValue.slice(_MOCK_CHAPTER_VALUE_PREFIX.length) : null;
-
     if (!subjectCode) { alert('Please select a subject.'); return; }
-    if (mode === 'topical' && !selectedValue) { alert('Please select a topic.'); return; }
 
     btn.disabled = true;
     const originalHtml = btn.innerHTML;
@@ -3607,7 +3632,7 @@ document.getElementById('mock-start-btn').addEventListener('click', async () => 
 
     const result = await apiFetch('/api/mocktests/start', {
         method: 'POST',
-        body: JSON.stringify({ subject_code: subjectCode, mode, topic, chapter }),
+        body: JSON.stringify({ subject_code: subjectCode, mode: 'full', kind: 'mock' }),
     });
 
     btn.disabled = false;
@@ -3624,10 +3649,7 @@ document.getElementById('mock-start-btn').addEventListener('click', async () => 
     _mockTestState.remainingSeconds = result.duration_seconds;
 
     _renderMockQuestions();
-    const scopeLabel = result.mode === 'topical'
-        ? (result.chapter ? `All of ${result.chapter}` : result.topic)
-        : 'Full Paper';
-    document.getElementById('mock-inprogress-title').textContent = `${result.subject_name} — ${scopeLabel}`;
+    document.getElementById('mock-inprogress-title').textContent = `${result.subject_name} — Mock Test`;
 
     document.getElementById('mocktests-setup-panel').classList.add('hidden');
     document.getElementById('mocktests-inprogress-panel').classList.remove('hidden');
@@ -5309,67 +5331,75 @@ async function loadAdminUsers() {
 
 document.getElementById('admin-refresh-btn').addEventListener('click', loadAdminUsers);
 
-document.getElementById('admin-mock-parse-btn').addEventListener('click', async () => {
-    const btn = document.getElementById('admin-mock-parse-btn');
-    const resultEl = document.getElementById('admin-mock-parse-result');
-    resultEl.innerHTML = '';
+// Shared by both admin question-import cards (Topical and Mock Test banks) —
+// same upload/extract flow, differing only in which bank the imported rows
+// land in (idPrefix selects the DOM elements, kind is sent to the backend).
+function _wireMockImportCard(idPrefix, kind) {
+    document.getElementById(`${idPrefix}-btn`).addEventListener('click', async () => {
+        const btn = document.getElementById(`${idPrefix}-btn`);
+        const resultEl = document.getElementById(`${idPrefix}-result`);
+        resultEl.innerHTML = '';
 
-    const subjectCode = document.getElementById('admin-mock-parse-subject').value;
-    const paper = document.getElementById('admin-mock-parse-paper').value.trim();
-    const source = document.getElementById('admin-mock-parse-source').value.trim();
-    const fileInput = document.getElementById('admin-mock-parse-file-input');
-    const file = fileInput.files[0];
+        const subjectCode = document.getElementById(`${idPrefix}-subject`).value;
+        const paper = document.getElementById(`${idPrefix}-paper`).value.trim();
+        const source = document.getElementById(`${idPrefix}-source`).value.trim();
+        const fileInput = document.getElementById(`${idPrefix}-file-input`);
+        const file = fileInput.files[0];
 
-    if (!subjectCode) {
-        resultEl.innerHTML = '<span style="color:#f87171">Please select a subject first.</span>';
-        return;
-    }
-    if (!file) {
-        resultEl.innerHTML = '<span style="color:#f87171">Please choose a PDF, Markdown, or text file.</span>';
-        return;
-    }
-
-    const auth = authLoad();
-    if (!auth?.token) {
-        resultEl.innerHTML = '<span style="color:#f87171">You must be signed in as an admin.</span>';
-        return;
-    }
-
-    btn.disabled = true;
-    btn.innerHTML = '<span class="loader"></span><span>Extracting & importing…</span>';
-    try {
-        const formData = new FormData();
-        formData.append('file', file);
-        formData.append('subject_code', subjectCode);
-        formData.append('paper', paper);
-        formData.append('source', source);
-
-        const res = await fetch('/admin/mock-questions/parse-file', {
-            method: 'POST',
-            headers: { Authorization: `Bearer ${auth.token}` },
-            body: formData,
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-            resultEl.innerHTML = `<span style="color:#f87171">${_esc(data.detail || 'Extraction failed.')}</span>`;
+        if (!subjectCode) {
+            resultEl.innerHTML = '<span style="color:#f87171">Please select a subject first.</span>';
             return;
         }
-        resultEl.innerHTML =
-            `<strong style="color:#34d399">${data.added} question${data.added !== 1 ? 's' : ''} added.</strong>` +
-            (data.errors.length
-                ? `<br><span style="color:#f87171">${data.errors.length} error${data.errors.length !== 1 ? 's' : ''}:</span>` +
-                  `<ul style="margin:6px 0 0 18px">${data.errors.map(e => `<li>${_esc(e)}</li>`).join('')}</ul>`
-                : '');
-        fileInput.value = '';
-    } catch (err) {
-        console.error('Mock question file parse failed', err);
-        resultEl.innerHTML = '<span style="color:#f87171">Extraction failed — please try again.</span>';
-    } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<i data-lucide="sparkles"></i><span>Extract & Import Questions</span>';
-        lucide.createIcons();
-    }
-});
+        if (!file) {
+            resultEl.innerHTML = '<span style="color:#f87171">Please choose a PDF, Markdown, or text file.</span>';
+            return;
+        }
+
+        const auth = authLoad();
+        if (!auth?.token) {
+            resultEl.innerHTML = '<span style="color:#f87171">You must be signed in as an admin.</span>';
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = '<span class="loader"></span><span>Extracting & importing…</span>';
+        try {
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('subject_code', subjectCode);
+            formData.append('kind', kind);
+            formData.append('paper', paper);
+            formData.append('source', source);
+
+            const res = await fetch('/admin/mock-questions/parse-file', {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${auth.token}` },
+                body: formData,
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                resultEl.innerHTML = `<span style="color:#f87171">${_esc(data.detail || 'Extraction failed.')}</span>`;
+                return;
+            }
+            resultEl.innerHTML =
+                `<strong style="color:#34d399">${data.added} question${data.added !== 1 ? 's' : ''} added.</strong>` +
+                (data.errors.length
+                    ? `<br><span style="color:#f87171">${data.errors.length} error${data.errors.length !== 1 ? 's' : ''}:</span>` +
+                      `<ul style="margin:6px 0 0 18px">${data.errors.map(e => `<li>${_esc(e)}</li>`).join('')}</ul>`
+                    : '');
+            fileInput.value = '';
+        } catch (err) {
+            console.error('Mock question file parse failed', err);
+            resultEl.innerHTML = '<span style="color:#f87171">Extraction failed — please try again.</span>';
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i data-lucide="sparkles"></i><span>Extract & Import Questions</span>';
+            lucide.createIcons();
+        }
+    });
+}
+_wireMockImportCard('admin-mock-parse', 'topical');
+_wireMockImportCard('admin-mockbank-parse', 'mock');
 
 async function adminToggleBan(userId) {
     const auth = authLoad();

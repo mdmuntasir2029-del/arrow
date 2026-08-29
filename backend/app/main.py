@@ -33,6 +33,7 @@ from app.schemas import (
     NotesQuestionsResult, NotesAnswerCheckRequest, NotesAnswerCheckResult,
     ScholarshipSchema, ScholarshipMatchRequest, ScholarshipMatchResponse,
     MockSubjectInfo, MockStartRequest, MockStartResponse, MockSubmitRequest, MockSubmitResponse,
+    MockPerformanceResponse,
     MockQuestionSchema, MockQuestionCreate, MockQuestionBulkImportRequest, MockQuestionBulkImportResult,
     AcademicRecordItem, AcademicProfileResponse, AcademicProfileReplaceRequest,
     ShareResponse, SharedResultResponse, SavedResultListItem, OverviewResponse, GradesOverviewResponse,
@@ -44,7 +45,7 @@ from app.services.ocr_service import parse_transcript_with_llm, diagnose_handwri
 from app.services.notes_service import generate_questions_from_notes, check_short_answer, NoHandwritingDetectedError as NoNotesHandwritingDetectedError
 from app.services.chat_service import chat_with_llm
 from app.services.scholarship_service import match_scholarships
-from app.services.mock_test_service import list_mock_subjects, start_mock_test, submit_mock_test
+from app.services.mock_test_service import list_mock_subjects, list_mock_bank_subjects, start_mock_test, submit_mock_test, get_performance_summary
 from app.services.auth_service import hash_password, verify_password, create_token, get_current_user, get_optional_user, get_current_token, revoke_token
 from app.services.email_service import send_otp_email, send_email, build_scholarship_reminder_message, EmailDeliveryError
 from app.services.results_service import save_result, get_latest_result, list_results
@@ -96,6 +97,8 @@ def _run_column_migrations():
             "ALTER TABLE scholarships ADD COLUMN IF NOT EXISTS deadline_note TEXT NOT NULL DEFAULT ''",
             "ALTER TABLE scholarships ADD COLUMN IF NOT EXISTS deadline_date TIMESTAMPTZ",
             "ALTER TABLE mock_questions ADD COLUMN IF NOT EXISTS chapter VARCHAR(150) NOT NULL DEFAULT ''",
+            "ALTER TABLE mock_questions ADD COLUMN IF NOT EXISTS kind VARCHAR(20) NOT NULL DEFAULT 'topical'",
+            "ALTER TABLE mock_questions ADD COLUMN IF NOT EXISTS owner_user_id INTEGER",
         ]
         if pg
         else [
@@ -107,6 +110,8 @@ def _run_column_migrations():
             "ALTER TABLE scholarships ADD COLUMN deadline_note TEXT NOT NULL DEFAULT ''",
             "ALTER TABLE scholarships ADD COLUMN deadline_date TEXT",
             "ALTER TABLE mock_questions ADD COLUMN chapter TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE mock_questions ADD COLUMN kind TEXT NOT NULL DEFAULT 'topical'",
+            "ALTER TABLE mock_questions ADD COLUMN owner_user_id INTEGER",
         ]
     )
     with engine.connect() as conn:
@@ -506,8 +511,20 @@ def get_overview(db: Session = Depends(get_db), current_user: User = Depends(get
 # ── Mock Tests (real Cambridge O Level past-paper question bank) ───────────────
 @app.get("/api/mocktests/subjects", response_model=List[MockSubjectInfo])
 def get_mock_subjects(db: Session = Depends(get_db), _: User = Depends(get_current_user)):
-    """Lists O Level subjects with mock-test content available, and their topics."""
-    return list_mock_subjects(db)
+    """Lists O Level subjects with Topical Training content available, and their chapters/topics."""
+    return list_mock_subjects(db, kind="topical")
+
+
+@app.get("/api/mocktests/bank-subjects", response_model=List[MockSubjectInfo])
+def get_mock_bank_subjects(db: Session = Depends(get_db), _: User = Depends(get_current_user)):
+    """Lists O Level subjects with Mock Tests (randomized-only) content available."""
+    return list_mock_bank_subjects(db)
+
+
+@app.get("/api/mocktests/performance", response_model=MockPerformanceResponse)
+def get_mock_performance(subject_code: Optional[str] = None, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """Aggregate strengths/weaknesses by topic, built from every past mock-test attempt."""
+    return get_performance_summary(db, current_user.id, subject_code)
 
 
 @app.post("/api/mocktests/start", response_model=MockStartResponse)
@@ -1140,6 +1157,7 @@ def bulk_import_mock_questions(body: MockQuestionBulkImportRequest, db: Session 
 async def parse_mock_questions_file(
     file: UploadFile = File(...),
     subject_code: str = Form(...),
+    kind: str = Form("topical"),
     paper: str = Form(""),
     source: str = Form(""),
     db: Session = Depends(get_db),
@@ -1180,6 +1198,7 @@ async def parse_mock_questions_file(
         try:
             questions.append(MockQuestionCreate(
                 subject_code=subject_code,
+                kind=kind,
                 chapter=item.get("chapter", ""),
                 topic=item.get("topic", ""),
                 paper=paper,

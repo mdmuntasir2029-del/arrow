@@ -283,6 +283,7 @@ class MockStartRequest(BaseModel):
     mode: str               # "topical" | "full"
     topic: Optional[str] = None
     chapter: Optional[str] = None   # whole-chapter topical test (e.g. "Motion") — set instead of `topic`, not alongside it
+    kind: str = "topical"   # which bank to draw from: "topical" (curated, browsable) | "mock" (randomized-only practice) | "weakness" (AI-generated, scoped to the requesting user)
 
 class MockQuestionPublic(BaseModel):
     id: int
@@ -318,16 +319,29 @@ class MockQuestionResult(BaseModel):
     topic: str = ""
 
 class MockSubmitResponse(BaseModel):
+    subject_code: Optional[str] = None   # so a saved snapshot can be attributed to a subject for performance aggregation
     score: int
     max_score: int
     percentage: float
     results: List[MockQuestionResult]
     saved_result_id: Optional[int] = None
 
+class MockTopicPerformance(BaseModel):
+    topic: str
+    subject_code: str
+    attempts: int
+    wrong_count: int
+    accuracy_pct: float
+
+class MockPerformanceResponse(BaseModel):
+    topics: List[MockTopicPerformance]   # sorted weakest-first
+    has_history: bool
+
 # ── Mock Tests: admin management ────────────────────────────────────────────────
 class MockQuestionSchema(BaseModel):
     id: int
     subject_code: str
+    kind: str = "topical"
     chapter: str = ""
     topic: str = ""
     paper: str = ""
@@ -344,6 +358,7 @@ class MockQuestionSchema(BaseModel):
 
 class MockQuestionCreate(BaseModel):
     subject_code: str
+    kind: str = "topical"          # "topical" | "mock" | "weakness"
     chapter: str = ""
     topic: str = ""
     paper: str = ""

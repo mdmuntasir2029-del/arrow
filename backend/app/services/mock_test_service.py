@@ -1,7 +1,7 @@
 import json
 import logging
 import random
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 from sqlalchemy.orm import Session
 
@@ -9,8 +9,10 @@ from app.models import MockQuestion, Subject
 from app.schemas import (
     MockSubjectInfo, MockSubjectTopic, MockSubjectChapter, MockStartRequest, MockStartResponse,
     MockQuestionPublic, MockSubmitRequest, MockSubmitResponse, MockQuestionResult,
+    MockTopicPerformance, MockPerformanceResponse,
 )
 from app.services import llama_service
+from app.services.results_service import list_results
 
 logger = logging.getLogger(__name__)
 
@@ -20,8 +22,8 @@ _MAX_DURATION = 150 * 60
 _FULL_MODE_CAP = 40          # safety cap if a subject's bank grows very large
 
 
-def list_mock_subjects(db: Session) -> List[MockSubjectInfo]:
-    rows = db.query(MockQuestion).all()
+def list_mock_subjects(db: Session, kind: str = "topical") -> List[MockSubjectInfo]:
+    rows = db.query(MockQuestion).filter(MockQuestion.kind == kind).all()
     by_subject: Dict[str, List[MockQuestion]] = {}
     for r in rows:
         by_subject.setdefault(r.subject_code, []).append(r)
@@ -69,13 +71,35 @@ def list_mock_subjects(db: Session) -> List[MockSubjectInfo]:
     return sorted(out, key=lambda s: s.subject_name)
 
 
+def list_mock_bank_subjects(db: Session) -> List[MockSubjectInfo]:
+    """
+    Subject + question-count listing for the "Mock Tests" (kind="mock")
+    bank — unlike list_mock_subjects, no chapter/topic breakdown is needed
+    since this mode has no topic picker (always a randomized full paper).
+    """
+    rows = db.query(MockQuestion).filter(MockQuestion.kind == "mock").all()
+    by_subject: Dict[str, int] = {}
+    for r in rows:
+        by_subject[r.subject_code] = by_subject.get(r.subject_code, 0) + 1
+    if not by_subject:
+        return []
+    subjects = {s.code: s.name for s in db.query(Subject).filter(Subject.code.in_(by_subject.keys())).all()}
+    out = [
+        MockSubjectInfo(subject_code=code, subject_name=subjects.get(code, code), total_questions=count, topics=[], chapters=[])
+        for code, count in by_subject.items()
+    ]
+    return sorted(out, key=lambda s: s.subject_name)
+
+
 def _duration_for(questions: List[MockQuestion]) -> int:
     total_marks = sum(q.marks for q in questions) or len(questions)
     return max(_MIN_DURATION, min(_MAX_DURATION, total_marks * _SECONDS_PER_MARK))
 
 
 def start_mock_test(request: MockStartRequest, db: Session) -> MockStartResponse:
-    q = db.query(MockQuestion).filter(MockQuestion.subject_code == request.subject_code)
+    q = db.query(MockQuestion).filter(
+        MockQuestion.subject_code == request.subject_code, MockQuestion.kind == request.kind
+    )
     chapter_selected = False
     if request.mode == "topical":
         if request.chapter and not request.topic:
@@ -208,4 +232,48 @@ def submit_mock_test(request: MockSubmitRequest, db: Session) -> MockSubmitRespo
     max_score = sum(r.marks for r in results)
     percentage = round(100 * score / max_score, 1) if max_score else 0.0
 
-    return MockSubmitResponse(score=score, max_score=max_score, percentage=percentage, results=results)
+    return MockSubmitResponse(
+        subject_code=request.subject_code, score=score, max_score=max_score, percentage=percentage, results=results,
+    )
+
+
+_WRONG_VERDICTS = {"Incorrect", "Not Answered", "Partially Correct"}
+
+
+def get_performance_summary(db: Session, user_id: int, subject_code: Optional[str] = None) -> MockPerformanceResponse:
+    """
+    Aggregates strengths/weaknesses by topic across every mock-test attempt a
+    student has ever submitted (any kind — topical, mock, weakness), sourced
+    from the SavedResult(kind="mock_result") snapshots already persisted by
+    /api/mocktests/submit. No separate performance table needed.
+    """
+    rows = list_results(db, user_id, "mock_result", limit=200)
+    by_topic: Dict[str, Dict[str, float]] = {}
+    for row in rows:
+        try:
+            payload = json.loads(row.payload_json)
+        except (TypeError, ValueError):
+            continue
+        if subject_code and payload.get("subject_code") != subject_code:
+            continue
+        for r in payload.get("results", []):
+            topic = r.get("topic") or "General"
+            stats = by_topic.setdefault(topic, {"attempts": 0, "wrong": 0, "earned": 0, "total": 0, "subject_code": payload.get("subject_code") or ""})
+            stats["attempts"] += 1
+            stats["earned"] += r.get("marks_awarded", 0)
+            stats["total"] += r.get("marks", 0) or 0
+            if r.get("verdict") in _WRONG_VERDICTS:
+                stats["wrong"] += 1
+
+    topics = [
+        MockTopicPerformance(
+            topic=t,
+            subject_code=s["subject_code"],
+            attempts=s["attempts"],
+            wrong_count=s["wrong"],
+            accuracy_pct=round(100 * s["earned"] / s["total"], 1) if s["total"] else 0.0,
+        )
+        for t, s in by_topic.items()
+    ]
+    topics.sort(key=lambda t: (t.accuracy_pct, -t.wrong_count))
+    return MockPerformanceResponse(topics=topics, has_history=len(rows) > 0)

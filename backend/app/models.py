@@ -124,11 +124,15 @@ class MockQuestion(Base):
     """
     Real Cambridge O Level past-paper questions, supplied and curated by the
     site owner (not AI-generated) — the bank mock tests are assembled from.
+    Also holds AI-generated weakness-practice questions (kind="weakness"),
+    which are the one case where content isn't site-owner-curated.
     """
     __tablename__ = "mock_questions"
 
     id             = Column(Integer, primary_key=True, autoincrement=True)
     subject_code   = Column(String(10), ForeignKey("subjects.code"), nullable=False, index=True)
+    kind           = Column(String(20), nullable=False, default="topical")  # "topical" (curated bank, browsable by chapter/topic) | "mock" (randomized-only practice papers) | "weakness" (AI-generated on the spot for one student)
+    owner_user_id  = Column(Integer, ForeignKey("users.id"), nullable=True) # set only for kind="weakness" rows — null for the shared topical/mock banks
     chapter        = Column(String(150), nullable=False, default="")   # broad syllabus unit, e.g. "Measurement and Physical Quantities"; "" if untagged
     topic          = Column(String(150), nullable=False, default="")   # narrow sub-topic within the chapter, e.g. "Time"; "" if untagged
     paper          = Column(String(50), nullable=False, default="")    # e.g. "Paper 1", "Paper 2"
