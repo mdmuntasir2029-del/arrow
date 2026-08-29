@@ -354,6 +354,9 @@ class MockPerformanceResponse(BaseModel):
     topics: List[MockTopicPerformance]   # sorted weakest-first
     has_history: bool
 
+class MockWeaknessTestRequest(BaseModel):
+    subject_code: str
+
 # ── Mock Tests: admin management ────────────────────────────────────────────────
 class MockQuestionSchema(BaseModel):
     id: int

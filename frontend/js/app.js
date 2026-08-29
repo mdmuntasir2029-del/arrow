@@ -3506,10 +3506,12 @@ async function _handleScholarshipRemindClick(btn) {
 });
 
 // ============================================================
-// Test Yourself — hub (performance summary + 3 mode cards), plus the
-// "Mock Tests" mode itself (randomized-only practice papers). Topical
-// Training and Weakness Targeted Test get their own sections below (Phase
-// A ships them as coming-soon placeholders; Phase B/C fill them in).
+// Test Yourself — hub (performance summary + 3 mode cards) plus its three
+// modes: Topical Training (flashcards), Weakness Targeted Test (AI-generated
+// on the spot), and Mock Tests (randomized-only practice papers). The
+// in-progress/results panels are shared by Mock Tests and Weakness Targeted
+// Test — see #tyourself-test-active — since both are graded, timed test
+// sessions that just draw their questions from a different source.
 // ============================================================
 const _mockTestState = {
     subjects: [],
@@ -3518,6 +3520,7 @@ const _mockTestState = {
     subjectName: '',
     mode: 'full',
     kind: 'mock',
+    origin: 'mock',   // which Test Yourself mode started the active session — 'mock' | 'weakness' — so "Take Another Test" returns to the right place
     topic: null,
     remainingSeconds: 0,
     timerHandle: null,
@@ -3536,18 +3539,30 @@ const _TYOURSELF_MODES = ['topical', 'weakness', 'mock'];
 function _showTyourselfHub() {
     document.getElementById('tyourself-hub').style.display = '';
     _TYOURSELF_MODES.forEach(m => document.getElementById(`tyourself-${m}-view`).classList.add('hidden'));
+    document.getElementById('tyourself-test-active').classList.add('hidden');
     _loadPerformanceSummary();
 }
 
 function _showTyourselfMode(mode) {
     document.getElementById('tyourself-hub').style.display = 'none';
+    document.getElementById('tyourself-test-active').classList.add('hidden');
     _TYOURSELF_MODES.forEach(m => document.getElementById(`tyourself-${m}-view`).classList.toggle('hidden', m !== mode));
     if (mode === 'mock') {
         _resetMockTestPanels();
         loadMockBankSubjects();
     } else if (mode === 'topical') {
         loadTopicalSubjects();
+    } else if (mode === 'weakness') {
+        loadWeaknessView();
     }
+}
+
+// Called once a mock or weakness test actually starts — swaps from that
+// mode's setup view to the shared in-progress/results panels.
+function _showTyourselfTestActive() {
+    document.getElementById('tyourself-hub').style.display = 'none';
+    _TYOURSELF_MODES.forEach(m => document.getElementById(`tyourself-${m}-view`).classList.add('hidden'));
+    document.getElementById('tyourself-test-active').classList.remove('hidden');
 }
 
 document.querySelectorAll('.tyourself-mode-card').forEach(card => {
@@ -3623,6 +3638,30 @@ async function loadMockBankSubjects() {
     ).join('');
 }
 
+// Shared by both "Mock Tests" and "Weakness Targeted Test" — both hand off
+// a MockStartResponse into the same timer/question-list/submit machinery,
+// just via different origins (so "Take Another Test" knows where to return).
+function _beginTestSession(result, origin, titleSuffix) {
+    _mockTestState.questions = result.questions;
+    _mockTestState.subjectCode = result.subject_code;
+    _mockTestState.subjectName = result.subject_name;
+    _mockTestState.mode = result.mode;
+    _mockTestState.topic = result.topic;
+    _mockTestState.remainingSeconds = result.duration_seconds;
+    _mockTestState.origin = origin;
+
+    _renderMockQuestions();
+    document.getElementById('mock-inprogress-title').textContent = `${result.subject_name} — ${titleSuffix}`;
+
+    document.getElementById('mocktests-inprogress-panel').classList.remove('hidden');
+    document.getElementById('mocktests-results-panel').classList.add('hidden');
+    _showTyourselfTestActive();
+
+    _startMockTimer();
+    document.getElementById('mocktests-inprogress-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    lucide.createIcons();
+}
+
 document.getElementById('mock-start-btn').addEventListener('click', async () => {
     const btn = document.getElementById('mock-start-btn');
     const subjectCode = document.getElementById('mock-subject-select').value;
@@ -3642,32 +3681,18 @@ document.getElementById('mock-start-btn').addEventListener('click', async () => 
     lucide.createIcons();
 
     if (!result) { alert('Could not start the mock test. Please try again.'); return; }
-
-    _mockTestState.questions = result.questions;
-    _mockTestState.subjectCode = result.subject_code;
-    _mockTestState.subjectName = result.subject_name;
-    _mockTestState.mode = result.mode;
-    _mockTestState.topic = result.topic;
-    _mockTestState.remainingSeconds = result.duration_seconds;
-
-    _renderMockQuestions();
-    document.getElementById('mock-inprogress-title').textContent = `${result.subject_name} — Mock Test`;
-
-    document.getElementById('mocktests-setup-panel').classList.add('hidden');
-    document.getElementById('mocktests-inprogress-panel').classList.remove('hidden');
-
-    _startMockTimer();
-    document.getElementById('mocktests-inprogress-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    lucide.createIcons();
+    _beginTestSession(result, 'mock', 'Mock Test');
 });
 
 // ---- "Topical Training" mode: left chapter/topic tree + one-question-at-a-time flashcards ----
 const _topicalState = {
     subjects: [],
+    subjectCode: '',
     deck: [],
     index: 0,
     correctCount: 0,
     answeredCount: 0,
+    submittedAnswers: {},   // {questionId: answerString} — only for questions actually Submitted (not peeked via View Answer); posted to /api/mocktests/submit on deck completion so topical practice feeds the strengths/weaknesses dashboard and weakness-test detection too, not just Mock Tests
 };
 
 async function loadTopicalSubjects() {
@@ -3769,10 +3794,12 @@ async function _loadTopicalFlashcards(subjectCode, topic, questionType) {
         alert('Could not load questions for this topic. Please try again.');
         return;
     }
+    _topicalState.subjectCode = subjectCode;
     _topicalState.deck = deck;
     _topicalState.index = 0;
     _topicalState.correctCount = 0;
     _topicalState.answeredCount = 0;
+    _topicalState.submittedAnswers = {};
 
     document.getElementById('topical-flashcard-empty').classList.add('hidden');
     document.getElementById('topical-deck-complete').classList.add('hidden');
@@ -3829,6 +3856,7 @@ function _revealTopicalAnswer(fromSubmit) {
         });
         _topicalState.answeredCount++;
         if (correct) _topicalState.correctCount++;
+        _topicalState.submittedAnswers[q.id] = checked.value;
         feedback.innerHTML = correct
             ? '<div class="notes-verdict-badge notes-verdict-correct">Correct!</div>'
             : `<div class="notes-verdict-badge notes-verdict-incorrect">Incorrect — correct answer is ${_esc(q.correct_answer)}</div>`;
@@ -3868,15 +3896,92 @@ document.getElementById('topical-next-btn').addEventListener('click', () => {
         ? `You scored ${_topicalState.correctCount}/${_topicalState.answeredCount} on the questions you answered.`
         : 'You reviewed every question in this set.';
     lucide.createIcons();
+
+    // Feed this practice session into the same performance history Mock
+    // Tests and Weakness Targeted Test read from — fire-and-forget, doesn't
+    // block or affect the flashcard UI either way.
+    if (Object.keys(_topicalState.submittedAnswers).length > 0) {
+        apiFetch('/api/mocktests/submit', {
+            method: 'POST',
+            body: JSON.stringify({ subject_code: _topicalState.subjectCode, answers: _topicalState.submittedAnswers }),
+        });
+    }
 });
 
 document.getElementById('topical-restart-set-btn').addEventListener('click', () => {
     _topicalState.index = 0;
     _topicalState.correctCount = 0;
     _topicalState.answeredCount = 0;
+    _topicalState.submittedAnswers = {};
     document.getElementById('topical-deck-complete').classList.add('hidden');
     document.getElementById('topical-flashcard-content').classList.remove('hidden');
     _renderTopicalFlashcard();
+});
+
+// ---- "Weakness Targeted Test" mode: AI-generated questions on repeated mistakes ----
+async function loadWeaknessView() {
+    // Reuses the Topical Training subject list — same bank, same subjects.
+    const subjects = await apiFetch('/api/mocktests/subjects');
+    const sel = document.getElementById('weakness-subject-select');
+    if (!subjects || subjects.length === 0) {
+        sel.innerHTML = '';
+        document.getElementById('weakness-empty-state').style.display = '';
+        document.getElementById('weakness-topics-wrap').style.display = 'none';
+        document.getElementById('weakness-generate-btn').disabled = true;
+        return;
+    }
+    document.getElementById('weakness-generate-btn').disabled = false;
+    sel.innerHTML = subjects.map(s => `<option value="${s.subject_code}">${_esc(s.subject_name)}</option>`).join('');
+    _loadWeaknessTopics();
+}
+
+document.getElementById('weakness-subject-select').addEventListener('change', _loadWeaknessTopics);
+
+async function _loadWeaknessTopics() {
+    const subjectCode = document.getElementById('weakness-subject-select').value;
+    const emptyState = document.getElementById('weakness-empty-state');
+    const topicsWrap = document.getElementById('weakness-topics-wrap');
+    const genBtn = document.getElementById('weakness-generate-btn');
+
+    const result = await apiFetch(`/api/mocktests/performance?subject_code=${encodeURIComponent(subjectCode)}`);
+    if (!result || result.topics.length === 0) {
+        emptyState.style.display = '';
+        topicsWrap.style.display = 'none';
+        genBtn.disabled = true;
+        return;
+    }
+    genBtn.disabled = false;
+    emptyState.style.display = 'none';
+    topicsWrap.style.display = '';
+
+    const colorFor = pct => pct >= 70 ? '#34d399' : pct >= 40 ? '#f59e0b' : '#f87171';
+    document.getElementById('weakness-topics-list').innerHTML = result.topics.slice(0, 5).map(t => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border-color)">
+            <span>${_esc(t.topic)}<span style="color:var(--text-secondary);font-size:.8rem"> · ${t.wrong_count} wrong of ${t.attempts} attempt${t.attempts === 1 ? '' : 's'}</span></span>
+            <span style="font-weight:600;color:${colorFor(t.accuracy_pct)}">${t.accuracy_pct}%</span>
+        </div>`).join('');
+}
+
+document.getElementById('weakness-generate-btn').addEventListener('click', async () => {
+    const btn = document.getElementById('weakness-generate-btn');
+    const subjectCode = document.getElementById('weakness-subject-select').value;
+    if (!subjectCode) { alert('Please select a subject.'); return; }
+
+    btn.disabled = true;
+    const originalHtml = btn.innerHTML;
+    btn.innerHTML = '<span class="loader"></span><span>Generating your questions…</span>';
+
+    const result = await apiFetch('/api/mocktests/weakness-test', {
+        method: 'POST',
+        body: JSON.stringify({ subject_code: subjectCode }),
+    });
+
+    btn.disabled = false;
+    btn.innerHTML = originalHtml;
+    lucide.createIcons();
+
+    if (!result) { alert('Could not generate a weakness test. Please try again.'); return; }
+    _beginTestSession(result, 'weakness', 'Weakness Practice');
 });
 
 function _renderMockQuestions() {
@@ -4029,6 +4134,7 @@ function _renderMockResults(result) {
 
 document.getElementById('mock-retry-btn').addEventListener('click', () => {
     _resetMockTestPanels();
+    _showTyourselfMode(_mockTestState.origin || 'mock');
 });
 
 // ============================================================

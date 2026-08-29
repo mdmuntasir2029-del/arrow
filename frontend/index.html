@@ -2388,10 +2388,33 @@
                 </div>
 
                 <!-- WEAKNESS TARGETED TEST sub-view (Phase C builds this out) -->
-                <div class="glass-card hidden" id="tyourself-weakness-view">
+                <div class="hidden" id="tyourself-weakness-view">
                     <button class="btn btn-secondary tyourself-back-btn"><i data-lucide="arrow-left"></i>&nbsp; Back</button>
-                    <div style="padding:40px 0;text-align:center;color:var(--text-secondary)">
-                        <p>Weakness Targeted Tests are coming soon.</p>
+
+                    <div class="glass-card" id="weakness-setup-panel">
+                        <h3>Weakness Targeted Test</h3>
+                        <p class="section-description">Fresh AI-generated questions built from the topics you've repeatedly gotten wrong.</p>
+
+                        <div class="form-group" style="margin-top:14px">
+                            <label class="form-label" for="weakness-subject-select">Subject</label>
+                            <select id="weakness-subject-select" class="styled-select" style="width:100%"></select>
+                        </div>
+
+                        <div id="weakness-empty-state" style="display:none">
+                            <p style="color:var(--text-secondary);padding:20px 0">Take a few mock or topical tests first so Arrow can learn your weak spots.</p>
+                        </div>
+
+                        <div id="weakness-topics-wrap" style="display:none;margin-top:16px">
+                            <h4 style="font-size:.85rem;font-weight:600;color:var(--text-secondary);margin-bottom:10px">Your weakest topics right now</h4>
+                            <div id="weakness-topics-list"></div>
+                        </div>
+
+                        <div class="diagnostic-actions" style="margin-top:18px">
+                            <button class="btn btn-primary btn-block" id="weakness-generate-btn">
+                                <i data-lucide="sparkles"></i>
+                                <span>Generate My Weakness Test</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -2399,7 +2422,6 @@
                 <div class="hidden" id="tyourself-mock-view">
                     <button class="btn btn-secondary tyourself-back-btn"><i data-lucide="arrow-left"></i>&nbsp; Back</button>
 
-                    <!-- Setup panel -->
                     <div class="glass-card" id="mocktests-setup-panel">
                         <h3>Start a Mock Test</h3>
                         <p class="section-description">Pick a subject — questions are drawn at random for a full, timed paper.</p>
@@ -2421,6 +2443,13 @@
                             </div>
                         </div>
                     </div>
+                </div>
+
+                <!-- SHARED "test in progress / results" panels — used by both Mock Tests and
+                     Weakness Targeted Test, so the timer/grading/leave-guard machinery only
+                     exists once regardless of which mode a test started from. -->
+                <div class="hidden" id="tyourself-test-active">
+                    <button class="btn btn-secondary tyourself-back-btn"><i data-lucide="arrow-left"></i>&nbsp; Back</button>
 
                     <!-- In-progress panel -->
                     <div class="glass-card hidden" id="mocktests-inprogress-panel">
@@ -2460,7 +2489,7 @@
                         <div class="diagnostic-actions">
                             <button class="btn btn-secondary btn-block" id="mock-retry-btn">
                                 <i data-lucide="rotate-ccw"></i>
-                                <span>Take Another Mock Test</span>
+                                <span>Take Another Test</span>
                             </button>
                         </div>
                     </div>
@@ -2585,6 +2614,6 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=81"></script>
+    <script src="/js/app.js?v=82"></script>
 </body>
 </html>

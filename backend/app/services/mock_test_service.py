@@ -309,3 +309,86 @@ def get_performance_summary(db: Session, user_id: int, subject_code: Optional[st
     ]
     topics.sort(key=lambda t: (t.accuracy_pct, -t.wrong_count))
     return MockPerformanceResponse(topics=topics, has_history=len(rows) > 0)
+
+
+_WEAKNESS_SYSTEM_PROMPT = (
+    "You are an expert Cambridge O Level exam question setter. Generate original multiple-choice "
+    "practice questions that test understanding of one specific topic within a named subject, at "
+    "the standard and style of a real Cambridge O Level exam. Every question needs exactly 4 "
+    "plausible options (A-D), a correct_answer letter, and a clear explanation a student can learn "
+    "from — including briefly why the wrong options are wrong where useful.\n\n"
+    "FORMATTING for the explanation field: use \\n\\n between distinct points and '- ' at the start "
+    "of a line for bullet points where useful; use **word** to bold a key term the student should "
+    "remember. Keep explanations concise and concrete.\n\n"
+    'Return ONLY valid JSON (no markdown fences, no commentary), exactly this shape: '
+    '{"questions":[{"question_text":"...","options":{"A":"...","B":"...","C":"...","D":"..."},'
+    '"correct_answer":"A","explanation":"..."}]}'
+)
+
+_WEAKNESS_TOPICS_PER_TEST = 3
+_WEAKNESS_QUESTIONS_PER_TOPIC = 3
+_WEAKNESS_REPEAT_MISTAKE_THRESHOLD = 2   # a topic counts as a "repeated mistake" once wrong at least this many times
+
+
+def generate_weakness_test(db: Session, user_id: int, subject_code: str) -> MockStartResponse:
+    """
+    Looks at a student's past mock-test mistakes for one subject, picks their
+    weakest topics, and generates brand-new MCQ practice questions on the
+    spot via LLM — persisted as real MockQuestion rows (kind="weakness",
+    scoped to this user) so the existing submit/grade pipeline (and the
+    performance dashboard, once submitted) works completely unchanged.
+    """
+    performance = get_performance_summary(db, user_id, subject_code)
+    if not performance.topics:
+        raise ValueError("Take a few mock or topical tests first so Arrow can learn your weak spots.")
+
+    # Prefer topics with repeated mistakes; if none qualify yet (e.g. only one
+    # attempt per topic so far), fall back to the lowest-accuracy topics —
+    # performance.topics is already sorted weakest-first.
+    repeat_offenders = [t for t in performance.topics if t.wrong_count >= _WEAKNESS_REPEAT_MISTAKE_THRESHOLD]
+    weak_topics = (repeat_offenders or performance.topics)[:_WEAKNESS_TOPICS_PER_TEST]
+
+    subject = db.query(Subject).filter(Subject.code == subject_code).first()
+    subject_name = subject.name if subject else subject_code
+
+    new_rows: List[MockQuestion] = []
+    for t in weak_topics:
+        user_prompt = (
+            f'Generate {_WEAKNESS_QUESTIONS_PER_TOPIC} original multiple-choice questions for Cambridge '
+            f'O Level "{subject_name}", specifically on the topic "{t.topic}".'
+        )
+        try:
+            generated = llama_service.ask_json(_WEAKNESS_SYSTEM_PROMPT, user_prompt, max_tokens=3000)
+            for item in generated.get("questions", []):
+                options = item.get("options") or {}
+                if not (item.get("question_text") and item.get("correct_answer") and len(options) >= 2):
+                    continue
+                new_rows.append(MockQuestion(
+                    subject_code=subject_code, kind="weakness", owner_user_id=user_id,
+                    chapter="", topic=t.topic, paper="", question_type="MCQ",
+                    question_text=item["question_text"], options_json=json.dumps(options),
+                    correct_answer=item["correct_answer"], explanation=item.get("explanation", ""),
+                    marks=1, source="ai-generated-weakness",
+                ))
+        except Exception:
+            logger.warning(f"Weakness question generation failed for topic '{t.topic}'", exc_info=True)
+
+    if not new_rows:
+        raise ValueError("Could not generate weakness questions right now. Please try again.")
+
+    db.add_all(new_rows)
+    db.commit()
+    for row in new_rows:
+        db.refresh(row)
+
+    duration = _duration_for(new_rows)
+    return MockStartResponse(
+        subject_code=subject_code, subject_name=subject_name, mode="weakness",
+        topic=None, chapter=None, duration_seconds=duration,
+        max_score=sum(q.marks for q in new_rows),
+        questions=[
+            MockQuestionPublic(id=q.id, question_type=q.question_type, question_text=q.question_text,
+                                options=json.loads(q.options_json), marks=q.marks)
+            for q in new_rows
+        ],
+    )
