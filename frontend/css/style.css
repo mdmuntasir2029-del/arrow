@@ -3034,6 +3034,50 @@ a {
 }
 .topical-tree-leaf span { color: var(--text-secondary); font-weight: 400; }
 
+/* Admin: Manage Topical Bank — chapter/topic list with a delete action per row */
+.admin-content-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 0.85rem;
+}
+.admin-content-chapter {
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    margin-top: 10px;
+    font-weight: 700;
+}
+.admin-content-topic {
+    padding-left: 26px;
+    border-bottom: 1px solid var(--border-color);
+}
+.admin-content-meta {
+    font-weight: 400;
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    margin-left: 6px;
+}
+.admin-content-delete-btn {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: transparent;
+    border: 1px solid rgba(220, 38, 38, 0.35);
+    color: #dc2626;
+    border-radius: var(--radius-sm);
+    padding: 4px 9px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.75rem;
+    transition: background var(--transition-fast);
+}
+.admin-content-delete-btn:hover { background: rgba(220, 38, 38, 0.1); }
+.admin-content-delete-btn i { width: 13px; height: 13px; }
+
 .topical-flashcard-progress {
     display: flex;
     justify-content: space-between;

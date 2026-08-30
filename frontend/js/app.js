@@ -385,6 +385,7 @@ function _switchTabImmediate(tabName) {
                     appState.subjects.map(s => `<option value="${s.code}">${_esc(s.name)} (${s.code})</option>`).join('');
             }
         });
+        loadAdminTopicalManager();
     }
 
     // Populate profile page when entering it
@@ -5756,6 +5757,101 @@ function _wireMockClearButton(btnId, kind, bankLabel) {
 }
 _wireMockClearButton('admin-mock-clear-btn', 'topical', 'Topical Training');
 _wireMockClearButton('admin-mockbank-clear-btn', 'mock', 'Mock Tests');
+
+// ---- Manage Topical Bank: remove one subject/chapter/topic without wiping the whole bank ----
+async function loadAdminTopicalManager() {
+    const subjects = await apiFetch('/api/mocktests/subjects');
+    const sel = document.getElementById('admin-manage-topical-subject');
+    sel.innerHTML = '<option value="">— select a subject —</option>' +
+        (subjects || []).map(s => `<option value="${s.subject_code}">${_esc(s.subject_name)} (${s.total_questions})</option>`).join('');
+    document.getElementById('admin-manage-topical-tree').innerHTML = '';
+    document.getElementById('admin-manage-topical-empty').style.display = 'none';
+    sel._subjects = subjects || [];
+}
+
+document.getElementById('admin-manage-topical-subject').addEventListener('change', function () {
+    const subject = (this._subjects || []).find(s => s.subject_code === this.value);
+    _renderAdminTopicalManagerTree(subject);
+});
+
+function _renderAdminTopicalManagerTree(subject) {
+    const treeEl = document.getElementById('admin-manage-topical-tree');
+    const emptyEl = document.getElementById('admin-manage-topical-empty');
+    if (!subject || !subject.topics || subject.topics.length === 0) {
+        treeEl.innerHTML = '';
+        emptyEl.style.display = subject ? '' : 'none';
+        return;
+    }
+    emptyEl.style.display = 'none';
+
+    const byChapter = {};
+    subject.topics.forEach(t => {
+        const chapter = t.chapter || 'General';
+        (byChapter[chapter] = byChapter[chapter] || []).push(t);
+    });
+
+    treeEl.innerHTML = Object.keys(byChapter).sort().map(chapter => {
+        const topics = byChapter[chapter];
+        const chapterCount = topics.reduce((n, t) => n + t.count, 0);
+        return `
+        <div class="admin-content-row admin-content-chapter">
+            <span>${_esc(chapter)}<span class="admin-content-meta">${chapterCount} question${chapterCount === 1 ? '' : 's'}</span></span>
+            <button class="admin-content-delete-btn" data-scope="chapter" data-chapter="${_esc(chapter)}" data-subject="${subject.subject_code}">
+                <i data-lucide="trash-2"></i><span>Delete Chapter</span>
+            </button>
+        </div>
+        ${topics.map(t => `
+            <div class="admin-content-row admin-content-topic">
+                <span>${_esc(t.topic)}<span class="admin-content-meta">${t.count} question${t.count === 1 ? '' : 's'}</span></span>
+                <button class="admin-content-delete-btn" data-scope="topic" data-topic="${_esc(t.topic)}" data-subject="${subject.subject_code}">
+                    <i data-lucide="trash-2"></i><span>Delete Topic</span>
+                </button>
+            </div>
+        `).join('')}`;
+    }).join('');
+    lucide.createIcons();
+}
+
+document.getElementById('admin-manage-topical-tree').addEventListener('click', async e => {
+    const btn = e.target.closest('.admin-content-delete-btn');
+    if (!btn) return;
+
+    const scope = btn.dataset.scope;   // "chapter" | "topic"
+    const label = scope === 'chapter' ? btn.dataset.chapter : btn.dataset.topic;
+    const confirmed = confirm(`Permanently delete all Topical Training questions in "${label}"?\n\nThis cannot be undone.`);
+    if (!confirmed) return;
+
+    const auth = authLoad();
+    if (!auth?.token) return;
+    btn.disabled = true;
+    try {
+        const params = new URLSearchParams({ kind: 'topical', subject_code: btn.dataset.subject });
+        if (scope === 'chapter') params.set('chapter', btn.dataset.chapter);
+        else params.set('topic', btn.dataset.topic);
+
+        const res = await fetch(`/admin/mock-questions/bulk?${params}`, {
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${auth.token}` },
+        });
+        if (!res.ok) throw new Error((await res.json()).detail || 'Request failed');
+        const data = await res.json();
+        alert(`Deleted ${data.deleted} question${data.deleted === 1 ? '' : 's'}.`);
+
+        // Refresh: the subject's counts (and this dropdown's own list) may have
+        // changed, or the subject may have no topical content left at all.
+        const subjects = await apiFetch('/api/mocktests/subjects');
+        const sel = document.getElementById('admin-manage-topical-subject');
+        const subjectCode = btn.dataset.subject;
+        sel._subjects = subjects || [];
+        sel.innerHTML = '<option value="">— select a subject —</option>' +
+            (subjects || []).map(s => `<option value="${s.subject_code}" ${s.subject_code === subjectCode ? 'selected' : ''}>${_esc(s.subject_name)} (${s.total_questions})</option>`).join('');
+        _renderAdminTopicalManagerTree((subjects || []).find(s => s.subject_code === subjectCode));
+    } catch (err) {
+        alert('Error: ' + err.message);
+    } finally {
+        btn.disabled = false;
+    }
+});
 
 async function adminToggleBan(userId) {
     const auth = authLoad();

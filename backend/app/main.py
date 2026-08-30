@@ -1112,14 +1112,17 @@ def update_mock_question(question_id: int, body: MockQuestionCreate, db: Session
 
 @app.delete("/admin/mock-questions/bulk", response_model=MockQuestionBulkDeleteResult)
 def bulk_delete_mock_questions(
-    kind: str, subject_code: Optional[str] = None,
+    kind: str, subject_code: Optional[str] = None, chapter: Optional[str] = None, topic: Optional[str] = None,
     db: Session = Depends(get_db), _: None = Depends(verify_admin_user),
 ):
     """
-    Wipes a whole bank (or one subject within it) in one call — e.g. clearing
-    Topical Training before a fresh batch of uploads, without deleting rows
-    one at a time. `kind` is required so this can never accidentally hit
-    every bank at once.
+    Deletes a whole bank, or narrowed down to one subject/chapter/topic within
+    it, in one call — e.g. clearing just one mistagged chapter out of Topical
+    Training without wiping the rest. `kind` is required so this can never
+    accidentally hit every bank at once; each further filter narrows it more
+    (chapter/topic only make sense alongside subject_code, but aren't
+    enforced together — an admin scoping by chapter name alone across every
+    subject is a legitimate, if unusual, use case).
 
     Registered BEFORE delete_mock_question below — /admin/mock-questions/{question_id}
     would otherwise match "bulk" as a question_id first (routes are matched in
@@ -1130,6 +1133,10 @@ def bulk_delete_mock_questions(
     q = db.query(MockQuestion).filter(MockQuestion.kind == kind)
     if subject_code:
         q = q.filter(MockQuestion.subject_code == subject_code)
+    if chapter:
+        q = q.filter(MockQuestion.chapter == chapter)
+    if topic:
+        q = q.filter(MockQuestion.topic == topic)
     deleted = q.delete(synchronize_session=False)
     db.commit()
     return MockQuestionBulkDeleteResult(deleted=deleted)

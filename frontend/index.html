@@ -25,7 +25,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7/css/flag-icons.min.css">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="/css/style.css?v=65">
+    <link rel="stylesheet" href="/css/style.css?v=66">
 </head>
 <body>
     <!-- Landing Page — the first thing a visitor sees; the tool sidebar/app
@@ -1759,6 +1759,25 @@
                     </div>
                 </div>
 
+                <!-- Manage Topical Bank — remove one subject/chapter/topic without wiping everything -->
+                <div class="glass-card" id="admin-manage-topical-card" style="margin-top:20px">
+                    <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
+                        <i data-lucide="list-tree" style="width:22px;height:22px;color:var(--accent)"></i>
+                        <h3 class="card-title" style="margin:0">Manage Topical Bank</h3>
+                    </div>
+                    <p style="color:var(--text-secondary);font-size:.82rem;margin-bottom:12px">
+                        Remove one subject, chapter, or topic from Topical Training — for cleaning up a mistagged
+                        upload without clearing the whole bank.
+                    </p>
+                    <select id="admin-manage-topical-subject" class="styled-select" style="width:100%;margin-bottom:14px">
+                        <option value="">— select a subject —</option>
+                    </select>
+                    <div id="admin-manage-topical-empty" style="display:none">
+                        <p style="color:var(--text-secondary);font-size:.85rem;padding:10px 0">No topical content for this subject.</p>
+                    </div>
+                    <div id="admin-manage-topical-tree"></div>
+                </div>
+
                 <!-- Mock Test Question Bulk Import — feeds the separate, fully-randomized Mock Tests bank -->
                 <div class="glass-card" id="admin-mockbank-import-card" style="margin-top:20px">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px">
@@ -2624,6 +2643,6 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=83"></script>
+    <script src="/js/app.js?v=84"></script>
 </body>
 </html>
