@@ -1176,6 +1176,7 @@ def _bulk_import_mock_questions(db: Session, questions: List[MockQuestionCreate]
             continue
         db.add(MockQuestion(
             subject_code=item.subject_code,
+            kind=item.kind,
             chapter=item.chapter,
             topic=item.topic,
             paper=item.paper,
