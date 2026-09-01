@@ -35,6 +35,7 @@ from app.schemas import (
     MockSubjectInfo, MockStartRequest, MockStartResponse, MockSubmitRequest, MockSubmitResponse,
     MockPerformanceResponse, MockFlashcardQuestion, MockWeaknessTestRequest,
     MockQuestionSchema, MockQuestionCreate, MockQuestionBulkImportRequest, MockQuestionBulkImportResult, MockQuestionBulkDeleteResult,
+    MockCategoryRenameRequest, MockCategoryRenameResult,
     AcademicRecordItem, AcademicProfileResponse, AcademicProfileReplaceRequest,
     ShareResponse, SharedResultResponse, SavedResultListItem, OverviewResponse, GradesOverviewResponse,
     NotesQuizSaveRequest, NotesQuizSaveResponse,
@@ -1096,6 +1097,40 @@ def create_mock_question(body: MockQuestionCreate, db: Session = Depends(get_db)
     db.commit()
     db.refresh(q)
     return q
+
+
+@app.put("/admin/mock-questions/rename", response_model=MockCategoryRenameResult)
+def rename_mock_category(body: MockCategoryRenameRequest, db: Session = Depends(get_db), _: None = Depends(verify_admin_user)):
+    """
+    Renames a chapter or topic across every question tagged with it, in one
+    call — fixing a typo or reorganizing labels without deleting and
+    re-uploading. Scoped to one subject+kind so it can never touch another
+    bank; a topic rename is further scoped to its chapter (`body.chapter`)
+    so it can't collide with a same-named topic under a different chapter.
+
+    Registered BEFORE update_mock_question below — /admin/mock-questions/{question_id}
+    would otherwise match "rename" as a question_id first (routes are matched
+    in registration order) and 422 on failing to parse it as an int.
+    """
+    if body.kind not in ("topical", "mock", "weakness"):
+        raise HTTPException(status_code=400, detail='kind must be "topical", "mock", or "weakness"')
+    if body.scope not in ("chapter", "topic"):
+        raise HTTPException(status_code=400, detail='scope must be "chapter" or "topic"')
+    new_name = body.new_name.strip()
+    if not new_name:
+        raise HTTPException(status_code=400, detail="New name cannot be empty")
+
+    q = db.query(MockQuestion).filter(MockQuestion.kind == body.kind, MockQuestion.subject_code == body.subject_code)
+    if body.scope == "chapter":
+        q = q.filter(MockQuestion.chapter == body.old_name)
+        updated = q.update({MockQuestion.chapter: new_name}, synchronize_session=False)
+    else:
+        if not body.chapter:
+            raise HTTPException(status_code=400, detail="chapter is required when renaming a topic")
+        q = q.filter(MockQuestion.chapter == body.chapter, MockQuestion.topic == body.old_name)
+        updated = q.update({MockQuestion.topic: new_name}, synchronize_session=False)
+    db.commit()
+    return MockCategoryRenameResult(updated=updated)
 
 
 @app.put("/admin/mock-questions/{question_id}", response_model=MockQuestionSchema)

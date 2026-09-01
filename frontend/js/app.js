@@ -5838,23 +5838,76 @@ function _renderAdminTopicalManagerTree(subject) {
         return `
         <div class="admin-content-row admin-content-chapter">
             <span>${_esc(chapter)}<span class="admin-content-meta">${chapterCount} question${chapterCount === 1 ? '' : 's'}</span></span>
-            <button class="admin-content-delete-btn" data-scope="chapter" data-chapter="${_esc(chapter)}" data-subject="${subject.subject_code}">
-                <i data-lucide="trash-2"></i><span>Delete Chapter</span>
-            </button>
+            <div style="display:flex;gap:6px">
+                <button class="admin-content-rename-btn" data-scope="chapter" data-chapter="${_esc(chapter)}" data-subject="${subject.subject_code}">
+                    <i data-lucide="pencil"></i><span>Rename</span>
+                </button>
+                <button class="admin-content-delete-btn" data-scope="chapter" data-chapter="${_esc(chapter)}" data-subject="${subject.subject_code}">
+                    <i data-lucide="trash-2"></i><span>Delete Chapter</span>
+                </button>
+            </div>
         </div>
         ${topics.map(t => `
             <div class="admin-content-row admin-content-topic">
                 <span>${_esc(t.topic)}<span class="admin-content-meta">${t.count} question${t.count === 1 ? '' : 's'}</span></span>
-                <button class="admin-content-delete-btn" data-scope="topic" data-topic="${_esc(t.topic)}" data-subject="${subject.subject_code}">
-                    <i data-lucide="trash-2"></i><span>Delete Topic</span>
-                </button>
+                <div style="display:flex;gap:6px">
+                    <button class="admin-content-rename-btn" data-scope="topic" data-chapter="${_esc(chapter)}" data-topic="${_esc(t.topic)}" data-subject="${subject.subject_code}">
+                        <i data-lucide="pencil"></i><span>Rename</span>
+                    </button>
+                    <button class="admin-content-delete-btn" data-scope="topic" data-topic="${_esc(t.topic)}" data-subject="${subject.subject_code}">
+                        <i data-lucide="trash-2"></i><span>Delete Topic</span>
+                    </button>
+                </div>
             </div>
         `).join('')}`;
     }).join('');
     lucide.createIcons();
 }
 
+// Re-fetches the subjects list and re-renders both the subject dropdown (keeping
+// the current selection) and the tree — shared by the delete and rename handlers
+// below, since either can change a subject's counts or remove it entirely.
+async function _refreshAdminTopicalManager(subjectCode) {
+    const subjects = await apiFetch('/api/mocktests/subjects');
+    const sel = document.getElementById('admin-manage-topical-subject');
+    sel._subjects = subjects || [];
+    sel.innerHTML = '<option value="">— select a subject —</option>' +
+        (subjects || []).map(s => `<option value="${s.subject_code}" ${s.subject_code === subjectCode ? 'selected' : ''}>${_esc(s.subject_name)} (${s.total_questions})</option>`).join('');
+    _renderAdminTopicalManagerTree((subjects || []).find(s => s.subject_code === subjectCode));
+}
+
 document.getElementById('admin-manage-topical-tree').addEventListener('click', async e => {
+    const renameBtn = e.target.closest('.admin-content-rename-btn');
+    if (renameBtn) {
+        const scope = renameBtn.dataset.scope;   // "chapter" | "topic"
+        const oldName = scope === 'chapter' ? renameBtn.dataset.chapter : renameBtn.dataset.topic;
+        const newName = prompt(`Rename "${oldName}" to:`, oldName);
+        if (!newName || !newName.trim() || newName.trim() === oldName) return;
+
+        const auth = authLoad();
+        if (!auth?.token) return;
+        renameBtn.disabled = true;
+        try {
+            const res = await fetch('/admin/mock-questions/rename', {
+                method: 'PUT',
+                headers: { Authorization: `Bearer ${auth.token}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    kind: 'topical', subject_code: renameBtn.dataset.subject, scope,
+                    chapter: renameBtn.dataset.chapter, old_name: oldName, new_name: newName.trim(),
+                }),
+            });
+            if (!res.ok) throw new Error((await res.json()).detail || 'Request failed');
+            const data = await res.json();
+            alert(`Renamed ${data.updated} question${data.updated === 1 ? '' : 's'}.`);
+            await _refreshAdminTopicalManager(renameBtn.dataset.subject);
+        } catch (err) {
+            alert('Error: ' + err.message);
+        } finally {
+            renameBtn.disabled = false;
+        }
+        return;
+    }
+
     const btn = e.target.closest('.admin-content-delete-btn');
     if (!btn) return;
 
@@ -5878,16 +5931,7 @@ document.getElementById('admin-manage-topical-tree').addEventListener('click', a
         if (!res.ok) throw new Error((await res.json()).detail || 'Request failed');
         const data = await res.json();
         alert(`Deleted ${data.deleted} question${data.deleted === 1 ? '' : 's'}.`);
-
-        // Refresh: the subject's counts (and this dropdown's own list) may have
-        // changed, or the subject may have no topical content left at all.
-        const subjects = await apiFetch('/api/mocktests/subjects');
-        const sel = document.getElementById('admin-manage-topical-subject');
-        const subjectCode = btn.dataset.subject;
-        sel._subjects = subjects || [];
-        sel.innerHTML = '<option value="">— select a subject —</option>' +
-            (subjects || []).map(s => `<option value="${s.subject_code}" ${s.subject_code === subjectCode ? 'selected' : ''}>${_esc(s.subject_name)} (${s.total_questions})</option>`).join('');
-        _renderAdminTopicalManagerTree((subjects || []).find(s => s.subject_code === subjectCode));
+        await _refreshAdminTopicalManager(btn.dataset.subject);
     } catch (err) {
         alert('Error: ' + err.message);
     } finally {

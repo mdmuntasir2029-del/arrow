@@ -3077,6 +3077,23 @@ a {
 }
 .admin-content-delete-btn:hover { background: rgba(220, 38, 38, 0.1); }
 .admin-content-delete-btn i { width: 13px; height: 13px; }
+.admin-content-rename-btn {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: transparent;
+    border: 1px solid var(--border-color);
+    color: var(--accent);
+    border-radius: var(--radius-sm);
+    padding: 4px 9px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.75rem;
+    transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+.admin-content-rename-btn:hover { background: rgba(26, 107, 92, 0.08); border-color: var(--accent); }
+.admin-content-rename-btn i { width: 13px; height: 13px; }
 
 .topical-flashcard-progress {
     display: flex;

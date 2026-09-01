@@ -407,6 +407,17 @@ class MockQuestionBulkImportResult(BaseModel):
 class MockQuestionBulkDeleteResult(BaseModel):
     deleted: int
 
+class MockCategoryRenameRequest(BaseModel):
+    kind: str
+    subject_code: str
+    scope: str                      # "chapter" | "topic"
+    chapter: Optional[str] = None   # required when scope="topic" — which chapter the topic belongs to, so renaming "Density" under one chapter can't touch a same-named topic under another
+    old_name: str
+    new_name: str
+
+class MockCategoryRenameResult(BaseModel):
+    updated: int
+
 # ── Auth ──────────────────────────────────────────────────────────────────────
 class RegisterRequest(BaseModel):
     name: str = Field(..., min_length=2, max_length=120)
