@@ -1726,6 +1726,32 @@
                     <p style="font-size:.78rem;color:var(--text-muted);margin-top:14px" id="analytics-total"></p>
                 </div>
 
+                <!-- Website Visits -->
+                <div class="glass-card" id="admin-visits-card" style="display:none;margin-top:20px">
+                    <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px">
+                        <i data-lucide="pie-chart" style="width:22px;height:22px;color:var(--accent)"></i>
+                        <h3 class="card-title" style="margin:0">Website Visits</h3>
+                    </div>
+                    <p style="color:var(--text-secondary);font-size:.82rem;margin-bottom:16px">
+                        One pageview counted per visit — distinct from in-app tab switches.
+                    </p>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px">
+                        <div>
+                            <h4 style="font-size:.82rem;font-weight:600;color:var(--text-secondary);margin-bottom:10px;text-transform:uppercase;letter-spacing:.04em">Last 7 Days</h4>
+                            <div class="shared-chart-wrap" style="margin-bottom:0">
+                                <canvas id="admin-visits-daily-chart"></canvas>
+                            </div>
+                        </div>
+                        <div>
+                            <h4 style="font-size:.82rem;font-weight:600;color:var(--text-secondary);margin-bottom:10px;text-transform:uppercase;letter-spacing:.04em">Last 8 Weeks</h4>
+                            <div class="shared-chart-wrap" style="margin-bottom:0">
+                                <canvas id="admin-visits-weekly-chart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <p style="font-size:.78rem;color:var(--text-muted);margin-top:14px" id="admin-visits-total"></p>
+                </div>
+
                 <!-- Topical Question Bulk Import — feeds the Topical Training bank -->
                 <div class="glass-card" id="admin-mock-import-card" style="margin-top:20px">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px">
@@ -2643,6 +2669,6 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=84"></script>
+    <script src="/js/app.js?v=85"></script>
 </body>
 </html>

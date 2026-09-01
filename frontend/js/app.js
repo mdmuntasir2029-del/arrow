@@ -5654,6 +5654,48 @@ async function loadAdminUsers() {
             document.getElementById('analytics-total').textContent = `Total tracked events: ${ad.total_events ?? 0}`;
         }
     } catch {}
+
+    // Load visits pie charts
+    try {
+        const vr = await fetch('/admin/analytics/visits', {
+            headers: { 'Authorization': `Bearer ${auth.token}` },
+        });
+        if (vr.ok) {
+            const vd = await vr.json();
+            document.getElementById('admin-visits-card').style.display = '';
+            document.getElementById('admin-visits-total').textContent = `Total visits (last 8 weeks): ${vd.total_visits ?? 0}`;
+            _adminVisitsDailyChart = _renderVisitsPieChart('admin-visits-daily-chart', vd.daily, _adminVisitsDailyChart);
+            _adminVisitsWeeklyChart = _renderVisitsPieChart('admin-visits-weekly-chart', vd.weekly, _adminVisitsWeeklyChart);
+        }
+    } catch {}
+}
+
+let _adminVisitsDailyChart = null;
+let _adminVisitsWeeklyChart = null;
+
+// A fixed, distinct palette (not accuracy-coded like other charts in this
+// app) — these slices are just "which day/week", not good/bad.
+const _VISITS_PIE_COLORS = ['#1a6b5c', '#22897a', '#34a89a', '#5ec8ba', '#f59e0b', '#f97316', '#dc2626', '#a855f7'];
+
+function _renderVisitsPieChart(canvasId, buckets, existingChart) {
+    if (existingChart) existingChart.destroy();
+    const hasData = buckets.some(b => b.count > 0);
+    return new Chart(document.getElementById(canvasId), {
+        type: 'pie',
+        data: {
+            labels: buckets.map(b => b.label),
+            datasets: [{
+                data: hasData ? buckets.map(b => b.count) : buckets.map(() => 1),
+                backgroundColor: buckets.map((_, i) => _VISITS_PIE_COLORS[i % _VISITS_PIE_COLORS.length]),
+            }],
+        },
+        options: {
+            plugins: {
+                legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } },
+                tooltip: { callbacks: { label: ctx => hasData ? `${ctx.label}: ${buckets[ctx.dataIndex].count} visit${buckets[ctx.dataIndex].count === 1 ? '' : 's'}` : `${ctx.label}: no visits yet` } },
+            },
+        },
+    });
 }
 
 document.getElementById('admin-refresh-btn').addEventListener('click', loadAdminUsers);
@@ -5919,6 +5961,11 @@ async function adminDeleteUser(userId, userEmail) {
 // ============================================================
 document.addEventListener('DOMContentLoaded', async () => {
     if (await _initSharedResultViewIfNeeded()) return;
+
+    // One pageview per page load — distinct from 'tab_visit' (fires on every
+    // in-app tab switch), so admin's Website Visits dashboard reflects actual
+    // visits, not in-session navigation. Fires for signed-out visitors too.
+    activityLog('site_visit');
 
     lucide.createIcons();
     loadSubjects();

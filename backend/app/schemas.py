@@ -499,6 +499,15 @@ class AnalyticsEventRequest(BaseModel):
     event_type: str = Field(..., max_length=60)
     event_data: Optional[Dict] = None
 
+class VisitBucket(BaseModel):
+    label: str    # e.g. "2026-08-30" for a day, "Week of Aug 24" for a week
+    count: int
+
+class VisitAnalyticsResponse(BaseModel):
+    daily: List[VisitBucket]     # last 7 days
+    weekly: List[VisitBucket]    # last 8 weeks
+    total_visits: int
+
 # ── Chat ──────────────────────────────────────────────────────────────────────
 class ChatTurn(BaseModel):
     role: str  # "user" | "assistant"

@@ -14,7 +14,7 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 from sqlalchemy.orm import Session
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +26,7 @@ from app.schemas import (
     UniversityEntrySchema, UniversityEntryCreate,
     RegisterRequest, LoginRequest, AuthResponse,
     ForgotPasswordRequest, ResetPasswordRequest, UpdateProfileRequest,
-    AdminSetPasswordRequest, AnalyticsEventRequest,
+    AdminSetPasswordRequest, AnalyticsEventRequest, VisitBucket, VisitAnalyticsResponse,
     ChatRequest, ChatResponse,
     QsUniversityListResponse,
     QsCountryCount,
@@ -1354,6 +1354,52 @@ def get_analytics_summary(
             key=lambda x: -x["count"],
         )[:20],
     }
+
+
+@app.get("/admin/analytics/visits", response_model=VisitAnalyticsResponse)
+def get_visit_analytics(db: Session = Depends(get_db), _: User = Depends(verify_admin_user)):
+    """
+    Daily (last 7 days) and weekly (last 8 weeks) pageview counts, from the
+    'site_visit' event logged once per page load (frontend DOMContentLoaded) —
+    distinct from 'tab_visit', which fires on every in-app tab switch and
+    would otherwise wildly overcount actual visits.
+
+    Bucketed in Python rather than a DB date-trunc function so this works
+    identically on SQLite (dev) and Postgres (prod) without dialect-specific SQL.
+    """
+    cutoff = datetime.now(timezone.utc) - timedelta(weeks=8)
+    rows = (
+        db.query(ActivityLog.created_at)
+        .filter(ActivityLog.event_type == "site_visit", ActivityLog.created_at >= cutoff)
+        .all()
+    )
+    timestamps = [(ts if ts.tzinfo else ts.replace(tzinfo=timezone.utc)) for (ts,) in rows]
+
+    today = datetime.now(timezone.utc).date()
+    day_counts: Dict[str, int] = {}
+    for i in range(6, -1, -1):
+        day_counts[(today - timedelta(days=i)).isoformat()] = 0
+    week_starts = [today - timedelta(days=today.weekday() + 7 * i) for i in range(7, -1, -1)]  # Monday-start weeks, oldest first
+    week_counts: Dict[str, int] = {ws.isoformat(): 0 for ws in week_starts}
+
+    for ts in timestamps:
+        d = ts.date()
+        key = d.isoformat()
+        if key in day_counts:
+            day_counts[key] += 1
+        # Which Monday-start week does this day fall in?
+        this_week_start = d - timedelta(days=d.weekday())
+        wkey = this_week_start.isoformat()
+        if wkey in week_counts:
+            week_counts[wkey] += 1
+
+    daily = [VisitBucket(label=d, count=c) for d, c in day_counts.items()]
+    weekly = [
+        VisitBucket(label=f"Week of {datetime.fromisoformat(w).strftime('%b')} {datetime.fromisoformat(w).day}", count=c)
+        for w, c in week_counts.items()
+    ]  # "%-d"/"%#d" (no leading zero) aren't portable across platforms, so build the day number directly
+
+    return VisitAnalyticsResponse(daily=daily, weekly=weekly, total_visits=len(timestamps))
 
 
 # ── Frontend ──────────────────────────────────────────────────────────────────
