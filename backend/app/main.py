@@ -1399,16 +1399,26 @@ def get_visit_analytics(db: Session = Depends(get_db), _: User = Depends(verify_
     distinct from 'tab_visit', which fires on every in-app tab switch and
     would otherwise wildly overcount actual visits.
 
+    Excludes visits logged while signed in as an admin (own testing/browsing
+    shouldn't inflate this) — a visit made before signing in that session has
+    no user_id yet and still counts, since there's no way to tell it apart
+    from a real anonymous visitor's.
+
     Bucketed in Python rather than a DB date-trunc function so this works
     identically on SQLite (dev) and Postgres (prod) without dialect-specific SQL.
     """
+    admin_ids = {uid for (uid,) in db.query(User.id).filter(User.email.in_(ADMIN_EMAILS)).all()}
     cutoff = datetime.now(timezone.utc) - timedelta(weeks=8)
     rows = (
-        db.query(ActivityLog.created_at)
+        db.query(ActivityLog.created_at, ActivityLog.user_id)
         .filter(ActivityLog.event_type == "site_visit", ActivityLog.created_at >= cutoff)
         .all()
     )
-    timestamps = [(ts if ts.tzinfo else ts.replace(tzinfo=timezone.utc)) for (ts,) in rows]
+    timestamps = [
+        (ts if ts.tzinfo else ts.replace(tzinfo=timezone.utc))
+        for (ts, uid) in rows
+        if uid not in admin_ids
+    ]
 
     today = datetime.now(timezone.utc).date()
     day_counts: Dict[str, int] = {}
