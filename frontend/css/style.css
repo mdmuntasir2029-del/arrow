@@ -275,6 +275,13 @@ a {
     border-bottom: 1px solid var(--border-subtle);
 }
 
+.page-header-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+#page-back-btn { flex-shrink: 0; }
+
 .welcome-msg h1 {
     font-size: 1.6rem;
     font-weight: 700;

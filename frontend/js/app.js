@@ -317,6 +317,20 @@ function switchTab(tabName) {
     _switchTabImmediate(tabName);
 }
 
+// Real back-navigation history (not just "return to home") — every actual
+// tab change pushes here, so the header's Back button can retrace the
+// user's own path through the site instead of always jumping to Overview.
+let _tabHistoryStack = [];
+
+function goBack() {
+    if (_tabHistoryStack.length < 2) return;
+    _tabHistoryStack.pop();                 // drop the current tab
+    const target = _tabHistoryStack.pop();  // drop (and remember) the one before it — switchTab() re-pushes it
+    switchTab(target);
+}
+
+document.getElementById('page-back-btn').addEventListener('click', goBack);
+
 function _switchTabImmediate(tabName) {
     // Update nav buttons
     document.querySelectorAll('.nav-btn').forEach(btn => {
@@ -327,6 +341,11 @@ function _switchTabImmediate(tabName) {
     document.querySelectorAll('.tab-section').forEach(sec => {
         sec.classList.toggle('active', sec.id === `tab-${tabName}`);
     });
+
+    if (_tabHistoryStack[_tabHistoryStack.length - 1] !== tabName) {
+        _tabHistoryStack.push(tabName);
+    }
+    document.getElementById('page-back-btn').classList.toggle('hidden', _tabHistoryStack.length < 2);
 
     appState.currentTab = tabName;
     activityLog('tab_visit', tabName);
@@ -486,6 +505,10 @@ function _exitToLandingImmediate() {
         landing.classList.remove('app-hidden');
         landing.scrollTo({ top: 0, behavior: 'instant' });
     }
+    // Leaving the app entirely — a stale in-app path shouldn't carry over
+    // into whatever tab the user (re-)enters on next time.
+    _tabHistoryStack = [];
+    document.getElementById('page-back-btn').classList.add('hidden');
 }
 
 // ============================================================
@@ -4996,6 +5019,11 @@ function authUpdateUI() {
     }
     // Refresh auth walls for protected tabs so they hide on sign-in and show on sign-out
     ['uni-checker', 'diagnostics'].forEach(t => _setAuthWall(t, !data));
+
+    // The landing page's own Sign In / Create Account buttons are redundant
+    // (and confusing) once already signed in — "Tools" alone stays as the CTA.
+    document.getElementById('landing-signin-btn').classList.toggle('hidden', !!data);
+    document.getElementById('landing-signup-btn').classList.toggle('hidden', !!data);
 }
 
 function openModal(panel) {

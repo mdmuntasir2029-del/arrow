@@ -25,7 +25,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7/css/flag-icons.min.css">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="/css/style.css?v=67">
+    <link rel="stylesheet" href="/css/style.css?v=68">
 </head>
 <body>
     <!-- Landing Page — the first thing a visitor sees; the tool sidebar/app
@@ -413,9 +413,14 @@
         <main class="main-content">
             <!-- Top bar -->
             <header class="top-bar">
-                <div class="welcome-msg" id="page-header">
-                    <h1 id="page-title"></h1>
-                    <p id="page-subtitle"></p>
+                <div class="page-header-row">
+                    <button class="btn btn-secondary hidden" id="page-back-btn">
+                        <i data-lucide="arrow-left"></i>&nbsp;Back
+                    </button>
+                    <div class="welcome-msg" id="page-header">
+                        <h1 id="page-title"></h1>
+                        <p id="page-subtitle"></p>
+                    </div>
                 </div>
             </header>
 
@@ -2669,6 +2674,6 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=86"></script>
+    <script src="/js/app.js?v=88"></script>
 </body>
 </html>
