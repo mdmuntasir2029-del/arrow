@@ -5030,6 +5030,8 @@ function openModal(panel) {
     document.getElementById('auth-panel-login').style.display    = panel === 'login'    ? '' : 'none';
     document.getElementById('auth-panel-register').style.display = panel === 'register' ? '' : 'none';
     document.getElementById('auth-panel-forgot').style.display   = panel === 'forgot'   ? '' : 'none';
+    // The 2FA code panel is only ever entered mid-login, never a direct openModal() target.
+    document.getElementById('auth-panel-login-otp').style.display = 'none';
     const loginErrEl = document.getElementById('login-error');
     loginErrEl.style.display = 'none';
     loginErrEl.classList.remove('auth-success');
@@ -5180,7 +5182,23 @@ document.querySelectorAll('.pw-toggle').forEach(btn => {
     });
 });
 
-// Login form
+// Login form — step 1: email + password. Every account now requires a
+// second step (an emailed 6-digit code) before a token is actually issued.
+async function _submitLoginCredentials(email, password) {
+    return await authFetch('/api/auth/login', { email, password });
+}
+
+function _showLoginOtpPanel(email) {
+    document.getElementById('auth-panel-login').style.display = 'none';
+    document.getElementById('auth-panel-login-otp').style.display = '';
+    document.getElementById('login-otp-email-display').textContent = email;
+    document.getElementById('login-otp-code').value = '';
+    const errEl = document.getElementById('login-otp-error');
+    errEl.style.display = 'none';
+    errEl.classList.remove('auth-success');
+    lucide.createIcons();
+}
+
 document.getElementById('login-form').addEventListener('submit', async e => {
     e.preventDefault();
     const btn = document.getElementById('login-submit-btn');
@@ -5189,14 +5207,17 @@ document.getElementById('login-form').addEventListener('submit', async e => {
     errEl.style.display = 'none';
     errEl.classList.remove('auth-success');
     try {
-        const data = await authFetch('/api/auth/login', {
-            email: document.getElementById('login-email').value.trim(),
-            password: document.getElementById('login-password').value,
-        });
-        authSave(data);
-        authUpdateUI();
-        closeModal();
-        if (_onLandingPage()) enterApp();
+        const email = document.getElementById('login-email').value.trim();
+        const password = document.getElementById('login-password').value;
+        const data = await _submitLoginCredentials(email, password);
+        if (data && data.otp_required) {
+            _showLoginOtpPanel(email);
+        } else {
+            authSave(data);
+            authUpdateUI();
+            closeModal();
+            if (_onLandingPage()) enterApp();
+        }
     } catch (err) {
         errEl.textContent = err.message + ' ';
         const regLink = document.createElement('button');
@@ -5210,6 +5231,56 @@ document.getElementById('login-form').addEventListener('submit', async e => {
         btn.textContent = 'Sign In'; btn.disabled = false;
     }
 });
+
+// Login step 2: verify the emailed 2FA code
+document.getElementById('login-otp-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = document.getElementById('login-otp-verify-btn');
+    const errEl = document.getElementById('login-otp-error');
+    btn.textContent = 'Verifying…'; btn.disabled = true;
+    errEl.style.display = 'none';
+    errEl.classList.remove('auth-success');
+    try {
+        const data = await authFetch('/api/auth/login/verify', {
+            email: document.getElementById('login-otp-email-display').textContent,
+            code: document.getElementById('login-otp-code').value.trim(),
+        });
+        authSave(data);
+        authUpdateUI();
+        closeModal();
+        if (_onLandingPage()) enterApp();
+    } catch (err) {
+        errEl.textContent = err.message;
+        errEl.style.display = '';
+    } finally {
+        btn.textContent = 'Verify & Sign In'; btn.disabled = false;
+    }
+});
+
+document.getElementById('login-otp-resend-btn').addEventListener('click', async () => {
+    const btn = document.getElementById('login-otp-resend-btn');
+    const errEl = document.getElementById('login-otp-error');
+    const email = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-password').value;
+    btn.disabled = true;
+    const original = btn.textContent;
+    btn.textContent = 'Sending…';
+    try {
+        await _submitLoginCredentials(email, password);
+        errEl.textContent = 'A new code has been sent.';
+        errEl.classList.add('auth-success');
+        errEl.style.display = '';
+    } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('auth-success');
+        errEl.style.display = '';
+    } finally {
+        btn.disabled = false;
+        btn.textContent = original;
+    }
+});
+
+document.getElementById('login-otp-back-btn').addEventListener('click', () => openModal('login'));
 
 // Register form — toggle city/district based on country
 document.getElementById('reg-country').addEventListener('change', function () {

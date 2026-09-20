@@ -441,6 +441,14 @@ class LoginRequest(BaseModel):
     email: EmailStr
     password: str
 
+class LoginOtpRequiredResponse(BaseModel):
+    otp_required: bool = True
+    email: str
+
+class LoginVerifyRequest(BaseModel):
+    email: EmailStr
+    code: str = Field(..., min_length=6, max_length=6)
+
 class AuthResponse(BaseModel):
     token: str
     name: str

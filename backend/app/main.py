@@ -24,7 +24,7 @@ from app.schemas import (
     SubjectSchema, SubjectStatsSchema, RecommendationRequest,
     RecommendationResponse, DiagnosticResult,
     UniversityEntrySchema, UniversityEntryCreate,
-    RegisterRequest, LoginRequest, AuthResponse,
+    RegisterRequest, LoginRequest, LoginOtpRequiredResponse, LoginVerifyRequest, AuthResponse,
     ForgotPasswordRequest, ResetPasswordRequest, UpdateProfileRequest,
     AdminSetPasswordRequest, AnalyticsEventRequest, VisitBucket, VisitAnalyticsResponse,
     ChatRequest, ChatResponse,
@@ -48,7 +48,7 @@ from app.services.chat_service import chat_with_llm
 from app.services.scholarship_service import match_scholarships
 from app.services.mock_test_service import list_mock_subjects, list_mock_bank_subjects, start_mock_test, submit_mock_test, get_performance_summary, get_topical_flashcards, generate_weakness_test
 from app.services.auth_service import hash_password, verify_password, create_token, get_current_user, get_optional_user, get_current_token, revoke_token
-from app.services.email_service import send_otp_email, send_email, build_scholarship_reminder_message, EmailDeliveryError
+from app.services.email_service import send_otp_email, send_login_otp_email, send_email, build_scholarship_reminder_message, EmailDeliveryError
 from app.services.results_service import save_result, get_latest_result, list_results
 from app.services.grades_overview_service import get_grades_overview
 from app.services.mock_question_import_service import parse_mock_questions_from_file
@@ -56,6 +56,11 @@ from app.services.mock_question_import_service import parse_mock_questions_from_
 # In-memory OTP store: email → {code, expires_at_unix, attempts_left}
 _otp_store: dict = {}
 OTP_MAX_ATTEMPTS = 5
+
+# Separate store for sign-in 2FA codes (kept apart from the password-reset
+# store above so the two flows can never collide if a user triggers both).
+_login_otp_store: dict = {}
+LOGIN_OTP_TTL_SECONDS = 600  # 10 minutes
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
 UPLOAD_TOO_LARGE_DETAIL = "File must be no higher than 10 MB."
@@ -741,9 +746,15 @@ def register(request: Request, body: RegisterRequest, db: Session = Depends(get_
     return AuthResponse(token=create_token(user.id), name=user.name, email=user.email)
 
 
-@app.post("/api/auth/login", response_model=AuthResponse)
+@app.post("/api/auth/login", response_model=LoginOtpRequiredResponse)
 @limiter.limit("10/minute")
 def login(request: Request, body: LoginRequest, db: Session = Depends(get_db)):
+    """
+    Step 1 of sign-in: verify the password, then email a 6-digit code instead
+    of issuing a token directly — every account requires this second step
+    (see /api/auth/login/verify). Re-submitting here (e.g. a "resend code"
+    click) generates and emails a fresh code, overwriting any pending one.
+    """
     user = db.query(User).filter(User.email == body.email).first()
     if not user or not verify_password(body.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Incorrect email or password.")
@@ -751,6 +762,50 @@ def login(request: Request, body: LoginRequest, db: Session = Depends(get_db)):
         raise HTTPException(status_code=403, detail="Your account has been banned.")
     if user.is_suspended:
         raise HTTPException(status_code=403, detail="Your account has been suspended. Please contact support.")
+
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    _login_otp_store[body.email] = {
+        "code": code,
+        "expires_at": time.time() + LOGIN_OTP_TTL_SECONDS,
+        "attempts_left": OTP_MAX_ATTEMPTS,
+    }
+    try:
+        send_login_otp_email(body.email, code)
+    except EmailDeliveryError as exc:
+        logger.error(f"Login OTP email network failure: {exc}")
+        raise HTTPException(
+            status_code=503,
+            detail="We couldn't reach the email server due to a network issue. Please try again in a few minutes.",
+        )
+    except Exception as exc:
+        logger.warning(f"Login OTP email send failed: {exc}")
+    return LoginOtpRequiredResponse(email=body.email)
+
+
+@app.post("/api/auth/login/verify", response_model=AuthResponse)
+@limiter.limit("10/minute")
+def login_verify(request: Request, body: LoginVerifyRequest, db: Session = Depends(get_db)):
+    """Step 2 of sign-in: the emailed code from /api/auth/login. Only this issues a token."""
+    entry = _login_otp_store.get(body.email)
+    if not entry or time.time() > entry["expires_at"]:
+        raise HTTPException(status_code=400, detail="Invalid or expired code. Please sign in again to get a new code.")
+    if entry["code"] != body.code:
+        entry["attempts_left"] -= 1
+        if entry["attempts_left"] <= 0:
+            _login_otp_store.pop(body.email, None)
+            raise HTTPException(status_code=400, detail="Too many incorrect attempts. Please sign in again to get a new code.")
+        raise HTTPException(status_code=400, detail="Incorrect code. Please try again.")
+
+    user = db.query(User).filter(User.email == body.email).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found.")
+    # Re-check ban/suspend in case status changed between step 1 and step 2.
+    if user.is_banned:
+        raise HTTPException(status_code=403, detail="Your account has been banned.")
+    if user.is_suspended:
+        raise HTTPException(status_code=403, detail="Your account has been suspended. Please contact support.")
+
+    _login_otp_store.pop(body.email, None)
     return AuthResponse(token=create_token(user.id), name=user.name, email=user.email)
 
 

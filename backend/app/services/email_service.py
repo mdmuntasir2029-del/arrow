@@ -201,3 +201,32 @@ def send_otp_email(to_email: str, code: str) -> None:
     """Send a password-reset OTP."""
     subject, plain, html = _build_otp_message(code)
     send_email(to_email, subject, plain, html, log_label="OTP")
+
+
+def _build_login_otp_message(code: str) -> tuple[str, str, str]:
+    subject = "Arrow — your sign-in verification code"
+    plain = (
+        f"Your Arrow sign-in verification code is: {code}\n\n"
+        "This code expires in 10 minutes. "
+        "If you didn't just try to sign in, you can safely ignore this email — your account is still secure."
+    )
+    html = f"""<!DOCTYPE html>
+<html><body style="font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;padding:40px 24px;color:#1e293b">
+  <h2 style="margin:0 0 8px;color:#4f46e5">Verify it's you</h2>
+  <p style="margin:0 0 24px;color:#64748b">Enter the code below to finish signing in to Arrow. It expires in 10 minutes.</p>
+  <div style="font-size:2.2rem;font-weight:700;letter-spacing:.45rem;color:#1e293b;
+              background:#f1f5f9;border-radius:10px;padding:18px;text-align:center">
+    {code}
+  </div>
+  <p style="margin-top:24px;font-size:.82rem;color:#94a3b8">
+    If you didn't just try to sign in to Arrow, you can safely ignore this email — your account is still secure.
+  </p>
+</body></html>"""
+    return subject, plain, html
+
+
+def send_login_otp_email(to_email: str, code: str) -> None:
+    """Send a sign-in (2FA) verification code — distinct copy from the
+    password-reset OTP so a user doesn't confuse the two flows."""
+    subject, plain, html = _build_login_otp_message(code)
+    send_email(to_email, subject, plain, html, log_label="Login OTP")

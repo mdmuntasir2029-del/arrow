@@ -140,6 +140,25 @@
                     <p class="auth-switch">Don't have an account? <button class="auth-link" id="switch-to-register">Create one</button></p>
                 </div>
 
+                <!-- Login step 2: 2FA verification code -->
+                <div id="auth-panel-login-otp" style="display:none">
+                    <div class="modal-header">
+                        <div class="modal-icon"><i data-lucide="shield-check" style="width:22px;height:22px"></i></div>
+                        <h3 class="modal-title">Check your email</h3>
+                        <p class="modal-sub">Enter the 6-digit code sent to <strong id="login-otp-email-display"></strong></p>
+                    </div>
+                    <form id="login-otp-form">
+                        <div class="form-group">
+                            <label class="form-label">Verification code</label>
+                            <input class="form-input" id="login-otp-code" type="text" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="one-time-code" required>
+                        </div>
+                        <p class="auth-error" id="login-otp-error" style="display:none"></p>
+                        <button class="btn btn-primary btn-full" type="submit" id="login-otp-verify-btn">Verify &amp; Sign In</button>
+                        <button class="auth-link" type="button" id="login-otp-resend-btn" style="margin-top:10px;display:block;width:100%;text-align:center">Didn't get a code? Send again</button>
+                    </form>
+                    <p class="auth-switch"><button class="auth-link" id="login-otp-back-btn">Back to sign in</button></p>
+                </div>
+
                 <!-- Forgot password panel -->
                 <div id="auth-panel-forgot" style="display:none">
                     <div class="modal-header">
@@ -2674,6 +2693,6 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=88"></script>
+    <script src="/js/app.js?v=89"></script>
 </body>
 </html>
