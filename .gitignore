@@ -32,3 +32,7 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Personal scratch notes — not part of the public-facing repo
+prompts.txt
+features to be added.txt

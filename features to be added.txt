@@ -1,3 +1,0 @@
-scholarship funding opportunities dashboard for different countries
-globalize university selections (home country, bangladesh, uk , us other major countries)
-progressive machine learning model for script-checking

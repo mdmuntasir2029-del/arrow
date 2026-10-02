@@ -1,0 +1,34 @@
+name: CI
+
+# No automated test suite exists yet (see TODO in README) — this workflow is
+# a lightweight sanity check: every backend file must actually compile, and
+# the frontend's app.js must be syntactically valid, on every push/PR.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-compile-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Compile-check every backend module
+        run: python -m compileall -q backend/app
+
+  frontend-syntax-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Syntax-check app.js
+        run: node --check frontend/js/app.js
