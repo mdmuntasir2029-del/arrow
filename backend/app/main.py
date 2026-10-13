@@ -3,9 +3,11 @@ import hashlib
 import json
 import logging
 import os
+import re
 import secrets
 import time
 from datetime import datetime, timedelta, timezone
+import httpx
 from fastapi import FastAPI, Depends, File, Form, Request, UploadFile, HTTPException, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -645,6 +647,51 @@ def list_qs_universities(
     )
     countries = [QsCountryCount(country=c, count=n) for c, n in country_counts]
     return QsUniversityListResponse(total=total, results=rows, countries=countries)
+
+
+# ── Past papers (link-out) ───────────────────────────────────────────────────
+# Arrow hosts no papers: it builds the standard CAIE filename and links to
+# PapaCambridge's copy. PapaCambridge 302s a missing file to its homepage
+# instead of 404ing, so each link is checked (HEAD, no redirects) first.
+PAST_PAPER_BASE_URL = "https://pastpapers.papacambridge.com/directories/CAIE/CAIE-pastpapers/upload"
+_PAST_PAPER_FILE_RE = re.compile(r"^\d{4}_[smw]\d{2}_(?:(?:qp|ms)_\d{1,2}|gt)\.pdf$")
+_past_paper_cache: Dict[str, tuple] = {}  # filename → (available, checked_at_unix)
+PAST_PAPER_CACHE_TTL_FOUND = 7 * 24 * 3600
+PAST_PAPER_CACHE_TTL_MISSING = 3600  # newly released papers should show up within the hour
+
+
+async def _past_paper_available(client: httpx.AsyncClient, filename: str) -> Optional[bool]:
+    cached = _past_paper_cache.get(filename)
+    if cached:
+        available, checked_at = cached
+        ttl = PAST_PAPER_CACHE_TTL_FOUND if available else PAST_PAPER_CACHE_TTL_MISSING
+        if time.time() - checked_at < ttl:
+            return available
+    try:
+        res = await client.head(f"{PAST_PAPER_BASE_URL}/{filename}")
+    except httpx.HTTPError as exc:
+        logger.warning(f"Past paper check failed for {filename}: {exc}")
+        return None  # unknown — don't cache
+    available = res.status_code == 200 and res.headers.get("content-type", "").startswith("application/pdf")
+    _past_paper_cache[filename] = (available, time.time())
+    return available
+
+
+@app.get("/api/past-papers/check")
+@limiter.limit("30/minute")
+async def check_past_papers(request: Request, files: str):
+    """files: comma-separated CAIE filenames, e.g. 9702_s23_qp_22.pdf,9702_s23_ms_22.pdf"""
+    names = [f.strip() for f in files.split(",") if f.strip()]
+    if not names or len(names) > 5 or not all(_PAST_PAPER_FILE_RE.match(n) for n in names):
+        raise HTTPException(status_code=400, detail="Invalid past paper filename.")
+    async with httpx.AsyncClient(timeout=8, follow_redirects=False, headers={"User-Agent": "Mozilla/5.0 (Arrow past-paper finder)"}) as client:
+        results = await asyncio.gather(*(_past_paper_available(client, n) for n in names))
+    return {
+        "results": [
+            {"file": n, "available": ok, "url": f"{PAST_PAPER_BASE_URL}/{n}"}
+            for n, ok in zip(names, results)
+        ]
+    }
 
 
 # ── Scholarship finder ───────────────────────────────────────────────────────

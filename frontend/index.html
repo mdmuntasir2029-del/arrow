@@ -28,7 +28,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7/css/flag-icons.min.css">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="/css/style.css?v=68">
+    <link rel="stylesheet" href="/css/style.css?v=69">
 </head>
 <body>
     <!-- Landing Page — the first thing a visitor sees; the tool sidebar/app
@@ -363,6 +363,10 @@
                 <button class="nav-btn" data-tab="notes-quiz">
                     <i data-lucide="notebook-pen"></i>
                     <span>Notes → Questions</span>
+                </button>
+                <button class="nav-btn" data-tab="past-papers">
+                    <i data-lucide="library"></i>
+                    <span>Past Papers</span>
                 </button>
 
                 <div class="nav-group-label">National Curriculum</div>
@@ -1562,6 +1566,63 @@
             </section>
 
             <!-- TAB: SSC ADVISOR -->
+            <section id="tab-past-papers" class="tab-section">
+                <div class="glass-card" style="margin-bottom:20px">
+                    <h3>Find a Past Paper</h3>
+                    <p class="section-description">Pick a subject, session and paper to open the question paper, mark scheme and grade thresholds. Papers open in a new tab from PapaCambridge, a third-party archive — Arrow doesn't host them and isn't affiliated with Cambridge International.</p>
+
+                    <div class="pp-form">
+                        <div class="form-group">
+                            <label class="form-label" for="pp-level">Qualification</label>
+                            <select id="pp-level" class="styled-select">
+                                <option value="O">O Level</option>
+                                <option value="A">AS &amp; A Level</option>
+                            </select>
+                        </div>
+                        <div class="form-group pp-form-wide">
+                            <label class="form-label" for="pp-subject">Subject</label>
+                            <select id="pp-subject" class="styled-select"></select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="pp-year">Year</label>
+                            <select id="pp-year" class="styled-select"></select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="pp-session">Session</label>
+                            <select id="pp-session" class="styled-select">
+                                <option value="s">May/June</option>
+                                <option value="w">Oct/Nov</option>
+                                <option value="m">Feb/March</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="pp-paper">Paper</label>
+                            <select id="pp-paper" class="styled-select">
+                                <option value="1">Paper 1</option>
+                                <option value="2">Paper 2</option>
+                                <option value="3">Paper 3</option>
+                                <option value="4">Paper 4</option>
+                                <option value="5">Paper 5</option>
+                                <option value="6">Paper 6</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="pp-variant">Variant</label>
+                            <select id="pp-variant" class="styled-select">
+                                <option value="1">Variant 1</option>
+                                <option value="2">Variant 2</option>
+                                <option value="3">Variant 3</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" id="pp-find-btn">
+                        <i data-lucide="search"></i>&nbsp;Find Paper
+                    </button>
+                </div>
+
+                <div id="pp-results" class="pp-results" style="display:none"></div>
+            </section>
+
             <section id="tab-ssc-advisor" class="tab-section">
                 <div class="bd-advisor-layout">
                     <!-- Left: Input -->
@@ -2696,6 +2757,6 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=89"></script>
+    <script src="/js/app.js?v=90"></script>
 </body>
 </html>

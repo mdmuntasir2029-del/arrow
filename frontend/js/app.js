@@ -359,6 +359,7 @@ function _switchTabImmediate(tabName) {
         'uni-checker': 'Check University Eligibility — Arrow',
         diagnostics: 'Scripted — Arrow',
         'notes-quiz': 'Notes → Questions — Arrow',
+        'past-papers': 'Past Papers — Arrow',
         'ssc-advisor': 'HSC Advisor — Arrow',
         'new-ssc-advisor': 'SSC Advisor — Arrow',
         scholarships: 'Scholarship Finder — Arrow',
@@ -377,6 +378,7 @@ function _switchTabImmediate(tabName) {
         'uni-checker': ['Check University Eligibility', 'Enter your grades and match universities worldwide'],
         diagnostics: ['Scripted', 'Upload handwritten exam scripts for keyword gap analysis'],
         'notes-quiz': ['Notes → Questions', 'Turn your handwritten notes into an AI-generated practice quiz'],
+        'past-papers': ['Past Papers', 'Cambridge O Level and A Level question papers, mark schemes and grade thresholds'],
         'ssc-advisor': ['HSC Advisor', 'Analyse your SSC results and check HSC college eligibility'],
         'new-ssc-advisor': ['SSC Advisor', 'Analyse your 8th grade results and find your best SSC stream'],
         scholarships: ['Scholarship Finder', 'Personalized matches from a directory of real international undergraduate scholarships'],
@@ -455,6 +457,8 @@ function _switchTabImmediate(tabName) {
     // "O" = completed O-Level results (A Level Advisor's own bucket) — these
     // used to share one "O" bucket, which meant editing one silently changed
     // the other; now genuinely separate.
+    if (tabName === 'past-papers') _initPastPapers();
+
     if (tabName === 'advisor') hydrateHistoryTable('history-grades-body', 'M');
     if (tabName === 'al-advisor') hydrateHistoryTable('al-history-grades-body', 'O');
 
@@ -6097,6 +6101,99 @@ async function adminDeleteUser(userId, userEmail) {
         if (!res.ok) throw new Error((await res.json()).detail || 'Request failed');
         loadAdminUsers();
     } catch (err) { alert('Error: ' + err.message); }
+}
+
+// ============================================================
+// Past Papers — link-out finder (papers live on PapaCambridge, not Arrow)
+// ============================================================
+const PP_DOC_TYPES = [
+    { key: 'qp', label: 'Question Paper', icon: 'file-text' },
+    { key: 'ms', label: 'Mark Scheme', icon: 'file-check-2' },
+    { key: 'gt', label: 'Grade Thresholds', icon: 'bar-chart-3' },
+];
+const PP_SESSION_LABELS = { s: 'May/June', w: 'Oct/Nov', m: 'Feb/March' };
+let _ppInitialised = false;
+
+function _ppPopulateSubjects() {
+    const level = document.getElementById('pp-level').value;
+    const subjects = appState.subjects
+        .filter(s => (s.level || 'O') === level)
+        .sort((a, b) => a.name.localeCompare(b.name));
+    document.getElementById('pp-subject').innerHTML = subjects
+        .map(s => `<option value="${s.code}">${_esc(s.name)} (${s.code})</option>`).join('');
+}
+
+function _initPastPapers() {
+    // Subjects load asynchronously at startup — refill if the tab was opened before they arrived
+    if (!document.getElementById('pp-subject').options.length) _ppPopulateSubjects();
+    if (_ppInitialised) return;
+    _ppInitialised = true;
+
+    const thisYear = new Date().getFullYear();
+    const years = [];
+    for (let y = thisYear; y >= 2010; y--) years.push(y);
+    const yearSel = document.getElementById('pp-year');
+    yearSel.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
+    yearSel.value = String(thisYear - 1);  // most recent full year of papers
+
+    _ppPopulateSubjects();
+    document.getElementById('pp-level').addEventListener('change', _ppPopulateSubjects);
+    document.getElementById('pp-find-btn').addEventListener('click', findPastPaper);
+}
+
+async function findPastPaper() {
+    const code = document.getElementById('pp-subject').value;
+    if (!code) return;
+    const subject = appState.subjects.find(s => s.code === code);
+    const yy = document.getElementById('pp-year').value.slice(-2);
+    const session = document.getElementById('pp-session').value;
+    const component = document.getElementById('pp-paper').value + document.getElementById('pp-variant').value;
+    const prefix = `${code}_${session}${yy}`;
+    const files = {
+        qp: `${prefix}_qp_${component}.pdf`,
+        ms: `${prefix}_ms_${component}.pdf`,
+        gt: `${prefix}_gt.pdf`,
+    };
+
+    const resultsEl = document.getElementById('pp-results');
+    const btn = document.getElementById('pp-find-btn');
+    resultsEl.style.display = '';
+    resultsEl.innerHTML = '<div class="glass-card pp-status">Checking which documents are available…</div>';
+    btn.disabled = true;
+
+    const data = await apiFetch(`/api/past-papers/check?files=${encodeURIComponent(Object.values(files).join(','))}`);
+    btn.disabled = false;
+    activityLog('past_paper_search', files.qp);
+
+    if (!data) {
+        resultsEl.innerHTML = '<div class="glass-card pp-status">Couldn\'t check the archive right now. Please try again in a moment.</div>';
+        return;
+    }
+    const byFile = Object.fromEntries(data.results.map(r => [r.file, r]));
+    const heading = `${_esc(subject ? subject.name : code)} (${code}) — ${PP_SESSION_LABELS[session]} 20${yy}, Paper ${component}`;
+
+    resultsEl.innerHTML = `
+        <h3 class="pp-results-heading">${heading}</h3>
+        <div class="pp-cards">
+            ${PP_DOC_TYPES.map(({ key, label, icon }) => {
+                const r = byFile[files[key]];
+                const name = `<span class="pp-file">${files[key]}</span>`;
+                if (r && r.available) {
+                    return `<a class="glass-card pp-card" href="${r.url}" target="_blank" rel="noopener noreferrer">
+                        <i data-lucide="${icon}"></i><strong>${label}</strong>${name}
+                        <span class="badge badge-success">Open <i data-lucide="external-link" style="width:12px;height:12px"></i></span></a>`;
+                }
+                const why = r && r.available === null ? 'Couldn\'t check' : 'Not available';
+                return `<div class="glass-card pp-card pp-card--missing">
+                    <i data-lucide="${icon}"></i><strong>${label}</strong>${name}
+                    <span class="badge badge-warning">${why}</span></div>`;
+            }).join('')}
+        </div>
+        ${!byFile[files.qp]?.available && byFile[files.gt]?.available
+            ? '<p class="section-description pp-hint">This session exists, but not this paper/variant — try another variant (Feb/March usually only has variant 2).</p>'
+            : ''}
+    `;
+    lucide.createIcons();
 }
 
 // ============================================================

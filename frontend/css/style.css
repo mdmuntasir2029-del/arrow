@@ -5292,3 +5292,42 @@ input::placeholder, textarea::placeholder { color: #94a3b8; opacity: 1; }
     max-width: 340px;
 }
 #chat-send-btn i { width: 16px; height: 16px; }
+
+/* ── Past Papers finder ── */
+.pp-form {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px 1.25rem;
+    margin-top: 14px;
+}
+.pp-form .form-group { margin-bottom: 0; }
+.pp-form .styled-select { width: 100%; min-width: 0; }
+#pp-find-btn { margin-top: 18px; }
+.pp-form-wide { grid-column: span 3; }
+.pp-results-heading { margin-bottom: 12px; }
+.pp-status { color: var(--text-secondary); }
+.pp-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+.pp-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    color: var(--text-primary);
+    text-decoration: none;
+}
+.pp-card > i { color: var(--accent-primary); width: 24px; height: 24px; }
+.pp-card .badge { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; }
+.pp-card--missing { opacity: 0.65; }
+.pp-card--missing > i { color: var(--text-muted); }
+.pp-file { font-size: 0.78rem; color: var(--text-muted); font-family: ui-monospace, monospace; }
+.pp-hint { margin-top: 12px; }
+@media (max-width: 720px) {
+    .pp-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pp-form > .form-group:first-child { grid-column: span 2; }
+    .pp-form-wide { grid-column: span 2; }
+    .pp-cards { grid-template-columns: 1fr; }
+}
