@@ -654,7 +654,9 @@ def list_qs_universities(
 # PapaCambridge's copy. PapaCambridge 302s a missing file to its homepage
 # instead of 404ing, so each link is checked (HEAD, no redirects) first.
 PAST_PAPER_BASE_URL = "https://pastpapers.papacambridge.com/directories/CAIE/CAIE-pastpapers/upload"
-_PAST_PAPER_FILE_RE = re.compile(r"^\d{4}_[smw]\d{2}_(?:(?:qp|ms)_\d{1,2}|gt)\.pdf$")
+# qp/ms/in/ci are per paper ("_22" = paper 2 variant 2, or "_2" for papers with no variants);
+# er (examiner report) and gt (grade thresholds) cover the whole session.
+_PAST_PAPER_FILE_RE = re.compile(r"^\d{4}_[smw]\d{2}_(?:(?:qp|ms|in|ci)_\d{1,2}|gt|er)\.pdf$")
 _past_paper_cache: Dict[str, tuple] = {}  # filename → (available, checked_at_unix)
 PAST_PAPER_CACHE_TTL_FOUND = 7 * 24 * 3600
 PAST_PAPER_CACHE_TTL_MISSING = 3600  # newly released papers should show up within the hour
@@ -682,7 +684,7 @@ async def _past_paper_available(client: httpx.AsyncClient, filename: str) -> Opt
 async def check_past_papers(request: Request, files: str):
     """files: comma-separated CAIE filenames, e.g. 9702_s23_qp_22.pdf,9702_s23_ms_22.pdf"""
     names = [f.strip() for f in files.split(",") if f.strip()]
-    if not names or len(names) > 5 or not all(_PAST_PAPER_FILE_RE.match(n) for n in names):
+    if not names or len(names) > 12 or not all(_PAST_PAPER_FILE_RE.match(n) for n in names):
         raise HTTPException(status_code=400, detail="Invalid past paper filename.")
     async with httpx.AsyncClient(timeout=8, follow_redirects=False, headers={"User-Agent": "Mozilla/5.0 (Arrow past-paper finder)"}) as client:
         results = await asyncio.gather(*(_past_paper_available(client, n) for n in names))

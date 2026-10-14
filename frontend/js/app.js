@@ -406,7 +406,7 @@ function _switchTabImmediate(tabName) {
         'uni-checker': ['Check University Eligibility', 'Enter your grades and match universities worldwide'],
         diagnostics: ['Scripted', 'Upload handwritten exam scripts for keyword gap analysis'],
         'notes-quiz': ['Notes → Questions', 'Turn your handwritten notes into an AI-generated practice quiz'],
-        'past-papers': ['Past Papers', 'Cambridge O Level and A Level question papers, mark schemes and grade thresholds'],
+        'past-papers': ['Past Papers', 'Cambridge O Level and A Level question papers, mark schemes, examiner reports and grade thresholds'],
         'ssc-advisor': ['HSC Advisor', 'Analyse your SSC results and check HSC college eligibility'],
         'new-ssc-advisor': ['SSC Advisor', 'Analyse your 8th grade results and find your best SSC stream'],
         scholarships: ['Scholarship Finder', 'Personalized matches from a directory of real international undergraduate scholarships'],
@@ -6134,32 +6134,76 @@ async function adminDeleteUser(userId, userEmail) {
 // ============================================================
 // Past Papers — link-out finder (papers live on PapaCambridge, not Arrow)
 // ============================================================
+// Every code below was verified to have papers on PapaCambridge (Oct 2026),
+// including older syllabuses students still practise from.
+const PP_SUBJECTS = {
+    O: [
+        ['7707', 'Accounting'], ['4037', 'Additional Mathematics'], ['5038', 'Agriculture'], ['3180', 'Arabic'],
+        ['6090', 'Art and Design'], ['7094', 'Bangladesh Studies'], ['3204', 'Bengali'],
+        ['2035', 'Biblical Studies'], ['5090', 'Biology'], ['7115', 'Business Studies'], ['5070', 'Chemistry'],
+        ['5129', 'Combined Science'], ['7100', 'Commerce'], ['2210', 'Computer Science'],
+        ['7010', 'Computer Studies (older syllabus)'], ['6043', 'Design and Technology (older syllabus)'],
+        ['7048', 'Design and Technology (older syllabus)'], ['2281', 'Economics'], ['1123', 'English Language'],
+        ['5014', 'Environmental Management'], ['6130', 'Fashion and Textiles'], ['6065', 'Food and Nutrition'],
+        ['3015', 'French'], ['2217', 'Geography'], ['3025', 'German (older syllabus)'],
+        ['2069', 'Global Perspectives'], ['2055', 'Hinduism'], ['2147', 'History'],
+        ['2134', 'History (Modern World Affairs) (older syllabus)'],
+        ['2158', 'History (World Affairs) (older syllabus)'], ['2068', 'Islamic Religion and Culture'],
+        ['2058', 'Islamiyat'], ['2010', 'Literature in English'], ['3202', 'Malay (older syllabus)'],
+        ['5180', 'Marine Science'], ['4024', 'Mathematics D'], ['2059', 'Pakistan Studies'], ['5054', 'Physics'],
+        ['7110', 'Principles of Accounts (older syllabus)'], ['2048', 'Religious Studies'], ['3158', 'Setswana'],
+        ['3205', 'Sinhala'], ['2251', 'Sociology'], ['4040', 'Statistics'], ['3162', 'Swahili (older syllabus)'],
+        ['3226', 'Tamil'], ['3247', 'Urdu - First Language'], ['3248', 'Urdu - Second Language'],
+    ],
+    A: [
+        ['9706', 'Accounting'], ['8679', 'Afrikaans Language'], ['9713', 'Applied ICT (older syllabus)'],
+        ['9680', 'Arabic'], ['8680', 'Arabic Language'], ['9479', 'Art and Design'],
+        ['9704', 'Art and Design (older syllabus)'], ['9700', 'Biology'], ['9609', 'Business'],
+        ['9707', 'Business Studies (older syllabus)'], ['9701', 'Chemistry'], ['9715', 'Chinese'],
+        ['8681', 'Chinese Language'], ['9274', 'Classical Studies'], ['9618', 'Computer Science'],
+        ['9608', 'Computer Science (older syllabus)'], ['9705', 'Design and Technology'],
+        ['9631', 'Design and Textiles'], ['9708', 'Economics'], ['8021', 'English General Paper'],
+        ['9093', 'English Language'], ['8693', 'English Language (older syllabus)'],
+        ['8291', 'Environmental Management'], ['9716', 'French'], ['8682', 'French Language'],
+        ['9231', 'Further Mathematics'], ['9696', 'Geography'], ['9717', 'German'], ['8683', 'German Language'],
+        ['9239', 'Global Perspectives & Research'], ['9687', 'Hindi'], ['8687', 'Hindi Language'],
+        ['9487', 'Hinduism'], ['9489', 'History'], ['9389', 'History (older syllabus)'],
+        ['9626', 'Information Technology'], ['9488', 'Islamic Studies'],
+        ['8695', 'Language and Literature in English'], ['9084', 'Law'], ['9695', 'Literature in English'],
+        ['9693', 'Marine Science'], ['9709', 'Mathematics'], ['9607', 'Media Studies'], ['9483', 'Music'],
+        ['9396', 'Physical Education'], ['9702', 'Physics'], ['8684', 'Portuguese Language'], ['9990', 'Psychology'],
+        ['9698', 'Psychology (older syllabus)'], ['9699', 'Sociology'], ['9719', 'Spanish'],
+        ['8685', 'Spanish Language'], ['9689', 'Tamil'], ['8689', 'Tamil Language'], ['9694', 'Thinking Skills'],
+        ['9395', 'Travel and Tourism'], ['9686', 'Urdu'], ['8686', 'Urdu Language'],
+    ],
+};
+const PP_FIRST_YEAR = 2002;  // earliest papers PapaCambridge carries
+// perPaper docs exist once per paper/variant; the rest once per session.
+// optional docs only appear when that paper actually has one (inserts, practical instructions).
 const PP_DOC_TYPES = [
-    { key: 'qp', label: 'Question Paper', icon: 'file-text' },
-    { key: 'ms', label: 'Mark Scheme', icon: 'file-check-2' },
+    { key: 'qp', label: 'Question Paper', icon: 'file-text', perPaper: true },
+    { key: 'ms', label: 'Mark Scheme', icon: 'file-check-2', perPaper: true },
+    { key: 'er', label: 'Examiner Report', icon: 'message-square-text' },
     { key: 'gt', label: 'Grade Thresholds', icon: 'bar-chart-3' },
+    { key: 'in', label: 'Insert', icon: 'files', perPaper: true, optional: true },
+    { key: 'ci', label: 'Confidential Instructions', icon: 'flask-conical', perPaper: true, optional: true },
 ];
 const PP_SESSION_LABELS = { s: 'May/June', w: 'Oct/Nov', m: 'Feb/March' };
 let _ppInitialised = false;
 
 function _ppPopulateSubjects() {
     const level = document.getElementById('pp-level').value;
-    const subjects = appState.subjects
-        .filter(s => (s.level || 'O') === level)
-        .sort((a, b) => a.name.localeCompare(b.name));
-    document.getElementById('pp-subject').innerHTML = subjects
-        .map(s => `<option value="${s.code}">${_esc(s.name)} (${s.code})</option>`).join('');
+    document.getElementById('pp-subject').innerHTML = PP_SUBJECTS[level]
+        .map(([code, name]) => `<option value="${code}">${_esc(name)} (${code})</option>`).join('');
 }
 
 function _initPastPapers() {
-    // Subjects load asynchronously at startup — refill if the tab was opened before they arrived
-    if (!document.getElementById('pp-subject').options.length) _ppPopulateSubjects();
     if (_ppInitialised) return;
     _ppInitialised = true;
 
     const thisYear = new Date().getFullYear();
     const years = [];
-    for (let y = thisYear; y >= 2010; y--) years.push(y);
+    for (let y = thisYear; y >= PP_FIRST_YEAR; y--) years.push(y);
     const yearSel = document.getElementById('pp-year');
     yearSel.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
     yearSel.value = String(thisYear - 1);  // most recent full year of papers
@@ -6172,16 +6216,21 @@ function _initPastPapers() {
 async function findPastPaper() {
     const code = document.getElementById('pp-subject').value;
     if (!code) return;
-    const subject = appState.subjects.find(s => s.code === code);
+    const level = document.getElementById('pp-level').value;
+    const name = (PP_SUBJECTS[level].find(([c]) => c === code) || [code, code])[1];
     const yy = document.getElementById('pp-year').value.slice(-2);
     const session = document.getElementById('pp-session').value;
-    const component = document.getElementById('pp-paper').value + document.getElementById('pp-variant').value;
+    const paper = document.getElementById('pp-paper').value;
+    const variant = document.getElementById('pp-variant').value;
     const prefix = `${code}_${session}${yy}`;
-    const files = {
-        qp: `${prefix}_qp_${component}.pdf`,
-        ms: `${prefix}_ms_${component}.pdf`,
-        gt: `${prefix}_gt.pdf`,
-    };
+    // Per-paper docs: try the variant ("_22") and the variant-less form ("_2") —
+    // older papers and many language/humanities subjects never had variants.
+    const candidates = {};
+    for (const { key, perPaper } of PP_DOC_TYPES) {
+        candidates[key] = perPaper
+            ? [`${prefix}_${key}_${paper}${variant}.pdf`, `${prefix}_${key}_${paper}.pdf`]
+            : [`${prefix}_${key}.pdf`];
+    }
 
     const resultsEl = document.getElementById('pp-results');
     const btn = document.getElementById('pp-find-btn');
@@ -6189,40 +6238,60 @@ async function findPastPaper() {
     resultsEl.innerHTML = '<div class="glass-card pp-status">Checking which documents are available…</div>';
     btn.disabled = true;
 
-    const data = await apiFetch(`/api/past-papers/check?files=${encodeURIComponent(Object.values(files).join(','))}`);
+    const allFiles = Object.values(candidates).flat();
+    const data = await apiFetch(`/api/past-papers/check?files=${encodeURIComponent(allFiles.join(','))}`);
     btn.disabled = false;
-    activityLog('past_paper_search', files.qp);
+    activityLog('past_paper_search', candidates.qp[0]);
 
     if (!data) {
         resultsEl.innerHTML = '<div class="glass-card pp-status">Couldn\'t check the archive right now. Please try again in a moment.</div>';
         return;
     }
     const byFile = Object.fromEntries(data.results.map(r => [r.file, r]));
-    const heading = `${_esc(subject ? subject.name : code)} (${code}) — ${PP_SESSION_LABELS[session]} 20${yy}, Paper ${component}`;
+    // For each doc, the first candidate that exists (else the first one, shown as missing)
+    const found = {};
+    for (const [key, files] of Object.entries(candidates)) {
+        const hit = files.map(f => byFile[f]).find(r => r && r.available);
+        found[key] = hit || { file: files[0], available: files.some(f => byFile[f]?.available === null) ? null : false };
+    }
+
+    // A variant-less match means this paper only ever had one version — label it "Paper 2", not "Paper 22"
+    const variantless = found.qp.available && !found.qp.file.endsWith(`_${paper}${variant}.pdf`);
+    const heading = `${_esc(name)} (${code}) — ${PP_SESSION_LABELS[session]} 20${yy}, Paper ${paper}${variantless ? '' : variant}`;
+    const shown = PP_DOC_TYPES.filter(d => !d.optional || found[d.key].available);
+    const sessionExists = found.gt.available || found.er.available;
+
+    let hint = '';
+    if (!found.qp.available && found.ms.available) {
+        hint = 'Cambridge doesn\'t publicly release this question paper (common for some O Level language and humanities subjects), but the mark scheme and examiner report are still worth working through.';
+    } else if (!found.qp.available && sessionExists) {
+        hint = 'This session exists, but not this paper/variant — try another paper or variant (Feb/March usually only has variant 2).';
+    } else if (!found.qp.available) {
+        hint = 'Nothing found for this session — the subject may not have been sat then. Try another session or year.';
+    }
 
     resultsEl.innerHTML = `
         <h3 class="pp-results-heading">${heading}</h3>
         <div class="pp-cards">
-            ${PP_DOC_TYPES.map(({ key, label, icon }) => {
-                const r = byFile[files[key]];
-                const name = `<span class="pp-file">${files[key]}</span>`;
-                if (r && r.available) {
+            ${shown.map(({ key, label, icon }) => {
+                const r = found[key];
+                const file = `<span class="pp-file">${r.file}</span>`;
+                if (r.available) {
                     return `<a class="glass-card pp-card" href="${r.url}" target="_blank" rel="noopener noreferrer">
-                        <i data-lucide="${icon}"></i><strong>${label}</strong>${name}
+                        <i data-lucide="${icon}"></i><strong>${label}</strong>${file}
                         <span class="badge badge-success">Open <i data-lucide="external-link" style="width:12px;height:12px"></i></span></a>`;
                 }
-                const why = r && r.available === null ? 'Couldn\'t check' : 'Not available';
+                const why = r.available === null ? 'Couldn\'t check' : 'Not available';
                 return `<div class="glass-card pp-card pp-card--missing">
-                    <i data-lucide="${icon}"></i><strong>${label}</strong>${name}
+                    <i data-lucide="${icon}"></i><strong>${label}</strong>${file}
                     <span class="badge badge-warning">${why}</span></div>`;
             }).join('')}
         </div>
-        ${!byFile[files.qp]?.available && byFile[files.gt]?.available
-            ? '<p class="section-description pp-hint">This session exists, but not this paper/variant — try another variant (Feb/March usually only has variant 2).</p>'
-            : ''}
+        ${hint ? `<p class="section-description pp-hint">${hint}</p>` : ''}
     `;
     lucide.createIcons();
 }
+
 
 // ============================================================
 // Initialize
