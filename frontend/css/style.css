@@ -4,11 +4,11 @@
 
 /* Custom Properties / Design Tokens */
 :root {
-    --bg-primary: #f7f3ec;
+    --bg-primary: #edc08a;        /* caramel page */
     --bg-secondary: #141b2d;
     --bg-tertiary: #ede8df;
-    --bg-paper: #cfa77a;          /* caramel paper — replaces every white surface */
-    --bg-paper-hover: #d6b285;
+    --bg-paper: #f7f3ec;          /* cream paper — every card/surface (formerly white) */
+    --bg-paper-hover: #fbf8f3;
     --bg-card: var(--bg-paper);
     --bg-glass: var(--bg-paper);
     --bg-glass-hover: var(--bg-paper-hover);
@@ -29,7 +29,7 @@
     --gradient-primary: linear-gradient(135deg, #1a6b5c 0%, #1e4d8c 100%);
     --gradient-success: linear-gradient(135deg, #15803d 0%, #22c55e 100%);
     --gradient-danger: linear-gradient(135deg, #b91c1c 0%, #ef4444 100%);
-    --gradient-hero: linear-gradient(135deg, #f7f3ec 0%, #ede8df 40%, #f7f3ec 100%);
+    --gradient-hero: linear-gradient(135deg, #edc08a 0%, #e6b67c 40%, #edc08a 100%);
     --gradient-glass-border: linear-gradient(135deg, rgba(26, 107, 92, 0.3), rgba(30, 77, 140, 0.1), rgba(26, 107, 92, 0.3));
 
     --border-color: rgba(26, 31, 46, 0.12);
@@ -903,13 +903,13 @@ a {
 }
 
 .landing-btn--glass {
-    background: rgba(207, 167, 122, 0.55);
+    background: rgba(247, 243, 236, 0.6);
     color: var(--text-primary);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.5);
 }
 
 .landing-btn--glass:hover {
-    background: rgba(207, 167, 122, 0.8);
+    background: rgba(247, 243, 236, 0.9);
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 
@@ -947,7 +947,7 @@ a {
 
 .landing-feature-card {
     position: relative;
-    background: rgba(207, 167, 122, 0.85);
+    background: rgba(247, 243, 236, 0.88);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     border: 1px solid rgba(120, 86, 46, 0.25);
@@ -5334,12 +5334,12 @@ input::placeholder, textarea::placeholder { color: var(--text-muted); opacity: 1
     .pp-cards { grid-template-columns: 1fr; }
 }
 
-/* ── Caramel-paper surfaces ──
-   #cfa77a is a mid-tone, so the default greys/teal/status colours fall below
-   readable contrast on it. Re-point the text tokens to darker, warmer values
-   inside paper surfaces only (all ≥4.4:1 on #cfa77a); cream areas keep theirs. */
-.glass-card, .visual-card, .feature-card, .auth-wall-inner, .diag-slot,
-.landing-feature-card, .landing-btn--glass, #chat-panel, .uc-curriculum-chooser, .api-status, .paper-surface {
+/* ── Caramel page, cream cards ──
+   The caramel page (#edc08a) drops the default greys/teal/status colours below
+   readable contrast (muted grey is 1.5:1), so the whole light UI uses darker,
+   warmer text tokens (≥6:1 on caramel, ≥9:1 on cream cards). The dark sidebar
+   and dark modals keep the original light-on-dark values. */
+body {
     --text-secondary: #3b3024;
     --text-muted: #4a3c2c;
     --text-accent: #0f4a3f;
@@ -5349,14 +5349,24 @@ input::placeholder, textarea::placeholder { color: var(--text-muted); opacity: 1
     --accent-danger: #7f1d1d;
     --accent-info: #0c3d5e;
 }
+.sidebar, .modal-backdrop {
+    --text-secondary: #5a6477;
+    --text-muted: #94a3b8;
+    --text-accent: #1a6b5c;
+    --accent-primary: #1a6b5c;
+    --accent-success: #16a34a;
+    --accent-warning: #d97706;
+    --accent-danger: #dc2626;
+    --accent-info: #0369a1;
+}
 
 /* ── Loading screen ── */
 @font-face {
-    font-family: 'Lora';
+    font-family: 'DM Serif Display';
     font-style: italic;
     font-weight: 400;
     font-display: block;
-    src: url('/fonts/lora-italic-latin.woff2') format('woff2');
+    src: url('/fonts/dm-serif-display-italic-latin.woff2') format('woff2');
 }
 .app-loader {
     position: fixed;
@@ -5366,7 +5376,7 @@ input::placeholder, textarea::placeholder { color: var(--text-muted); opacity: 1
     flex-direction: column;
     align-items: center;
     padding: 48px 16px;
-    background: var(--bg-primary);
+    background: var(--bg-paper);  /* cream: the logo teal is unreadable on caramel (1.7:1) */
     transition: opacity 450ms ease, visibility 450ms ease;
 }
 .app-loader.is-hidden { opacity: 0; visibility: hidden; }
@@ -5382,29 +5392,30 @@ input::placeholder, textarea::placeholder { color: var(--text-muted); opacity: 1
     margin-top: -48px; /* optically centre the headline on the viewport, not the space under the logo */
 }
 .app-loader-headline {
-    font-family: 'Lora', Georgia, serif;
+    font-family: 'DM Serif Display', Georgia, serif;
     font-style: italic;
     font-weight: 400;
-    font-size: clamp(2.4rem, 8vw, 5.5rem);
-    line-height: 1.05;
-    color: #46774d;
+    font-size: clamp(3.2rem, 11vw, 8rem);
+    line-height: 1;
+    letter-spacing: -0.01em;
+    color: #54a4a5;  /* the logo's arrow teal */
     text-align: center;
     margin: 0;
 }
 .app-loader-track {
-    width: min(420px, 80vw);
-    height: 6px;
+    width: min(520px, 80vw);
+    height: 8px;
     border-radius: 999px;
-    background: var(--bg-paper);
+    background: var(--bg-primary);
     overflow: hidden;
 }
 .app-loader-fill {
     height: 100%;
     width: 0;
     border-radius: inherit;
-    background: #46774d;
+    background: #54a4a5;
     /* creeps toward 85% while loading; _hideAppLoader() snaps it to 100% */
-    animation: app-loader-progress 2.4s cubic-bezier(0.1, 0.7, 0.3, 1) forwards;
+    animation: app-loader-progress 3.2s cubic-bezier(0.1, 0.7, 0.3, 1) forwards;
 }
 .app-loader.is-done .app-loader-fill {
     animation: none;

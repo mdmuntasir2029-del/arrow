@@ -9,7 +9,7 @@ const API_BASE = window.location.origin;
 // loaded and for at least LOADER_MIN_MS, so it reads as an intro rather than
 // a flicker on fast connections. Hard cap so a stuck asset never traps the user.
 // ============================================================
-const LOADER_MIN_MS = 1400;
+const LOADER_MIN_MS = 3500;  // long enough to read the headline
 const LOADER_MAX_MS = 8000;
 
 function _hideAppLoader() {
