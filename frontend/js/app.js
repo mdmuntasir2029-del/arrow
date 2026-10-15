@@ -6133,6 +6133,9 @@ async function adminDeleteUser(userId, userEmail) {
 
 // ============================================================
 // Past Papers — link-out finder (papers live on PapaCambridge, not Arrow)
+// Three ways in: the code printed on a paper, tick-box browsing across many
+// sessions, or one paper via dropdowns. PDFs open in an in-site viewer
+// (an iframe of PapaCambridge's file) where the browser can show PDFs inline.
 // ============================================================
 // Every code below was verified to have papers on PapaCambridge (Oct 2026),
 // including older syllabuses students still practise from.
@@ -6178,23 +6181,53 @@ const PP_SUBJECTS = {
     ],
 };
 const PP_FIRST_YEAR = 2002;  // earliest papers PapaCambridge carries
+const PP_BASE_URL = 'https://pastpapers.papacambridge.com/directories/CAIE/CAIE-pastpapers/upload';
 // perPaper docs exist once per paper/variant; the rest once per session.
 // optional docs only appear when that paper actually has one (inserts, practical instructions).
 const PP_DOC_TYPES = [
-    { key: 'qp', label: 'Question Paper', icon: 'file-text', perPaper: true },
-    { key: 'ms', label: 'Mark Scheme', icon: 'file-check-2', perPaper: true },
-    { key: 'er', label: 'Examiner Report', icon: 'message-square-text' },
-    { key: 'gt', label: 'Grade Thresholds', icon: 'bar-chart-3' },
-    { key: 'in', label: 'Insert', icon: 'files', perPaper: true, optional: true },
-    { key: 'ci', label: 'Confidential Instructions', icon: 'flask-conical', perPaper: true, optional: true },
+    { key: 'qp', label: 'Question Paper', short: 'QP', icon: 'file-text', perPaper: true },
+    { key: 'ms', label: 'Mark Scheme', short: 'MS', icon: 'file-check-2', perPaper: true },
+    { key: 'er', label: 'Examiner Report', short: 'ER', icon: 'message-square-text' },
+    { key: 'gt', label: 'Grade Thresholds', short: 'GT', icon: 'bar-chart-3' },
+    { key: 'in', label: 'Insert', short: 'Insert', icon: 'files', perPaper: true, optional: true },
+    { key: 'ci', label: 'Confidential Instructions', short: 'CI', icon: 'flask-conical', perPaper: true, optional: true },
 ];
+const PP_DOC = Object.fromEntries(PP_DOC_TYPES.map(d => [d.key, d]));
 const PP_SESSION_LABELS = { s: 'May/June', w: 'Oct/Nov', m: 'Feb/March' };
+const PP_SESSION_CODES = { s: 'M/J', w: 'O/N', m: 'F/M' };
+const PP_SESSION_RANK = { w: 0, s: 1, m: 2 };  // newest first within a year
+// Phone browsers (Android Chrome, iOS Safari) can't show a multi-page PDF inside an iframe
+const _ppCanEmbed = navigator.pdfViewerEnabled !== false && !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 let _ppInitialised = false;
 
-function _ppPopulateSubjects() {
-    const level = document.getElementById('pp-level').value;
-    document.getElementById('pp-subject').innerHTML = PP_SUBJECTS[level]
-        .map(([code, name]) => `<option value="${code}">${_esc(name)} (${code})</option>`).join('');
+function _ppSubject(code) {
+    for (const level of ['O', 'A']) {
+        const hit = PP_SUBJECTS[level].find(([c]) => c === code);
+        if (hit) return { level, name: hit[1] };
+    }
+    return null;
+}
+
+function _ppSubjectOptions(level) {
+    return PP_SUBJECTS[level].map(([code, name]) => `<option value="${code}">${_esc(name)} (${code})</option>`).join('');
+}
+
+// "22" → paper 2 variant 2; "2" or "02" → paper 2 with no variants
+function _ppComponent(c) {
+    return (c.length === 2 && c[0] !== '0') ? { paper: c[0], variant: c[1] } : { paper: c.slice(-1), variant: '' };
+}
+
+function _ppChip(group, value, label, checked) {
+    return `<label class="pp-chip"><input type="checkbox" name="${group}" value="${value}"${checked ? ' checked' : ''}><span>${label}</span></label>`;
+}
+
+function _ppTicked(id) {
+    return [...document.querySelectorAll(`#${id} input:checked`)].map(i => i.value);
+}
+
+function _ppSetYearTicks(n) {
+    const thisYear = new Date().getFullYear();
+    document.querySelectorAll('#pp-b-years input').forEach(i => { i.checked = n > 0 && Number(i.value) > thisYear - n; });
 }
 
 function _initPastPapers() {
@@ -6204,51 +6237,132 @@ function _initPastPapers() {
     const thisYear = new Date().getFullYear();
     const years = [];
     for (let y = thisYear; y >= PP_FIRST_YEAR; y--) years.push(y);
+
+    // Mode switcher
+    document.querySelectorAll('.pp-mode').forEach(btn => btn.addEventListener('click', () => {
+        document.querySelectorAll('.pp-mode').forEach(b => {
+            b.classList.toggle('active', b === btn);
+            b.setAttribute('aria-selected', String(b === btn));
+        });
+        document.querySelectorAll('.pp-panel').forEach(p => { p.hidden = p.dataset.ppPanel !== btn.dataset.ppMode; });
+    }));
+
+    // Paper code
+    const codeInput = document.getElementById('pp-code');
+    document.getElementById('pp-code-btn').addEventListener('click', findPastPaperByCode);
+    codeInput.addEventListener('keydown', e => { if (e.key === 'Enter') findPastPaperByCode(); });
+
+    // Browse with filters
+    document.getElementById('pp-b-subject').innerHTML = _ppSubjectOptions('O');
+    document.getElementById('pp-b-level').addEventListener('change', e => {
+        document.getElementById('pp-b-subject').innerHTML = _ppSubjectOptions(e.target.value);
+    });
+    document.getElementById('pp-b-years').innerHTML = years.map(y => _ppChip('pp-year', y, y, false)).join('');
+    _ppSetYearTicks(3);
+    document.querySelectorAll('[data-pp-years]').forEach(b => b.addEventListener('click', () => _ppSetYearTicks(Number(b.dataset.ppYears))));
+    document.getElementById('pp-b-sessions').innerHTML = Object.entries(PP_SESSION_LABELS).map(([k, l]) => _ppChip('pp-session', k, l, true)).join('');
+    document.getElementById('pp-b-papers').innerHTML = [1, 2, 3, 4, 5, 6].map(p => _ppChip('pp-paper', p, `Paper ${p}`, true)).join('');
+    document.getElementById('pp-b-variants').innerHTML = [1, 2, 3, 4, 5].map(v => _ppChip('pp-variant', v, `Variant ${v}`, true)).join('')
+        + _ppChip('pp-variant', 'none', 'No variant', true);
+    document.getElementById('pp-browse-btn').addEventListener('click', browsePastPapers);
+
+    // Single paper
     const yearSel = document.getElementById('pp-year');
     yearSel.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
     yearSel.value = String(thisYear - 1);  // most recent full year of papers
-
-    _ppPopulateSubjects();
-    document.getElementById('pp-level').addEventListener('change', _ppPopulateSubjects);
+    document.getElementById('pp-subject').innerHTML = _ppSubjectOptions('O');
+    document.getElementById('pp-level').addEventListener('change', e => {
+        document.getElementById('pp-subject').innerHTML = _ppSubjectOptions(e.target.value);
+    });
     document.getElementById('pp-find-btn').addEventListener('click', findPastPaper);
+
+    // Results: any doc link opens the in-site viewer when the browser can show PDFs inline
+    document.getElementById('pp-results').addEventListener('click', e => {
+        const link = e.target.closest('a[data-pp-docs]');
+        if (!link || !_ppCanEmbed || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        e.preventDefault();
+        _ppOpenViewer(link.dataset.ppTitle, JSON.parse(link.dataset.ppDocs), link.dataset.ppKey);
+    });
+
+    // Viewer
+    document.getElementById('pp-viewer-close').addEventListener('click', _ppCloseViewer);
+    document.getElementById('pp-viewer').addEventListener('click', e => { if (e.target.id === 'pp-viewer') _ppCloseViewer(); });
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && document.getElementById('pp-viewer').style.display !== 'none') _ppCloseViewer();
+    });
 }
 
-async function findPastPaper() {
-    const code = document.getElementById('pp-subject').value;
-    if (!code) return;
-    const level = document.getElementById('pp-level').value;
-    const name = (PP_SUBJECTS[level].find(([c]) => c === code) || [code, code])[1];
-    const yy = document.getElementById('pp-year').value.slice(-2);
-    const session = document.getElementById('pp-session').value;
+// ── Paper code ──────────────────────────────────────────────
+// Accepts the cover code (9702/22/M/J/23, 9702/22/MJ/23, 9702 22 m j 2023)
+// or a file name (9702_s23_qp_22). Returns { code, session, yy, component } or an error string.
+const PP_SESSION_WORDS = {
+    mj: 's', s: 's', may: 's', june: 's', jun: 's', mayjune: 's', mayjun: 's', summer: 's',
+    on: 'w', w: 'w', oct: 'w', nov: 'w', octnov: 'w', november: 'w', winter: 'w',
+    fm: 'm', m: 'm', feb: 'm', mar: 'm', march: 'm', febmar: 'm', febmarch: 'm',
+};
+function _ppParseCode(raw) {
+    const s = raw.trim().toLowerCase().replace(/\.pdf$/, '');
+    if (!s) return 'Type a paper code first.';
+    let m = s.match(/^(\d{4})_([smw])(\d{2})_(?:qp|ms|in|ci)_(\d{1,2})$/);
+    if (m) return { code: m[1], session: m[2], yy: m[3], component: m[4] };
+
+    const t = s.split(/[\s/_.,\-]+/).filter(Boolean)
+        .flatMap(tok => tok.match(/^([a-z]+)(\d{2,4})$/)?.slice(1) || [tok]);  // "mj23" → "mj", "23"
+    if (!/^\d{4}$/.test(t[0] || '')) return 'Start with the 4-digit subject code, e.g. 9702/22/M/J/23.';
+    if (!/^\d{1,2}$/.test(t[1] || '')) return 'Add the paper number after the subject code, e.g. 9702/22/M/J/23.';
+    const yearTok = t[t.length - 1];
+    if (t.length < 4 || !/^(\d{2}|\d{4})$/.test(yearTok)) return 'End with the year, e.g. 9702/22/M/J/23.';
+    const session = PP_SESSION_WORDS[t.slice(2, -1).join('')];
+    if (!session) return 'Use M/J (May/June), O/N (Oct/Nov) or F/M (Feb/March) for the session.';
+    const year = Number(yearTok.length === 2 ? `20${yearTok}` : yearTok);
+    if (year < PP_FIRST_YEAR || year > new Date().getFullYear()) return `Papers are available from ${PP_FIRST_YEAR} to ${new Date().getFullYear()}.`;
+    return { code: t[0], session, yy: String(year).slice(-2), component: t[1] };
+}
+
+function findPastPaperByCode() {
+    const errEl = document.getElementById('pp-code-error');
+    const parsed = _ppParseCode(document.getElementById('pp-code').value);
+    if (typeof parsed === 'string') { errEl.textContent = parsed; return; }
+    errEl.textContent = '';
+    _ppShowPaper(parsed);
+}
+
+function findPastPaper() {
     const paper = document.getElementById('pp-paper').value;
-    const variant = document.getElementById('pp-variant').value;
+    _ppShowPaper({
+        code: document.getElementById('pp-subject').value,
+        yy: document.getElementById('pp-year').value.slice(-2),
+        session: document.getElementById('pp-session').value,
+        component: paper + document.getElementById('pp-variant').value,
+    });
+}
+
+// ── One paper: check every filename it could have ───────────
+async function _ppShowPaper({ code, yy, session, component }) {
+    if (!code) return;
+    const { paper, variant } = _ppComponent(component);
+    const name = _ppSubject(code)?.name || `Subject ${code}`;
     const prefix = `${code}_${session}${yy}`;
-    // Per-paper docs: try the variant ("_22") and the variant-less form ("_2") —
-    // older papers and many language/humanities subjects never had variants.
+    // Per-paper docs: "_22", then "_2", then "_02" — older papers and many language/humanities
+    // subjects never had variants, and some are zero-padded.
+    const suffixes = [...new Set([variant ? `${paper}${variant}` : null, paper, `0${paper}`].filter(Boolean))];
     const candidates = {};
     for (const { key, perPaper } of PP_DOC_TYPES) {
-        candidates[key] = perPaper
-            ? [`${prefix}_${key}_${paper}${variant}.pdf`, `${prefix}_${key}_${paper}.pdf`]
-            : [`${prefix}_${key}.pdf`];
+        candidates[key] = perPaper ? suffixes.map(sfx => `${prefix}_${key}_${sfx}.pdf`) : [`${prefix}_${key}.pdf`];
     }
 
     const resultsEl = document.getElementById('pp-results');
-    const btn = document.getElementById('pp-find-btn');
     resultsEl.style.display = '';
     resultsEl.innerHTML = '<div class="glass-card pp-status">Checking which documents are available…</div>';
-    btn.disabled = true;
 
     const allFiles = Object.values(candidates).flat();
     const data = await apiFetch(`/api/past-papers/check?files=${encodeURIComponent(allFiles.join(','))}`);
-    btn.disabled = false;
     activityLog('past_paper_search', candidates.qp[0]);
-
     if (!data) {
         resultsEl.innerHTML = '<div class="glass-card pp-status">Couldn\'t check the archive right now. Please try again in a moment.</div>';
         return;
     }
     const byFile = Object.fromEntries(data.results.map(r => [r.file, r]));
-    // For each doc, the first candidate that exists (else the first one, shown as missing)
     const found = {};
     for (const [key, files] of Object.entries(candidates)) {
         const hit = files.map(f => byFile[f]).find(r => r && r.available);
@@ -6256,30 +6370,33 @@ async function findPastPaper() {
     }
 
     // A variant-less match means this paper only ever had one version — label it "Paper 2", not "Paper 22"
-    const variantless = found.qp.available && !found.qp.file.endsWith(`_${paper}${variant}.pdf`);
-    const heading = `${_esc(name)} (${code}) — ${PP_SESSION_LABELS[session]} 20${yy}, Paper ${paper}${variantless ? '' : variant}`;
+    const matchedSuffix = found.qp.available ? found.qp.file.match(/_(\d{1,2})\.pdf$/)[1] : `${paper}${variant}`;
+    const shownComponent = _ppComponent(matchedSuffix).variant ? matchedSuffix : paper;
+    const title = `${name} (${code}) — ${PP_SESSION_LABELS[session]} 20${yy}, Paper ${shownComponent}`;
     const shown = PP_DOC_TYPES.filter(d => !d.optional || found[d.key].available);
+    const viewerDocs = JSON.stringify(shown.filter(d => found[d.key].available).map(d => ({ key: d.key, file: found[d.key].file })));
     const sessionExists = found.gt.available || found.er.available;
 
     let hint = '';
     if (!found.qp.available && found.ms.available) {
-        hint = 'Cambridge doesn\'t publicly release this question paper (common for some O Level language and humanities subjects), but the mark scheme and examiner report are still worth working through.';
+        hint = 'The question paper isn\'t in the archive for this one, but the mark scheme and examiner report are still worth working through.';
     } else if (!found.qp.available && sessionExists) {
-        hint = 'This session exists, but not this paper/variant — try another paper or variant (Feb/March usually only has variant 2).';
+        hint = 'This session exists, but not this paper/variant — try another paper or variant, or use Browse with filters to see everything that was sat.';
     } else if (!found.qp.available) {
         hint = 'Nothing found for this session — the subject may not have been sat then. Try another session or year.';
     }
 
     resultsEl.innerHTML = `
-        <h3 class="pp-results-heading">${heading}</h3>
+        <h3 class="pp-results-heading">${_esc(title)}</h3>
         <div class="pp-cards">
             ${shown.map(({ key, label, icon }) => {
                 const r = found[key];
                 const file = `<span class="pp-file">${r.file}</span>`;
                 if (r.available) {
-                    return `<a class="glass-card pp-card" href="${r.url}" target="_blank" rel="noopener noreferrer">
+                    return `<a class="glass-card pp-card" href="${PP_BASE_URL}/${r.file}" target="_blank" rel="noopener noreferrer"
+                        data-pp-docs='${viewerDocs}' data-pp-key="${key}" data-pp-title="${_esc(title)}">
                         <i data-lucide="${icon}"></i><strong>${label}</strong>${file}
-                        <span class="badge badge-success">Open <i data-lucide="external-link" style="width:12px;height:12px"></i></span></a>`;
+                        <span class="badge badge-success">${_ppCanEmbed ? 'View' : 'Open'} <i data-lucide="${_ppCanEmbed ? 'eye' : 'external-link'}" style="width:12px;height:12px"></i></span></a>`;
                 }
                 const why = r.available === null ? 'Couldn\'t check' : 'Not available';
                 return `<div class="glass-card pp-card pp-card--missing">
@@ -6290,6 +6407,147 @@ async function findPastPaper() {
         ${hint ? `<p class="section-description pp-hint">${hint}</p>` : ''}
     `;
     lucide.createIcons();
+}
+
+// ── Browse with filters: every listed file across the ticked sessions ──
+async function browsePastPapers() {
+    const errEl = document.getElementById('pp-browse-error');
+    const level = document.getElementById('pp-b-level').value;
+    const code = document.getElementById('pp-b-subject').value;
+    const years = _ppTicked('pp-b-years');
+    const sessions = _ppTicked('pp-b-sessions');
+    const papers = new Set(_ppTicked('pp-b-papers'));
+    const variants = new Set(_ppTicked('pp-b-variants'));
+    if (!years.length || !sessions.length || !papers.size || !variants.size) {
+        errEl.textContent = 'Tick at least one year, session, paper and variant.';
+        return;
+    }
+    if (years.length * sessions.length > 36) {
+        errEl.textContent = 'That\'s a lot of sessions at once — tick 12 years or fewer.';
+        return;
+    }
+    errEl.textContent = '';
+
+    const btn = document.getElementById('pp-browse-btn');
+    const resultsEl = document.getElementById('pp-results');
+    resultsEl.style.display = '';
+    resultsEl.innerHTML = '<div class="glass-card pp-status">Fetching every paper for those sessions…</div>';
+    btn.disabled = true;
+    const data = await apiFetch(`/api/past-papers/browse?level=${level}&code=${code}&years=${years.join(',')}&sessions=${sessions.join(',')}`);
+    btn.disabled = false;
+    activityLog('past_paper_browse', `${code} ${years.length}y`);
+
+    if (!data) {
+        resultsEl.innerHTML = '<div class="glass-card pp-status">Couldn\'t reach the past paper archive right now. Please try again in a moment.</div>';
+        return;
+    }
+    const name = _ppSubject(code)?.name || code;
+    if (!data.indexed) {
+        resultsEl.innerHTML = `<div class="glass-card pp-status">The archive doesn't have a browsable index for ${_esc(name)} (${code}). Try the Paper code or Single paper search instead.</div>`;
+        return;
+    }
+
+    const sessionsOut = data.sessions
+        .sort((a, b) => b.year - a.year || PP_SESSION_RANK[a.session] - PP_SESSION_RANK[b.session])
+        .map(sess => _ppRenderSession(code, name, sess, papers, variants))
+        .filter(Boolean);
+    const paperCount = sessionsOut.reduce((n, s) => n + s.count, 0);
+    resultsEl.innerHTML = `
+        <h3 class="pp-results-heading">${_esc(name)} (${code})</h3>
+        <p class="pp-summary">${paperCount
+            ? `${paperCount} paper${paperCount === 1 ? '' : 's'} across ${sessionsOut.length} session${sessionsOut.length === 1 ? '' : 's'}`
+            : 'No papers match those filters — try ticking more papers, variants or years.'}</p>
+        ${sessionsOut.map(s => s.html).join('')}
+    `;
+    lucide.createIcons();
+}
+
+function _ppDocLink(key, file, title, docs, extraClass = '') {
+    const d = PP_DOC[key];
+    return `<a class="pp-doc ${extraClass}" href="${PP_BASE_URL}/${file}" target="_blank" rel="noopener noreferrer"
+        data-pp-docs='${docs}' data-pp-key="${key}" data-pp-title="${_esc(title)}" title="${d.label}">${d.short}</a>`;
+}
+
+function _ppRenderSession(code, name, sess, papers, variants) {
+    const yy = String(sess.year).slice(-2);
+    const sessLabel = `${PP_SESSION_LABELS[sess.session]} ${sess.year}`;
+    if (sess.error) {
+        return { count: 0, html: `<div class="glass-card pp-session"><div class="pp-session-head"><h4>${sessLabel}</h4></div><p class="pp-help">Couldn't load this session — try again in a moment.</p></div>` };
+    }
+    const sessionDocs = {};
+    const byComponent = {};
+    for (const file of sess.files) {
+        const m = file.match(/^\d{4}_[smw]\d{2}_(qp|ms|in|ci|er|gt)(?:_(\d{1,2}))?\.pdf$/);
+        if (!m) continue;
+        if (!m[2]) { sessionDocs[m[1]] = file; continue; }
+        // "1" and "01" are the same variant-less paper (e.g. ms_1 + qp_01) — group them together
+        const { paper, variant } = _ppComponent(m[2]);
+        (byComponent[variant ? m[2] : paper] ||= {})[m[1]] = file;
+    }
+    const order = c => { const { paper, variant } = _ppComponent(c); return Number(paper) * 10 + Number(variant || 0); };
+    const rows = Object.keys(byComponent)
+        .filter(c => {
+            const { paper, variant } = _ppComponent(c);
+            return papers.has(paper) && variants.has(variant || 'none') && (byComponent[c].qp || byComponent[c].ms);
+        })
+        .sort((a, b) => order(a) - order(b));
+    if (!rows.length) return null;
+
+    const sessionLinks = ['er', 'gt'].filter(k => sessionDocs[k]).map(k => {
+        const title = `${name} (${code}) — ${sessLabel}`;
+        const docs = JSON.stringify([{ key: k, file: sessionDocs[k] }]);
+        return _ppDocLink(k, sessionDocs[k], title, docs, 'pp-doc--session');
+    }).join('');
+
+    const rowHtml = rows.map(c => {
+        const { paper, variant } = _ppComponent(c);
+        const shown = variant ? c : paper;
+        const title = `${name} (${code}) — ${sessLabel}, Paper ${shown}`;
+        const docsList = ['qp', 'ms', 'in', 'ci'].filter(k => byComponent[c][k]).map(k => ({ key: k, file: byComponent[c][k] }))
+            .concat(['er', 'gt'].filter(k => sessionDocs[k]).map(k => ({ key: k, file: sessionDocs[k] })));
+        const docs = JSON.stringify(docsList);
+        const coverCode = `${code}/${shown.padStart(2, '0')}/${PP_SESSION_CODES[sess.session]}/${yy}`;
+        return `<div class="pp-row">
+            <div class="pp-row-name"><strong>Paper ${shown}</strong><span class="pp-file">${coverCode}</span></div>
+            <div class="pp-row-docs">${['qp', 'ms', 'in', 'ci'].filter(k => byComponent[c][k]).map(k => _ppDocLink(k, byComponent[c][k], title, docs)).join('')}</div>
+        </div>`;
+    }).join('');
+
+    return {
+        count: rows.length,
+        html: `<div class="glass-card pp-session">
+            <div class="pp-session-head"><h4>${sessLabel}</h4><div class="pp-row-docs">${sessionLinks}</div></div>
+            ${rowHtml}
+        </div>`,
+    };
+}
+
+// ── In-site viewer ──────────────────────────────────────────
+function _ppOpenViewer(title, docs, activeKey) {
+    const modal = document.getElementById('pp-viewer');
+    document.getElementById('pp-viewer-title').textContent = title;
+    document.getElementById('pp-viewer-docs').innerHTML = docs.map(d =>
+        `<button type="button" class="pp-viewer-doc" data-key="${d.key}" data-file="${d.file}">${PP_DOC[d.key].label}</button>`).join('');
+    document.querySelectorAll('.pp-viewer-doc').forEach(b => b.addEventListener('click', () => _ppShowInViewer(b.dataset.key, b.dataset.file)));
+    const active = docs.find(d => d.key === activeKey) || docs[0];
+    _ppShowInViewer(active.key, active.file);
+    modal.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+    lucide.createIcons();
+    activityLog('past_paper_view', active.file);
+}
+
+function _ppShowInViewer(key, file) {
+    const url = `${PP_BASE_URL}/${file}`;
+    document.getElementById('pp-viewer-frame').src = url;
+    document.getElementById('pp-viewer-newtab').href = url;
+    document.querySelectorAll('.pp-viewer-doc').forEach(b => b.classList.toggle('active', b.dataset.key === key));
+}
+
+function _ppCloseViewer() {
+    document.getElementById('pp-viewer').style.display = 'none';
+    document.getElementById('pp-viewer-frame').src = 'about:blank';
+    document.body.style.overflow = '';
 }
 
 

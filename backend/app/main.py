@@ -684,7 +684,7 @@ async def _past_paper_available(client: httpx.AsyncClient, filename: str) -> Opt
 async def check_past_papers(request: Request, files: str):
     """files: comma-separated CAIE filenames, e.g. 9702_s23_qp_22.pdf,9702_s23_ms_22.pdf"""
     names = [f.strip() for f in files.split(",") if f.strip()]
-    if not names or len(names) > 12 or not all(_PAST_PAPER_FILE_RE.match(n) for n in names):
+    if not names or len(names) > 16 or not all(_PAST_PAPER_FILE_RE.match(n) for n in names):
         raise HTTPException(status_code=400, detail="Invalid past paper filename.")
     async with httpx.AsyncClient(timeout=8, follow_redirects=False, headers={"User-Agent": "Mozilla/5.0 (Arrow past-paper finder)"}) as client:
         results = await asyncio.gather(*(_past_paper_available(client, n) for n in names))
@@ -693,6 +693,99 @@ async def check_past_papers(request: Request, files: str):
             {"file": n, "available": ok, "url": f"{PAST_PAPER_BASE_URL}/{n}"}
             for n, ok in zip(names, results)
         ]
+    }
+
+
+# Browsing many sessions at once reads PapaCambridge's listing pages instead of
+# HEAD-checking every possible filename: level index → subject page (lists every
+# session) → one page per session (lists every file). All three are cached.
+PAST_PAPER_SITE = "https://pastpapers.papacambridge.com"
+_PP_LEVEL_INDEX = {"O": "o-level", "A": "as-and-a-level"}
+_PP_SESSION_WORDS = {"may-june": "s", "jun": "s", "june": "s", "oct-nov": "w", "nov": "w", "feb-march": "m", "march": "m", "mar": "m"}
+PAST_PAPER_MAX_SESSIONS = 36  # e.g. 12 years × 3 sessions per request
+_pp_page_cache: Dict[str, tuple] = {}  # url → (parsed result, fetched_at_unix)
+
+
+async def _pp_fetch_cached(client: httpx.AsyncClient, url: str, ttl: int, parse):
+    cached = _pp_page_cache.get(url)
+    if cached and time.time() - cached[1] < ttl:
+        return cached[0]
+    res = await client.get(url)
+    res.raise_for_status()
+    parsed = parse(res.text)
+    _pp_page_cache[url] = (parsed, time.time())
+    return parsed
+
+
+async def _pp_subject_sessions(client: httpx.AsyncClient, level: str, code: str) -> Dict[tuple, str]:
+    """(year, session letter) → session page path, for one subject."""
+    prefix = _PP_LEVEL_INDEX[level]
+    slugs = await _pp_fetch_cached(
+        client, f"{PAST_PAPER_SITE}/papers/caie/{prefix}", 24 * 3600,
+        lambda html: {m.group(2): m.group(1) for m in re.finditer(rf'papers/caie/({prefix}-[a-z0-9-]+-(\d{{4}}))"', html)},
+    )
+    slug = slugs.get(code)
+    if not slug:
+        return {}
+
+    def parse_sessions(html: str) -> Dict[tuple, str]:
+        out = {}
+        for m in re.finditer(rf'papers/caie/({re.escape(slug)}-(\d{{4}})-([a-z-]+))"', html):
+            letter = _PP_SESSION_WORDS.get(m.group(3))
+            if letter:
+                out[(int(m.group(2)), letter)] = m.group(1)
+        return out
+
+    return await _pp_fetch_cached(client, f"{PAST_PAPER_SITE}/papers/caie/{slug}", 12 * 3600, parse_sessions)
+
+
+@app.get("/api/past-papers/browse")
+@limiter.limit("20/minute")
+async def browse_past_papers(request: Request, level: str, code: str, years: str, sessions: str = "s,w,m"):
+    """Every file PapaCambridge lists for one subject across the ticked years × sessions."""
+    this_year = datetime.now(timezone.utc).year
+    try:
+        year_list = sorted({int(y) for y in years.split(",") if y.strip()}, reverse=True)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid years.")
+    session_list = [s for s in "swm" if s in set(sessions.split(","))]
+    if (level not in _PP_LEVEL_INDEX or not re.fullmatch(r"\d{4}", code) or not year_list or not session_list
+            or any(y < 2002 or y > this_year for y in year_list)
+            or len(year_list) * len(session_list) > PAST_PAPER_MAX_SESSIONS):
+        raise HTTPException(status_code=400, detail="Invalid past paper filters.")
+
+    file_re = re.compile(rf"\b({code}_[smw]\d{{2}}_(?:(?:qp|ms|in|ci)_\d{{1,2}}|gt|er)\.pdf)")
+    async with httpx.AsyncClient(timeout=15, headers={"User-Agent": "Mozilla/5.0 (Arrow past-paper finder)"}) as client:
+        try:
+            session_pages = await _pp_subject_sessions(client, level, code)
+        except httpx.HTTPError as exc:
+            logger.warning(f"Past paper index fetch failed for {level} {code}: {exc}")
+            raise HTTPException(status_code=502, detail="Couldn't reach the past paper archive. Please try again.")
+        wanted = [(y, s) for y in year_list for s in session_list if (y, s) in session_pages]
+        sem = asyncio.Semaphore(6)
+
+        async def files_for(year: int, sess: str):
+            # Old sessions never change; recent ones can still gain files (e.g. late examiner reports)
+            ttl = 30 * 24 * 3600 if year < this_year - 1 else 12 * 3600
+            async with sem:
+                try:
+                    return await _pp_fetch_cached(
+                        client, f"{PAST_PAPER_SITE}/papers/caie/{session_pages[(year, sess)]}", ttl,
+                        lambda html: sorted(set(file_re.findall(html))),
+                    )
+                except httpx.HTTPError as exc:
+                    logger.warning(f"Past paper session fetch failed for {code} {sess}{year}: {exc}")
+                    return None
+
+        listings = await asyncio.gather(*(files_for(y, s) for y, s in wanted))
+
+    return {
+        "base_url": PAST_PAPER_BASE_URL,
+        "indexed": bool(session_pages),
+        "sessions": [
+            {"year": y, "session": s, "files": files, "error": files is None}
+            for (y, s), files in zip(wanted, listings)
+        ],
     }
 
 

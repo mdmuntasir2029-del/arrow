@@ -5402,3 +5402,171 @@ input::placeholder, textarea::placeholder { color: #94a3b8; opacity: 1; }
     .app-loader-fill { animation: none; width: 85%; }
     .app-loader { transition: none; }
 }
+
+/* ── Past Papers: modes, code search, tick-box browse, viewer ── */
+.pp-modes {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    margin: 16px 0 18px;
+    border-radius: 999px;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+}
+.pp-mode {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-secondary);
+    font: 600 0.85rem var(--font-primary);
+    cursor: pointer;
+}
+.pp-mode i { width: 15px; height: 15px; }
+.pp-mode.active { background: var(--accent-primary); color: #fff; }
+.pp-mode:not(.active):hover { color: var(--text-primary); }
+.pp-panel[hidden] { display: none; }
+
+.pp-code-row { display: flex; gap: 10px; margin-top: 6px; }
+.pp-code-input {
+    flex: 1;
+    min-width: 0;
+    padding: 0.7rem 1rem;
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    font: 600 1.05rem ui-monospace, 'Cascadia Mono', Consolas, monospace;
+    letter-spacing: 0.02em;
+}
+.pp-code-input:focus { outline: none; border-color: var(--accent-primary); }
+.pp-help { margin-top: 10px; font-size: 0.85rem; color: var(--text-secondary); }
+.pp-help code, .pp-file { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; }
+.pp-help code { font-size: 0.82rem; padding: 1px 5px; border-radius: 4px; background: var(--bg-tertiary); }
+.pp-error { margin-top: 8px; min-height: 1em; font-size: 0.85rem; font-weight: 600; color: var(--accent-danger); }
+
+.pp-filter { border: 0; padding: 0; margin: 0 0 16px; min-width: 0; }
+.pp-form + .pp-filter { margin-top: 18px; }
+.pp-filter legend { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; padding: 0; }
+.pp-quick { display: inline-flex; gap: 6px; text-transform: none; letter-spacing: normal; }
+.pp-quick button {
+    border: 0;
+    background: none;
+    padding: 0;
+    color: var(--accent-primary);
+    font: 600 0.8rem var(--font-primary);
+    cursor: pointer;
+}
+.pp-quick button:hover { text-decoration: underline; }
+.pp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pp-chip { position: relative; cursor: pointer; }
+.pp-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.pp-chip span {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-tertiary);
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+    font-weight: 600;
+    user-select: none;
+    transition: background var(--transition-fast), color var(--transition-fast);
+}
+.pp-chip input:checked + span { background: var(--accent-primary); border-color: var(--accent-primary); color: #fff; }
+.pp-chip input:focus-visible + span { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+
+.pp-summary { margin: -4px 0 14px; color: var(--text-secondary); font-size: 0.9rem; }
+.pp-session { margin-bottom: 14px; padding: 16px 20px; }
+.pp-session-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 10px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--border-subtle);
+}
+.pp-session-head h4 { margin: 0; }
+.pp-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border-subtle);
+}
+.pp-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.pp-row-name { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.pp-row-docs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.pp-doc {
+    display: inline-block;
+    min-width: 40px;
+    padding: 5px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(26, 107, 92, 0.3);
+    background: rgba(26, 107, 92, 0.08);
+    color: var(--accent-primary);
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+}
+.pp-doc:hover { background: var(--accent-primary); color: #fff; }
+.pp-doc--session { border-color: var(--border-color); background: var(--bg-tertiary); color: var(--text-secondary); }
+
+.pp-viewer-backdrop { padding: 2vh 2vw; }
+.pp-viewer {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 1200px;
+    height: 100%;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background: var(--bg-card);
+    box-shadow: var(--shadow-lg);
+}
+.pp-viewer-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--bg-card);
+}
+.pp-viewer-bar strong { flex: 1 1 260px; font-size: 0.95rem; color: var(--text-primary); }
+.pp-viewer-docs { display: flex; flex-wrap: wrap; gap: 4px; }
+.pp-viewer-doc {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-tertiary);
+    color: var(--text-secondary);
+    font: 600 0.8rem var(--font-primary);
+    cursor: pointer;
+}
+.pp-viewer-doc.active { background: var(--accent-primary); border-color: var(--accent-primary); color: #fff; }
+.pp-viewer-close {
+    display: inline-flex;
+    padding: 6px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+.pp-viewer-close:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+#pp-viewer-frame { flex: 1; width: 100%; border: 0; background: #525659; }
+
+@media (max-width: 720px) {
+    .pp-modes { display: flex; border-radius: var(--radius-md); }
+    .pp-mode { flex: 1 1 auto; justify-content: center; border-radius: var(--radius-sm); }
+    .pp-row { flex-direction: column; align-items: flex-start; }
+    .pp-row-docs { justify-content: flex-start; }
+}
