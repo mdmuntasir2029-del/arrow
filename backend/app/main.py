@@ -1655,6 +1655,27 @@ def read_root():
         )
     return {"status": "healthy", "service": "Cambridge O Level Advisor API"}
 
+# Every page of the single-page app has its own URL (/past-papers, /o-level-advisor, …),
+# so opening, refreshing or sharing one of those paths must return the SPA shell —
+# the frontend router (TAB_PATHS in app.js) then shows the right page. Listed
+# explicitly rather than as a catch-all so real static files (/favicon.ico, /img/…)
+# are never shadowed. Keep in sync with TAB_PATHS.
+APP_PAGE_PATHS = (
+    "/overview", "/subject-analytics", "/o-level-advisor", "/a-level-advisor", "/scripted",
+    "/notes-to-questions", "/past-papers", "/hsc-advisor", "/ssc-advisor", "/university-checker",
+    "/scholarship-finder", "/test-yourself", "/admin-panel", "/profile",
+)
+
+
+def serve_app_page():
+    return read_root()
+
+
+for _page_path in APP_PAGE_PATHS:
+    # trailing-slash form too: the static mount below would otherwise 404 it before any redirect
+    for _p in (_page_path, _page_path + "/"):
+        app.add_api_route(_p, serve_app_page, methods=["GET"], include_in_schema=False)
+
 # Mount the frontend directory static files at root.
 # Registered last so it doesn't shadow the /api/* routes above.
 if FRONTEND_DIR.exists():

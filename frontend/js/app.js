@@ -359,6 +359,55 @@ function goBack() {
 
 document.getElementById('page-back-btn').addEventListener('click', goBack);
 
+// ============================================================
+// URL routing — every page has its own path (/past-papers, /o-level-advisor, …)
+// so it can be bookmarked, shared, refreshed, and reached with the browser's
+// Back/Forward buttons. The landing page is "/". Internal tab ids stay as they
+// are; this only maps them to readable paths. Keep in sync with APP_PAGE_PATHS
+// in main.py, which serves the app shell for each of these paths.
+// ============================================================
+const TAB_PATHS = {
+    home: '/overview',
+    dashboard: '/subject-analytics',
+    advisor: '/o-level-advisor',
+    'al-advisor': '/a-level-advisor',
+    diagnostics: '/scripted',
+    'notes-quiz': '/notes-to-questions',
+    'past-papers': '/past-papers',
+    'ssc-advisor': '/hsc-advisor',        // the tab ids predate the HSC/SSC renaming — paths follow the visible names
+    'new-ssc-advisor': '/ssc-advisor',
+    'uni-checker': '/university-checker',
+    scholarships: '/scholarship-finder',
+    mocktests: '/test-yourself',
+    admin: '/admin-panel',
+    profile: '/profile',
+};
+const PATH_TABS = Object.fromEntries(Object.entries(TAB_PATHS).map(([tab, path]) => [path, tab]));
+let _routingFromHistory = false;  // true while applying a Back/Forward step — don't push it again
+
+function _tabFromPath(pathname) {
+    const tab = PATH_TABS[pathname.replace(/\/+$/, '')];
+    if (tab === 'admin' && !ADMIN_EMAILS.has(authLoad()?.email)) return 'home';
+    if (tab === 'profile' && !authLoad()) return 'home';
+    return tab || null;
+}
+
+function _syncUrl(path) {
+    if (_routingFromHistory || window.location.pathname === path) return;
+    history.pushState(null, '', path);
+}
+
+window.addEventListener('popstate', () => {
+    _routingFromHistory = true;
+    try {
+        const tab = _tabFromPath(window.location.pathname);
+        if (tab) enterApp(tab);
+        else _exitToLandingImmediate();
+    } finally {
+        _routingFromHistory = false;
+    }
+});
+
 function _switchTabImmediate(tabName) {
     // Update nav buttons
     document.querySelectorAll('.nav-btn').forEach(btn => {
@@ -396,6 +445,7 @@ function _switchTabImmediate(tabName) {
         profile: 'My Profile — Arrow',
     };
     document.title = tabTitleMap[tabName] || 'Arrow';
+    if (TAB_PATHS[tabName]) _syncUrl(TAB_PATHS[tabName]);
 
     // Update header text
     const titles = {
@@ -541,6 +591,7 @@ function _exitToLandingImmediate() {
     // into whatever tab the user (re-)enters on next time.
     _tabHistoryStack = [];
     document.getElementById('page-back-btn').classList.add('hidden');
+    _syncUrl('/');
 }
 
 // ============================================================
@@ -6565,6 +6616,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     lucide.createIcons();
     loadSubjects();
     authUpdateUI();
+
+    // Opened (or refreshed) on a page's own URL, e.g. /past-papers — go straight to it.
+    // Unknown, admin-only or sign-in-only paths fall back to the canonical URL of where we land.
+    const initialTab = _tabFromPath(window.location.pathname);
+    if (initialTab) {
+        _routingFromHistory = true;
+        enterApp(initialTab);
+        _routingFromHistory = false;
+        history.replaceState(null, '', TAB_PATHS[initialTab]);
+    } else if (window.location.pathname !== '/') {
+        history.replaceState(null, '', '/');
+    }
     loadAcademicProfileFromServer();
     loadHomeOverview();
     const copyrightYearEl = document.getElementById('app-copyright-year');
