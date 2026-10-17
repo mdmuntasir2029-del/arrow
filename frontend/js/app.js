@@ -5,6 +5,34 @@
 const API_BASE = window.location.origin;
 
 // ============================================================
+// Loading screen — stays up until the page (fonts, images, scripts) has
+// loaded and for at least LOADER_MIN_MS, so it reads as an intro rather than
+// a flicker on fast connections. Hard cap so a stuck asset never traps the user.
+// ============================================================
+const LOADER_MIN_MS = 3500;  // long enough to read the headline
+const LOADER_MAX_MS = 8000;
+
+function _hideAppLoader() {
+    const loader = document.getElementById('app-loader');
+    if (!loader || loader.classList.contains('is-done')) return;
+    const fill = document.getElementById('app-loader-fill');
+    // Freeze the bar where the creep animation left it, then fill to 100% from there
+    fill.style.width = getComputedStyle(fill).width;
+    loader.classList.add('is-done');
+    void fill.offsetWidth;
+    fill.style.width = '100%';
+    setTimeout(() => loader.classList.add('is-hidden'), 300);
+    setTimeout(() => loader.remove(), 800);
+}
+
+(function _scheduleAppLoaderHide() {
+    const afterMin = () => setTimeout(_hideAppLoader, Math.max(0, LOADER_MIN_MS - performance.now()));
+    if (document.readyState === 'complete') afterMin();
+    else window.addEventListener('load', afterMin, { once: true });
+    setTimeout(_hideAppLoader, LOADER_MAX_MS);
+})();
+
+// ============================================================
 // "Download as image" — advisor & mock-test results. Renders a clean,
 // data-rich report card off-screen (#download-card-root) and exports it as a
 // PNG via html2canvas, so a student can keep/share the actual file directly
@@ -331,6 +359,55 @@ function goBack() {
 
 document.getElementById('page-back-btn').addEventListener('click', goBack);
 
+// ============================================================
+// URL routing — every page has its own path (/past-papers, /o-level-advisor, …)
+// so it can be bookmarked, shared, refreshed, and reached with the browser's
+// Back/Forward buttons. The landing page is "/". Internal tab ids stay as they
+// are; this only maps them to readable paths. Keep in sync with APP_PAGE_PATHS
+// in main.py, which serves the app shell for each of these paths.
+// ============================================================
+const TAB_PATHS = {
+    home: '/overview',
+    dashboard: '/subject-analytics',
+    advisor: '/o-level-advisor',
+    'al-advisor': '/a-level-advisor',
+    diagnostics: '/scripted',
+    'notes-quiz': '/notes-to-questions',
+    'past-papers': '/past-papers',
+    'ssc-advisor': '/hsc-advisor',        // the tab ids predate the HSC/SSC renaming — paths follow the visible names
+    'new-ssc-advisor': '/ssc-advisor',
+    'uni-checker': '/university-checker',
+    scholarships: '/scholarship-finder',
+    mocktests: '/test-yourself',
+    admin: '/admin-panel',
+    profile: '/profile',
+};
+const PATH_TABS = Object.fromEntries(Object.entries(TAB_PATHS).map(([tab, path]) => [path, tab]));
+let _routingFromHistory = false;  // true while applying a Back/Forward step — don't push it again
+
+function _tabFromPath(pathname) {
+    const tab = PATH_TABS[pathname.replace(/\/+$/, '')];
+    if (tab === 'admin' && !ADMIN_EMAILS.has(authLoad()?.email)) return 'home';
+    if (tab === 'profile' && !authLoad()) return 'home';
+    return tab || null;
+}
+
+function _syncUrl(path) {
+    if (_routingFromHistory || window.location.pathname === path) return;
+    history.pushState(null, '', path);
+}
+
+window.addEventListener('popstate', () => {
+    _routingFromHistory = true;
+    try {
+        const tab = _tabFromPath(window.location.pathname);
+        if (tab) enterApp(tab);
+        else _exitToLandingImmediate();
+    } finally {
+        _routingFromHistory = false;
+    }
+});
+
 function _switchTabImmediate(tabName) {
     // Update nav buttons
     document.querySelectorAll('.nav-btn').forEach(btn => {
@@ -359,6 +436,7 @@ function _switchTabImmediate(tabName) {
         'uni-checker': 'Check University Eligibility — Arrow',
         diagnostics: 'Scripted — Arrow',
         'notes-quiz': 'Notes → Questions — Arrow',
+        'past-papers': 'Past Papers — Arrow',
         'ssc-advisor': 'HSC Advisor — Arrow',
         'new-ssc-advisor': 'SSC Advisor — Arrow',
         scholarships: 'Scholarship Finder — Arrow',
@@ -367,6 +445,7 @@ function _switchTabImmediate(tabName) {
         profile: 'My Profile — Arrow',
     };
     document.title = tabTitleMap[tabName] || 'Arrow';
+    if (TAB_PATHS[tabName]) _syncUrl(TAB_PATHS[tabName]);
 
     // Update header text
     const titles = {
@@ -377,6 +456,7 @@ function _switchTabImmediate(tabName) {
         'uni-checker': ['Check University Eligibility', 'Enter your grades and match universities worldwide'],
         diagnostics: ['Scripted', 'Upload handwritten exam scripts for keyword gap analysis'],
         'notes-quiz': ['Notes → Questions', 'Turn your handwritten notes into an AI-generated practice quiz'],
+        'past-papers': ['Past Papers', 'Cambridge O Level and A Level question papers, mark schemes, examiner reports and grade thresholds'],
         'ssc-advisor': ['HSC Advisor', 'Analyse your SSC results and check HSC college eligibility'],
         'new-ssc-advisor': ['SSC Advisor', 'Analyse your 8th grade results and find your best SSC stream'],
         scholarships: ['Scholarship Finder', 'Personalized matches from a directory of real international undergraduate scholarships'],
@@ -455,6 +535,8 @@ function _switchTabImmediate(tabName) {
     // "O" = completed O-Level results (A Level Advisor's own bucket) — these
     // used to share one "O" bucket, which meant editing one silently changed
     // the other; now genuinely separate.
+    if (tabName === 'past-papers') _initPastPapers();
+
     if (tabName === 'advisor') hydrateHistoryTable('history-grades-body', 'M');
     if (tabName === 'al-advisor') hydrateHistoryTable('al-history-grades-body', 'O');
 
@@ -509,6 +591,7 @@ function _exitToLandingImmediate() {
     // into whatever tab the user (re-)enters on next time.
     _tabHistoryStack = [];
     document.getElementById('page-back-btn').classList.add('hidden');
+    _syncUrl('/');
 }
 
 // ============================================================
@@ -6100,6 +6183,426 @@ async function adminDeleteUser(userId, userEmail) {
 }
 
 // ============================================================
+// Past Papers — link-out finder (papers live on PapaCambridge, not Arrow)
+// Three ways in: the code printed on a paper, tick-box browsing across many
+// sessions, or one paper via dropdowns. PDFs open in an in-site viewer
+// (an iframe of PapaCambridge's file) where the browser can show PDFs inline.
+// ============================================================
+// Every code below was verified to have papers on PapaCambridge (Oct 2026),
+// including older syllabuses students still practise from.
+const PP_SUBJECTS = {
+    O: [
+        ['7707', 'Accounting'], ['4037', 'Additional Mathematics'], ['5038', 'Agriculture'], ['3180', 'Arabic'],
+        ['6090', 'Art and Design'], ['7094', 'Bangladesh Studies'], ['3204', 'Bengali'],
+        ['2035', 'Biblical Studies'], ['5090', 'Biology'], ['7115', 'Business Studies'], ['5070', 'Chemistry'],
+        ['5129', 'Combined Science'], ['7100', 'Commerce'], ['2210', 'Computer Science'],
+        ['7010', 'Computer Studies (older syllabus)'], ['6043', 'Design and Technology (older syllabus)'],
+        ['7048', 'Design and Technology (older syllabus)'], ['2281', 'Economics'], ['1123', 'English Language'],
+        ['5014', 'Environmental Management'], ['6130', 'Fashion and Textiles'], ['6065', 'Food and Nutrition'],
+        ['3015', 'French'], ['2217', 'Geography'], ['3025', 'German (older syllabus)'],
+        ['2069', 'Global Perspectives'], ['2055', 'Hinduism'], ['2147', 'History'],
+        ['2134', 'History (Modern World Affairs) (older syllabus)'],
+        ['2158', 'History (World Affairs) (older syllabus)'], ['2068', 'Islamic Religion and Culture'],
+        ['2058', 'Islamiyat'], ['2010', 'Literature in English'], ['3202', 'Malay (older syllabus)'],
+        ['5180', 'Marine Science'], ['4024', 'Mathematics D'], ['2059', 'Pakistan Studies'], ['5054', 'Physics'],
+        ['7110', 'Principles of Accounts (older syllabus)'], ['2048', 'Religious Studies'], ['3158', 'Setswana'],
+        ['3205', 'Sinhala'], ['2251', 'Sociology'], ['4040', 'Statistics'], ['3162', 'Swahili (older syllabus)'],
+        ['3226', 'Tamil'], ['3247', 'Urdu - First Language'], ['3248', 'Urdu - Second Language'],
+    ],
+    A: [
+        ['9706', 'Accounting'], ['8679', 'Afrikaans Language'], ['9713', 'Applied ICT (older syllabus)'],
+        ['9680', 'Arabic'], ['8680', 'Arabic Language'], ['9479', 'Art and Design'],
+        ['9704', 'Art and Design (older syllabus)'], ['9700', 'Biology'], ['9609', 'Business'],
+        ['9707', 'Business Studies (older syllabus)'], ['9701', 'Chemistry'], ['9715', 'Chinese'],
+        ['8681', 'Chinese Language'], ['9274', 'Classical Studies'], ['9618', 'Computer Science'],
+        ['9608', 'Computer Science (older syllabus)'], ['9705', 'Design and Technology'],
+        ['9631', 'Design and Textiles'], ['9708', 'Economics'], ['8021', 'English General Paper'],
+        ['9093', 'English Language'], ['8693', 'English Language (older syllabus)'],
+        ['8291', 'Environmental Management'], ['9716', 'French'], ['8682', 'French Language'],
+        ['9231', 'Further Mathematics'], ['9696', 'Geography'], ['9717', 'German'], ['8683', 'German Language'],
+        ['9239', 'Global Perspectives & Research'], ['9687', 'Hindi'], ['8687', 'Hindi Language'],
+        ['9487', 'Hinduism'], ['9489', 'History'], ['9389', 'History (older syllabus)'],
+        ['9626', 'Information Technology'], ['9488', 'Islamic Studies'],
+        ['8695', 'Language and Literature in English'], ['9084', 'Law'], ['9695', 'Literature in English'],
+        ['9693', 'Marine Science'], ['9709', 'Mathematics'], ['9607', 'Media Studies'], ['9483', 'Music'],
+        ['9396', 'Physical Education'], ['9702', 'Physics'], ['8684', 'Portuguese Language'], ['9990', 'Psychology'],
+        ['9698', 'Psychology (older syllabus)'], ['9699', 'Sociology'], ['9719', 'Spanish'],
+        ['8685', 'Spanish Language'], ['9689', 'Tamil'], ['8689', 'Tamil Language'], ['9694', 'Thinking Skills'],
+        ['9395', 'Travel and Tourism'], ['9686', 'Urdu'], ['8686', 'Urdu Language'],
+    ],
+};
+const PP_FIRST_YEAR = 2002;  // earliest papers PapaCambridge carries
+const PP_BASE_URL = 'https://pastpapers.papacambridge.com/directories/CAIE/CAIE-pastpapers/upload';
+// perPaper docs exist once per paper/variant; the rest once per session.
+// optional docs only appear when that paper actually has one (inserts, practical instructions).
+const PP_DOC_TYPES = [
+    { key: 'qp', label: 'Question Paper', short: 'QP', icon: 'file-text', perPaper: true },
+    { key: 'ms', label: 'Mark Scheme', short: 'MS', icon: 'file-check-2', perPaper: true },
+    { key: 'er', label: 'Examiner Report', short: 'ER', icon: 'message-square-text' },
+    { key: 'gt', label: 'Grade Thresholds', short: 'GT', icon: 'bar-chart-3' },
+    { key: 'in', label: 'Insert', short: 'Insert', icon: 'files', perPaper: true, optional: true },
+    { key: 'ci', label: 'Confidential Instructions', short: 'CI', icon: 'flask-conical', perPaper: true, optional: true },
+];
+const PP_DOC = Object.fromEntries(PP_DOC_TYPES.map(d => [d.key, d]));
+const PP_SESSION_LABELS = { s: 'May/June', w: 'Oct/Nov', m: 'Feb/March' };
+const PP_SESSION_CODES = { s: 'M/J', w: 'O/N', m: 'F/M' };
+const PP_SESSION_RANK = { w: 0, s: 1, m: 2 };  // newest first within a year
+// Phone browsers (Android Chrome, iOS Safari) can't show a multi-page PDF inside an iframe
+const _ppCanEmbed = navigator.pdfViewerEnabled !== false && !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+let _ppInitialised = false;
+
+function _ppSubject(code) {
+    for (const level of ['O', 'A']) {
+        const hit = PP_SUBJECTS[level].find(([c]) => c === code);
+        if (hit) return { level, name: hit[1] };
+    }
+    return null;
+}
+
+function _ppSubjectOptions(level) {
+    return PP_SUBJECTS[level].map(([code, name]) => `<option value="${code}">${_esc(name)} (${code})</option>`).join('');
+}
+
+// "22" → paper 2 variant 2; "2" or "02" → paper 2 with no variants
+function _ppComponent(c) {
+    return (c.length === 2 && c[0] !== '0') ? { paper: c[0], variant: c[1] } : { paper: c.slice(-1), variant: '' };
+}
+
+function _ppChip(group, value, label, checked) {
+    return `<label class="pp-chip"><input type="checkbox" name="${group}" value="${value}"${checked ? ' checked' : ''}><span>${label}</span></label>`;
+}
+
+function _ppTicked(id) {
+    return [...document.querySelectorAll(`#${id} input:checked`)].map(i => i.value);
+}
+
+function _ppSetYearTicks(n) {
+    const thisYear = new Date().getFullYear();
+    document.querySelectorAll('#pp-b-years input').forEach(i => { i.checked = n > 0 && Number(i.value) > thisYear - n; });
+}
+
+function _initPastPapers() {
+    if (_ppInitialised) return;
+    _ppInitialised = true;
+
+    const thisYear = new Date().getFullYear();
+    const years = [];
+    for (let y = thisYear; y >= PP_FIRST_YEAR; y--) years.push(y);
+
+    // Mode switcher
+    document.querySelectorAll('.pp-mode').forEach(btn => btn.addEventListener('click', () => {
+        document.querySelectorAll('.pp-mode').forEach(b => {
+            b.classList.toggle('active', b === btn);
+            b.setAttribute('aria-selected', String(b === btn));
+        });
+        document.querySelectorAll('.pp-panel').forEach(p => { p.hidden = p.dataset.ppPanel !== btn.dataset.ppMode; });
+    }));
+
+    // Paper code
+    const codeInput = document.getElementById('pp-code');
+    document.getElementById('pp-code-btn').addEventListener('click', findPastPaperByCode);
+    codeInput.addEventListener('keydown', e => { if (e.key === 'Enter') findPastPaperByCode(); });
+
+    // Browse with filters
+    document.getElementById('pp-b-subject').innerHTML = _ppSubjectOptions('O');
+    document.getElementById('pp-b-level').addEventListener('change', e => {
+        document.getElementById('pp-b-subject').innerHTML = _ppSubjectOptions(e.target.value);
+    });
+    document.getElementById('pp-b-years').innerHTML = years.map(y => _ppChip('pp-year', y, y, false)).join('');
+    _ppSetYearTicks(3);
+    document.querySelectorAll('[data-pp-years]').forEach(b => b.addEventListener('click', () => _ppSetYearTicks(Number(b.dataset.ppYears))));
+    document.getElementById('pp-b-sessions').innerHTML = Object.entries(PP_SESSION_LABELS).map(([k, l]) => _ppChip('pp-session', k, l, true)).join('');
+    document.getElementById('pp-b-papers').innerHTML = [1, 2, 3, 4, 5, 6].map(p => _ppChip('pp-paper', p, `Paper ${p}`, true)).join('');
+    document.getElementById('pp-b-variants').innerHTML = [1, 2, 3, 4, 5].map(v => _ppChip('pp-variant', v, `Variant ${v}`, true)).join('')
+        + _ppChip('pp-variant', 'none', 'No variant', true);
+    document.getElementById('pp-browse-btn').addEventListener('click', browsePastPapers);
+
+    // Single paper
+    const yearSel = document.getElementById('pp-year');
+    yearSel.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
+    yearSel.value = String(thisYear - 1);  // most recent full year of papers
+    document.getElementById('pp-subject').innerHTML = _ppSubjectOptions('O');
+    document.getElementById('pp-level').addEventListener('change', e => {
+        document.getElementById('pp-subject').innerHTML = _ppSubjectOptions(e.target.value);
+    });
+    document.getElementById('pp-find-btn').addEventListener('click', findPastPaper);
+
+    // Results: any doc link opens the in-site viewer when the browser can show PDFs inline
+    document.getElementById('pp-results').addEventListener('click', e => {
+        const link = e.target.closest('a[data-pp-docs]');
+        if (!link || !_ppCanEmbed || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        e.preventDefault();
+        _ppOpenViewer(link.dataset.ppTitle, JSON.parse(link.dataset.ppDocs), link.dataset.ppKey);
+    });
+
+    // Viewer
+    document.getElementById('pp-viewer-close').addEventListener('click', _ppCloseViewer);
+    document.getElementById('pp-viewer').addEventListener('click', e => { if (e.target.id === 'pp-viewer') _ppCloseViewer(); });
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && document.getElementById('pp-viewer').style.display !== 'none') _ppCloseViewer();
+    });
+}
+
+// ── Paper code ──────────────────────────────────────────────
+// Accepts the cover code (9702/22/M/J/23, 9702/22/MJ/23, 9702 22 m j 2023)
+// or a file name (9702_s23_qp_22). Returns { code, session, yy, component } or an error string.
+const PP_SESSION_WORDS = {
+    mj: 's', s: 's', may: 's', june: 's', jun: 's', mayjune: 's', mayjun: 's', summer: 's',
+    on: 'w', w: 'w', oct: 'w', nov: 'w', octnov: 'w', november: 'w', winter: 'w',
+    fm: 'm', m: 'm', feb: 'm', mar: 'm', march: 'm', febmar: 'm', febmarch: 'm',
+};
+function _ppParseCode(raw) {
+    const s = raw.trim().toLowerCase().replace(/\.pdf$/, '');
+    if (!s) return 'Type a paper code first.';
+    let m = s.match(/^(\d{4})_([smw])(\d{2})_(?:qp|ms|in|ci)_(\d{1,2})$/);
+    if (m) return { code: m[1], session: m[2], yy: m[3], component: m[4] };
+
+    const t = s.split(/[\s/_.,\-]+/).filter(Boolean)
+        .flatMap(tok => tok.match(/^([a-z]+)(\d{2,4})$/)?.slice(1) || [tok]);  // "mj23" → "mj", "23"
+    if (!/^\d{4}$/.test(t[0] || '')) return 'Start with the 4-digit subject code, e.g. 9702/22/M/J/23.';
+    if (!/^\d{1,2}$/.test(t[1] || '')) return 'Add the paper number after the subject code, e.g. 9702/22/M/J/23.';
+    const yearTok = t[t.length - 1];
+    if (t.length < 4 || !/^(\d{2}|\d{4})$/.test(yearTok)) return 'End with the year, e.g. 9702/22/M/J/23.';
+    const session = PP_SESSION_WORDS[t.slice(2, -1).join('')];
+    if (!session) return 'Use M/J (May/June), O/N (Oct/Nov) or F/M (Feb/March) for the session.';
+    const year = Number(yearTok.length === 2 ? `20${yearTok}` : yearTok);
+    if (year < PP_FIRST_YEAR || year > new Date().getFullYear()) return `Papers are available from ${PP_FIRST_YEAR} to ${new Date().getFullYear()}.`;
+    return { code: t[0], session, yy: String(year).slice(-2), component: t[1] };
+}
+
+function findPastPaperByCode() {
+    const errEl = document.getElementById('pp-code-error');
+    const parsed = _ppParseCode(document.getElementById('pp-code').value);
+    if (typeof parsed === 'string') { errEl.textContent = parsed; return; }
+    errEl.textContent = '';
+    _ppShowPaper(parsed);
+}
+
+function findPastPaper() {
+    const paper = document.getElementById('pp-paper').value;
+    _ppShowPaper({
+        code: document.getElementById('pp-subject').value,
+        yy: document.getElementById('pp-year').value.slice(-2),
+        session: document.getElementById('pp-session').value,
+        component: paper + document.getElementById('pp-variant').value,
+    });
+}
+
+// ── One paper: check every filename it could have ───────────
+async function _ppShowPaper({ code, yy, session, component }) {
+    if (!code) return;
+    const { paper, variant } = _ppComponent(component);
+    const name = _ppSubject(code)?.name || `Subject ${code}`;
+    const prefix = `${code}_${session}${yy}`;
+    // Per-paper docs: "_22", then "_2", then "_02" — older papers and many language/humanities
+    // subjects never had variants, and some are zero-padded.
+    const suffixes = [...new Set([variant ? `${paper}${variant}` : null, paper, `0${paper}`].filter(Boolean))];
+    const candidates = {};
+    for (const { key, perPaper } of PP_DOC_TYPES) {
+        candidates[key] = perPaper ? suffixes.map(sfx => `${prefix}_${key}_${sfx}.pdf`) : [`${prefix}_${key}.pdf`];
+    }
+
+    const resultsEl = document.getElementById('pp-results');
+    resultsEl.style.display = '';
+    resultsEl.innerHTML = '<div class="glass-card pp-status">Checking which documents are available…</div>';
+
+    const allFiles = Object.values(candidates).flat();
+    const data = await apiFetch(`/api/past-papers/check?files=${encodeURIComponent(allFiles.join(','))}`);
+    activityLog('past_paper_search', candidates.qp[0]);
+    if (!data) {
+        resultsEl.innerHTML = '<div class="glass-card pp-status">Couldn\'t check the archive right now. Please try again in a moment.</div>';
+        return;
+    }
+    const byFile = Object.fromEntries(data.results.map(r => [r.file, r]));
+    const found = {};
+    for (const [key, files] of Object.entries(candidates)) {
+        const hit = files.map(f => byFile[f]).find(r => r && r.available);
+        found[key] = hit || { file: files[0], available: files.some(f => byFile[f]?.available === null) ? null : false };
+    }
+
+    // A variant-less match means this paper only ever had one version — label it "Paper 2", not "Paper 22"
+    const matchedSuffix = found.qp.available ? found.qp.file.match(/_(\d{1,2})\.pdf$/)[1] : `${paper}${variant}`;
+    const shownComponent = _ppComponent(matchedSuffix).variant ? matchedSuffix : paper;
+    const title = `${name} (${code}) — ${PP_SESSION_LABELS[session]} 20${yy}, Paper ${shownComponent}`;
+    const shown = PP_DOC_TYPES.filter(d => !d.optional || found[d.key].available);
+    const viewerDocs = JSON.stringify(shown.filter(d => found[d.key].available).map(d => ({ key: d.key, file: found[d.key].file })));
+    const sessionExists = found.gt.available || found.er.available;
+
+    let hint = '';
+    if (!found.qp.available && found.ms.available) {
+        hint = 'The question paper isn\'t in the archive for this one, but the mark scheme and examiner report are still worth working through.';
+    } else if (!found.qp.available && sessionExists) {
+        hint = 'This session exists, but not this paper/variant — try another paper or variant, or use Browse with filters to see everything that was sat.';
+    } else if (!found.qp.available) {
+        hint = 'Nothing found for this session — the subject may not have been sat then. Try another session or year.';
+    }
+
+    resultsEl.innerHTML = `
+        <h3 class="pp-results-heading">${_esc(title)}</h3>
+        <div class="pp-cards">
+            ${shown.map(({ key, label, icon }) => {
+                const r = found[key];
+                const file = `<span class="pp-file">${r.file}</span>`;
+                if (r.available) {
+                    return `<a class="glass-card pp-card" href="${PP_BASE_URL}/${r.file}" target="_blank" rel="noopener noreferrer"
+                        data-pp-docs='${viewerDocs}' data-pp-key="${key}" data-pp-title="${_esc(title)}">
+                        <i data-lucide="${icon}"></i><strong>${label}</strong>${file}
+                        <span class="badge badge-success">${_ppCanEmbed ? 'View' : 'Open'} <i data-lucide="${_ppCanEmbed ? 'eye' : 'external-link'}" style="width:12px;height:12px"></i></span></a>`;
+                }
+                const why = r.available === null ? 'Couldn\'t check' : 'Not available';
+                return `<div class="glass-card pp-card pp-card--missing">
+                    <i data-lucide="${icon}"></i><strong>${label}</strong>${file}
+                    <span class="badge badge-warning">${why}</span></div>`;
+            }).join('')}
+        </div>
+        ${hint ? `<p class="section-description pp-hint">${hint}</p>` : ''}
+    `;
+    lucide.createIcons();
+}
+
+// ── Browse with filters: every listed file across the ticked sessions ──
+async function browsePastPapers() {
+    const errEl = document.getElementById('pp-browse-error');
+    const level = document.getElementById('pp-b-level').value;
+    const code = document.getElementById('pp-b-subject').value;
+    const years = _ppTicked('pp-b-years');
+    const sessions = _ppTicked('pp-b-sessions');
+    const papers = new Set(_ppTicked('pp-b-papers'));
+    const variants = new Set(_ppTicked('pp-b-variants'));
+    if (!years.length || !sessions.length || !papers.size || !variants.size) {
+        errEl.textContent = 'Tick at least one year, session, paper and variant.';
+        return;
+    }
+    if (years.length * sessions.length > 36) {
+        errEl.textContent = 'That\'s a lot of sessions at once — tick 12 years or fewer.';
+        return;
+    }
+    errEl.textContent = '';
+
+    const btn = document.getElementById('pp-browse-btn');
+    const resultsEl = document.getElementById('pp-results');
+    resultsEl.style.display = '';
+    resultsEl.innerHTML = '<div class="glass-card pp-status">Fetching every paper for those sessions…</div>';
+    btn.disabled = true;
+    const data = await apiFetch(`/api/past-papers/browse?level=${level}&code=${code}&years=${years.join(',')}&sessions=${sessions.join(',')}`);
+    btn.disabled = false;
+    activityLog('past_paper_browse', `${code} ${years.length}y`);
+
+    if (!data) {
+        resultsEl.innerHTML = '<div class="glass-card pp-status">Couldn\'t reach the past paper archive right now. Please try again in a moment.</div>';
+        return;
+    }
+    const name = _ppSubject(code)?.name || code;
+    if (!data.indexed) {
+        resultsEl.innerHTML = `<div class="glass-card pp-status">The archive doesn't have a browsable index for ${_esc(name)} (${code}). Try the Paper code or Single paper search instead.</div>`;
+        return;
+    }
+
+    const sessionsOut = data.sessions
+        .sort((a, b) => b.year - a.year || PP_SESSION_RANK[a.session] - PP_SESSION_RANK[b.session])
+        .map(sess => _ppRenderSession(code, name, sess, papers, variants))
+        .filter(Boolean);
+    const paperCount = sessionsOut.reduce((n, s) => n + s.count, 0);
+    resultsEl.innerHTML = `
+        <h3 class="pp-results-heading">${_esc(name)} (${code})</h3>
+        <p class="pp-summary">${paperCount
+            ? `${paperCount} paper${paperCount === 1 ? '' : 's'} across ${sessionsOut.length} session${sessionsOut.length === 1 ? '' : 's'}`
+            : 'No papers match those filters — try ticking more papers, variants or years.'}</p>
+        ${sessionsOut.map(s => s.html).join('')}
+    `;
+    lucide.createIcons();
+}
+
+function _ppDocLink(key, file, title, docs, extraClass = '') {
+    const d = PP_DOC[key];
+    return `<a class="pp-doc ${extraClass}" href="${PP_BASE_URL}/${file}" target="_blank" rel="noopener noreferrer"
+        data-pp-docs='${docs}' data-pp-key="${key}" data-pp-title="${_esc(title)}" title="${d.label}">${d.short}</a>`;
+}
+
+function _ppRenderSession(code, name, sess, papers, variants) {
+    const yy = String(sess.year).slice(-2);
+    const sessLabel = `${PP_SESSION_LABELS[sess.session]} ${sess.year}`;
+    if (sess.error) {
+        return { count: 0, html: `<div class="glass-card pp-session"><div class="pp-session-head"><h4>${sessLabel}</h4></div><p class="pp-help">Couldn't load this session — try again in a moment.</p></div>` };
+    }
+    const sessionDocs = {};
+    const byComponent = {};
+    for (const file of sess.files) {
+        const m = file.match(/^\d{4}_[smw]\d{2}_(qp|ms|in|ci|er|gt)(?:_(\d{1,2}))?\.pdf$/);
+        if (!m) continue;
+        if (!m[2]) { sessionDocs[m[1]] = file; continue; }
+        // "1" and "01" are the same variant-less paper (e.g. ms_1 + qp_01) — group them together
+        const { paper, variant } = _ppComponent(m[2]);
+        (byComponent[variant ? m[2] : paper] ||= {})[m[1]] = file;
+    }
+    const order = c => { const { paper, variant } = _ppComponent(c); return Number(paper) * 10 + Number(variant || 0); };
+    const rows = Object.keys(byComponent)
+        .filter(c => {
+            const { paper, variant } = _ppComponent(c);
+            return papers.has(paper) && variants.has(variant || 'none') && (byComponent[c].qp || byComponent[c].ms);
+        })
+        .sort((a, b) => order(a) - order(b));
+    if (!rows.length) return null;
+
+    const sessionLinks = ['er', 'gt'].filter(k => sessionDocs[k]).map(k => {
+        const title = `${name} (${code}) — ${sessLabel}`;
+        const docs = JSON.stringify([{ key: k, file: sessionDocs[k] }]);
+        return _ppDocLink(k, sessionDocs[k], title, docs, 'pp-doc--session');
+    }).join('');
+
+    const rowHtml = rows.map(c => {
+        const { paper, variant } = _ppComponent(c);
+        const shown = variant ? c : paper;
+        const title = `${name} (${code}) — ${sessLabel}, Paper ${shown}`;
+        const docsList = ['qp', 'ms', 'in', 'ci'].filter(k => byComponent[c][k]).map(k => ({ key: k, file: byComponent[c][k] }))
+            .concat(['er', 'gt'].filter(k => sessionDocs[k]).map(k => ({ key: k, file: sessionDocs[k] })));
+        const docs = JSON.stringify(docsList);
+        const coverCode = `${code}/${shown.padStart(2, '0')}/${PP_SESSION_CODES[sess.session]}/${yy}`;
+        return `<div class="pp-row">
+            <div class="pp-row-name"><strong>Paper ${shown}</strong><span class="pp-file">${coverCode}</span></div>
+            <div class="pp-row-docs">${['qp', 'ms', 'in', 'ci'].filter(k => byComponent[c][k]).map(k => _ppDocLink(k, byComponent[c][k], title, docs)).join('')}</div>
+        </div>`;
+    }).join('');
+
+    return {
+        count: rows.length,
+        html: `<div class="glass-card pp-session">
+            <div class="pp-session-head"><h4>${sessLabel}</h4><div class="pp-row-docs">${sessionLinks}</div></div>
+            ${rowHtml}
+        </div>`,
+    };
+}
+
+// ── In-site viewer ──────────────────────────────────────────
+function _ppOpenViewer(title, docs, activeKey) {
+    const modal = document.getElementById('pp-viewer');
+    document.getElementById('pp-viewer-title').textContent = title;
+    document.getElementById('pp-viewer-docs').innerHTML = docs.map(d =>
+        `<button type="button" class="pp-viewer-doc" data-key="${d.key}" data-file="${d.file}">${PP_DOC[d.key].label}</button>`).join('');
+    document.querySelectorAll('.pp-viewer-doc').forEach(b => b.addEventListener('click', () => _ppShowInViewer(b.dataset.key, b.dataset.file)));
+    const active = docs.find(d => d.key === activeKey) || docs[0];
+    _ppShowInViewer(active.key, active.file);
+    modal.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+    lucide.createIcons();
+    activityLog('past_paper_view', active.file);
+}
+
+function _ppShowInViewer(key, file) {
+    const url = `${PP_BASE_URL}/${file}`;
+    document.getElementById('pp-viewer-frame').src = url;
+    document.getElementById('pp-viewer-newtab').href = url;
+    document.querySelectorAll('.pp-viewer-doc').forEach(b => b.classList.toggle('active', b.dataset.key === key));
+}
+
+function _ppCloseViewer() {
+    document.getElementById('pp-viewer').style.display = 'none';
+    document.getElementById('pp-viewer-frame').src = 'about:blank';
+    document.body.style.overflow = '';
+}
+
+
+// ============================================================
 // Initialize
 // ============================================================
 document.addEventListener('DOMContentLoaded', async () => {
@@ -6113,6 +6616,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     lucide.createIcons();
     loadSubjects();
     authUpdateUI();
+
+    // Opened (or refreshed) on a page's own URL, e.g. /past-papers — go straight to it.
+    // Unknown, admin-only or sign-in-only paths fall back to the canonical URL of where we land.
+    const initialTab = _tabFromPath(window.location.pathname);
+    if (initialTab) {
+        _routingFromHistory = true;
+        enterApp(initialTab);
+        _routingFromHistory = false;
+        history.replaceState(null, '', TAB_PATHS[initialTab]);
+    } else if (window.location.pathname !== '/') {
+        history.replaceState(null, '', '/');
+    }
     loadAcademicProfileFromServer();
     loadHomeOverview();
     const copyrightYearEl = document.getElementById('app-copyright-year');

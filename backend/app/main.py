@@ -3,9 +3,11 @@ import hashlib
 import json
 import logging
 import os
+import re
 import secrets
 import time
 from datetime import datetime, timedelta, timezone
+import httpx
 from fastapi import FastAPI, Depends, File, Form, Request, UploadFile, HTTPException, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -645,6 +647,146 @@ def list_qs_universities(
     )
     countries = [QsCountryCount(country=c, count=n) for c, n in country_counts]
     return QsUniversityListResponse(total=total, results=rows, countries=countries)
+
+
+# ── Past papers (link-out) ───────────────────────────────────────────────────
+# Arrow hosts no papers: it builds the standard CAIE filename and links to
+# PapaCambridge's copy. PapaCambridge 302s a missing file to its homepage
+# instead of 404ing, so each link is checked (HEAD, no redirects) first.
+PAST_PAPER_BASE_URL = "https://pastpapers.papacambridge.com/directories/CAIE/CAIE-pastpapers/upload"
+# qp/ms/in/ci are per paper ("_22" = paper 2 variant 2, or "_2" for papers with no variants);
+# er (examiner report) and gt (grade thresholds) cover the whole session.
+_PAST_PAPER_FILE_RE = re.compile(r"^\d{4}_[smw]\d{2}_(?:(?:qp|ms|in|ci)_\d{1,2}|gt|er)\.pdf$")
+_past_paper_cache: Dict[str, tuple] = {}  # filename → (available, checked_at_unix)
+PAST_PAPER_CACHE_TTL_FOUND = 7 * 24 * 3600
+PAST_PAPER_CACHE_TTL_MISSING = 3600  # newly released papers should show up within the hour
+
+
+async def _past_paper_available(client: httpx.AsyncClient, filename: str) -> Optional[bool]:
+    cached = _past_paper_cache.get(filename)
+    if cached:
+        available, checked_at = cached
+        ttl = PAST_PAPER_CACHE_TTL_FOUND if available else PAST_PAPER_CACHE_TTL_MISSING
+        if time.time() - checked_at < ttl:
+            return available
+    try:
+        res = await client.head(f"{PAST_PAPER_BASE_URL}/{filename}")
+    except httpx.HTTPError as exc:
+        logger.warning(f"Past paper check failed for {filename}: {exc}")
+        return None  # unknown — don't cache
+    available = res.status_code == 200 and res.headers.get("content-type", "").startswith("application/pdf")
+    _past_paper_cache[filename] = (available, time.time())
+    return available
+
+
+@app.get("/api/past-papers/check")
+@limiter.limit("30/minute")
+async def check_past_papers(request: Request, files: str):
+    """files: comma-separated CAIE filenames, e.g. 9702_s23_qp_22.pdf,9702_s23_ms_22.pdf"""
+    names = [f.strip() for f in files.split(",") if f.strip()]
+    if not names or len(names) > 16 or not all(_PAST_PAPER_FILE_RE.match(n) for n in names):
+        raise HTTPException(status_code=400, detail="Invalid past paper filename.")
+    async with httpx.AsyncClient(timeout=8, follow_redirects=False, headers={"User-Agent": "Mozilla/5.0 (Arrow past-paper finder)"}) as client:
+        results = await asyncio.gather(*(_past_paper_available(client, n) for n in names))
+    return {
+        "results": [
+            {"file": n, "available": ok, "url": f"{PAST_PAPER_BASE_URL}/{n}"}
+            for n, ok in zip(names, results)
+        ]
+    }
+
+
+# Browsing many sessions at once reads PapaCambridge's listing pages instead of
+# HEAD-checking every possible filename: level index → subject page (lists every
+# session) → one page per session (lists every file). All three are cached.
+PAST_PAPER_SITE = "https://pastpapers.papacambridge.com"
+_PP_LEVEL_INDEX = {"O": "o-level", "A": "as-and-a-level"}
+_PP_SESSION_WORDS = {"may-june": "s", "jun": "s", "june": "s", "oct-nov": "w", "nov": "w", "feb-march": "m", "march": "m", "mar": "m"}
+PAST_PAPER_MAX_SESSIONS = 36  # e.g. 12 years × 3 sessions per request
+_pp_page_cache: Dict[str, tuple] = {}  # url → (parsed result, fetched_at_unix)
+
+
+async def _pp_fetch_cached(client: httpx.AsyncClient, url: str, ttl: int, parse):
+    cached = _pp_page_cache.get(url)
+    if cached and time.time() - cached[1] < ttl:
+        return cached[0]
+    res = await client.get(url)
+    res.raise_for_status()
+    parsed = parse(res.text)
+    _pp_page_cache[url] = (parsed, time.time())
+    return parsed
+
+
+async def _pp_subject_sessions(client: httpx.AsyncClient, level: str, code: str) -> Dict[tuple, str]:
+    """(year, session letter) → session page path, for one subject."""
+    prefix = _PP_LEVEL_INDEX[level]
+    slugs = await _pp_fetch_cached(
+        client, f"{PAST_PAPER_SITE}/papers/caie/{prefix}", 24 * 3600,
+        lambda html: {m.group(2): m.group(1) for m in re.finditer(rf'papers/caie/({prefix}-[a-z0-9-]+-(\d{{4}}))"', html)},
+    )
+    slug = slugs.get(code)
+    if not slug:
+        return {}
+
+    def parse_sessions(html: str) -> Dict[tuple, str]:
+        out = {}
+        for m in re.finditer(rf'papers/caie/({re.escape(slug)}-(\d{{4}})-([a-z-]+))"', html):
+            letter = _PP_SESSION_WORDS.get(m.group(3))
+            if letter:
+                out[(int(m.group(2)), letter)] = m.group(1)
+        return out
+
+    return await _pp_fetch_cached(client, f"{PAST_PAPER_SITE}/papers/caie/{slug}", 12 * 3600, parse_sessions)
+
+
+@app.get("/api/past-papers/browse")
+@limiter.limit("20/minute")
+async def browse_past_papers(request: Request, level: str, code: str, years: str, sessions: str = "s,w,m"):
+    """Every file PapaCambridge lists for one subject across the ticked years × sessions."""
+    this_year = datetime.now(timezone.utc).year
+    try:
+        year_list = sorted({int(y) for y in years.split(",") if y.strip()}, reverse=True)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid years.")
+    session_list = [s for s in "swm" if s in set(sessions.split(","))]
+    if (level not in _PP_LEVEL_INDEX or not re.fullmatch(r"\d{4}", code) or not year_list or not session_list
+            or any(y < 2002 or y > this_year for y in year_list)
+            or len(year_list) * len(session_list) > PAST_PAPER_MAX_SESSIONS):
+        raise HTTPException(status_code=400, detail="Invalid past paper filters.")
+
+    file_re = re.compile(rf"\b({code}_[smw]\d{{2}}_(?:(?:qp|ms|in|ci)_\d{{1,2}}|gt|er)\.pdf)")
+    async with httpx.AsyncClient(timeout=15, headers={"User-Agent": "Mozilla/5.0 (Arrow past-paper finder)"}) as client:
+        try:
+            session_pages = await _pp_subject_sessions(client, level, code)
+        except httpx.HTTPError as exc:
+            logger.warning(f"Past paper index fetch failed for {level} {code}: {exc}")
+            raise HTTPException(status_code=502, detail="Couldn't reach the past paper archive. Please try again.")
+        wanted = [(y, s) for y in year_list for s in session_list if (y, s) in session_pages]
+        sem = asyncio.Semaphore(6)
+
+        async def files_for(year: int, sess: str):
+            # Old sessions never change; recent ones can still gain files (e.g. late examiner reports)
+            ttl = 30 * 24 * 3600 if year < this_year - 1 else 12 * 3600
+            async with sem:
+                try:
+                    return await _pp_fetch_cached(
+                        client, f"{PAST_PAPER_SITE}/papers/caie/{session_pages[(year, sess)]}", ttl,
+                        lambda html: sorted(set(file_re.findall(html))),
+                    )
+                except httpx.HTTPError as exc:
+                    logger.warning(f"Past paper session fetch failed for {code} {sess}{year}: {exc}")
+                    return None
+
+        listings = await asyncio.gather(*(files_for(y, s) for y, s in wanted))
+
+    return {
+        "base_url": PAST_PAPER_BASE_URL,
+        "indexed": bool(session_pages),
+        "sessions": [
+            {"year": y, "session": s, "files": files, "error": files is None}
+            for (y, s), files in zip(wanted, listings)
+        ],
+    }
 
 
 # ── Scholarship finder ───────────────────────────────────────────────────────
@@ -1512,6 +1654,27 @@ def read_root():
             headers={"Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "no-cache"},
         )
     return {"status": "healthy", "service": "Cambridge O Level Advisor API"}
+
+# Every page of the single-page app has its own URL (/past-papers, /o-level-advisor, …),
+# so opening, refreshing or sharing one of those paths must return the SPA shell —
+# the frontend router (TAB_PATHS in app.js) then shows the right page. Listed
+# explicitly rather than as a catch-all so real static files (/favicon.ico, /img/…)
+# are never shadowed. Keep in sync with TAB_PATHS.
+APP_PAGE_PATHS = (
+    "/overview", "/subject-analytics", "/o-level-advisor", "/a-level-advisor", "/scripted",
+    "/notes-to-questions", "/past-papers", "/hsc-advisor", "/ssc-advisor", "/university-checker",
+    "/scholarship-finder", "/test-yourself", "/admin-panel", "/profile",
+)
+
+
+def serve_app_page():
+    return read_root()
+
+
+for _page_path in APP_PAGE_PATHS:
+    # trailing-slash form too: the static mount below would otherwise 404 it before any redirect
+    for _p in (_page_path, _page_path + "/"):
+        app.add_api_route(_p, serve_app_page, methods=["GET"], include_in_schema=False)
 
 # Mount the frontend directory static files at root.
 # Registered last so it doesn't shadow the /api/* routes above.
