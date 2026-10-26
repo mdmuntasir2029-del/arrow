@@ -9,20 +9,18 @@ const API_BASE = window.location.origin;
 // loaded and for at least LOADER_MIN_MS, so it reads as an intro rather than
 // a flicker on fast connections. Hard cap so a stuck asset never traps the user.
 // ============================================================
-const LOADER_MIN_MS = 3500;  // long enough to read the headline
+// Long enough to read the headline, and different on every visit (3–4.4s)
+const LOADER_MIN_MS = 3000 + Math.random() * 1400;
 const LOADER_MAX_MS = 8000;
 
 function _hideAppLoader() {
     const loader = document.getElementById('app-loader');
     if (!loader || loader.classList.contains('is-done')) return;
-    const fill = document.getElementById('app-loader-fill');
-    // Freeze the bar where the creep animation left it, then fill to 100% from there
-    fill.style.width = getComputedStyle(fill).width;
-    loader.classList.add('is-done');
-    void fill.offsetWidth;
-    fill.style.width = '100%';
-    setTimeout(() => loader.classList.add('is-hidden'), 300);
-    setTimeout(() => loader.remove(), 800);
+    loader.__done = true;  // stops the inline progress ticker in index.html
+    loader.classList.add('is-done', 'is-leaving');  // headline slides out
+    document.getElementById('app-loader-fill').style.width = '100%';
+    setTimeout(() => loader.classList.add('is-hidden'), 560);
+    setTimeout(() => loader.remove(), 1050);
 }
 
 (function _scheduleAppLoaderHide() {

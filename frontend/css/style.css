@@ -5367,13 +5367,59 @@ input::placeholder, textarea::placeholder { color: #94a3b8; opacity: 1; }
     font-family: 'DM Serif Display', Georgia, serif;
     font-style: italic;
     font-weight: 400;
-    font-size: clamp(3.2rem, 11vw, 8rem);
-    line-height: 1;
+    font-size: clamp(2.1rem, 6.5vw, 4.75rem);
+    line-height: 1.1;
     letter-spacing: -0.01em;
     color: #54a4a5;  /* the logo's arrow teal */
     text-align: center;
     margin: 0;
 }
+/* Words (or letters) animate individually; the inline script in index.html picks the variant */
+.app-loader-word {
+    display: inline-block;
+    opacity: 0;
+    animation: 720ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0ms) forwards;
+    will-change: transform, opacity;
+}
+.app-loader-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+.app-loader[data-variant="rise"] .app-loader-word        { animation-name: alw-rise; }
+.app-loader[data-variant="slide-left"] .app-loader-word  { animation-name: alw-from-left; }
+.app-loader[data-variant="slide-right"] .app-loader-word { animation-name: alw-from-right; }
+.app-loader[data-variant="drop"] .app-loader-word        { animation-name: alw-drop; }
+.app-loader[data-variant="blur"] .app-loader-word        { animation-name: alw-blur; animation-duration: 900ms; }
+.app-loader[data-variant="letters"] .app-loader-word     { animation-name: alw-rise; animation-duration: 520ms; }
+.app-loader[data-variant="none"] .app-loader-word        { animation: none; opacity: 1; }
+
+/* Exit, played by _hideAppLoader() — a quick stagger out, in a direction that matches the entrance */
+.app-loader.is-leaving .app-loader-word {
+    animation-duration: 380ms;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0);
+    animation-delay: calc(var(--i, 0) * 22ms);
+}
+.app-loader.is-leaving[data-variant="rise"] .app-loader-word,
+.app-loader.is-leaving[data-variant="letters"] .app-loader-word     { animation-name: alw-out-up; }
+.app-loader.is-leaving[data-variant="slide-left"] .app-loader-word  { animation-name: alw-out-right; }
+.app-loader.is-leaving[data-variant="slide-right"] .app-loader-word { animation-name: alw-out-left; }
+.app-loader.is-leaving[data-variant="drop"] .app-loader-word        { animation-name: alw-out-down; }
+.app-loader.is-leaving[data-variant="blur"] .app-loader-word        { animation-name: alw-out-blur; }
+
+@keyframes alw-rise       { from { opacity: 0; transform: translateY(0.6em); } to { opacity: 1; transform: none; } }
+@keyframes alw-drop       { from { opacity: 0; transform: translateY(-0.7em); } to { opacity: 1; transform: none; } }
+@keyframes alw-from-left  { from { opacity: 0; transform: translateX(-1.4em); } to { opacity: 1; transform: none; } }
+@keyframes alw-from-right { from { opacity: 0; transform: translateX(1.4em); } to { opacity: 1; transform: none; } }
+@keyframes alw-blur       { from { opacity: 0; filter: blur(12px); transform: scale(1.06); } to { opacity: 1; filter: none; transform: none; } }
+@keyframes alw-out-up     { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-0.6em); } }
+@keyframes alw-out-down   { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(0.6em); } }
+@keyframes alw-out-left   { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(-1.4em); } }
+@keyframes alw-out-right  { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(1.4em); } }
+@keyframes alw-out-blur   { from { opacity: 1; filter: none; } to { opacity: 0; filter: blur(10px); } }
 .app-loader-track {
     width: min(520px, 80vw);
     height: 8px;
@@ -5386,21 +5432,12 @@ input::placeholder, textarea::placeholder { color: #94a3b8; opacity: 1; }
     width: 0;
     border-radius: inherit;
     background: #54a4a5;
-    /* creeps toward 85% while loading; _hideAppLoader() snaps it to 100% */
-    animation: app-loader-progress 3.2s cubic-bezier(0.1, 0.7, 0.3, 1) forwards;
-}
-.app-loader.is-done .app-loader-fill {
-    animation: none;
-    width: 100%;
-    transition: width 250ms ease-out;
-}
-@keyframes app-loader-progress {
-    from { width: 0; }
-    to   { width: 85%; }
+    /* stepped by the inline script in index.html; _hideAppLoader() fills it to 100% */
+    transition: width 260ms ease-out;
 }
 @media (prefers-reduced-motion: reduce) {
-    .app-loader-fill { animation: none; width: 85%; }
-    .app-loader { transition: none; }
+    .app-loader, .app-loader-fill { transition: none; }
+    .app-loader-word, .app-loader.is-leaving .app-loader-word { animation: none; opacity: 1; }
 }
 
 /* ── Past Papers: modes, code search, tick-box browse, viewer ── */

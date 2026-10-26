@@ -31,7 +31,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7/css/flag-icons.min.css">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="/css/style.css?v=74">
+    <link rel="stylesheet" href="/css/style.css?v=75">
 </head>
 <body>
     <!-- Loading screen — shown on every visit/refresh until the page has
@@ -43,6 +43,64 @@
             <div class="app-loader-track"><div class="app-loader-fill" id="app-loader-fill"></div></div>
         </div>
     </div>
+    <script>
+    // Loading-screen motion. Inline (not in app.js, which loads last) so it runs from the
+    // first paint. Every visit picks its own headline entrance/exit and timing, and the bar
+    // advances in uneven steps toward ceilings raised by real load milestones (DOM parsed,
+    // fonts ready, page loaded), so no two loads look alike. app.js's _hideAppLoader()
+    // sets loader.__done to stop the ticker, then plays the exit and removes the overlay.
+    (function () {
+        var loader = document.getElementById('app-loader');
+        if (!loader) return;
+        var head = loader.querySelector('.app-loader-headline');
+        var fill = document.getElementById('app-loader-fill');
+        var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var rand = function (min, max) { return min + Math.random() * (max - min); };
+
+        var variants = ['rise', 'slide-left', 'slide-right', 'drop', 'blur', 'letters'];
+        var variant = reduce ? 'none' : variants[Math.floor(Math.random() * variants.length)];
+        loader.setAttribute('data-variant', variant);
+
+        // Split the headline into words (or letters) so they can stagger in and out
+        var text = head.textContent.trim();
+        var byLetter = variant === 'letters';
+        var units = byLetter ? text.split('') : text.split(' ');
+        var start = rand(80, 320);
+        var step = byLetter ? rand(22, 42) : rand(70, 160);
+        head.textContent = '';
+        var sr = document.createElement('span');
+        sr.className = 'app-loader-sr';
+        sr.textContent = text;
+        head.appendChild(sr);
+        units.forEach(function (unit, i) {
+            var span = document.createElement('span');
+            span.className = 'app-loader-word';
+            span.setAttribute('aria-hidden', 'true');
+            span.textContent = unit === ' ' ? ' ' : unit;
+            span.style.setProperty('--d', Math.round(start + i * step) + 'ms');
+            span.style.setProperty('--i', String(i));
+            head.appendChild(span);
+            if (!byLetter && i < units.length - 1) head.appendChild(document.createTextNode(' '));
+        });
+
+        // Progress bar: uneven, milestone-driven steps
+        var progress = 0;
+        var ceiling = rand(14, 32);
+        var raise = function (to) { ceiling = Math.max(ceiling, to); };
+        document.addEventListener('DOMContentLoaded', function () { raise(rand(42, 58)); });
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { raise(rand(60, 72)); });
+        window.addEventListener('load', function () { raise(rand(80, 92)); });
+        (function tick() {
+            if (loader.__done) return;
+            var gap = ceiling - progress;
+            if (gap > 0.4 && Math.random() > 0.2) {   // now and then it just holds for a beat
+                progress += gap * rand(0.08, 0.38);
+                fill.style.width = progress.toFixed(1) + '%';
+            }
+            setTimeout(tick, rand(90, 360));
+        })();
+    })();
+    </script>
     <!-- Landing Page — the first thing a visitor sees; the tool sidebar/app
          shell only appears once "Tools" (or sign-in) is clicked. Scrolling
          past the hero reveals a platform-overview section. -->
@@ -2856,6 +2914,6 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=97"></script>
+    <script src="/js/app.js?v=98"></script>
 </body>
 </html>
