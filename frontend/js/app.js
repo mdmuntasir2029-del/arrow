@@ -17,10 +17,10 @@ function _hideAppLoader() {
     const loader = document.getElementById('app-loader');
     if (!loader || loader.classList.contains('is-done')) return;
     loader.__done = true;  // stops the inline progress ticker in index.html
-    loader.classList.add('is-done', 'is-leaving');  // headline slides out
+    loader.classList.add('is-done');
+    // No outro: the bar completes, then the loader is simply gone (no slide-out, no fade)
     document.getElementById('app-loader-fill').style.width = '100%';
-    setTimeout(() => loader.classList.add('is-hidden'), 560);
-    setTimeout(() => loader.remove(), 1050);
+    setTimeout(() => loader.remove(), 280);
 }
 
 (function _scheduleAppLoaderHide() {

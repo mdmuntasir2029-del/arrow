@@ -5349,9 +5349,7 @@ input::placeholder, textarea::placeholder { color: #94a3b8; opacity: 1; }
     align-items: center;
     padding: 48px 16px;
     background: #ffffff;
-    transition: opacity 450ms ease, visibility 450ms ease;
 }
-.app-loader.is-hidden { opacity: 0; visibility: hidden; }
 .app-loader-logo { width: min(220px, 55vw); height: auto; }
 .app-loader-center {
     flex: 1;
@@ -5397,29 +5395,11 @@ input::placeholder, textarea::placeholder { color: #94a3b8; opacity: 1; }
 .app-loader[data-variant="letters"] .app-loader-word     { animation-name: alw-rise; animation-duration: 520ms; }
 .app-loader[data-variant="none"] .app-loader-word        { animation: none; opacity: 1; }
 
-/* Exit, played by _hideAppLoader() — a quick stagger out, in a direction that matches the entrance */
-.app-loader.is-leaving .app-loader-word {
-    animation-duration: 380ms;
-    animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0);
-    animation-delay: calc(var(--i, 0) * 22ms);
-}
-.app-loader.is-leaving[data-variant="rise"] .app-loader-word,
-.app-loader.is-leaving[data-variant="letters"] .app-loader-word     { animation-name: alw-out-up; }
-.app-loader.is-leaving[data-variant="slide-left"] .app-loader-word  { animation-name: alw-out-right; }
-.app-loader.is-leaving[data-variant="slide-right"] .app-loader-word { animation-name: alw-out-left; }
-.app-loader.is-leaving[data-variant="drop"] .app-loader-word        { animation-name: alw-out-down; }
-.app-loader.is-leaving[data-variant="blur"] .app-loader-word        { animation-name: alw-out-blur; }
-
 @keyframes alw-rise       { from { opacity: 0; transform: translateY(0.6em); } to { opacity: 1; transform: none; } }
 @keyframes alw-drop       { from { opacity: 0; transform: translateY(-0.7em); } to { opacity: 1; transform: none; } }
 @keyframes alw-from-left  { from { opacity: 0; transform: translateX(-1.4em); } to { opacity: 1; transform: none; } }
 @keyframes alw-from-right { from { opacity: 0; transform: translateX(1.4em); } to { opacity: 1; transform: none; } }
 @keyframes alw-blur       { from { opacity: 0; filter: blur(12px); transform: scale(1.06); } to { opacity: 1; filter: none; transform: none; } }
-@keyframes alw-out-up     { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-0.6em); } }
-@keyframes alw-out-down   { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(0.6em); } }
-@keyframes alw-out-left   { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(-1.4em); } }
-@keyframes alw-out-right  { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(1.4em); } }
-@keyframes alw-out-blur   { from { opacity: 1; filter: none; } to { opacity: 0; filter: blur(10px); } }
 .app-loader-track {
     width: min(520px, 80vw);
     height: 8px;
@@ -5436,8 +5416,8 @@ input::placeholder, textarea::placeholder { color: #94a3b8; opacity: 1; }
     transition: width 260ms ease-out;
 }
 @media (prefers-reduced-motion: reduce) {
-    .app-loader, .app-loader-fill { transition: none; }
-    .app-loader-word, .app-loader.is-leaving .app-loader-word { animation: none; opacity: 1; }
+    .app-loader-fill { transition: none; }
+    .app-loader-word { animation: none; opacity: 1; }
 }
 
 /* ── Past Papers: modes, code search, tick-box browse, viewer ── */
