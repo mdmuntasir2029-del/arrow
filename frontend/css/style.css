@@ -5570,3 +5570,10 @@ input::placeholder, textarea::placeholder { color: #94a3b8; opacity: 1; }
     .pp-row { flex-direction: column; align-items: flex-start; }
     .pp-row-docs { justify-content: flex-start; }
 }
+
+/* ── Admin panel: external vs admin analytics switch ── */
+.admin-audience { margin: 22px 0 14px; }
+.admin-audience .pp-modes { margin: 0; }
+.admin-audience-count { font-weight: 500; opacity: 0.8; }
+.admin-audience-note { margin-top: 8px; font-size: 0.8rem; color: var(--text-muted); }
+.admin-audience-tag { font-family: var(--font-primary); font-size: 0.85rem; font-weight: 500; color: var(--text-secondary); }

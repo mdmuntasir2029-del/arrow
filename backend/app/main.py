@@ -28,7 +28,7 @@ from app.schemas import (
     UniversityEntrySchema, UniversityEntryCreate,
     RegisterRequest, LoginRequest, LoginOtpRequiredResponse, LoginVerifyRequest, AuthResponse,
     ForgotPasswordRequest, ResetPasswordRequest, UpdateProfileRequest,
-    AdminSetPasswordRequest, AnalyticsEventRequest, VisitBucket, VisitAnalyticsResponse,
+    AdminSetPasswordRequest, AnalyticsEventRequest, VisitBucket, VisitSeries, VisitAnalyticsResponse,
     ChatRequest, ChatResponse,
     QsUniversityListResponse,
     QsCountryCount,
@@ -107,6 +107,8 @@ def _run_column_migrations():
             "ALTER TABLE mock_questions ADD COLUMN IF NOT EXISTS chapter VARCHAR(150) NOT NULL DEFAULT ''",
             "ALTER TABLE mock_questions ADD COLUMN IF NOT EXISTS kind VARCHAR(20) NOT NULL DEFAULT 'topical'",
             "ALTER TABLE mock_questions ADD COLUMN IF NOT EXISTS owner_user_id INTEGER",
+            "ALTER TABLE activity_logs ADD COLUMN IF NOT EXISTS visitor_id VARCHAR(64)",
+            "CREATE INDEX IF NOT EXISTS ix_activity_logs_visitor_id ON activity_logs (visitor_id)",
         ]
         if pg
         else [
@@ -120,6 +122,8 @@ def _run_column_migrations():
             "ALTER TABLE mock_questions ADD COLUMN chapter TEXT NOT NULL DEFAULT ''",
             "ALTER TABLE mock_questions ADD COLUMN kind TEXT NOT NULL DEFAULT 'topical'",
             "ALTER TABLE mock_questions ADD COLUMN owner_user_id INTEGER",
+            "ALTER TABLE activity_logs ADD COLUMN visitor_id TEXT",
+            "CREATE INDEX IF NOT EXISTS ix_activity_logs_visitor_id ON activity_logs (visitor_id)",
         ]
     )
     with engine.connect() as conn:
@@ -1532,9 +1536,40 @@ def log_analytics_event(
         event_data=_json.dumps(body.event_data) if body.event_data else None,
         country=current_user.country if current_user else None,
         city=current_user.city if current_user else None,
+        visitor_id=body.visitor_id,
     )
     db.add(entry)
     db.commit()
+
+
+# Whose activity counts as "admin" in the analytics (kept apart from real visitors).
+# Separate from ADMIN_EMAILS, which controls who can open the admin panel.
+VISIT_ADMIN_EMAILS = frozenset({"mdmuntasir.2029@gmail.com"})
+
+
+def _admin_activity_filter(db: Session):
+    """
+    SQL condition matching activity_logs rows that are the admin's own: logged
+    while signed in as an admin, or from any browser (visitor_id) that has ever
+    been signed in as one, so the admin's signed-out browsing counts too,
+    retroactively. Rows from before visitor ids existed can only be matched by
+    user_id.
+    """
+    from sqlalchemy import and_, or_, false
+    admin_ids = [uid for (uid,) in db.query(User.id).filter(User.email.in_(VISIT_ADMIN_EMAILS)).all()]
+    if not admin_ids:
+        return false()
+    admin_visitors = (
+        db.query(ActivityLog.visitor_id)
+        .filter(ActivityLog.user_id.in_(admin_ids), ActivityLog.visitor_id.isnot(None))
+        .distinct()
+    )
+    # Explicit IS NOT NULL guards: for anonymous rows a bare IN would evaluate to NULL rather
+    # than FALSE, and NOT(NULL) would silently drop them from the external count too.
+    return or_(
+        and_(ActivityLog.user_id.isnot(None), ActivityLog.user_id.in_(admin_ids)),
+        and_(ActivityLog.visitor_id.isnot(None), ActivityLog.visitor_id.in_(admin_visitors)),
+    )
 
 
 @app.get("/admin/analytics")
@@ -1543,49 +1578,45 @@ def get_analytics_summary(
     _: User = Depends(verify_admin_user),
 ):
     import json as _json
-    from sqlalchemy import func, desc
+    from sqlalchemy import func, desc, not_
 
-    feature_usage = (
-        db.query(ActivityLog.event_type, func.count(ActivityLog.id).label("cnt"))
-        .group_by(ActivityLog.event_type)
-        .order_by(desc("cnt"))
-        .all()
-    )
+    is_admin = _admin_activity_filter(db)
 
-    geo_dist = (
-        db.query(ActivityLog.country, func.count(ActivityLog.id).label("cnt"))
-        .filter(ActivityLog.country.isnot(None))
-        .group_by(ActivityLog.country)
-        .order_by(desc("cnt"))
-        .limit(30)
-        .all()
-    )
+    def summary(audience):
+        feature_usage = (
+            db.query(ActivityLog.event_type, func.count(ActivityLog.id).label("cnt"))
+            .filter(audience)
+            .group_by(ActivityLog.event_type)
+            .order_by(desc("cnt"))
+            .all()
+        )
+        geo_dist = (
+            db.query(ActivityLog.country, func.count(ActivityLog.id).label("cnt"))
+            .filter(audience, ActivityLog.country.isnot(None))
+            .group_by(ActivityLog.country)
+            .order_by(desc("cnt"))
+            .limit(30)
+            .all()
+        )
+        uni_counts: dict = {}
+        for (data,) in db.query(ActivityLog.event_data).filter(audience, ActivityLog.event_type == "uni_search").all():
+            try:
+                name = _json.loads(data or "{}").get("name", "")
+                if name:
+                    uni_counts[name] = uni_counts.get(name, 0) + 1
+            except Exception:
+                pass
+        return {
+            "total_events": db.query(func.count(ActivityLog.id)).filter(audience).scalar(),
+            "feature_usage": [{"event": e, "count": c} for e, c in feature_usage],
+            "geo_distribution": [{"country": c, "count": n} for c, n in geo_dist],
+            "top_universities": sorted(
+                [{"name": n, "count": c} for n, c in uni_counts.items()],
+                key=lambda x: -x["count"],
+            )[:20],
+        }
 
-    uni_rows = (
-        db.query(ActivityLog.event_data)
-        .filter(ActivityLog.event_type == "uni_search")
-        .all()
-    )
-    uni_counts: dict = {}
-    for (data,) in uni_rows:
-        try:
-            name = _json.loads(data or "{}").get("name", "")
-            if name:
-                uni_counts[name] = uni_counts.get(name, 0) + 1
-        except Exception:
-            pass
-
-    total = db.query(func.count(ActivityLog.id)).scalar()
-
-    return {
-        "total_events": total,
-        "feature_usage": [{"event": e, "count": c} for e, c in feature_usage],
-        "geo_distribution": [{"country": c, "count": n} for c, n in geo_dist],
-        "top_universities": sorted(
-            [{"name": n, "count": c} for n, c in uni_counts.items()],
-            key=lambda x: -x["count"],
-        )[:20],
-    }
+    return {"external": summary(not_(is_admin)), "admin": summary(is_admin)}
 
 
 @app.get("/admin/analytics/visits", response_model=VisitAnalyticsResponse)
@@ -1596,52 +1627,46 @@ def get_visit_analytics(db: Session = Depends(get_db), _: User = Depends(verify_
     distinct from 'tab_visit', which fires on every in-app tab switch and
     would otherwise wildly overcount actual visits.
 
-    Excludes visits logged while signed in as an admin (own testing/browsing
-    shouldn't inflate this) — a visit made before signing in that session has
-    no user_id yet and still counts, since there's no way to tell it apart
-    from a real anonymous visitor's.
+    Split into external visitors and the admin's own visits (see
+    _admin_activity_filter), so testing and browsing the site doesn't inflate
+    the real numbers but is still visible.
 
     Bucketed in Python rather than a DB date-trunc function so this works
     identically on SQLite (dev) and Postgres (prod) without dialect-specific SQL.
     """
-    admin_ids = {uid for (uid,) in db.query(User.id).filter(User.email.in_(ADMIN_EMAILS)).all()}
+    from sqlalchemy import not_
+
+    is_admin = _admin_activity_filter(db)
     cutoff = datetime.now(timezone.utc) - timedelta(weeks=8)
-    rows = (
-        db.query(ActivityLog.created_at, ActivityLog.user_id)
-        .filter(ActivityLog.event_type == "site_visit", ActivityLog.created_at >= cutoff)
-        .all()
-    )
-    timestamps = [
-        (ts if ts.tzinfo else ts.replace(tzinfo=timezone.utc))
-        for (ts, uid) in rows
-        if uid not in admin_ids
-    ]
-
     today = datetime.now(timezone.utc).date()
-    day_counts: Dict[str, int] = {}
-    for i in range(6, -1, -1):
-        day_counts[(today - timedelta(days=i)).isoformat()] = 0
     week_starts = [today - timedelta(days=today.weekday() + 7 * i) for i in range(7, -1, -1)]  # Monday-start weeks, oldest first
-    week_counts: Dict[str, int] = {ws.isoformat(): 0 for ws in week_starts}
 
-    for ts in timestamps:
-        d = ts.date()
-        key = d.isoformat()
-        if key in day_counts:
-            day_counts[key] += 1
-        # Which Monday-start week does this day fall in?
-        this_week_start = d - timedelta(days=d.weekday())
-        wkey = this_week_start.isoformat()
-        if wkey in week_counts:
-            week_counts[wkey] += 1
+    def series(audience) -> VisitSeries:
+        rows = (
+            db.query(ActivityLog.created_at)
+            .filter(ActivityLog.event_type == "site_visit", ActivityLog.created_at >= cutoff, audience)
+            .all()
+        )
+        day_counts: Dict[str, int] = {(today - timedelta(days=i)).isoformat(): 0 for i in range(6, -1, -1)}
+        week_counts: Dict[str, int] = {ws.isoformat(): 0 for ws in week_starts}
+        for (ts,) in rows:
+            d = (ts if ts.tzinfo else ts.replace(tzinfo=timezone.utc)).date()
+            if d.isoformat() in day_counts:
+                day_counts[d.isoformat()] += 1
+            wkey = (d - timedelta(days=d.weekday())).isoformat()  # Monday of that day's week
+            if wkey in week_counts:
+                week_counts[wkey] += 1
+        return VisitSeries(
+            daily=[VisitBucket(label=d, count=c) for d, c in day_counts.items()],
+            # "%-d"/"%#d" (no leading zero) aren't portable across platforms, so build the day number directly
+            weekly=[
+                VisitBucket(label=f"Week of {datetime.fromisoformat(w).strftime('%b')} {datetime.fromisoformat(w).day}", count=c)
+                for w, c in week_counts.items()
+            ],
+            total_visits=len(rows),
+        )
 
-    daily = [VisitBucket(label=d, count=c) for d, c in day_counts.items()]
-    weekly = [
-        VisitBucket(label=f"Week of {datetime.fromisoformat(w).strftime('%b')} {datetime.fromisoformat(w).day}", count=c)
-        for w, c in week_counts.items()
-    ]  # "%-d"/"%#d" (no leading zero) aren't portable across platforms, so build the day number directly
-
-    return VisitAnalyticsResponse(daily=daily, weekly=weekly, total_visits=len(timestamps))
+    return VisitAnalyticsResponse(external=series(not_(is_admin)), admin=series(is_admin))
 
 
 # ── Frontend ──────────────────────────────────────────────────────────────────

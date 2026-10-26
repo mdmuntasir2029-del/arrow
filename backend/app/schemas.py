@@ -517,15 +517,20 @@ class OverviewResponse(BaseModel):
 class AnalyticsEventRequest(BaseModel):
     event_type: str = Field(..., max_length=60)
     event_data: Optional[Dict] = None
+    visitor_id: Optional[str] = Field(None, pattern=r"^[A-Za-z0-9-]{8,64}$")
 
 class VisitBucket(BaseModel):
     label: str    # e.g. "2026-08-30" for a day, "Week of Aug 24" for a week
     count: int
 
-class VisitAnalyticsResponse(BaseModel):
+class VisitSeries(BaseModel):
     daily: List[VisitBucket]     # last 7 days
     weekly: List[VisitBucket]    # last 8 weeks
     total_visits: int
+
+class VisitAnalyticsResponse(BaseModel):
+    external: VisitSeries        # real visitors
+    admin: VisitSeries           # the admin's own visits (see VISIT_ADMIN_EMAILS)
 
 # ── Chat ──────────────────────────────────────────────────────────────────────
 class ChatTurn(BaseModel):

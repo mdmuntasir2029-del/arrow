@@ -5031,6 +5031,22 @@ document.getElementById('uc-country').addEventListener('change', function () {
 // ============================================================
 const ACTIVITY_KEY = 'arrow_activity';
 
+// Anonymous, random per-browser id sent with analytics events, so the admin panel can
+// tell the admin's own browsing (even when signed out) apart from real visitors.
+const VISITOR_ID_KEY = 'arrow_visitor_id';
+function _visitorId() {
+    try {
+        let id = localStorage.getItem(VISITOR_ID_KEY);
+        if (!id) {
+            id = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2));
+            localStorage.setItem(VISITOR_ID_KEY, id);
+        }
+        return id;
+    } catch {
+        return null;  // storage blocked (private mode etc.) — the event is still logged, just without an id
+    }
+}
+
 function activityLog(action, detail = '', extraData = {}) {
     const auth = authLoad();
     // Write to localStorage (profile activity view)
@@ -5049,7 +5065,7 @@ function activityLog(action, detail = '', extraData = {}) {
         fetch(`${API_BASE}/api/analytics/event`, {
             method: 'POST',
             headers,
-            body: JSON.stringify({ event_type: action, event_data: { detail, ...extraData } }),
+            body: JSON.stringify({ event_type: action, event_data: { detail, ...extraData }, visitor_id: _visitorId() }),
         }).catch(() => {});
     } catch {}
 }
@@ -5811,46 +5827,65 @@ async function loadAdminUsers() {
         errEl.style.display = '';
     }
 
-    // Load analytics summary
-    try {
-        const ar = await fetch('/admin/analytics', {
-            headers: { 'Authorization': `Bearer ${auth.token}` },
-        });
-        if (ar.ok) {
-            const ad = await ar.json();
-            const card = document.getElementById('admin-analytics-card');
-            card.style.display = '';
-
-            const fmt = (label, count) =>
-                `<div style="display:flex;justify-content:space-between;gap:8px"><span>${label}</span><strong>${count}</strong></div>`;
-
-            document.getElementById('analytics-feature-list').innerHTML =
-                (ad.feature_usage || []).slice(0, 12).map(x => fmt(x.event, x.count)).join('') || '<span style="color:var(--text-muted)">No data yet</span>';
-
-            document.getElementById('analytics-geo-list').innerHTML =
-                (ad.geo_distribution || []).slice(0, 12).map(x => fmt(x.country, x.count)).join('') || '<span style="color:var(--text-muted)">No data yet</span>';
-
-            document.getElementById('analytics-uni-list').innerHTML =
-                (ad.top_universities || []).slice(0, 12).map(x => fmt(x.name, x.count)).join('') || '<span style="color:var(--text-muted)">No data yet</span>';
-
-            document.getElementById('analytics-total').textContent = `Total tracked events: ${ad.total_events ?? 0}`;
+    // Analytics + visits, split into external visitors and the admin's own activity
+    // (see VISIT_ADMIN_EMAILS in main.py). Both are fetched once; the switch re-renders.
+    const authHeader = { headers: { 'Authorization': `Bearer ${auth.token}` } };
+    const [ar, vr] = await Promise.all([
+        fetch('/admin/analytics', authHeader).catch(() => null),
+        fetch('/admin/analytics/visits', authHeader).catch(() => null),
+    ]);
+    _adminAnalyticsData = ar && ar.ok ? await ar.json().catch(() => null) : null;
+    _adminVisitsData = vr && vr.ok ? await vr.json().catch(() => null) : null;
+    if (_adminAnalyticsData || _adminVisitsData) {
+        document.getElementById('admin-audience').style.display = '';
+        for (const aud of ['external', 'admin']) {
+            const n = _adminVisitsData?.[aud]?.total_visits;
+            document.getElementById(`aud-count-${aud}`).textContent = n == null ? '' : `(${n})`;
         }
-    } catch {}
-
-    // Load visits pie charts
-    try {
-        const vr = await fetch('/admin/analytics/visits', {
-            headers: { 'Authorization': `Bearer ${auth.token}` },
-        });
-        if (vr.ok) {
-            const vd = await vr.json();
-            document.getElementById('admin-visits-card').style.display = '';
-            document.getElementById('admin-visits-total').textContent = `Total visits (last 8 weeks): ${vd.total_visits ?? 0}`;
-            _adminVisitsDailyChart = _renderVisitsPieChart('admin-visits-daily-chart', vd.daily, _adminVisitsDailyChart);
-            _adminVisitsWeeklyChart = _renderVisitsPieChart('admin-visits-weekly-chart', vd.weekly, _adminVisitsWeeklyChart);
-        }
-    } catch {}
+        _renderAdminAnalytics(_adminAudience);
+    }
 }
+
+let _adminAudience = 'external';
+let _adminAnalyticsData = null;
+let _adminVisitsData = null;
+
+function _renderAdminAnalytics(audience) {
+    _adminAudience = audience;
+    document.querySelectorAll('#admin-audience .pp-mode').forEach(b => {
+        b.classList.toggle('active', b.dataset.audience === audience);
+        b.setAttribute('aria-selected', String(b.dataset.audience === audience));
+    });
+    document.querySelectorAll('[data-audience-tag]').forEach(el => {
+        el.textContent = audience === 'admin' ? '— Admin' : '— External visitors';
+    });
+
+    const ad = _adminAnalyticsData?.[audience];
+    if (ad) {
+        document.getElementById('admin-analytics-card').style.display = '';
+        const fmt = (label, count) =>
+            `<div style="display:flex;justify-content:space-between;gap:8px"><span>${_esc(label)}</span><strong>${count}</strong></div>`;
+        const none = '<span style="color:var(--text-muted)">No data yet</span>';
+        document.getElementById('analytics-feature-list').innerHTML =
+            (ad.feature_usage || []).slice(0, 12).map(x => fmt(x.event, x.count)).join('') || none;
+        document.getElementById('analytics-geo-list').innerHTML =
+            (ad.geo_distribution || []).slice(0, 12).map(x => fmt(x.country, x.count)).join('') || none;
+        document.getElementById('analytics-uni-list').innerHTML =
+            (ad.top_universities || []).slice(0, 12).map(x => fmt(x.name, x.count)).join('') || none;
+        document.getElementById('analytics-total').textContent = `Total tracked events: ${ad.total_events ?? 0}`;
+    }
+
+    const vd = _adminVisitsData?.[audience];
+    if (vd) {
+        document.getElementById('admin-visits-card').style.display = '';
+        document.getElementById('admin-visits-total').textContent = `Total visits (last 8 weeks): ${vd.total_visits ?? 0}`;
+        _adminVisitsDailyChart = _renderVisitsPieChart('admin-visits-daily-chart', vd.daily, _adminVisitsDailyChart);
+        _adminVisitsWeeklyChart = _renderVisitsPieChart('admin-visits-weekly-chart', vd.weekly, _adminVisitsWeeklyChart);
+    }
+}
+
+document.querySelectorAll('#admin-audience .pp-mode').forEach(b =>
+    b.addEventListener('click', () => _renderAdminAnalytics(b.dataset.audience)));
 
 let _adminVisitsDailyChart = null;
 let _adminVisitsWeeklyChart = null;

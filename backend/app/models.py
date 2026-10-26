@@ -207,6 +207,9 @@ class ActivityLog(Base):
     event_data = Column(Text, nullable=True)   # JSON string with context (e.g. country searched, university name)
     country    = Column(String(100), nullable=True)  # denormalised from user at log time
     city       = Column(String(100), nullable=True)
+    # Anonymous per-browser id (random, kept in the visitor's localStorage) — lets
+    # signed-out events be tied to a browser that has signed in as an admin.
+    visitor_id = Column(String(64), nullable=True, index=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     user = relationship("User", back_populates="activity_logs")
