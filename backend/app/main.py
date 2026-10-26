@@ -1544,7 +1544,11 @@ def log_analytics_event(
 
 # Whose activity counts as "admin" in the analytics (kept apart from real visitors).
 # Separate from ADMIN_EMAILS, which controls who can open the admin panel.
-VISIT_ADMIN_EMAILS = frozenset({"mdmuntasir.2029@gmail.com"})
+VISIT_ADMIN_EMAILS = frozenset({
+    "mdmuntasir.2029@gmail.com",
+    "zamanmuhammadmuntasir@gmail.com",
+    "auraboy161@gmail.com",
+})
 
 
 def _admin_activity_filter(db: Session):
