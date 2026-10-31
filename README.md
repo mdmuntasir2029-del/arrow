@@ -33,6 +33,9 @@
 - [Security and privacy](#security-and-privacy)
 - [Running it locally](#running-it-locally)
 - [Configuration](#configuration)
+- [External services and API keys](#external-services-and-api-keys)
+- [Limits and quotas](#limits-and-quotas)
+- [Known quirks and gotchas](#known-quirks-and-gotchas)
 - [Deployment](#deployment)
 - [Project structure](#project-structure)
 - [License](#license)
@@ -157,7 +160,8 @@ PapaCambridge's listing pages and caches them.
 
 - **Two-factor sign-in:** every sign-in requires a 6-digit code sent by email, valid for 10 minutes with 5 attempts.
 - **Password reset** codes expire after 15 minutes, and the reset form never reveals whether an email is registered.
-- **Rate limits** on sign-in, registration, password reset and the past-paper endpoints.
+- **Rate limits** on sign-in, registration, password reset and the past-paper endpoints, and a daily allowance on
+  every AI feature so no single account can run up the AI bill. See [Limits and quotas](#limits-and-quotas).
 - **Passwords** are hashed, a minimum strength is enforced, and signed-out sessions are revoked on the server.
 - **Upload size** is capped at 10 MB per file. Cross-origin requests are limited to the site's own origins.
 - **Accounts** can be suspended or banned from the admin panel.
@@ -196,6 +200,158 @@ without most of them:
 | `ANTHROPIC_API_KEY` | Claude features (image/document reading, chat, grades overview) | Those features return an error; OCR falls back to Tesseract where it can |
 | `GROQ_API_KEY` | Llama features (scoring, matching, marking, question generation) | Rule-based fallbacks are used where they exist |
 | `BREVO_API_KEY` / `SENDGRID_API_KEY` / `SMTP_*` / `FROM_EMAIL` | Sign-in codes, password resets and scholarship reminders | Emails are printed to the server log instead of being sent |
+
+## External services and API keys
+
+Every third-party service Arrow talks to. **Key values are never stored in the repo.** They live in Railway's
+service variables (separately for staging and production) and, for local work, in an untracked `.env`. To view or
+rotate one, open the provider's dashboard, then update the variable in Railway (*service → Variables*). Railway
+redeploys automatically.
+
+### Backend (needs a key)
+
+| Service | What Arrow uses it for | Model / endpoint | Key variable | Where the key is managed |
+|---|---|---|---|---|
+| **Anthropic** (Claude) | Reading images and documents: Scripted, transcript and grade-sheet OCR, Notes → Questions, admin question import | `claude-sonnet-4-6` | `ANTHROPIC_API_KEY` | console.anthropic.com → API Keys |
+| **Anthropic** (Claude) | Text only: Arrow AI chat and the Grades Overview commentary | `claude-haiku-4-5-20251001` | `ANTHROPIC_API_KEY` (same key) | as above |
+| **Groq** (Llama) | Scoring, matching, marking and question generation: advisors' compatibility and pathways, university admission likelihood, scholarship matching, mock-test and quiz marking, weakness tests | `llama-3.3-70b-versatile` via `llama_service.ask_json()` | `GROQ_API_KEY` | console.groq.com → API Keys |
+| **Brevo** | Transactional email (first choice if set) | `api.brevo.com/v3/smtp/email` | `BREVO_API_KEY`, `FROM_EMAIL` | app.brevo.com → SMTP & API |
+| **SendGrid** | Transactional email (used if Brevo isn't set) | `api.sendgrid.com/v3/mail/send` | `SENDGRID_API_KEY`, `FROM_EMAIL` | app.sendgrid.com → Settings → API Keys |
+| **SMTP** (e.g. Gmail) | Transactional email (last resort) | `SMTP_HOST:SMTP_PORT` | `SMTP_USER`, `SMTP_PASS`, `FROM_EMAIL` | the mail provider (for Gmail, an app password) |
+| **PostgreSQL** (Railway) | The production and staging databases | — | `DATABASE_URL` | Railway → the Postgres service → Variables |
+| **Arrow itself** | Signing sign-in tokens (JWT) | — | `SECRET_KEY` | any long random string; changing it signs everyone out |
+
+### Backend (no key)
+
+| Service | Used for |
+|---|---|
+| **PapaCambridge** | Past papers. Files are HEAD-checked (`/api/past-papers/check`) and listing pages are read for browse mode (`/api/past-papers/browse`). PDFs are linked or embedded, never downloaded or re-served. |
+| **Tesseract OCR** | Local OCR fallback when the Claude vision call fails. Installed by `nixpacks.toml`; not an external API. |
+
+### Frontend (loaded from CDNs, no key)
+
+| Library | Source | Pinned? |
+|---|---|---|
+| Google Fonts (Kalam, Inter, Outfit) | fonts.googleapis.com | — |
+| Lucide icons | `unpkg.com/lucide@latest` | **No.** A breaking release would change the live site's icons without warning. |
+| Chart.js | `cdn.jsdelivr.net/npm/chart.js` | **No.** Same risk. |
+| html2canvas (Download as image) | `cdn.jsdelivr.net/npm/html2canvas@1.4.1` | Yes |
+| flag-icons | `cdn.jsdelivr.net/npm/flag-icons@7` | Major version only |
+
+The loading-screen font (DM Serif Display Italic) is self-hosted in `frontend/fonts/`.
+
+## Limits and quotas
+
+### Arrow's own limits
+
+| What | Limit | Counted by | Where it's set |
+|---|---|---|---|
+| Each AI feature (see below) | **10 uses a day** | account, separately per feature | `AI_DAILY_LIMIT` in `backend/app/services/ai_quota_service.py` |
+| Register | 5 an hour | IP address | `@limiter.limit` in `main.py` |
+| Sign in / verify 2FA code | 10 a minute each | IP address | `main.py` |
+| Forgot password | 5 an hour | IP address | `main.py` |
+| Reset password | 10 an hour | IP address | `main.py` |
+| Past papers: check files / browse | 30 a minute / 20 a minute | IP address | `main.py` |
+| 2FA sign-in code | valid 10 minutes, 5 attempts | — | `main.py` |
+| Password-reset code | valid 15 minutes | — | `main.py` |
+| Upload size | 10 MB per file | — | `MAX_UPLOAD_BYTES` |
+| Notes → Questions | up to 4 pages per quiz | — | frontend |
+| Chat memory | last 20 messages, cleared on reload | — | frontend |
+| Past-paper check | up to 16 files per request | — | `main.py` |
+| Past-paper browse | up to 36 sessions per request | — | `main.py` |
+
+**The AI daily allowance.** Each AI feature has its own allowance per account:
+
+| Feature key | Endpoint |
+|---|---|
+| `chat` | `POST /api/chat` |
+| `scripted` | `POST /api/parser/diagnostics` |
+| `transcript` | `POST /api/parser/transcript` |
+| `notes_quiz` | `POST /api/notes/generate-questions` |
+| `notes_answer_check` | `POST /api/notes/check-answer` |
+| `mock_marking` | `POST /api/mocktests/submit` |
+| `weakness_test` | `POST /api/mocktests/weakness-test` |
+| `advisor` | `POST /api/recommend` |
+| `scholarship_match` | `POST /api/scholarships/match` |
+| `grades_overview` | `GET /api/profile/grades-overview` |
+
+How it works:
+- **Window:** the 24 hours start at an account's first use of a feature. The allowance isn't reset at midnight.
+- **Headers:** every AI response carries `X-AI-Limit`, `X-AI-Remaining` and `X-AI-Reset` (a Unix time).
+- **Warning:** the frontend shows a small notice once 3 or fewer uses are left, saying when the allowance resets.
+- **Limit reached:** the endpoint answers `429`, and the frontend says in the user's local time when the
+  allowance comes back.
+- The admin panel's question import isn't limited.
+
+Things to know about the allowance:
+- **Counts are in memory.** Every deploy or restart gives everyone a fresh allowance. Making them strict would
+  mean storing them in Postgres or Redis.
+- **Failed calls still count.** A use is counted when the request is accepted, before the AI runs. A blank page
+  or an AI error still uses one.
+- **Some features use more than one at a time:**
+  - Scripted counts each page of a multi-page upload.
+  - Finishing a Topical Training deck quietly submits answers to `/api/mocktests/submit`, which uses one
+    `mock_marking`.
+  - Notes → Questions counts each short-answer check.
+  - The O Level Advisor, A Level Advisor and University Checker share the `advisor` allowance.
+  - Transcript uploads share `transcript` across every page that offers them.
+- **Grades Overview counts page views.** It counts every time the Overview tab loads, even though it only calls
+  Claude when the grades have changed since last time.
+
+### The providers' limits
+
+Anthropic and Groq each cap requests and tokens per minute according to the account's tier (see each console's
+*Limits* page). Groq's free tier is the tighter of the two. Arrow doesn't retry when a provider returns
+"too many requests"; the feature simply fails with its usual error message.
+
+## Known quirks and gotchas
+
+Small things that are easy to trip over.
+
+**Past papers**
+- Papers without variants are `qp_1`, not `qp_11`. Some subjects zero-pad (`qp_01` alongside `ms_1`); Arrow
+  treats 1 and 01 as the same paper.
+- PapaCambridge redirects a missing file to its homepage (302), which is why every file is HEAD-checked first.
+- O Level grade thresholds only exist from about 2015 onwards.
+- caiefinder.com and gceguide.com were found redirecting to a gambling-spam site (Oct 2026). Don't link them.
+- The 106 past-paper subjects (`PP_SUBJECTS` in `app.js`) are a separate list from the 48 advisor subjects in
+  the database.
+
+**Frontend**
+- Page ids in the code don't match the names users see:
+
+  | Page id | Name users see |
+  |---|---|
+  | `ssc-advisor` | **HSC** Advisor |
+  | `new-ssc-advisor` | **SSC** Advisor |
+  | `diagnostics` | Scripted |
+  | `mocktests` | Test Yourself |
+  | `dashboard` | Subject Analytics |
+  | `home` | Overview |
+- **Cache busting:** `index.html` loads `style.css?v=N` and `app.js?v=N`. Bump `N` on every change to either,
+  or returning users keep the old file.
+- **Page paths:** a new page path must be added to both `TAB_PATHS` (`app.js`) and `APP_PAGE_PATHS` (`main.py`).
+- **Admin lists:** the admin email list exists twice, once in `main.py` (real access) and once in `app.js` (nav
+  button only), and they must match. A third list, `VISIT_ADMIN_EMAILS`, only decides which visits count as
+  "Admin" in the analytics.
+
+**Backend and deployment**
+- **Postgres driver:** `DATABASE_URL` is rewritten to `postgresql+psycopg2://` because SQLAlchemy 2.1+ defaults to
+  psycopg3, which isn't installed. An unpinned rebuild once took production down this way. `requirements.txt` is
+  mostly unpinned (`fastapi>=0.100.0`, …), so any rebuild can pick up new major versions.
+- **Migrations:** `create_all` never alters existing tables. New columns go in `_run_column_migrations()`, in both
+  the Postgres and the SQLite list, and must be safe to run on every startup.
+- **NULL handling:** production is Postgres, so `!=` and `NOT IN` filters silently drop NULL rows. Add explicit
+  `IS NOT NULL` guards (see `_admin_activity_filter`).
+- **IP-based limits on Railway:** these probably share one bucket for everyone. Uvicorn runs without
+  `--forwarded-allow-ips`, so behind Railway's proxy it may see every request as coming from the proxy. A burst of
+  sign-ins could then rate-limit unrelated users. (Not yet confirmed in production.)
+- **`SECRET_KEY`:** without it, the app signs tokens with a hard-coded default. It must always be set in Railway.
+- **Deploys:** Railway deploys are sometimes slow or don't start, especially on staging. Check that the site serves
+  the new `app.js?v=N`; if it doesn't, use *Deployments → Deploy latest commit* in the dashboard.
+- **Testing:** there's no test suite. CI only runs `compileall` on the backend and `node --check` on `app.js`.
+- **Line endings:** the working copy is CRLF (`core.autocrlf=true`). Scripted edits must keep CRLF or the whole
+  file shows as changed.
 
 ## Deployment
 

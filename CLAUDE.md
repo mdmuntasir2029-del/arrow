@@ -88,6 +88,18 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
 
 Tesseract OCR is the fallback when the vision API fails. Blank images are filtered out locally before any API call.
 
+**AI daily allowance:** each AI endpoint signs the user in with `Depends(ai_quota("<feature>"))` instead of
+`Depends(get_current_user)` (`backend/app/services/ai_quota_service.py`, `AI_DAILY_LIMIT = 10`). The allowance is
+per account, per feature, and lasts 24 hours from the first use; it isn't a calendar day.
+- **Every new AI endpoint** must use this dependency.
+- **Responses** carry `X-AI-Limit`, `X-AI-Remaining` and `X-AI-Reset`. Once the allowance is used up, the endpoint
+  answers 429.
+- **Frontend:** `_aiQuotaWarn` and `_showAiLimitReached` in `app.js` read those headers. They're called from
+  `apiFetch`, `apiUpload`, and the raw fetches in chat and Notes → Questions.
+- **Storage:** counts are in memory, so they reset on every deploy or restart.
+- **Other limits:** slowapi (`@limiter.limit`) is used only for the per-IP auth and past-paper limits.
+- The README's "Limits and quotas" section lists every limit.
+
 ## Decisions already made (don't undo without asking)
 
 - **Past papers are linked, never hosted.** PDFs come from PapaCambridge

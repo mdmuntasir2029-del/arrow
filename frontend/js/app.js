@@ -729,6 +729,60 @@ function _rejectIfTooLarge(file) {
     return false;
 }
 
+// ── AI daily allowance ──────────────────────────────────────────────────────
+// Each AI feature allows a set number of uses a day per account (ai_quota_service.py).
+// Every AI response carries X-AI-Remaining / X-AI-Reset: warn once few uses are left,
+// and when they're used up, say when the allowance comes back (in the user's own time).
+const AI_QUOTA_WARN_AT = 3;
+
+function _aiResetText(res) {
+    const reset = Number(res.headers.get('X-AI-Reset'));
+    if (!reset) return '';
+    const at = new Date(reset * 1000);
+    const now = new Date();
+    const tomorrow = new Date(now);
+    tomorrow.setDate(now.getDate() + 1);
+    const time = at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    if (at.toDateString() === now.toDateString()) return `${time} today`;
+    if (at.toDateString() === tomorrow.toDateString()) return `${time} tomorrow`;
+    return `${time} on ${at.toLocaleDateString([], { weekday: 'long' })}`;
+}
+
+function _aiQuotaWarn(res) {
+    const left = res.headers.get('X-AI-Remaining');
+    if (left === null || Number(left) > AI_QUOTA_WARN_AT) return;
+    const n = Number(left);
+    const when = _aiResetText(res);
+    const msg = n === 0
+        ? `That was your last use of this feature for now. It resets at ${when}.`
+        : `Heads up: ${n} use${n === 1 ? '' : 's'} of this feature left today. It resets at ${when}.`;
+    let toast = document.getElementById('ai-quota-toast');
+    if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'ai-quota-toast';
+        toast.className = 'ai-quota-toast';
+        toast.setAttribute('role', 'status');
+        document.body.appendChild(toast);
+    }
+    toast.textContent = msg;
+    toast.classList.add('is-visible');
+    clearTimeout(toast._hideTimer);
+    toast._hideTimer = setTimeout(() => toast.classList.remove('is-visible'), 7000);
+}
+
+// The message for a 429: built from the headers so the reset time is in local time.
+async function _aiLimitMessage(res) {
+    const data = await res.json().catch(() => ({}));
+    const when = _aiResetText(res);
+    if (!when) return data.detail || 'Please try again later.';
+    const limit = res.headers.get('X-AI-Limit');
+    return `You've used all ${limit ? limit + ' ' : ''}of today's uses of this feature. It resets at ${when}.`;
+}
+
+async function _showAiLimitReached(res) {
+    showNoticeModal(await _aiLimitMessage(res), 'Daily limit reached');
+}
+
 function _showAccountStatusModal(message) {
     const modal = document.getElementById('account-status-modal');
     const msg   = document.getElementById('account-status-message');
@@ -750,7 +804,9 @@ async function apiFetch(endpoint, options = {}) {
             _showAccountStatusModal(data.detail || 'Access denied. Please contact the admin.');
             return null;
         }
+        if (res.status === 429) { await _showAiLimitReached(res); return null; }
         if (!res.ok) throw new Error(`API error: ${res.status}`);
+        _aiQuotaWarn(res);
         return await res.json();
     } catch (err) {
         console.error(`API call failed: ${endpoint}`, err);
@@ -785,11 +841,13 @@ async function apiUpload(endpoint, file, extraFields = {}, withAuth = false, sig
             _showAccountStatusModal(data.detail || 'Access denied. Please contact the admin.');
             return null;
         }
+        if (res.status === 429) { await _showAiLimitReached(res); return null; }
         if (!res.ok) {
             const data = await res.json().catch(() => ({}));
             _lastUploadErrorDetail = data.detail || '';
             throw new Error(`Upload error: ${res.status}`);
         }
+        _aiQuotaWarn(res);
         return await res.json();
     } catch (err) {
         if (err.name !== 'AbortError') console.error(`Upload failed: ${endpoint}`, err);
@@ -2465,10 +2523,12 @@ document.getElementById('generate-notes-quiz-btn').addEventListener('click', asy
             _showAccountStatusModal(data.detail || 'Access denied. Please contact the admin.');
             return;
         }
+        if (res.status === 429) { await _showAiLimitReached(res); return; }
         if (!res.ok) {
             const data = await res.json().catch(() => ({}));
             throw new Error(data.detail || `API error: ${res.status}`);
         }
+        _aiQuotaWarn(res);
         const result = await res.json();
         renderNotesQuiz(result);
         activityLog('notes_quiz_generated', `${_notesFiles.length} page(s)`);
@@ -6811,6 +6871,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                 },
                 body: JSON.stringify({ message: text, history: chatHistory }),
             });
+            if (res.status === 429) {
+                thinkingEl.textContent = await _aiLimitMessage(res);
+                thinkingEl.style.fontStyle = 'normal';
+                sendBtn.disabled = false;
+                return;
+            }
+            if (res.ok) _aiQuotaWarn(res);
             const data = await res.json().catch(() => ({}));
             const reply = data.reply || (data.detail ? `Error: ${data.detail}` : 'Sorry, something went wrong.');
             thinkingEl.remove();

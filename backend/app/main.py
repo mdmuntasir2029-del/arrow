@@ -50,6 +50,7 @@ from app.services.chat_service import chat_with_llm
 from app.services.scholarship_service import match_scholarships
 from app.services.mock_test_service import list_mock_subjects, list_mock_bank_subjects, start_mock_test, submit_mock_test, get_performance_summary, get_topical_flashcards, generate_weakness_test
 from app.services.auth_service import hash_password, verify_password, create_token, get_current_user, get_optional_user, get_current_token, revoke_token
+from app.services.ai_quota_service import ai_quota
 from app.services.email_service import send_otp_email, send_login_otp_email, send_email, build_scholarship_reminder_message, EmailDeliveryError
 from app.services.results_service import save_result, get_latest_result, list_results
 from app.services.grades_overview_service import get_grades_overview
@@ -328,7 +329,7 @@ def get_stats(
 async def upload_transcript(
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
-    _: User = Depends(get_current_user),
+    _: User = Depends(ai_quota("transcript")),
 ):
     """
     Extracts grades and subject entities from uploaded transcripts (PDFs/Images).
@@ -369,7 +370,7 @@ async def upload_diagnostics(
     subject_hint: str = Form(""),
     mark_scheme: Optional[UploadFile] = File(None),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(ai_quota("scripted")),
 ):
     """
     Ingests handwritten marked script pages (image or PDF) and parses structural
@@ -421,7 +422,7 @@ async def generate_questions(
     files: List[UploadFile] = File(...),
     subject_hint: str = Form(""),
     count: int = Form(8),
-    _: User = Depends(get_current_user),
+    _: User = Depends(ai_quota("notes_quiz")),
 ):
     """
     Reads one or more photographed or scanned/PDF pages of handwritten study
@@ -453,7 +454,7 @@ async def generate_questions(
 
 
 @app.post("/api/notes/check-answer", response_model=NotesAnswerCheckResult)
-def check_notes_answer(request: NotesAnswerCheckRequest, _: User = Depends(get_current_user)):
+def check_notes_answer(request: NotesAnswerCheckRequest, _: User = Depends(ai_quota("notes_answer_check"))):
     """Grades a student's typed short-answer response against the question's model answer, via Llama."""
     try:
         result = check_short_answer(
@@ -549,7 +550,7 @@ def get_topical_flashcards_endpoint(
 
 
 @app.post("/api/mocktests/weakness-test", response_model=MockStartResponse)
-def generate_weakness_test_endpoint(request: MockWeaknessTestRequest, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def generate_weakness_test_endpoint(request: MockWeaknessTestRequest, db: Session = Depends(get_db), current_user: User = Depends(ai_quota("weakness_test"))):
     try:
         return generate_weakness_test(db, current_user.id, request.subject_code)
     except ValueError as e:
@@ -571,7 +572,7 @@ def start_mock(request: MockStartRequest, db: Session = Depends(get_db), _: User
 
 
 @app.post("/api/mocktests/submit", response_model=MockSubmitResponse)
-def submit_mock(request: MockSubmitRequest, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def submit_mock(request: MockSubmitRequest, db: Session = Depends(get_db), current_user: User = Depends(ai_quota("mock_marking"))):
     try:
         response = submit_mock_test(request, db)
         try:
@@ -591,7 +592,7 @@ def submit_mock(request: MockSubmitRequest, db: Session = Depends(get_db), curre
 def get_recommendation(
     request: RecommendationRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(ai_quota("advisor")),
 ):
     """
     Core recommendations engine matching input vectors to Cambridge paths.
@@ -804,7 +805,7 @@ def list_scholarships(db: Session = Depends(get_db), _: User = Depends(get_curre
 def match_scholarships_endpoint(
     request: ScholarshipMatchRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(ai_quota("scholarship_match")),
 ):
     """Ranks the scholarship directory against a student's profile (nationality, career track, academic
     strength, ECAs, financial need) using Llama, with a match rationale per scholarship."""
@@ -1024,7 +1025,7 @@ def replace_academic_profile(body: AcademicProfileReplaceRequest, db: Session = 
 
 
 @app.get("/api/profile/grades-overview", response_model=GradesOverviewResponse)
-def get_grades_overview_endpoint(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def get_grades_overview_endpoint(db: Session = Depends(get_db), current_user: User = Depends(ai_quota("grades_overview"))):
     """
     Read-only grade summary across all three buckets plus an AI commentary,
     regenerated only when the underlying grades have actually changed since
@@ -1515,7 +1516,7 @@ async def parse_mock_questions_file(
 @app.post("/api/chat", response_model=ChatResponse)
 def chat(
     body: ChatRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(ai_quota("chat")),
 ):
     history = [{"role": t.role, "content": t.content} for t in body.history]
     reply = chat_with_llm(body.message, history)

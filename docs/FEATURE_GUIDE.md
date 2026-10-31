@@ -50,6 +50,14 @@ each page retraces your path through the app, and the logo in the sidebar return
 Questions, Test Yourself, University Checker, Scholarship Finder, the AI chat and My Profile need a free
 account. Opening one of them while signed out shows a sign-in prompt.
 
+**Usage limits.** Each AI feature can be used up to 10 times a day per account: chat messages, Scripted
+uploads, notes quizzes, short-answer checks, mock-test marking, weakness tests, advisor and University Checker
+results, transcript uploads, scholarship matching and the Grades Overview. Each feature has its own allowance,
+so reaching the limit on one doesn't affect the others. The 24 hours start from your first use of that feature.
+When 3 or fewer uses are left, a small notice in the bottom-left corner says how many remain and when they
+reset. Once they're used up, Arrow tells you the exact time (in your own time zone) when the feature becomes
+available again.
+
 ---
 
 ## Advise
