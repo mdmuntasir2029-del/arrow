@@ -31,13 +31,13 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7/css/flag-icons.min.css">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="/css/style.css?v=77">
+    <link rel="stylesheet" href="/css/style.css?v=78">
 </head>
 <body>
     <!-- Loading screen — shown on every visit/refresh until the page has
          finished loading; hidden by _hideAppLoader() in app.js. -->
     <div id="app-loader" class="app-loader" role="status" aria-live="polite" aria-label="Loading Arrow">
-        <img class="app-loader-logo" src="/img/arrow-logo.png" alt="Arrow">
+        <img draggable="false" class="app-loader-logo" src="/img/arrow-logo.png" alt="Arrow">
         <div class="app-loader-center">
             <p class="app-loader-headline">the direction you needed.</p>
             <div class="app-loader-track"><div class="app-loader-fill" id="app-loader-fill"></div></div>
@@ -113,7 +113,7 @@
             </div>
             <div class="landing-content">
                 <div class="landing-logo-wrap">
-                    <img class="landing-logo" src="/img/arrow-logo.png" alt="Arrow">
+                    <img draggable="false" class="landing-logo" src="/img/arrow-logo.png" alt="Arrow">
                 </div>
                 <h2 class="landing-tagline">All That You Need For Studying — <span class="gradient-text">In One Place</span></h2>
                 <p class="landing-sub">No more getting flooded with different AI tools. Arrow is your one-stop academic self-help platform.</p>
@@ -191,7 +191,7 @@
                 <!-- Login panel -->
                 <div id="auth-panel-login">
                     <div class="modal-header">
-                        <img class="logo-wordmark-img" style="height:32px;margin-bottom:6px" src="/img/arrow-logo-dark-bg.png" alt="Arrow">
+                        <img draggable="false" class="logo-wordmark-img" style="height:32px;margin-bottom:6px" src="/img/arrow-logo-dark-bg.png" alt="Arrow">
                         <p class="modal-sub">Sign in to your Arrow account</p>
                     </div>
                     <form id="login-form" autocomplete="on">
@@ -277,7 +277,7 @@
                 <!-- Register panel -->
                 <div id="auth-panel-register" style="display:none">
                     <div class="modal-header">
-                        <img class="logo-wordmark-img" style="height:32px;margin-bottom:6px" src="/img/arrow-logo-dark-bg.png" alt="Arrow">
+                        <img draggable="false" class="logo-wordmark-img" style="height:32px;margin-bottom:6px" src="/img/arrow-logo-dark-bg.png" alt="Arrow">
                         <h3 class="modal-title">Create your account</h3>
                     </div>
                     <form id="register-form" autocomplete="on">
@@ -403,7 +403,7 @@
             <div class="logo-area">
                 <div class="logo-glow"></div>
                 <button type="button" class="logo-link" id="sidebar-logo-btn" aria-label="Return to landing page">
-                    <img class="logo-wordmark-img" src="/img/arrow-logo-dark-bg.png" alt="Arrow">
+                    <img draggable="false" class="logo-wordmark-img" src="/img/arrow-logo-dark-bg.png" alt="Arrow">
                 </button>
             </div>
             
@@ -2899,7 +2899,7 @@
          URL is /share/{slug}. No sign-in, no sidebar. -->
     <div id="shared-result-view" style="display:none">
         <div class="shared-view-header">
-            <img class="logo-wordmark-img" style="height:26px" src="/img/arrow-logo.png" alt="Arrow">
+            <img draggable="false" class="logo-wordmark-img" style="height:26px" src="/img/arrow-logo.png" alt="Arrow">
         </div>
         <div class="shared-view-body">
             <div id="shared-view-loading" style="text-align:center;padding:60px 20px;color:var(--text-secondary)">
