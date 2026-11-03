@@ -5607,7 +5607,8 @@ input::placeholder, textarea::placeholder { color: #94a3b8; opacity: 1; }
 }
 .ai-quota-toast.is-visible { opacity: 1; transform: none; }
 
-/* The logo can't be selected or dragged. index.html also sets draggable="false", which Firefox needs. */
+/* The logo and the loading screen's text can't be selected or dragged. index.html also sets draggable="false" on the logo images, which Firefox needs. */
+.app-loader,
 .app-loader-logo,
 .landing-logo,
 .logo-wordmark-img {
