@@ -25,6 +25,8 @@
       --radius:   10px;
     }
 
+    /* The display rules below would otherwise beat the hidden attribute. */
+    [hidden] { display: none !important; }
     body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
 
     /* ── Login ─────────────────────────────────────────────────────── */
@@ -155,10 +157,8 @@
 <div id="login-screen">
   <div class="login-card">
     <h1>Arrow Admin</h1>
-    <p>University Database Editor</p>
-    <input type="password" id="admin-key-input" placeholder="Enter admin key" autocomplete="current-password">
-    <p class="hint">Default key: <code>arrow-admin</code> — change via ADMIN_KEY env var</p>
-    <button class="btn-primary" style="width:100%;padding:12px" onclick="login()">Enter</button>
+    <p id="login-message">Checking your sign-in…</p>
+    <a class="btn-primary" id="login-link" href="/admin-panel" style="display:none;text-decoration:none;padding:12px 18px" hidden>Go to Arrow</a>
   </div>
 </div>
 
@@ -169,7 +169,7 @@
       <h1>Arrow Admin</h1>
       <span class="badge-pill" id="entry-count">0</span>
     </div>
-    <button class="btn-secondary btn-sm" onclick="logout()">Logout</button>
+    <a class="btn-secondary btn-sm" href="/admin-panel" style="text-decoration:none">Back to Admin Panel</a>
   </header>
   <main>
     <div class="toolbar">
@@ -259,28 +259,41 @@ const AL_SUBJECTS = {
 const GRADES = ["A*","A","B","C","D","E"];
 
 // ── State ──────────────────────────────────────────────────────────────────
-let adminKey  = '';
 let editingId = null;
 
-// ── Login / logout ─────────────────────────────────────────────────────────
-function login() {
-  const k = document.getElementById('admin-key-input').value.trim();
-  if (!k) return;
-  fetch('/admin/universities?destination=Bangladesh', { headers: { 'X-Admin-Key': k } })
-    .then(r => {
-      if (r.status === 403) { toast('Invalid admin key', 'err'); return; }
-      adminKey = k;
-      sessionStorage.setItem('arrow_admin_key', k);
-      document.getElementById('login-screen').hidden = true;
-      document.getElementById('main-panel').hidden   = false;
-      loadEntries();
-    })
-    .catch(() => toast('Cannot reach server', 'err'));
+// ── Sign-in ────────────────────────────────────────────────────────────────
+// Uses the sign-in from the main app (same site, so the same localStorage). The backend
+// decides who is an admin; this page only reports what it said.
+function authHeaders() {
+  try {
+    const auth = JSON.parse(localStorage.getItem('arrow_auth'));
+    return auth && auth.token ? { Authorization: `Bearer ${auth.token}` } : {};
+  } catch {
+    return {};
+  }
 }
 
-function logout() {
-  sessionStorage.removeItem('arrow_admin_key');
-  location.reload();
+function showSignInMessage(message) {
+  document.getElementById('login-message').textContent = message;
+  const link = document.getElementById('login-link');
+  link.hidden = false;
+  link.style.display = 'inline-block';
+  document.getElementById('login-screen').hidden = false;
+  document.getElementById('main-panel').hidden = true;
+}
+
+async function start() {
+  try {
+    const r = await fetch('/admin/universities?destination=Bangladesh', { headers: authHeaders() });
+    if (r.status === 401) return showSignInMessage('Please sign in to Arrow with an admin account, then come back here.');
+    if (r.status === 403) return showSignInMessage('This account does not have admin access.');
+    if (!r.ok) return showSignInMessage(`The server returned an error (HTTP ${r.status}). Please try again.`);
+    document.getElementById('login-screen').hidden = true;
+    document.getElementById('main-panel').hidden = false;
+    loadEntries();
+  } catch {
+    showSignInMessage('Cannot reach the server. Please try again.');
+  }
 }
 
 // ── Load & render entries ──────────────────────────────────────────────────
@@ -291,7 +304,10 @@ async function loadEntries() {
   if (career) params.set('career_track', career);
   if (dest)   params.set('destination', dest);
 
-  const r = await fetch('/admin/universities?' + params, { headers: { 'X-Admin-Key': adminKey } });
+  const r = await fetch('/admin/universities?' + params, { headers: authHeaders() });
+  // Never fall through to "No entries": a failed request isn't an empty database.
+  if (r.status === 401 || r.status === 403) return start();
+  if (!r.ok) { toast('Could not load universities', 'err'); return; }
   const entries = await r.json();
 
   document.getElementById('entry-count').textContent = entries.length;
@@ -368,7 +384,7 @@ function openModal(entry = null) {
 }
 
 async function editEntry(id) {
-  const r = await fetch(`/admin/universities/${id}`, { headers: { 'X-Admin-Key': adminKey } });
+  const r = await fetch(`/admin/universities/${id}`, { headers: authHeaders() });
   openModal(await r.json());
 }
 
@@ -433,7 +449,7 @@ async function saveEntry(e) {
   try {
     const r = await fetch(url, {
       method,
-      headers: { 'Content-Type': 'application/json', 'X-Admin-Key': adminKey },
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
       body: JSON.stringify(payload),
     });
     if (r.ok) {
@@ -453,7 +469,7 @@ async function saveEntry(e) {
 async function deleteEntry(id, name) {
   if (!confirm(`Delete "${name}"?\n\nThis cannot be undone.`)) return;
   const r = await fetch(`/admin/universities/${id}`, {
-    method: 'DELETE', headers: { 'X-Admin-Key': adminKey }
+    method: 'DELETE', headers: authHeaders()
   });
   if (r.ok) { toast('Deleted', 'ok'); loadEntries(); }
   else       toast('Delete failed', 'err');
@@ -477,18 +493,7 @@ function esc(s) {
 }
 
 // ── Init ───────────────────────────────────────────────────────────────────
-document.addEventListener('DOMContentLoaded', () => {
-  const saved = sessionStorage.getItem('arrow_admin_key');
-  if (saved) {
-    adminKey = saved;
-    document.getElementById('login-screen').hidden = true;
-    document.getElementById('main-panel').hidden   = false;
-    loadEntries();
-  }
-  document.getElementById('admin-key-input').addEventListener('keydown', e => {
-    if (e.key === 'Enter') login();
-  });
-});
+document.addEventListener('DOMContentLoaded', start);
 </script>
 </body>
 </html>

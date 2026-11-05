@@ -162,12 +162,14 @@ PapaCambridge's listing pages and caches them.
 - **Password reset** codes expire after 15 minutes, and the reset form never reveals whether an email is registered.
 - **Rate limits** on sign-in, registration, password reset and the past-paper endpoints, and a daily allowance on
   every AI feature so no single account can run up the AI bill. See [Limits and quotas](#limits-and-quotas).
-- **Passwords** are hashed, a minimum strength is enforced, and signed-out sessions are revoked on the server.
+- **Passwords** are hashed, a minimum strength is enforced, signed-out sessions are revoked on the server, and a password
+  reset signs the account out everywhere.
 - **Upload size** is capped at 10 MB per file. Cross-origin requests are limited to the site's own origins.
 - **Accounts** can be suspended or banned from the admin panel.
 - **Analytics are first-party.** Events go to Arrow's own database, not a third-party tracker. Each browser gets a
-  random, anonymous visitor ID so the admin's own browsing can be kept apart from real visitors. It is not linked
-  to anything personal.
+  random visitor ID so the admin's own browsing can be kept apart from real visitors and repeat visits can be counted
+  once. It contains nothing personal, but events logged while signed in store it next to the account, so a browser that
+  has signed in can be tied to that account.
 
 ## Running it locally
 
@@ -331,9 +333,104 @@ Small things that are easy to trip over.
 - **Cache busting:** `index.html` loads `style.css?v=N` and `app.js?v=N`. Bump `N` on every change to either,
   or returning users keep the old file.
 - **Page paths:** a new page path must be added to both `TAB_PATHS` (`app.js`) and `APP_PAGE_PATHS` (`main.py`).
-- **Admin lists:** the admin email list exists twice, once in `main.py` (real access) and once in `app.js` (nav
-  button only), and they must match. A third list, `VISIT_ADMIN_EMAILS`, only decides which visits count as
-  "Admin" in the analytics.
+- **Admin lists:** `ADMIN_EMAILS` (`main.py`) controls access. `VISIT_ADMIN_EMAILS` (`main.py`) only decides which
+  visits count as "Admin" in the analytics. The frontend has no list of its own.
+
+**Admin panel: accounts and access**
+- **Who can open it:** the panel needs one of the two addresses in `ADMIN_EMAILS` (`main.py`). `VISIT_ADMIN_EMAILS` has
+  a third address, whose activity counts as "Admin" in the analytics but which gets a `403` on the panel itself.
+- **The browser only gets a flag:** sign-in and `/api/auth/me` return `is_admin`, which shows the nav button and opens
+  `/admin-panel`, so the admin addresses aren't in the public page source. The list in the panel's note comes from
+  `/admin/analytics`, which only admins can call. Faking the flag only reveals an empty panel, as the API checks for itself.
+- **Admin accounts are protected:** the panel can't ban, suspend, delete or set a password for an address in
+  `ADMIN_EMAILS`, so an admin can't lock themselves or the other admin out. Lifting an existing ban or suspension is
+  still allowed. Admins change their own password through *Forgot password*. The third analytics address isn't protected.
+- **Ban and suspend** are toggles that apply on the user's next request, even if they're already signed in. Banning
+  clears a suspension, and unbanning doesn't bring it back. A banned user can't be suspended until they're unbanned.
+- **Password resets end sessions:** Set PW and *Forgot password* both sign the account out on every device, using
+  `users.tokens_valid_after`. The user sees a sign-in prompt on their next page load. Set PW doesn't email them, so tell
+  them yourself.
+- **Delete** is permanent and also deletes that user's activity rows, so analytics totals can go down. Any signed-out
+  visits from their browsers stay, but they lose the link to the account and count as separate visitors.
+- **Refreshing:** user and analytics data load when the panel opens or when you press its refresh button. The
+  External/Admin switch only redraws what's already loaded.
+- **`/admin/debug`** has no button of its own. The panel uses it to show the masked database URL beside the user count,
+  and it also returns the number of pending password-reset codes.
+
+**Admin panel: university editor**
+- It's at `/admin.html`, linked from the top of the panel, and uses your Arrow sign-in, so there's no separate key.
+  Anyone can load the page itself, but without an admin sign-in it only shows a message and the API refuses them.
+
+**Admin panel: question banks**
+- **File types:** imports take a PDF, Markdown or plain text file of up to 10 MB. Images aren't accepted.
+- **Review before saving:** extraction saves nothing. You see every question, can correct an answer or untick a row, and
+  then press Import. Leaving the page before that discards the extraction, and the AI call has already been paid for.
+- **Check the flagged answers:** if the file has no mark scheme, Claude works out the answers and explanations itself,
+  and those rows are marked "AI answer: check this". Explanations can be edited only after import, through the API.
+- **Duplicates are skipped:** a question already in that subject's bank, ignoring case and spacing, can't be imported.
+  Two genuinely different questions with identical wording can't both be in one bank.
+- **Large files:** a file with too many questions can run out of AI output and fail with a message to split it. The
+  import is exempt from the daily AI allowance, so every upload costs API credit.
+- **Removing questions:** **Clear All** wipes a whole bank after one confirmation, with no undo. **Manage Topical Bank**
+  can rename or remove a subject, chapter or topic, but only for Topical Training; the panel's only removal option for
+  Mock Tests is Clear All. Weakness Practice questions are generated per user and aren't managed from the panel.
+
+**Admin panel: analytics**
+
+Visits and unique visitors:
+- A **visit** is one page load, so reloads count. Switching tabs inside the app doesn't.
+- **Unique visitors** works out who each page load belongs to and counts each person once, using the first rule that
+  applies:
+
+  | Page load | Belongs to |
+  |---|---|
+  | Signed in | That account |
+  | Signed out, on a browser that has only ever signed in to one account | That account, even if the sign-in came later |
+  | Signed out, on a browser with a visitor ID (never signed in, or used by several accounts) | That browser |
+  | Signed out, no visitor ID (before 26 Oct 2026, or storage blocked) | Nobody: not counted, and shown in a note on the card |
+
+- **Example:** Sara loads the site on a laptop signed in and then reloads, and loads it on a phone signed out
+  before signing in there later. A tablet that never signs in loads it twice. One more load has no visitor ID. That's
+  6 visits and 2 unique visitors (Sara and the tablet), with 1 visit that can't be identified.
+- **It's an estimate:** it recognises browsers and accounts, not people. Signed-out use of two devices, a new incognito
+  window, cleared browser data and bots all add extra visitors. People sharing a browser, and the visits with no ID,
+  mean some aren't counted.
+- **A shared computer** counts one visitor per account, plus one more if it also has signed-out visits. Accounts aren't
+  merged just because they used the same browser, so one school computer can't collapse its users into one person.
+- **Each period is counted on its own,** so someone who came in September and November counts once in all time.
+  External and Admin are counted separately too, so one person can appear in both.
+- **History:** visits have been logged since 1 Sep 2026 and visitor IDs since 26 Oct 2026, and nothing is backfilled.
+  Staging and production have separate databases, so their numbers are unrelated.
+
+External or Admin:
+- **The label isn't stored.** It's worked out each time the panel loads, using the visitor ID and account on each
+  event. A browser's first admin sign-in therefore moves its earlier signed-out activity from External to Admin, while
+  the stored rows and the ID itself stay the same.
+- **Shared browsers:** once an admin signs in on a browser, everything from that browser counts as Admin from then on,
+  including other people and other accounts. Only clearing that browser's data ends this.
+- **Separate sites:** browser storage is per site, so signing in as an admin on production doesn't label your visits
+  to staging.
+
+Other figures:
+- **Logged by the browser:** events are sent from the page, so anything that blocks the script goes uncounted. Simple
+  crawlers don't count, but bots that run JavaScript do.
+- **Events can be faked:** `/api/analytics/event` accepts events without signing in, and the visitor ID isn't verified.
+  This only affects the analytics, not anyone's permissions.
+- **Feature usage** adds up page opens and actions, so features that log actions score higher for the same traffic. The
+  HSC, SSC and A Level Advisors, Subject Analytics and the Scholarship Finder only log page opens; A Level transcript
+  uploads aren't logged. Site visits, opens of Overview, Profile and the Admin Panel, and `uni_search` aren't counted as
+  feature use. An event type with no name in `_FEATURE_EVENTS` (`main.py`) still appears, with a name made from its ID.
+- **Pie colours follow rank,** so a feature can change colour when you switch audience. The top five get a colour and
+  the rest share grey, because there are more features than colours that stay distinct.
+- **Top Universities Searched is misnamed:** it counts universities that appeared in University Checker *results*
+  (`uni_search` fires once per result), not names people typed.
+- **Geographic Distribution** comes from the signed-in user's profile when the event was logged, not their IP address.
+  Signed-out activity and profiles with no country aren't included, and older rows keep the old country if a user moves.
+- **Short lists:** Geographic Distribution and Top Universities show their top 12. Feature usage shows everything.
+- **Periods:** days are UTC, so a Bangladesh evening can land on the next day. The weekly pie uses Monday-start weeks
+  while the 8-week tiles are a rolling 56 days, so their totals can differ. Website Visits covers the periods shown on
+  it, while the Usage Analytics lists cover everything in the database.
+- **Empty pies:** the visit pies draw equal slices when there's no data, and only the tooltip says there are no visits.
 
 **Backend and deployment**
 - **Postgres driver:** `DATABASE_URL` is rewritten to `postgresql+psycopg2://` because SQLAlchemy 2.1+ defaults to
@@ -391,7 +488,7 @@ backend/
     data/                 # Bundled data (QS rankings, seed questions)
 frontend/
   index.html              # Single-page app shell (every page is a section)
-  admin.html              # Admin university-requirements editor
+  admin.html              # University-requirements editor
   js/app.js               # All client-side logic
   css/style.css
   img/, fonts/            # Logo, favicons, self-hosted loading-screen font

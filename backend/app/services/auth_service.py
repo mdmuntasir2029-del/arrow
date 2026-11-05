@@ -1,5 +1,6 @@
 import hashlib
 import os
+import time
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 from passlib.context import CryptContext
@@ -27,8 +28,9 @@ def verify_password(plain: str, hashed: str) -> bool:
 
 
 def create_token(user_id: int) -> str:
-    expire = datetime.now(timezone.utc) + timedelta(days=TOKEN_TTL_DAYS)
-    return jwt.encode({"sub": str(user_id), "exp": expire}, SECRET_KEY, algorithm=ALGORITHM)
+    now = datetime.now(timezone.utc)
+    expire = now + timedelta(days=TOKEN_TTL_DAYS)
+    return jwt.encode({"sub": str(user_id), "iat": now, "exp": expire}, SECRET_KEY, algorithm=ALGORITHM)
 
 
 def decode_token(token: str) -> int:
@@ -66,6 +68,20 @@ def _raise_if_revoked(token: str, db: Session) -> None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token")
 
 
+def end_all_sessions(user: User) -> None:
+    """Signs a user out everywhere: tokens issued before now stop working. The caller commits."""
+    user.tokens_valid_after = int(time.time())
+
+
+def _session_ended(token: str, user: User) -> bool:
+    if not user.tokens_valid_after:
+        return False
+    claims = jwt.get_unverified_claims(token)  # the signature was already checked by decode_token
+    # Tokens from before "iat" was added can only be dated from their expiry.
+    issued_at = claims.get("iat", claims["exp"] - TOKEN_TTL_DAYS * 86400)
+    return issued_at < user.tokens_valid_after
+
+
 def get_current_user(
     creds: HTTPAuthorizationCredentials = Depends(_bearer),
     db: Session = Depends(get_db),
@@ -77,6 +93,8 @@ def get_current_user(
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+    if _session_ended(creds.credentials, user):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token")
     if user.is_banned:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
                             detail="Your account has been banned. Please contact the admin for details.")
@@ -102,6 +120,7 @@ def get_optional_user(
     try:
         _raise_if_revoked(creds.credentials, db)
         user_id = decode_token(creds.credentials)
-        return db.query(User).filter(User.id == user_id).first()
+        user = db.query(User).filter(User.id == user_id).first()
+        return None if user and _session_ended(creds.credentials, user) else user
     except HTTPException:
         return None

@@ -177,6 +177,8 @@ class User(Base):
     city          = Column(String(100), nullable=True)
     is_banned     = Column(Boolean, default=False, nullable=False)
     is_suspended  = Column(Boolean, default=False, nullable=False)
+    # Unix time: sign-in tokens issued before this are rejected (see end_all_sessions).
+    tokens_valid_after = Column(Integer, nullable=True)
     created_at    = Column(DateTime(timezone=True), server_default=func.now())
 
     activity_logs = relationship("ActivityLog", back_populates="user", cascade="all, delete-orphan")

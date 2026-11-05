@@ -36,7 +36,7 @@ from app.schemas import (
     ScholarshipSchema, ScholarshipMatchRequest, ScholarshipMatchResponse,
     MockSubjectInfo, MockStartRequest, MockStartResponse, MockSubmitRequest, MockSubmitResponse,
     MockPerformanceResponse, MockFlashcardQuestion, MockWeaknessTestRequest,
-    MockQuestionSchema, MockQuestionCreate, MockQuestionBulkImportRequest, MockQuestionBulkImportResult, MockQuestionBulkDeleteResult,
+    MockQuestionSchema, MockQuestionCreate, MockQuestionBulkImportRequest, MockQuestionBulkImportResult, MockQuestionBulkDeleteResult, MockQuestionParsePreview, MockQuestionPreview,
     MockCategoryRenameRequest, MockCategoryRenameResult,
     AcademicRecordItem, AcademicProfileResponse, AcademicProfileReplaceRequest,
     ShareResponse, SharedResultResponse, SavedResultListItem, OverviewResponse, GradesOverviewResponse,
@@ -49,7 +49,7 @@ from app.services.notes_service import generate_questions_from_notes, check_shor
 from app.services.chat_service import chat_with_llm
 from app.services.scholarship_service import match_scholarships
 from app.services.mock_test_service import list_mock_subjects, list_mock_bank_subjects, start_mock_test, submit_mock_test, get_performance_summary, get_topical_flashcards, generate_weakness_test
-from app.services.auth_service import hash_password, verify_password, create_token, get_current_user, get_optional_user, get_current_token, revoke_token
+from app.services.auth_service import end_all_sessions, hash_password, verify_password, create_token, get_current_user, get_optional_user, get_current_token, revoke_token
 from app.services.ai_quota_service import ai_quota
 from app.services.email_service import send_otp_email, send_login_otp_email, send_email, build_scholarship_reminder_message, EmailDeliveryError
 from app.services.results_service import save_result, get_latest_result, list_results
@@ -102,6 +102,7 @@ def _run_column_migrations():
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS city VARCHAR(100)",
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS is_banned BOOLEAN NOT NULL DEFAULT FALSE",
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS is_suspended BOOLEAN NOT NULL DEFAULT FALSE",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS tokens_valid_after INTEGER",
             "ALTER TABLE university_entries ADD COLUMN IF NOT EXISTS website_url VARCHAR(500)",
             "ALTER TABLE scholarships ADD COLUMN IF NOT EXISTS deadline_note TEXT NOT NULL DEFAULT ''",
             "ALTER TABLE scholarships ADD COLUMN IF NOT EXISTS deadline_date TIMESTAMPTZ",
@@ -117,6 +118,7 @@ def _run_column_migrations():
             "ALTER TABLE users ADD COLUMN city TEXT",
             "ALTER TABLE users ADD COLUMN is_banned INTEGER NOT NULL DEFAULT 0",
             "ALTER TABLE users ADD COLUMN is_suspended INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE users ADD COLUMN tokens_valid_after INTEGER",
             "ALTER TABLE university_entries ADD COLUMN website_url TEXT",
             "ALTER TABLE scholarships ADD COLUMN deadline_note TEXT NOT NULL DEFAULT ''",
             "ALTER TABLE scholarships ADD COLUMN deadline_date TEXT",
@@ -890,7 +892,7 @@ def register(request: Request, body: RegisterRequest, db: Session = Depends(get_
     db.add(user)
     db.commit()
     db.refresh(user)
-    return AuthResponse(token=create_token(user.id), name=user.name, email=user.email)
+    return AuthResponse(token=create_token(user.id), name=user.name, email=user.email, is_admin=user.email in ADMIN_EMAILS)
 
 
 @app.post("/api/auth/login", response_model=LoginOtpRequiredResponse)
@@ -953,12 +955,12 @@ def login_verify(request: Request, body: LoginVerifyRequest, db: Session = Depen
         raise HTTPException(status_code=403, detail="Your account has been suspended. Please contact support.")
 
     _login_otp_store.pop(body.email, None)
-    return AuthResponse(token=create_token(user.id), name=user.name, email=user.email)
+    return AuthResponse(token=create_token(user.id), name=user.name, email=user.email, is_admin=user.email in ADMIN_EMAILS)
 
 
 @app.get("/api/auth/me", response_model=AuthResponse)
 def me(current_user: User = Depends(get_current_user)):
-    return AuthResponse(token="", name=current_user.name, email=current_user.email)
+    return AuthResponse(token="", name=current_user.name, email=current_user.email, is_admin=current_user.email in ADMIN_EMAILS)
 
 
 @app.post("/api/auth/logout")
@@ -1128,8 +1130,10 @@ def reset_password(request: Request, body: ResetPasswordRequest, db: Session = D
     if not user:
         raise HTTPException(status_code=404, detail="User not found.")
     user.password_hash = hash_password(body.new_password)
+    end_all_sessions(user)  # whoever knew the old password shouldn't stay signed in
     db.commit()
     _otp_store.pop(body.email, None)
+    _login_otp_store.pop(body.email, None)
     return {"message": "Password updated successfully."}
 
 
@@ -1146,10 +1150,17 @@ def list_users(db: Session = Depends(get_db), _: None = Depends(verify_admin_use
             "city": u.city or "",
             "is_banned": bool(u.is_banned),
             "is_suspended": bool(u.is_suspended),
+            "is_admin": u.email in ADMIN_EMAILS,
             "created_at": u.created_at.isoformat() if u.created_at else None,
         }
         for u in users
     ]
+
+
+def _refuse_for_admin_account(user: User, action: str):
+    """Stops an admin locking themselves or the other admin out of the panel."""
+    if user.email in ADMIN_EMAILS:
+        raise HTTPException(status_code=400, detail=f"Admin accounts can't be {action} from the admin panel.")
 
 
 @app.post("/admin/users/{user_id}/ban")
@@ -1157,6 +1168,8 @@ def toggle_ban(user_id: int, db: Session = Depends(get_db), _: None = Depends(ve
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
+    if not user.is_banned:  # lifting a ban stays allowed, so an existing one can be undone
+        _refuse_for_admin_account(user, "banned")
     user.is_banned = not user.is_banned
     if user.is_banned:
         user.is_suspended = False
@@ -1171,6 +1184,8 @@ def toggle_suspend(user_id: int, db: Session = Depends(get_db), _: None = Depend
         raise HTTPException(status_code=404, detail="User not found")
     if user.is_banned:
         raise HTTPException(status_code=400, detail="Cannot suspend a banned user. Unban first.")
+    if not user.is_suspended:
+        _refuse_for_admin_account(user, "suspended")
     user.is_suspended = not user.is_suspended
     db.commit()
     return {"id": user.id, "is_banned": bool(user.is_banned), "is_suspended": bool(user.is_suspended)}
@@ -1181,19 +1196,21 @@ def admin_set_password(user_id: int, body: AdminSetPasswordRequest, db: Session 
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
+    # Admins use Forgot password, which needs access to their own inbox.
+    _refuse_for_admin_account(user, "given a new password")
     user.password_hash = hash_password(body.new_password)
+    end_all_sessions(user)
     db.commit()
     return {"message": "Password updated."}
 
 
 @app.delete("/admin/users/{user_id}")
-def delete_user(user_id: int, db: Session = Depends(get_db), current_admin: User = Depends(verify_admin_user)):
+def delete_user(user_id: int, db: Session = Depends(get_db), _: User = Depends(verify_admin_user)):
     """Permanently deletes a user and their activity log. Irreversible."""
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
-    if user.id == current_admin.id:
-        raise HTTPException(status_code=400, detail="You cannot delete your own account.")
+    _refuse_for_admin_account(user, "deleted")
     # Delete dependent rows explicitly rather than relying on the DB having
     # the ON DELETE CASCADE constraint actually applied.
     db.query(ActivityLog).filter(ActivityLog.user_id == user_id).delete(synchronize_session=False)
@@ -1388,15 +1405,28 @@ def delete_mock_question(question_id: int, db: Session = Depends(get_db), _: Non
     db.commit()
 
 
+def _question_key(text: str) -> str:
+    """Compares questions ignoring case and spacing, which often differ between extractions."""
+    return " ".join((text or "").split()).casefold()
+
+
+def _existing_question_keys(db: Session, subject_code: str, kind: str) -> set:
+    rows = db.query(MockQuestion.question_text).filter(MockQuestion.subject_code == subject_code, MockQuestion.kind == kind)
+    return {_question_key(text) for (text,) in rows}
+
+
 def _bulk_import_mock_questions(db: Session, questions: List[MockQuestionCreate]) -> MockQuestionBulkImportResult:
     """
     Shared row-validation + insert logic for importing mock questions, used by
     both the manual JSON bulk-import endpoint and the auto-extract-from-file
     endpoint. Valid rows are still inserted even if other rows in the same
     batch fail — errors are collected per row (1-based index) instead of
-    aborting the whole import.
+    aborting the whole import. A question the bank already has is skipped and
+    counted, so importing the same file twice can't double it up.
     """
     valid_codes = {s.code for s in db.query(Subject.code).all()}
+    seen: Dict[tuple, set] = {}
+    duplicates = 0
     added = 0
     errors: List[str] = []
     for i, item in enumerate(questions, start=1):
@@ -1418,6 +1448,14 @@ def _bulk_import_mock_questions(db: Session, questions: List[MockQuestionCreate]
         if item.marks <= 0:
             errors.append(f"Row {i}: marks must be greater than 0")
             continue
+        bank = (item.subject_code, item.kind)
+        if bank not in seen:
+            seen[bank] = _existing_question_keys(db, *bank)
+        key = _question_key(item.question_text)
+        if key in seen[bank]:
+            duplicates += 1
+            continue
+        seen[bank].add(key)
         db.add(MockQuestion(
             subject_code=item.subject_code,
             kind=item.kind,
@@ -1434,7 +1472,7 @@ def _bulk_import_mock_questions(db: Session, questions: List[MockQuestionCreate]
         ))
         added += 1
     db.commit()
-    return MockQuestionBulkImportResult(added=added, errors=errors)
+    return MockQuestionBulkImportResult(added=added, errors=errors, duplicates=duplicates)
 
 
 @app.post("/admin/mock-questions/bulk", response_model=MockQuestionBulkImportResult)
@@ -1443,7 +1481,7 @@ def bulk_import_mock_questions(body: MockQuestionBulkImportRequest, db: Session 
     return _bulk_import_mock_questions(db, body.questions)
 
 
-@app.post("/admin/mock-questions/parse-file", response_model=MockQuestionBulkImportResult)
+@app.post("/admin/mock-questions/parse-file", response_model=MockQuestionParsePreview)
 async def parse_mock_questions_file(
     file: UploadFile = File(...),
     subject_code: str = Form(...),
@@ -1455,8 +1493,9 @@ async def parse_mock_questions_file(
 ):
     """
     Lets an admin upload a past-paper PDF or plain text/Markdown file; Claude
-    extracts its questions and they're imported directly using the same
-    row-validation as the manual JSON bulk import.
+    extracts its questions. Nothing is saved here: the admin reviews the preview
+    (answers Claude worked out itself and duplicates are flagged) and sends the
+    ones they keep to the bulk import endpoint.
     """
     ct = (file.content_type or "").lower()
     name = (file.filename or "").lower()
@@ -1486,11 +1525,12 @@ async def parse_mock_questions_file(
         # is digging through server logs.
         raise HTTPException(status_code=500, detail=f"Could not parse questions from this file: {e}")
 
-    questions: List[MockQuestionCreate] = []
+    questions: List[MockQuestionPreview] = []
     conversion_errors: List[str] = []
     for i, item in enumerate(parsed, start=1):
         try:
-            questions.append(MockQuestionCreate(
+            questions.append(MockQuestionPreview(
+                answer_from_ai=item.get("answer_source") != "document",
                 subject_code=subject_code,
                 kind=kind,
                 chapter=item.get("chapter", ""),
@@ -1507,9 +1547,12 @@ async def parse_mock_questions_file(
         except Exception:
             conversion_errors.append(f"Extracted question {i}: could not be converted to a valid question")
 
-    result = _bulk_import_mock_questions(db, questions)
-    result.errors = conversion_errors + result.errors
-    return result
+    seen = _existing_question_keys(db, subject_code, kind)
+    for question in questions:
+        key = _question_key(question.question_text)
+        question.duplicate = key in seen
+        seen.add(key)
+    return MockQuestionParsePreview(questions=questions, errors=conversion_errors)
 
 
 # ── Chat ──────────────────────────────────────────────────────────────────────
@@ -1702,7 +1745,11 @@ def get_analytics_summary(
             )[:20],
         }
 
-    return {"external": summary(not_(is_admin)), "admin": summary(is_admin)}
+    return {
+        "external": summary(not_(is_admin)),
+        "admin": summary(is_admin),
+        "admin_accounts": sorted(VISIT_ADMIN_EMAILS),  # sent to admins only, so the page source doesn't list them
+    }
 
 
 @app.get("/admin/analytics/visits", response_model=VisitAnalyticsResponse)

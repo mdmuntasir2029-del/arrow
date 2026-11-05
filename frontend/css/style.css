@@ -5594,6 +5594,22 @@ input::placeholder, textarea::placeholder { color: #94a3b8; opacity: 1; }
 .admin-audience-count { font-weight: 500; opacity: 0.8; }
 .admin-audience-note { margin-top: 8px; font-size: 0.8rem; color: var(--text-muted); }
 .admin-audience-tag { font-family: var(--font-primary); font-size: 0.85rem; font-weight: 500; color: var(--text-secondary); }
+.admin-import-summary { margin-bottom: 10px; line-height: 1.5; }
+.admin-import-list { max-height: 520px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-card); }
+.admin-import-row { display: flex; gap: 10px; padding: 12px; border-bottom: 1px solid var(--border-color); }
+.admin-import-row:last-child { border-bottom: 0; }
+.admin-import-row.is-duplicate { opacity: 0.55; }
+.admin-import-row > input[type="checkbox"] { flex: none; margin-top: 3px; }
+.admin-import-body { flex: 1; min-width: 0; }
+.admin-import-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; font-size: 0.76rem; color: var(--text-secondary); margin-bottom: 4px; }
+.admin-import-flag { font-weight: 600; color: #92400e; background: #fef3c7; border-radius: 6px; padding: 1px 7px; }
+.admin-import-text { white-space: pre-wrap; color: var(--text-primary); }
+.admin-import-options { margin-top: 4px; color: var(--text-secondary); }
+.admin-import-answer { display: block; margin-top: 8px; font-size: 0.76rem; font-weight: 600; color: var(--text-secondary); }
+.admin-import-answer input { display: block; width: 100%; margin-top: 3px; }
+.admin-import-explanation { margin-top: 6px; font-size: 0.76rem; color: var(--text-secondary); }
+.admin-import-actions { display: flex; gap: 8px; margin-top: 12px; }
+.admin-import-outcome { margin-top: 8px; }
 .admin-visit-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
 .admin-visit-stat { border: 1px solid var(--border-color); border-radius: 10px; padding: 12px 14px; }
 .admin-visit-stat strong { display: block; font-size: 1.5rem; line-height: 1.2; color: var(--text-primary); }

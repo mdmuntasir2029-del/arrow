@@ -385,7 +385,7 @@ let _routingFromHistory = false;  // true while applying a Back/Forward step —
 
 function _tabFromPath(pathname) {
     const tab = PATH_TABS[pathname.replace(/\/+$/, '')];
-    if (tab === 'admin' && !ADMIN_EMAILS.has(authLoad()?.email)) return 'home';
+    if (tab === 'admin' && !authLoad()?.is_admin) return 'home';
     if (tab === 'profile' && !authLoad()) return 'home';
     return tab || null;
 }
@@ -475,13 +475,7 @@ function _switchTabImmediate(tabName) {
     // Auto-load admin users when entering admin tab
     if (tabName === 'admin') {
         loadAdminUsers();
-        ['admin-mock-parse-subject', 'admin-mockbank-parse-subject'].forEach(id => {
-            const sel = document.getElementById(id);
-            if (sel && sel.options.length <= 1 && appState.subjects.length) {
-                sel.innerHTML = '<option value="">— select a subject —</option>' +
-                    appState.subjects.map(s => `<option value="${s.code}">${_esc(s.name)} (${s.code})</option>`).join('');
-            }
-        });
+        _populateAdminSubjectSelects();
         loadAdminTopicalManager();
     }
 
@@ -858,6 +852,18 @@ async function apiUpload(endpoint, file, extraFields = {}, withAuth = false, sig
 // ============================================================
 // Load Subjects
 // ============================================================
+// Runs on entering the admin tab and again once subjects load: opening /admin-panel
+// directly enters the tab before they've arrived.
+function _populateAdminSubjectSelects() {
+    ['admin-mock-parse-subject', 'admin-mockbank-parse-subject'].forEach(id => {
+        const sel = document.getElementById(id);
+        if (sel && sel.options.length <= 1 && appState.subjects.length) {
+            sel.innerHTML = '<option value="">— select a subject —</option>' +
+                appState.subjects.map(s => `<option value="${s.code}">${_esc(s.name)} (${s.code})</option>`).join('');
+        }
+    });
+}
+
 async function loadSubjects() {
     const subjects = await apiFetch('/api/subjects');
     if (!subjects) {
@@ -869,6 +875,7 @@ async function loadSubjects() {
     appState.subjects = subjects;
     populateSubjectDropdown();
     populateAdvisorSubjects();
+    _populateAdminSubjectSelects();
     // A Level subjects loaded from the same list (filtered by level === 'A' when needed)
 }
 
@@ -4694,12 +4701,11 @@ function renderJSCResults(gpa, subjectGrades) {
 buildSSCTable();
 buildJSCTable();
 
-// Verify stored JWT against the live DB on every page load.
-// If the DB was wiped (Railway redeploy without a volume) the token
-// is still cryptographically valid but the user row is gone — the
-// /api/auth/me endpoint returns 401 in that case.  Clear and re-show
-// the login prompt so the user knows to register again.
-(async function verifyAuthOnLoad() {
+// Checks the stored sign-in against the server on every page load: it may have ended (a
+// password reset, or the database was reset), and this is also where the admin flag comes
+// from. Called from DOMContentLoaded, not at the top level, because AUTH_KEY isn't declared
+// until further down this file and authLoad would quietly return null.
+async function _syncSessionOnLoad(openedAdminPage) {
     const auth = authLoad();
     if (!auth || !auth.token) return;
     try {
@@ -4709,14 +4715,23 @@ buildJSCTable();
         if (res.status === 401) {
             authClear();
             authUpdateUI();
-            // Open register panel so user can create a fresh account immediately
-            openModal('register');
-            const note = document.getElementById('register-error');
-            note.textContent = 'Your previous session expired (the server database was reset). Please create a new account to continue.';
+            openModal('login');
+            const note = document.getElementById('login-error');
+            note.textContent = 'You have been signed out. Please sign in again.';
             note.style.display = '';
+            return;
         }
+        if (!res.ok) return;
+        const { is_admin: isAdmin } = await res.json();
+        if (!!auth.is_admin !== isAdmin) {
+            authSave({ ...auth, is_admin: isAdmin });
+            authUpdateUI();
+        }
+        // Signed in before this flag existed: routing couldn't know yet, so it went to Overview.
+        if (isAdmin && openedAdminPage && appState.currentTab !== 'admin') enterApp('admin');
+        if (!isAdmin && appState.currentTab === 'admin') enterApp('home');
     } catch { /* network offline — leave auth as-is */ }
-})();
+}
 
 // ============================================================
 // University Checker — supplementary data & handlers
@@ -5151,7 +5166,6 @@ function resourceStore(type, name) {
 // Auth
 // ============================================================
 const AUTH_KEY = 'arrow_auth';
-const ADMIN_EMAILS = new Set(['auraboy161@gmail.com', 'mdmuntasir.2029@gmail.com']);
 
 function authSave(data) { localStorage.setItem(AUTH_KEY, JSON.stringify(data)); }
 function authLoad()     { try { return JSON.parse(localStorage.getItem(AUTH_KEY)); } catch { return null; } }
@@ -5168,7 +5182,7 @@ function authUpdateUI() {
         document.getElementById('auth-user-name').textContent  = data.name;
         document.getElementById('auth-user-email').textContent = data.email;
         document.getElementById('auth-avatar').textContent     = data.name.charAt(0).toUpperCase();
-        adminBtn.style.display = ADMIN_EMAILS.has(data.email) ? '' : 'none';
+        adminBtn.style.display = data.is_admin ? '' : 'none';
     } else {
         guestEl.style.display = '';
         userEl.style.display  = 'none';
@@ -5862,19 +5876,20 @@ async function loadAdminUsers() {
                         : '<span class="user-status-badge active">Active</span>';
                 const banLabel = u.is_banned ? 'Unban' : 'Ban';
                 const suspLabel = u.is_suspended ? 'Unsuspend' : 'Suspend';
+                const locked = u.is_admin ? 'disabled title="Admin accounts can\'t be changed from the panel"' : '';
                 return `<tr>
                     <td>${u.id}</td>
-                    <td>${u.name}</td>
-                    <td>${u.email}</td>
-                    <td>${u.country || '—'}</td>
-                    <td>${u.city || '—'}</td>
+                    <td>${_esc(u.name)}</td>
+                    <td>${_esc(u.email)}</td>
+                    <td>${_esc(u.country) || '—'}</td>
+                    <td>${_esc(u.city) || '—'}</td>
                     <td>${statusBadge}</td>
                     <td>${joined}</td>
                     <td class="admin-actions-cell">
-                        <button class="admin-act-btn ${u.is_banned ? 'act-unban' : 'act-ban'}" onclick="adminToggleBan(${u.id})">${banLabel}</button>
-                        <button class="admin-act-btn ${u.is_suspended ? 'act-unsuspend' : 'act-suspend'}" onclick="adminToggleSuspend(${u.id})" ${u.is_banned ? 'disabled' : ''}>${suspLabel}</button>
-                        <button class="admin-act-btn act-pw" onclick="adminSetPassword(${u.id}, '${u.name.replace(/'/g, "\\'").replace(/"/g, '\\"')}')">Set PW</button>
-                        <button class="admin-act-btn act-delete" onclick="adminDeleteUser(${u.id}, '${u.email.replace(/'/g, "\\'").replace(/"/g, '\\"')}')">Delete</button>
+                        <button class="admin-act-btn ${u.is_banned ? 'act-unban' : 'act-ban'}" onclick="adminToggleBan(${u.id})" ${u.is_banned ? '' : locked}>${banLabel}</button>
+                        <button class="admin-act-btn ${u.is_suspended ? 'act-unsuspend' : 'act-suspend'}" onclick="adminToggleSuspend(${u.id})" ${u.is_banned ? 'disabled' : u.is_suspended ? '' : locked}>${suspLabel}</button>
+                        <button class="admin-act-btn act-pw" onclick="adminSetPassword(${u.id}, ${_esc(JSON.stringify(u.name))})" ${locked}>Set PW</button>
+                        <button class="admin-act-btn act-delete" onclick="adminDeleteUser(${u.id}, ${_esc(JSON.stringify(u.email))})" ${locked}>Delete</button>
                     </td>
                 </tr>`;
             }).join('');
@@ -5917,6 +5932,13 @@ function _renderAdminAnalytics(audience) {
     document.querySelectorAll('[data-audience-tag]').forEach(el => {
         el.textContent = audience === 'admin' ? '— Admin' : '— External visitors';
     });
+
+    if (_adminAnalyticsData?.admin_accounts) {
+        const names = _adminAnalyticsData.admin_accounts;
+        const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names.join('');
+        document.getElementById('admin-audience-note').textContent =
+            `Admin = ${list}, including visits made signed out from any browser that has signed in to one of those accounts. Everyone else counts as an external visitor.`;
+    }
 
     const ad = _adminAnalyticsData?.[audience];
     if (ad) {
@@ -6056,6 +6078,108 @@ function _renderVisitsPieChart(canvasId, buckets, existingChart) {
 
 document.getElementById('admin-refresh-btn').addEventListener('click', loadAdminUsers);
 
+// Extraction saves nothing: the admin checks the questions here first, can correct an
+// answer or untick a row, and only then do they go into the bank. Duplicates can't be
+// ticked, because the import would skip them anyway.
+function _renderImportPreview(resultEl, data, fileInput) {
+    const questions = data.questions || [];
+    const errorsHtml = data.errors?.length
+        ? `<br><span style="color:#f87171">${data.errors.length} couldn't be read:</span>` +
+          `<ul style="margin:6px 0 0 18px">${data.errors.map(e => `<li>${_esc(e)}</li>`).join('')}</ul>`
+        : '';
+    if (!questions.length) {
+        resultEl.innerHTML = `<span style="color:#f87171">No questions were found in this file.</span>${errorsHtml}`;
+        return;
+    }
+
+    const fromAi = questions.filter(q => q.answer_from_ai && !q.duplicate).length;
+    const dupes = questions.filter(q => q.duplicate).length;
+    const notes = [
+        fromAi ? `<strong>${fromAi}</strong> answer${fromAi === 1 ? '' : 's'} worked out by AI, with no mark scheme to back ${fromAi === 1 ? 'it' : 'them'}: please check these.` : '',
+        dupes ? `<strong>${dupes}</strong> already in this bank, so left out.` : '',
+    ].filter(Boolean).join(' ');
+
+    const optionsHtml = q => {
+        let options = {};
+        try { options = JSON.parse(q.options_json || '{}') || {}; } catch {}
+        return Object.entries(options).map(([k, v]) => `<div>${_esc(k)}. ${_esc(v)}</div>`).join('');
+    };
+    const rowsHtml = questions.map((q, i) => `
+        <div class="admin-import-row${q.duplicate ? ' is-duplicate' : ''}">
+            <input type="checkbox" data-import-tick="${i}" aria-label="Import question ${i + 1}" ${q.duplicate ? 'disabled' : 'checked'}>
+            <div class="admin-import-body">
+                <div class="admin-import-meta">
+                    <span>${i + 1}. ${_esc(q.chapter)}${q.topic ? ` › ${_esc(q.topic)}` : ''} · ${q.marks} mark${q.marks === 1 ? '' : 's'}</span>
+                    ${q.duplicate ? '<span class="admin-import-flag">Already in bank</span>' : q.answer_from_ai ? '<span class="admin-import-flag">AI answer: check this</span>' : ''}
+                </div>
+                <div class="admin-import-text">${_esc(q.question_text)}</div>
+                <div class="admin-import-options">${optionsHtml(q)}</div>
+                <label class="admin-import-answer">Answer
+                    <input type="text" class="styled-select" data-import-answer="${i}" value="${_esc(q.correct_answer)}" ${q.duplicate ? 'disabled' : ''}>
+                </label>
+                ${q.explanation ? `<div class="admin-import-explanation">${_esc(q.explanation)}</div>` : ''}
+            </div>
+        </div>`).join('');
+
+    resultEl.innerHTML = `
+        <div class="admin-import-summary"><strong>${questions.length}</strong> question${questions.length === 1 ? '' : 's'} extracted. Nothing has been saved yet. ${notes}${errorsHtml}</div>
+        <div class="admin-import-list">${rowsHtml}</div>
+        <div class="admin-import-actions">
+            <button type="button" class="btn btn-primary" data-import-confirm></button>
+            <button type="button" class="btn btn-secondary" data-import-discard>Discard</button>
+        </div>
+        <div class="admin-import-outcome"></div>`;
+
+    const confirmBtn = resultEl.querySelector('[data-import-confirm]');
+    const outcomeEl = resultEl.querySelector('.admin-import-outcome');
+    const ticked = () => [...resultEl.querySelectorAll('[data-import-tick]:checked')].map(el => Number(el.dataset.importTick));
+    const updateCount = () => {
+        const n = ticked().length;
+        confirmBtn.textContent = `Import ${n} question${n === 1 ? '' : 's'}`;
+        confirmBtn.disabled = n === 0;
+    };
+    updateCount();
+    resultEl.querySelector('.admin-import-list').addEventListener('change', e => {
+        if (e.target.matches('[data-import-tick]')) updateCount();
+    });
+    resultEl.querySelector('[data-import-discard]').addEventListener('click', () => { resultEl.innerHTML = ''; });
+
+    confirmBtn.addEventListener('click', async () => {
+        const answerOf = i => resultEl.querySelector(`[data-import-answer="${i}"]`).value.trim();
+        const indexes = ticked();
+        if (indexes.some(i => !answerOf(i))) {
+            outcomeEl.innerHTML = '<span style="color:#f87171">Every ticked question needs an answer.</span>';
+            return;
+        }
+        const auth = authLoad();
+        if (!auth?.token) return;
+        confirmBtn.disabled = true;
+        try {
+            const res = await fetch('/admin/mock-questions/bulk', {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${auth.token}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ questions: indexes.map(i => {
+                    const { answer_from_ai, duplicate, ...question } = questions[i];
+                    return { ...question, correct_answer: answerOf(i) };
+                }) }),
+            });
+            const out = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(typeof out.detail === 'string' ? out.detail : 'Import failed.');
+            resultEl.innerHTML =
+                `<strong style="color:#34d399">${out.added} question${out.added === 1 ? '' : 's'} added.</strong>` +
+                (out.duplicates ? ` ${out.duplicates} skipped as already in the bank.` : '') +
+                (out.errors.length
+                    ? `<br><span style="color:#f87171">${out.errors.length} error${out.errors.length === 1 ? '' : 's'}:</span>` +
+                      `<ul style="margin:6px 0 0 18px">${out.errors.map(e => `<li>${_esc(e)}</li>`).join('')}</ul>`
+                    : '');
+            fileInput.value = '';
+        } catch (err) {
+            outcomeEl.innerHTML = `<span style="color:#f87171">${_esc(err.message)}</span>`;
+            confirmBtn.disabled = false;
+        }
+    });
+}
+
 // Shared by both admin question-import cards (Topical and Mock Test banks) —
 // same upload/extract flow, differing only in which bank the imported rows
 // land in (idPrefix selects the DOM elements, kind is sent to the backend).
@@ -6087,7 +6211,7 @@ function _wireMockImportCard(idPrefix, kind) {
         }
 
         btn.disabled = true;
-        btn.innerHTML = '<span class="loader"></span><span>Extracting & importing…</span>';
+        btn.innerHTML = '<span class="loader"></span><span>Extracting…</span>';
         try {
             const formData = new FormData();
             formData.append('file', file);
@@ -6106,19 +6230,13 @@ function _wireMockImportCard(idPrefix, kind) {
                 resultEl.innerHTML = `<span style="color:#f87171">${_esc(data.detail || 'Extraction failed.')}</span>`;
                 return;
             }
-            resultEl.innerHTML =
-                `<strong style="color:#34d399">${data.added} question${data.added !== 1 ? 's' : ''} added.</strong>` +
-                (data.errors.length
-                    ? `<br><span style="color:#f87171">${data.errors.length} error${data.errors.length !== 1 ? 's' : ''}:</span>` +
-                      `<ul style="margin:6px 0 0 18px">${data.errors.map(e => `<li>${_esc(e)}</li>`).join('')}</ul>`
-                    : '');
-            fileInput.value = '';
+            _renderImportPreview(resultEl, data, fileInput);
         } catch (err) {
             console.error('Mock question file parse failed', err);
             resultEl.innerHTML = '<span style="color:#f87171">Extraction failed — please try again.</span>';
         } finally {
             btn.disabled = false;
-            btn.innerHTML = '<i data-lucide="sparkles"></i><span>Extract & Import Questions</span>';
+            btn.innerHTML = '<i data-lucide="sparkles"></i><span>Extract Questions</span>';
             lucide.createIcons();
         }
     });
@@ -6335,7 +6453,7 @@ async function adminSetPassword(userId, userName) {
             body: JSON.stringify({ new_password: newPw }),
         });
         if (!res.ok) throw new Error((await res.json()).detail || 'Request failed');
-        alert('Password updated successfully.');
+        alert('Password updated. They have been signed out on every device and need the new password to sign in.');
     } catch (err) { alert('Error: ' + err.message); }
 }
 
@@ -6793,6 +6911,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Opened (or refreshed) on a page's own URL, e.g. /past-papers — go straight to it.
     // Unknown, admin-only or sign-in-only paths fall back to the canonical URL of where we land.
+    const openedAdminPage = window.location.pathname.replace(/\/+$/, '') === TAB_PATHS.admin;
     const initialTab = _tabFromPath(window.location.pathname);
     if (initialTab) {
         _routingFromHistory = true;
@@ -6802,6 +6921,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     } else if (window.location.pathname !== '/') {
         history.replaceState(null, '', '/');
     }
+    _syncSessionOnLoad(openedAdminPage);
     loadAcademicProfileFromServer();
     loadHomeOverview();
     const copyrightYearEl = document.getElementById('app-copyright-year');

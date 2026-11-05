@@ -403,6 +403,15 @@ class MockQuestionBulkImportRequest(BaseModel):
 class MockQuestionBulkImportResult(BaseModel):
     added: int
     errors: List[str]
+    duplicates: int = 0            # rows skipped because the bank already has that question
+
+class MockQuestionPreview(MockQuestionCreate):
+    answer_from_ai: bool = True    # no mark scheme backed this answer, so a person should check it
+    duplicate: bool = False        # already in this bank, or repeated earlier in the same file
+
+class MockQuestionParsePreview(BaseModel):
+    questions: List[MockQuestionPreview]
+    errors: List[str]
 
 class MockQuestionBulkDeleteResult(BaseModel):
     deleted: int
@@ -453,6 +462,7 @@ class AuthResponse(BaseModel):
     token: str
     name: str
     email: str
+    is_admin: bool = False         # shows the admin nav; the admin API still checks for itself
 
 class ForgotPasswordRequest(BaseModel):
     email: EmailStr

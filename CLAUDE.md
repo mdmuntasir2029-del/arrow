@@ -116,9 +116,10 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
     - O Level grade thresholds only exist from about 2015 onwards.
   - **Subject list:** `PP_SUBJECTS` in `app.js` is a verified list of 106 subjects, separate from the 48 advisor
     subjects in the database.
-- **Admin lists** (three of them, kept separate on purpose):
-  - `ADMIN_EMAILS` in `main.py` gates the admin panel and admin API.
-  - `ADMIN_EMAILS` in `app.js` only shows or hides the nav button. Keep it the same as the backend list.
+- **Admin lists** (two of them, kept separate on purpose, and both only in the backend so the public page source
+  doesn't reveal the addresses):
+  - `ADMIN_EMAILS` in `main.py` gates the admin panel and admin API. The frontend gets an `is_admin` flag from sign-in
+    and `/api/auth/me`, which only shows the nav button and opens the page. Don't add an email list to `app.js`.
   - `VISIT_ADMIN_EMAILS` in `main.py` only decides which activity counts as "Admin" rather than "External" in the
     analytics. It also covers signed-out events from any browser (`activity_logs.visitor_id`) that has ever signed
     in to one of those accounts.

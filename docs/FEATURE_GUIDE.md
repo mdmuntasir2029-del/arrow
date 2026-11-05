@@ -310,7 +310,8 @@ detailed report card as a PNG that you can keep or send to a parent, teacher or 
 
 Opened from **Admin Panel** in the sidebar, which only admins see.
 
-- **Users:** every registered account, with actions to **ban**, **suspend**, **set a password** or **delete** a user.
+- **Users:** every registered account, with actions to **ban**, **suspend**, **set a password** or **delete** a user. Setting
+  a password signs that user out on every device. Admin accounts can't be changed from here.
 - **Usage Analytics and Website Visits.** A switch at the top chooses **External visitors** or **Admin**, so the team's own
   testing never inflates the real numbers:
   - *Usage Analytics* shows feature usage, geographic distribution and the most-searched universities. Feature usage lists
@@ -321,11 +322,15 @@ Opened from **Admin Panel** in the sidebar, which only admins see.
     signed in to the same account as one person; a browser that has never signed in counts as one, so it's an estimate.
   - **Admin** activity covers the team's accounts, including visits made while signed out from any browser that has
     signed in to one of them.
-- **Question banks:** import questions for **Topical Training** or **Mock Tests** by uploading a paper (image or PDF).
-  AI extracts the questions, which can then be bulk-imported. **Manage Topical Bank** renames chapters and topics and
-  bulk-deletes questions.
-- **University requirements editor** (`/admin.html`): add, edit and remove the university entries used by the advisors
-  and the University Checker.
+- **Question banks:** import questions for **Topical Training** or **Mock Tests** by uploading a paper (PDF, Markdown or
+  plain text). AI extracts the questions and shows them for review: correct an answer or untick a question, then import.
+  Answers the AI worked out without a mark scheme are flagged, and questions already in the bank are left out. **Manage
+  Topical Bank** renames chapters and topics and bulk-deletes questions.
+- **University requirements editor** (`/admin.html`, linked from the top of the panel): add, edit and remove the university
+  entries used by the advisors and the University Checker.
+
+How the numbers are counted, and the panel's other quirks, are in the README under
+[Known quirks and gotchas](../README.md#known-quirks-and-gotchas).
 
 ---
 

@@ -31,7 +31,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7/css/flag-icons.min.css">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="/css/style.css?v=81">
+    <link rel="stylesheet" href="/css/style.css?v=82">
 </head>
 <body>
     <!-- Loading screen — shown on every visit/refresh until the page has
@@ -1899,9 +1899,12 @@
                             <i data-lucide="shield" style="width:22px;height:22px;color:var(--accent)"></i>
                             <h3 class="card-title" style="margin:0">Admin Panel</h3>
                         </div>
-                        <button class="btn btn-ghost" id="admin-refresh-btn" title="Refresh">
-                            <i data-lucide="refresh-cw" style="width:14px;height:14px"></i>
-                        </button>
+                        <div style="display:flex;align-items:center;gap:8px">
+                            <a class="btn btn-secondary" href="/admin.html" style="text-decoration:none">University editor</a>
+                            <button class="btn btn-ghost" id="admin-refresh-btn" title="Refresh">
+                                <i data-lucide="refresh-cw" style="width:14px;height:14px"></i>
+                            </button>
+                        </div>
                     </div>
                     <div id="admin-error" class="error-msg" style="display:none;margin-bottom:12px"></div>
                     <div id="admin-users-wrap" style="display:none">
@@ -1932,7 +1935,7 @@
                         <button type="button" class="pp-mode active" data-audience="external" role="tab" aria-selected="true"><i data-lucide="users"></i>External visitors <span class="admin-audience-count" id="aud-count-external"></span></button>
                         <button type="button" class="pp-mode" data-audience="admin" role="tab" aria-selected="false"><i data-lucide="shield-check"></i>Admin <span class="admin-audience-count" id="aud-count-admin"></span></button>
                     </div>
-                    <p class="admin-audience-note">Admin = mdmuntasir.2029@gmail.com, zamanmuhammadmuntasir@gmail.com and auraboy161@gmail.com, including visits made signed out from any browser that has signed in to one of those accounts. Everyone else counts as an external visitor.</p>
+                    <p class="admin-audience-note" id="admin-audience-note"></p>
                 </div>
 
                 <!-- Analytics Summary Card -->
@@ -2002,8 +2005,8 @@
                     </div>
                     <p style="color:var(--text-secondary);font-size:.82rem;margin-bottom:12px">
                         Upload a past paper as PDF, Markdown, or plain text and Claude extracts every question —
-                        MCQ options, correct answer, explanation, chapter, topic, and marks — and imports it straight
-                        into the Topical Training bank. Valid rows are imported even if others in the batch fail.
+                        MCQ options, correct answer, explanation, chapter, topic, and marks. You review them before
+                        anything goes into the Topical Training bank.
                     </p>
 
                     <div style="background:var(--bg-tertiary);border:1px solid var(--border-color);border-radius:10px;padding:14px">
@@ -2016,7 +2019,7 @@
                         <input type="text" id="admin-mock-parse-source" class="styled-select" style="width:100%;margin-bottom:10px" placeholder="Source citation (optional), e.g. 4024/12 May/June 2023">
                         <input type="file" id="admin-mock-parse-file-input" class="styled-file-input" accept=".pdf,.md,.markdown,.txt,application/pdf,text/plain,text/markdown" style="width:100%;margin-bottom:10px">
                         <button class="btn btn-primary" id="admin-mock-parse-btn">
-                            <i data-lucide="sparkles"></i><span>Extract & Import Questions</span>
+                            <i data-lucide="sparkles"></i><span>Extract Questions</span>
                         </button>
                         <div id="admin-mock-parse-result" style="margin-top:10px;font-size:.82rem"></div>
                     </div>
@@ -2068,7 +2071,7 @@
                         <input type="text" id="admin-mockbank-parse-source" class="styled-select" style="width:100%;margin-bottom:10px" placeholder="Source citation (optional), e.g. 4024/12 May/June 2023">
                         <input type="file" id="admin-mockbank-parse-file-input" class="styled-file-input" accept=".pdf,.md,.markdown,.txt,application/pdf,text/plain,text/markdown" style="width:100%;margin-bottom:10px">
                         <button class="btn btn-primary" id="admin-mockbank-parse-btn">
-                            <i data-lucide="sparkles"></i><span>Extract & Import Questions</span>
+                            <i data-lucide="sparkles"></i><span>Extract Questions</span>
                         </button>
                         <div id="admin-mockbank-parse-result" style="margin-top:10px;font-size:.82rem"></div>
                     </div>
@@ -2919,6 +2922,6 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=102"></script>
+    <script src="/js/app.js?v=103"></script>
 </body>
 </html>

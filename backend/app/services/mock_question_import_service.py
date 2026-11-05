@@ -20,6 +20,8 @@ If not, determine the correct answer yourself using your own Cambridge syllabus 
 leave it blank or guess randomly.
 - Write a concise explanation: for MCQ, why the correct answer is right (and briefly why the others are \
 wrong); for Structured, the key marking points a full-marks answer should hit.
+- Set answer_source to "document" only if the answer came from an answer key or mark scheme in the document, \
+or to "ai" if you determined it yourself. An admin reviews every "ai" answer, so never mark a guess as "document".
 - Assign TWO levels of topic, not one — students browse a chapter, then narrow to a specific sub-topic \
 within it, so don't make everything equally granular:
   - "chapter": the broad, official Cambridge syllabus unit this question belongs to, e.g. "Measurement and \
@@ -36,7 +38,7 @@ isn't actually in the document. Respond with ONLY a valid JSON array (no markdow
 prose), each item shaped exactly like:
 {"chapter":"<broad syllabus unit>","topic":"<specific sub-topic>","question_type":"MCQ"|"Structured",
  "question_text":"<verbatim text>","options":{"A":"...","B":"...","C":"...","D":"..."}|null,
- "correct_answer":"<answer>","explanation":"<explanation>","marks":<integer>}"""
+ "correct_answer":"<answer>","answer_source":"document"|"ai","explanation":"<explanation>","marks":<integer>}"""
 
 
 def parse_mock_questions_from_file(file_bytes: bytes, filename: str, content_type: str) -> List[Dict[str, Any]]:
