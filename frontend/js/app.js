@@ -5924,13 +5924,14 @@ function _renderAdminAnalytics(audience) {
         const fmt = (label, count) =>
             `<div style="display:flex;justify-content:space-between;gap:8px"><span>${_esc(label)}</span><strong>${count}</strong></div>`;
         const none = '<span style="color:var(--text-muted)">No data yet</span>';
-        document.getElementById('analytics-feature-list').innerHTML =
-            (ad.feature_usage || []).slice(0, 12).map(x => fmt(x.event, x.count)).join('') || none;
+        _renderFeatureUsage(ad.feature_usage || []);
         document.getElementById('analytics-geo-list').innerHTML =
             (ad.geo_distribution || []).slice(0, 12).map(x => fmt(x.country, x.count)).join('') || none;
         document.getElementById('analytics-uni-list').innerHTML =
             (ad.top_universities || []).slice(0, 12).map(x => fmt(x.name, x.count)).join('') || none;
-        document.getElementById('analytics-total').textContent = `Total tracked events: ${ad.total_events ?? 0}`;
+        const featureUses = (ad.feature_usage || []).reduce((sum, f) => sum + f.count, 0);
+        document.getElementById('analytics-total').textContent =
+            `Total tracked events: ${ad.total_events ?? 0}, of which ${featureUses} are feature use. The rest are site visits, opening Overview, Profile or the Admin Panel, and university result lookups.`;
     }
 
     const vd = _adminVisitsData?.[audience];
@@ -5944,6 +5945,75 @@ function _renderAdminAnalytics(audience) {
 
 document.querySelectorAll('#admin-audience .pp-mode').forEach(b =>
     b.addEventListener('click', () => _renderAdminAnalytics(b.dataset.audience)));
+
+let _adminFeatureChart = null;
+
+// Validated for colour-blind separation on the white card (dataviz validate_palette.js).
+// Two slices fall below 3:1 on white, so the list beside the pie always carries names and numbers.
+const _FEATURE_PIE_COLORS = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#6250d6'];
+const _FEATURE_PIE_OTHER = '#cbd5e1';
+
+// The list doubles as the pie's legend and shows every feature; the pie shows the top five
+// and folds the rest into one neutral slice so it stays readable.
+function _renderFeatureUsage(features) {
+    const list = document.getElementById('analytics-feature-list');
+    const wrap = document.getElementById('analytics-feature-pie-wrap');
+    const canvas = document.getElementById('analytics-feature-pie');
+    if (_adminFeatureChart) { _adminFeatureChart.destroy(); _adminFeatureChart = null; }
+
+    if (!features.length) {
+        wrap.style.display = 'none';
+        list.innerHTML = '<span style="color:var(--text-muted)">No data yet</span>';
+        return;
+    }
+
+    const total = features.reduce((sum, f) => sum + f.count, 0);
+    const pct = n => {
+        const p = n / total * 100;
+        return p > 0 && p < 1 ? '<1%' : `${Math.round(p)}%`;
+    };
+    const top = features.slice(0, _FEATURE_PIE_COLORS.length);
+    const rest = features.slice(_FEATURE_PIE_COLORS.length);
+    const slices = top.map((f, i) => ({ label: f.feature, count: f.count, color: _FEATURE_PIE_COLORS[i] }));
+    if (rest.length) {
+        slices.push({
+            label: rest.length === 1 ? rest[0].feature : `Other (${rest.length} features)`,
+            count: rest.reduce((sum, f) => sum + f.count, 0),
+            color: _FEATURE_PIE_OTHER,
+        });
+    }
+
+    list.innerHTML = features.map((f, i) => `
+        <div class="admin-feature-row">
+            <span class="admin-feature-swatch" style="background:${_FEATURE_PIE_COLORS[i] || _FEATURE_PIE_OTHER}"></span>
+            <span class="admin-feature-name">${_esc(f.feature)}
+                <small>${f.breakdown.map(b => `${b.count} ${_esc(b.action)}`).join(' · ')}</small>
+            </span>
+            <strong>${f.count}</strong>
+            <span class="admin-feature-pct">${pct(f.count)}</span>
+        </div>`).join('');
+
+    wrap.style.display = '';
+    canvas.setAttribute('aria-label', `Most used features: ${slices.map(s => `${s.label} ${pct(s.count)}`).join(', ')}`);
+    _adminFeatureChart = new Chart(canvas, {
+        type: 'pie',
+        data: {
+            labels: slices.map(s => s.label),
+            datasets: [{
+                data: slices.map(s => s.count),
+                backgroundColor: slices.map(s => s.color),
+                borderColor: '#ffffff',
+                borderWidth: 2,
+            }],
+        },
+        options: {
+            plugins: {
+                legend: { display: false },
+                tooltip: { callbacks: { label: ctx => `${slices[ctx.dataIndex].count} use${slices[ctx.dataIndex].count === 1 ? '' : 's'} (${pct(slices[ctx.dataIndex].count)})` } },
+            },
+        },
+    });
+}
 
 let _adminVisitsDailyChart = null;
 let _adminVisitsWeeklyChart = null;

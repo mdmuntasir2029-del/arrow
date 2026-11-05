@@ -313,7 +313,9 @@ Opened from **Admin Panel** in the sidebar, which only admins see.
 - **Users:** every registered account, with actions to **ban**, **suspend**, **set a password** or **delete** a user.
 - **Usage Analytics and Website Visits.** A switch at the top chooses **External visitors** or **Admin**, so the team's own
   testing never inflates the real numbers:
-  - *Usage Analytics* shows feature usage, geographic distribution and the most-searched universities.
+  - *Usage Analytics* shows feature usage, geographic distribution and the most-searched universities. Feature usage lists
+    each feature by name, with its total and what made it up (page opens, searches, uploads and so on), plus a pie chart of
+    the most used features.
   - *Website Visits* shows pie charts of visits per day (last 7 days) and per week (last 8 weeks).
   - **Admin** activity covers the team's accounts, including visits made while signed out from any browser that has
     signed in to one of them.

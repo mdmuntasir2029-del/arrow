@@ -1577,6 +1577,80 @@ def _admin_activity_filter(db: Session):
     )
 
 
+# How raw analytics events read in the admin panel: event -> (feature as named in the
+# nav, what its count means). A feature's total adds up its page opens and these actions.
+_FEATURE_EVENTS = {
+    "chat_message": ("Arrow AI Chat", "messages sent"),
+    "script_upload": ("Scripted", "scripts uploaded"),
+    "transcript_upload": ("O Level Advisor", "transcripts uploaded"),
+    "notes_quiz_generated": ("Notes → Questions", "quizzes generated"),
+    "past_paper_search": ("Past Papers", "searches"),
+    "past_paper_browse": ("Past Papers", "browses"),
+    "past_paper_view": ("Past Papers", "papers viewed"),
+    "uni_checker_search": ("University Checker", "searches"),
+    "mock_test_submitted": ("Test Yourself", "tests submitted"),
+}
+# Tab ids don't match the visible names (ssc-advisor is the HSC Advisor, for one).
+_FEATURE_TABS = {
+    "dashboard": "Subject Analytics",
+    "subject-detail": "Subject Analytics",
+    "advisor": "O Level Advisor",
+    "al-advisor": "A Level Advisor",
+    "diagnostics": "Scripted",
+    "notes-quiz": "Notes → Questions",
+    "past-papers": "Past Papers",
+    "ssc-advisor": "HSC Advisor",
+    "new-ssc-advisor": "SSC Advisor",
+    "uni-checker": "University Checker",
+    "scholarships": "Scholarship Finder",
+    "mocktests": "Test Yourself",
+}
+# Not feature use. site_visit has its own card; uni_search is logged once per university in
+# a result list, so it would inflate University Checker (it feeds Top Universities instead).
+_NON_FEATURE_EVENTS = frozenset({"site_visit", "uni_search"})
+_NON_FEATURE_TABS = frozenset({"home", "profile", "admin"})
+
+
+def _feature_usage(event_counts, tab_visit_counts) -> list:
+    """Group raw (event_type, n) and (tab_visit event_data, n) rows into named features, most used first."""
+    import json as _json
+
+    features: Dict[str, Dict[str, int]] = {}
+
+    def add(feature: str, action: str, n: int):
+        actions = features.setdefault(feature, {})
+        actions[action] = actions.get(action, 0) + n
+
+    for event, n in event_counts:
+        if not event or event == "tab_visit" or event in _NON_FEATURE_EVENTS:
+            continue
+        # An event added later still shows up, just with a plainer name, until it's mapped above.
+        feature, action = _FEATURE_EVENTS.get(event, (event.replace("_", " ").capitalize(), "uses"))
+        add(feature, action, n)
+
+    for data, n in tab_visit_counts:
+        try:
+            tab = _json.loads(data or "{}").get("detail")
+        except Exception:
+            continue
+        if not tab or tab in _NON_FEATURE_TABS:
+            continue
+        add(_FEATURE_TABS.get(tab, str(tab).replace("-", " ").title()), "page opens", n)
+
+    usage = [
+        {
+            "feature": feature,
+            "count": sum(actions.values()),
+            "breakdown": [
+                {"action": a, "count": c}
+                for a, c in sorted(actions.items(), key=lambda x: (-x[1], x[0]))
+            ],
+        }
+        for feature, actions in features.items()
+    ]
+    return sorted(usage, key=lambda x: (-x["count"], x["feature"]))
+
+
 @app.get("/admin/analytics")
 def get_analytics_summary(
     db: Session = Depends(get_db),
@@ -1593,6 +1667,13 @@ def get_analytics_summary(
             .filter(audience)
             .group_by(ActivityLog.event_type)
             .order_by(desc("cnt"))
+            .all()
+        )
+        # Grouped on the raw JSON, so one row per tab rather than one per visit.
+        tab_visits = (
+            db.query(ActivityLog.event_data, func.count(ActivityLog.id))
+            .filter(audience, ActivityLog.event_type == "tab_visit")
+            .group_by(ActivityLog.event_data)
             .all()
         )
         geo_dist = (
@@ -1613,7 +1694,7 @@ def get_analytics_summary(
                 pass
         return {
             "total_events": db.query(func.count(ActivityLog.id)).filter(audience).scalar(),
-            "feature_usage": [{"event": e, "count": c} for e, c in feature_usage],
+            "feature_usage": _feature_usage(feature_usage, tab_visits),
             "geo_distribution": [{"country": c, "count": n} for c, n in geo_dist],
             "top_universities": sorted(
                 [{"name": n, "count": c} for n, c in uni_counts.items()],

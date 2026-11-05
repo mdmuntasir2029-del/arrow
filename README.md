@@ -89,7 +89,7 @@ A step-by-step guide to every page is in **[`docs/FEATURE_GUIDE.md`](docs/FEATUR
 - **My Profile:** an activity log, personal and address details, and an AI-written overview of the student's grades.
 - **Download as image:** advisor results, mock-test results and the grades overview can be saved as a clean report card (PNG).
 - **Every page has its own URL**, so pages can be bookmarked and shared, and the browser's Back/Forward buttons work.
-- **Admin panel:** user management, question-bank import and editing, a university-requirements editor, and usage analytics that keep the team's own activity separate from real visitors.
+- **Admin panel:** user management, question-bank import and editing, a university-requirements editor, and usage analytics (named features with a most-used pie chart) that keep the team's own activity separate from real visitors.
 
 ## Pages and URLs
 
