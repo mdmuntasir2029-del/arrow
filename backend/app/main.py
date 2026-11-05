@@ -1717,6 +1717,11 @@ def get_visit_analytics(db: Session = Depends(get_db), _: User = Depends(verify_
     _admin_activity_filter), so testing and browsing the site doesn't inflate
     the real numbers but is still visible.
 
+    'site_visit' fires on every page load, so reloads count as visits. The unique
+    figures count visitors once each: browsers signed in to the same account merge
+    into one, and a browser that has never been signed in counts as one. Signed-out
+    rows with no visitor_id can't be told apart and are left out of them.
+
     Bucketed in Python rather than a DB date-trunc function so this works
     identically on SQLite (dev) and Postgres (prod) without dialect-specific SQL.
     """
@@ -1727,29 +1732,75 @@ def get_visit_analytics(db: Session = Depends(get_db), _: User = Depends(verify_
     today = datetime.now(timezone.utc).date()
     week_starts = [today - timedelta(days=today.weekday() + 7 * i) for i in range(7, -1, -1)]  # Monday-start weeks, oldest first
 
+    # Which accounts each browser has been signed in to, from any event, so a visit made
+    # signed out still counts towards the person who later signed in on that browser.
+    accounts_by_browser: Dict[str, set] = {}
+    for visitor_id, user_id in (
+        db.query(ActivityLog.visitor_id, ActivityLog.user_id)
+        .filter(ActivityLog.visitor_id.isnot(None), ActivityLog.user_id.isnot(None))
+        .distinct()
+    ):
+        accounts_by_browser.setdefault(visitor_id, set()).add(user_id)
+
+    def visitor_key(visitor_id, user_id) -> Optional[str]:
+        """Who a visit belongs to, or None if it can't be told apart from any other."""
+        if user_id:
+            return f"user:{user_id}"
+        accounts = accounts_by_browser.get(visitor_id, ())
+        # A shared browser stays one visitor rather than being credited to any one account,
+        # which also stops one school computer chaining its users together into one person.
+        if len(accounts) == 1:
+            return f"user:{next(iter(accounts))}"
+        return f"browser:{visitor_id}" if visitor_id else None
+
     def series(audience) -> VisitSeries:
         rows = (
-            db.query(ActivityLog.created_at)
-            .filter(ActivityLog.event_type == "site_visit", ActivityLog.created_at >= cutoff, audience)
+            db.query(ActivityLog.created_at, ActivityLog.visitor_id, ActivityLog.user_id)
+            .filter(ActivityLog.event_type == "site_visit", audience)
             .all()
         )
         day_counts: Dict[str, int] = {(today - timedelta(days=i)).isoformat(): 0 for i in range(6, -1, -1)}
         week_counts: Dict[str, int] = {ws.isoformat(): 0 for ws in week_starts}
-        for (ts,) in rows:
-            d = (ts if ts.tzinfo else ts.replace(tzinfo=timezone.utc)).date()
+        day_visitors = {d: set() for d in day_counts}
+        week_visitors = {w: set() for w in week_counts}
+        recent_visitors = set()
+        all_visitors = set()
+        recent_visits = 0
+        unattributed = 0
+        for ts, visitor_id, user_id in rows:
+            ts = ts if ts.tzinfo else ts.replace(tzinfo=timezone.utc)
+            key = visitor_key(visitor_id, user_id)
+            # A set can't hold "unknown", so these are kept apart and reported as a count.
+            seen = {key} if key else set()
+            if not key:
+                unattributed += 1
+            all_visitors |= seen
+            if ts < cutoff:
+                continue
+            recent_visits += 1
+            recent_visitors |= seen
+            d = ts.date()
             if d.isoformat() in day_counts:
                 day_counts[d.isoformat()] += 1
+                day_visitors[d.isoformat()] |= seen
             wkey = (d - timedelta(days=d.weekday())).isoformat()  # Monday of that day's week
             if wkey in week_counts:
                 week_counts[wkey] += 1
+                week_visitors[wkey] |= seen
         return VisitSeries(
-            daily=[VisitBucket(label=d, count=c) for d, c in day_counts.items()],
+            daily=[VisitBucket(label=d, count=c, unique=len(day_visitors[d])) for d, c in day_counts.items()],
             # "%-d"/"%#d" (no leading zero) aren't portable across platforms, so build the day number directly
             weekly=[
-                VisitBucket(label=f"Week of {datetime.fromisoformat(w).strftime('%b')} {datetime.fromisoformat(w).day}", count=c)
+                VisitBucket(label=f"Week of {datetime.fromisoformat(w).strftime('%b')} {datetime.fromisoformat(w).day}", count=c, unique=len(week_visitors[w]))
                 for w, c in week_counts.items()
             ],
-            total_visits=len(rows),
+            visits_all_time=len(rows),
+            unique_visitors_all_time=len(all_visitors),
+            total_visits=recent_visits,
+            unique_visitors=len(recent_visitors),
+            visits_7d=sum(day_counts.values()),
+            unique_visitors_7d=len(set().union(*day_visitors.values())),
+            visits_unattributed=unattributed,
         )
 
     return VisitAnalyticsResponse(external=series(not_(is_admin)), admin=series(is_admin))

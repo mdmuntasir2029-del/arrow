@@ -522,11 +522,18 @@ class AnalyticsEventRequest(BaseModel):
 class VisitBucket(BaseModel):
     label: str    # e.g. "2026-08-30" for a day, "Week of Aug 24" for a week
     count: int
+    unique: int   # distinct visitors in this bucket (see get_visit_analytics)
 
 class VisitSeries(BaseModel):
     daily: List[VisitBucket]     # last 7 days
     weekly: List[VisitBucket]    # last 8 weeks
-    total_visits: int
+    visits_all_time: int         # page loads, reloads included
+    unique_visitors_all_time: int
+    total_visits: int            # last 8 weeks
+    unique_visitors: int         # last 8 weeks
+    visits_7d: int
+    unique_visitors_7d: int
+    visits_unattributed: int     # all time: signed out with no visitor_id, so left out of every unique count
 
 class VisitAnalyticsResponse(BaseModel):
     external: VisitSeries        # real visitors

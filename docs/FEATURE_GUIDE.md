@@ -316,7 +316,9 @@ Opened from **Admin Panel** in the sidebar, which only admins see.
   - *Usage Analytics* shows feature usage, geographic distribution and the most-searched universities. Feature usage lists
     each feature by name, with its total and what made it up (page opens, searches, uploads and so on), plus a pie chart of
     the most used features.
-  - *Website Visits* shows pie charts of visits per day (last 7 days) and per week (last 8 weeks).
+  - *Website Visits* shows visits (page loads, so reloads count) and unique visitors for all time, the last 8 weeks and the
+    last 7 days, plus pie charts of visits per day and per week. Unique visitors ignores repeat visits and counts devices
+    signed in to the same account as one person; a browser that has never signed in counts as one, so it's an estimate.
   - **Admin** activity covers the team's accounts, including visits made while signed out from any browser that has
     signed in to one of them.
 - **Question banks:** import questions for **Topical Training** or **Mock Tests** by uploading a paper (image or PDF).

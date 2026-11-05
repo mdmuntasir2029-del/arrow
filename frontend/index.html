@@ -31,7 +31,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7/css/flag-icons.min.css">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="/css/style.css?v=80">
+    <link rel="stylesheet" href="/css/style.css?v=81">
 </head>
 <body>
     <!-- Loading screen — shown on every visit/refresh until the page has
@@ -1969,8 +1969,9 @@
                         <h3 class="card-title" style="margin:0">Website Visits <span class="admin-audience-tag" data-audience-tag></span></h3>
                     </div>
                     <p style="color:var(--text-secondary);font-size:.82rem;margin-bottom:16px">
-                        One pageview counted per visit — distinct from in-app tab switches.
+                        A visit is one page load, so reloads count; switching tabs inside the app doesn't. Unique visitors ignores repeat visits: devices signed in to the same account count as one person, and a browser that has never signed in counts as one. It's an estimate, since someone signed out on two devices counts as two.
                     </p>
+                    <div class="admin-visit-stats" id="admin-visits-stats"></div>
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px">
                         <div>
                             <h4 style="font-size:.82rem;font-weight:600;color:var(--text-secondary);margin-bottom:10px;text-transform:uppercase;letter-spacing:.04em">Last 7 Days</h4>
@@ -2918,6 +2919,6 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=101"></script>
+    <script src="/js/app.js?v=102"></script>
 </body>
 </html>

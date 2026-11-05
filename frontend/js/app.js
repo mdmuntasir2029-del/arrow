@@ -5897,8 +5897,8 @@ async function loadAdminUsers() {
     if (_adminAnalyticsData || _adminVisitsData) {
         document.getElementById('admin-audience').style.display = '';
         for (const aud of ['external', 'admin']) {
-            const n = _adminVisitsData?.[aud]?.total_visits;
-            document.getElementById(`aud-count-${aud}`).textContent = n == null ? '' : `(${n})`;
+            const v = _adminVisitsData?.[aud];
+            document.getElementById(`aud-count-${aud}`).textContent = v ? `(${v.unique_visitors_all_time} unique, ${v.visits_all_time} visits, all time)` : '';
         }
         _renderAdminAnalytics(_adminAudience);
     }
@@ -5937,7 +5937,18 @@ function _renderAdminAnalytics(audience) {
     const vd = _adminVisitsData?.[audience];
     if (vd) {
         document.getElementById('admin-visits-card').style.display = '';
-        document.getElementById('admin-visits-total').textContent = `Total visits (last 8 weeks): ${vd.total_visits ?? 0}`;
+        const tile = (label, value) => `<div class="admin-visit-stat"><strong>${value}</strong><span>${label}</span></div>`;
+        document.getElementById('admin-visits-stats').innerHTML =
+            tile('Unique visitors, all time', vd.unique_visitors_all_time) +
+            tile('Visits, all time', vd.visits_all_time) +
+            tile('Unique visitors, last 8 weeks', vd.unique_visitors) +
+            tile('Visits, last 8 weeks', vd.total_visits) +
+            tile('Unique visitors, last 7 days', vd.unique_visitors_7d) +
+            tile('Visits, last 7 days', vd.visits_7d);
+        const noId = vd.visits_unattributed;
+        document.getElementById('admin-visits-total').textContent = noId
+            ? `${noId} visit${noId === 1 ? '' : 's'} can't be tied to a browser or account (signed out, and either before visitor IDs were added on 26 Oct 2026 or with browser storage blocked), so ${noId === 1 ? "it isn't" : "they aren't"} in the unique counts.`
+            : '';
         _adminVisitsDailyChart = _renderVisitsPieChart('admin-visits-daily-chart', vd.daily, _adminVisitsDailyChart);
         _adminVisitsWeeklyChart = _renderVisitsPieChart('admin-visits-weekly-chart', vd.weekly, _adminVisitsWeeklyChart);
     }
@@ -6037,7 +6048,7 @@ function _renderVisitsPieChart(canvasId, buckets, existingChart) {
         options: {
             plugins: {
                 legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } },
-                tooltip: { callbacks: { label: ctx => hasData ? `${ctx.label}: ${buckets[ctx.dataIndex].count} visit${buckets[ctx.dataIndex].count === 1 ? '' : 's'}` : `${ctx.label}: no visits yet` } },
+                tooltip: { callbacks: { label: ctx => hasData ? `${ctx.label}: ${buckets[ctx.dataIndex].count} visit${buckets[ctx.dataIndex].count === 1 ? '' : 's'}, ${buckets[ctx.dataIndex].unique} unique` : `${ctx.label}: no visits yet` } },
             },
         },
     });
