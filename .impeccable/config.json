@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "frontend/landing.html"
+        ],
+        "createdAt": "2026-11-17T18:52:19.350Z",
+        "reason": "Claude: every hit is inside a drawn product mock-up (window bars, search pills, list headers) or a frame that cuts its mock-up at the edge on purpose, per the design-taste-frontend kit's cards and hero rules; the page's own text blocks all sit inside padded .wrap gutters"
+      },
+      {
+        "rule": "radial-halo",
+        "value": "*",
+        "files": [
+          "frontend/landing.html"
+        ],
+        "createdAt": "2026-11-17T18:52:19.714Z",
+        "reason": "Claude: the flagged #c8b092 halo is a dark-page rule in the copied kit CSS; landing.html is a light page and never renders it"
+      },
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "frontend/landing.html"
+        ],
+        "createdAt": "2026-11-17T18:52:24.563Z",
+        "reason": "Claude: .ly-live is a rule in the copied kit's layout.css that landing.html never uses (no .ly-live element on the page)"
+      }
+    ]
+  }
+}

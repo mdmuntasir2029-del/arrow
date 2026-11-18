@@ -32,15 +32,18 @@ use it, and what you get back. For the technical overview, see the [README](../R
 
 ## Getting started
 
-**Landing page (`/`).** The first thing a visitor sees: the headline, a short overview of every tool, and three
-buttons, **Tools**, **Sign In** and **Create Account**. *Tools* opens the app without an account.
+**Landing page (`/`).** The first thing a visitor sees. It shows Scripted marking a Physics answer, then Past Papers
+(a real screenshot of the page), the four practice tools, how Scripted works step by step, common questions and the
+advisors. **Create a free account** and **Sign in** open those pages; the section links such as **Open Past
+Papers** go straight to that page, which works without an account.
 
 **Navigation.** The sidebar lists every tool, grouped into *Foreign Curriculum* (Cambridge), *National
 Curriculum* (Bangladesh SSC/HSC) and *Tools*. Every page has its own address (for example `/past-papers`), so
 you can bookmark it, share it, or use the browser's Back and Forward buttons. The **Back** button at the top of
 each page retraces your path through the app, and the logo in the sidebar returns to the landing page.
 
-**Accounts.**
+**Accounts.** Signing in and creating an account have their own pages, `/sign-in` and `/create-account`. **Back**
+(or the browser's Back button) returns you to the page you were on, and signing in takes you back there too.
 - **Creating an account** takes a name, email and password, and signs you straight in.
 - **Signing in** is protected by two-factor authentication. After your email and password, Arrow emails a
   6-digit code that is valid for 10 minutes. Enter it to finish signing in; *Resend code* sends a new one.
@@ -66,9 +69,10 @@ available again.
 
 `/overview`
 
-Your home base once signed in. It shows three summary cards, **Latest Compatibility Score** (from the advisors),
-**Most Recent Mock Result** (from Test Yourself) and **Top Scholarship Match** (from Scholarship Finder), followed
-by a card for each tool, so you can jump straight in.
+The app's home page. Every tool is listed in two groups, *Study and practise* and *Plan subjects, universities
+and funding*, each with one line on what it does and an **Account** tag where it needs one. Once you've used the
+advisors, Test Yourself or Scholarship Finder, **Your latest results** appears above the list with your latest
+compatibility score, mock result and top scholarship match.
 
 ### Subject Analytics
 

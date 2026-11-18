@@ -54,6 +54,19 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
 - **Frontend:** a single-page app, `frontend/index.html` (every page is a `<section id="tab-…">`), plus
   `frontend/js/app.js` (all logic, about 7k lines) and `frontend/css/style.css`. No framework and no build step.
   FastAPI serves `frontend/` as static files from `/`.
+- **Landing page:** `frontend/landing.html`, served at `/` by `read_root` (the app paths still serve `index.html`).
+  - **How it was built:** with the `design-taste-frontend` skill. Its kit is copied into `frontend/assets/`, cut down
+    to the files the page loads. Don't edit kit files; page-specific CSS goes in `landing.html`'s own `<style>`.
+  - **Links into the app:** "Create a free account" and "Sign in" go to `/create-account` and `/sign-in`. Leaving
+    the app (sidebar logo, Back to `/`) is a full page load to `/`.
+  - **Screens on it:** the Past Papers section is a real screenshot (`frontend/img/app-past-papers.jpg`, taken
+    signed out so no account shows). The Scripted, practice and advisor pictures are still drawn mock-ups: they need
+    the AI to produce real results. Retake the screenshot when the Past Papers page changes.
+  - **No loading screen:** the landing page doesn't have one; the loader below is the app's.
+- **Sign in / Create account pages:** `/sign-in` and `/create-account` (in `APP_PAGE_PATHS`) serve the app shell;
+  `openModal(panel)` in `app.js` shows `#auth-modal` as a full page over the app and puts its path in the address bar
+  (`AUTH_PATHS`), `closeModal()` returns to the page underneath, and the popstate handler keeps Back/Forward in step.
+  The old `/overview#sign-in` and `#create-account` links still work (`_openAuthFromHash`).
 - **Tab ids don't match the visible names:**
 
   | Tab id | Visible name |
@@ -124,7 +137,13 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
     analytics. It also covers signed-out events from any browser (`activity_logs.visitor_id`) that has ever signed
     in to one of those accounts.
 - **Colours:** white cards on the original cream page. The owner tried caramel palettes and reverted them, so don't
-  restyle globally without being asked.
+  restyle globally without being asked. In Nov 2026 the owner asked for a full UI restructure, starting with the
+  landing page, then the whole app (Nov 2026). Both now share one look: the logo teal (`#3f8f90` for buttons and
+  focus rings, with near-black labels for contrast) on a cool off-white (`#f7f9f9`), white cards on 1px hairlines,
+  a light sidebar, Geist for everything and Geist Mono for codes and figures, sentence case everywhere, no
+  gradients, glows or uppercase labels. The tokens are the `:root` block at the top of `style.css`; the
+  "ARROW 2026" section at the end of the file overrides the older layers above it, so add new rules there.
+  `PRODUCT.md` holds the product facts the design work relies on.
 - **Loading screen:**
   - **Parts:** `#app-loader` in `index.html`, `_hideAppLoader` in `app.js`, and the `.app-loader*` styles in
     `style.css`.

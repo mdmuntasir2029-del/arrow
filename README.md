@@ -96,6 +96,7 @@ A step-by-step guide to every page is in **[`docs/FEATURE_GUIDE.md`](docs/FEATUR
 | Page | Path | Sign-in |
 |---|---|---|
 | Landing page | `/` | — |
+| Sign in, Create account | `/sign-in`, `/create-account` | — |
 | Overview | `/overview` | — |
 | Subject Analytics | `/subject-analytics` | — |
 | O Level Advisor | `/o-level-advisor` | — |
@@ -125,9 +126,9 @@ isn't an admin and opens `/admin-panel` is sent to the Overview.
 | Email | Brevo, SendGrid or SMTP, whichever is configured first |
 | Hosting | [Railway](https://railway.app), built with Nixpacks |
 
-The frontend handles navigation itself: each page is a section of `index.html` with its own path
-(`/past-papers`, `/o-level-advisor`, …), and the backend returns the app for each of those paths so direct
-links and refreshes work.
+The landing page at `/` is its own file, `landing.html`. The app is separate: it handles navigation itself, each
+page being a section of `index.html` with its own path (`/past-papers`, `/o-level-advisor`, …), and the backend
+returns the app for each of those paths so direct links and refreshes work.
 
 ## AI model routing
 
@@ -487,6 +488,8 @@ backend/
       ...
     data/                 # Bundled data (QS rankings, seed questions)
 frontend/
+  landing.html            # Landing page served at /
+  assets/                 # Design kit used by landing.html (layout, motion, UI mock-ups, effects)
   index.html              # Single-page app shell (every page is a section)
   admin.html              # University-requirements editor
   js/app.js               # All client-side logic

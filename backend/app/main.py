@@ -1854,15 +1854,24 @@ def get_visit_analytics(db: Session = Depends(get_db), _: User = Depends(verify_
 
 
 # ── Frontend ──────────────────────────────────────────────────────────────────
-@app.get("/")
-def read_root():
+_NO_CACHE = {"Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "no-cache"}
+
+
+def _serve_app_shell():
     index_path = FRONTEND_DIR / "index.html"
     if index_path.exists():
-        return FileResponse(
-            str(index_path),
-            headers={"Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "no-cache"},
-        )
+        return FileResponse(str(index_path), headers=_NO_CACHE)
     return {"status": "healthy", "service": "Cambridge O Level Advisor API"}
+
+
+@app.get("/")
+def read_root():
+    # The marketing landing page is its own file; every tool lives in the app shell (index.html)
+    # under its own path, so "Create a free account" links to /overview#create-account.
+    landing_path = FRONTEND_DIR / "landing.html"
+    if landing_path.exists():
+        return FileResponse(str(landing_path), headers=_NO_CACHE)
+    return _serve_app_shell()
 
 # Every page of the single-page app has its own URL (/past-papers, /o-level-advisor, …),
 # so opening, refreshing or sharing one of those paths must return the SPA shell —
@@ -1873,11 +1882,12 @@ APP_PAGE_PATHS = (
     "/overview", "/subject-analytics", "/o-level-advisor", "/a-level-advisor", "/scripted",
     "/notes-to-questions", "/past-papers", "/hsc-advisor", "/ssc-advisor", "/university-checker",
     "/scholarship-finder", "/test-yourself", "/admin-panel", "/profile",
+    "/sign-in", "/create-account",  # the auth pages, drawn by app.js over the app shell
 )
 
 
 def serve_app_page():
-    return read_root()
+    return _serve_app_shell()
 
 
 for _page_path in APP_PAGE_PATHS:

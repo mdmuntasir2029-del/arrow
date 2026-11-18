@@ -11,7 +11,7 @@
     <!-- Premium Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Kalam:wght@300;400;700&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..500&display=swap" rel="stylesheet">
     <!-- Loading-screen headline font (DM Serif Display Italic, OFL), self-hosted and preloaded
          so it's ready the instant the loader paints — see @font-face in style.css. -->
     <link rel="preload" href="/fonts/dm-serif-display-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -31,7 +31,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7/css/flag-icons.min.css">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="/css/style.css?v=82">
+    <link rel="stylesheet" href="/css/style.css?v=83">
 </head>
 <body>
     <!-- Loading screen — shown on every visit/refresh until the page has
@@ -101,98 +101,29 @@
         })();
     })();
     </script>
-    <!-- Landing Page — the first thing a visitor sees; the tool sidebar/app
-         shell only appears once "Tools" (or sign-in) is clicked. Scrolling
-         past the hero reveals a platform-overview section. -->
-    <div id="landing-page" class="landing-page">
-        <section class="landing-hero">
-            <div class="landing-bg">
-                <div class="landing-blob landing-blob--1"></div>
-                <div class="landing-blob landing-blob--2"></div>
-                <div class="landing-blob landing-blob--3"></div>
-            </div>
-            <div class="landing-content">
-                <div class="landing-logo-wrap">
-                    <img draggable="false" class="landing-logo" src="/img/arrow-logo.png" alt="Arrow">
+        <!-- Sign in / Create account: full pages at /sign-in and /create-account (app.js openModal) -->
+        <div class="modal-backdrop auth-page" id="auth-modal" style="display:none" role="dialog" aria-modal="true" aria-label="Your Arrow account">
+            <aside class="auth-page__side">
+                <a class="auth-page__logo" href="/"><img draggable="false" src="/img/arrow-logo-dark-bg-240.png" alt="Arrow" width="240" height="93"></a>
+                <div class="auth-page__pitch">
+                    <h2>One account for every Arrow tool</h2>
+                    <ul class="auth-page__facts">
+                        <li><b>Free</b><span>The account costs nothing.</span></li>
+                        <li><b>10 AI uses per tool a day</b><span>Counted from your first use that day.</span></li>
+                        <li><b>A code by email</b><span>Each sign-in is confirmed with a 6-digit code.</span></li>
+                    </ul>
                 </div>
-                <h2 class="landing-tagline">All That You Need For Studying — <span class="gradient-text">In One Place</span></h2>
-                <p class="landing-sub">No more getting flooded with different AI tools. Arrow is your one-stop academic self-help platform.</p>
-                <div class="landing-cta-row">
-                    <button class="landing-btn landing-btn--primary" id="landing-enter-btn">
-                        <i data-lucide="layout-grid"></i>
-                        <span>Tools</span>
-                    </button>
-                    <button class="landing-btn landing-btn--glass" id="landing-signin-btn">
-                        <i data-lucide="log-in"></i>
-                        <span>Sign In</span>
-                    </button>
-                    <button class="landing-btn landing-btn--glass" id="landing-signup-btn">
-                        <i data-lucide="user-plus"></i>
-                        <span>Create Account</span>
-                    </button>
-                </div>
-            </div>
-            <button class="landing-scroll-hint" id="landing-scroll-hint" aria-label="Scroll to see what Arrow offers">
-                <span>Explore the platform</span>
-                <i data-lucide="chevron-down"></i>
-            </button>
-        </section>
-
-        <section class="landing-overview" id="landing-overview">
-            <div class="landing-overview-inner">
-                <span class="badge landing-badge">What's Inside</span>
-                <h2 class="landing-overview-title">Every tool, <span class="gradient-text">one platform</span></h2>
-                <p class="landing-sub">Explore what Arrow offers before you dive in.</p>
-                <div class="landing-overview-grid">
-                    <div class="landing-feature-card" data-enter-tab="dashboard">
-                        <div class="feature-icon"><i data-lucide="line-chart"></i></div>
-                        <h3>Global Subject Analytics</h3>
-                        <p>Evaluate O Level entry volumes, grade distributions, and historical trends directly sourced from Cambridge.</p>
-                    </div>
-                    <div class="landing-feature-card" data-enter-tab="advisor">
-                        <div class="feature-icon"><i data-lucide="cpu"></i></div>
-                        <h3>AI Selection Advisor</h3>
-                        <p>Submit middle-school records, interests, and target careers to build your optimized, compliant profile.</p>
-                    </div>
-                    <div class="landing-feature-card" data-enter-tab="diagnostics">
-                        <div class="feature-icon"><i data-lucide="eye"></i></div>
-                        <h3>Scripted</h3>
-                        <p>Upload handwritten exam sheets to map errors to conceptual issues vs. structural command keyword gaps.</p>
-                    </div>
-                    <div class="landing-feature-card" data-enter-tab="notes-quiz">
-                        <div class="feature-icon"><i data-lucide="file-edit"></i></div>
-                        <h3>Notes → Questions</h3>
-                        <p>Turn a photo of your handwritten study notes into an original practice quiz in seconds.</p>
-                    </div>
-                    <div class="landing-feature-card" data-enter-tab="mocktests">
-                        <div class="feature-icon"><i data-lucide="brain-circuit"></i></div>
-                        <h3>Test Yourself</h3>
-                        <p>Topical practice, weakness-targeted questions, and timed mock papers — all graded instantly.</p>
-                    </div>
-                    <div class="landing-feature-card" data-enter-tab="scholarships">
-                        <div class="feature-icon"><i data-lucide="graduation-cap"></i></div>
-                        <h3>Scholarship Finder</h3>
-                        <p>Personalized matches from a directory of real international undergraduate scholarships.</p>
-                    </div>
-                </div>
-                <button class="landing-btn landing-btn--primary" id="landing-overview-enter-btn">
-                    <i data-lucide="layout-grid"></i>
-                    <span>Enter Tools</span>
-                </button>
-            </div>
-        </section>
-    </div>
-
-        <!-- Auth Modal -->
-        <div class="modal-backdrop" id="auth-modal" style="display:none" role="dialog" aria-modal="true">
+                <p class="auth-page__foot">Past Papers, Subject Analytics and the SSC and HSC Advisors work without an account.</p>
+            </aside>
+            <div class="auth-page__main">
+            <button class="auth-page__back" id="auth-modal-close" type="button"><i data-lucide="arrow-left"></i><span>Back</span></button>
             <div class="modal-card">
-                <button class="modal-close" id="auth-modal-close" aria-label="Close">&times;</button>
 
                 <!-- Login panel -->
                 <div id="auth-panel-login">
                     <div class="modal-header">
-                        <img draggable="false" class="logo-wordmark-img" style="height:32px;margin-bottom:6px" src="/img/arrow-logo-dark-bg.png" alt="Arrow">
-                        <p class="modal-sub">Sign in to your Arrow account</p>
+                        <h1 class="modal-title">Sign in</h1>
+                        <p class="modal-sub">Use the email and password you signed up with.</p>
                     </div>
                     <form id="login-form" autocomplete="on">
                         <div class="form-group">
@@ -208,7 +139,7 @@
                             <p style="text-align:right;margin:6px 0 0"><button type="button" class="auth-link" id="open-forgot-btn" style="font-size:.82rem">Forgot password?</button></p>
                         </div>
                         <p class="auth-error" id="login-error" style="display:none"></p>
-                        <button class="btn btn-primary btn-full" type="submit" id="login-submit-btn">Sign In</button>
+                        <button class="btn btn-primary btn-full" type="submit" id="login-submit-btn">Sign in</button>
                     </form>
                     <p class="auth-switch">Don't have an account? <button class="auth-link" id="switch-to-register">Create one</button></p>
                 </div>
@@ -217,7 +148,7 @@
                 <div id="auth-panel-login-otp" style="display:none">
                     <div class="modal-header">
                         <div class="modal-icon"><i data-lucide="shield-check" style="width:22px;height:22px"></i></div>
-                        <h3 class="modal-title">Check your email</h3>
+                        <h1 class="modal-title">Check your email</h1>
                         <p class="modal-sub">Enter the 6-digit code sent to <strong id="login-otp-email-display"></strong></p>
                     </div>
                     <form id="login-otp-form">
@@ -226,7 +157,7 @@
                             <input class="form-input" id="login-otp-code" type="text" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="one-time-code" required>
                         </div>
                         <p class="auth-error" id="login-otp-error" style="display:none"></p>
-                        <button class="btn btn-primary btn-full" type="submit" id="login-otp-verify-btn">Verify &amp; Sign In</button>
+                        <button class="btn btn-primary btn-full" type="submit" id="login-otp-verify-btn">Verify and sign in</button>
                         <button class="auth-link" type="button" id="login-otp-resend-btn" style="margin-top:10px;display:block;width:100%;text-align:center">Didn't get a code? Send again</button>
                     </form>
                     <p class="auth-switch"><button class="auth-link" id="login-otp-back-btn">Back to sign in</button></p>
@@ -236,7 +167,7 @@
                 <div id="auth-panel-forgot" style="display:none">
                     <div class="modal-header">
                         <div class="modal-icon"><i data-lucide="key-round" style="width:22px;height:22px"></i></div>
-                        <h3 class="modal-title">Reset your password</h3>
+                        <h1 class="modal-title">Reset your password</h1>
                         <p class="modal-sub" id="forgot-step-1-sub">Enter your account email and we'll send you a reset code.</p>
                     </div>
 
@@ -247,7 +178,7 @@
                             <input class="form-input" id="forgot-email" type="email" placeholder="you@example.com" autocomplete="email" required>
                         </div>
                         <p class="auth-error" id="forgot-request-error" style="display:none"></p>
-                        <button class="btn btn-primary btn-full" type="submit" id="forgot-request-btn">Send Reset Code</button>
+                        <button class="btn btn-primary btn-full" type="submit" id="forgot-request-btn">Send reset code</button>
                     </form>
 
                     <!-- Step 2: enter code + new password -->
@@ -267,7 +198,7 @@
                             <p class="pw-strength-hint" id="forgot-new-password-hint"></p>
                         </div>
                         <p class="auth-error" id="forgot-verify-error" style="display:none"></p>
-                        <button class="btn btn-primary btn-full" type="submit" id="forgot-verify-btn">Reset Password</button>
+                        <button class="btn btn-primary btn-full" type="submit" id="forgot-verify-btn">Reset password</button>
                         <button class="auth-link" type="button" id="forgot-resend-btn" style="margin-top:10px;display:block;width:100%;text-align:center">Didn't get a code? Send again</button>
                     </form>
 
@@ -277,8 +208,8 @@
                 <!-- Register panel -->
                 <div id="auth-panel-register" style="display:none">
                     <div class="modal-header">
-                        <img draggable="false" class="logo-wordmark-img" style="height:32px;margin-bottom:6px" src="/img/arrow-logo-dark-bg.png" alt="Arrow">
-                        <h3 class="modal-title">Create your account</h3>
+                        <h1 class="modal-title">Create your account</h1>
+                        <p class="modal-sub">You're signed in as soon as it's made.</p>
                     </div>
                     <form id="register-form" autocomplete="on">
                         <div class="form-group">
@@ -350,11 +281,12 @@
                             </select>
                         </div>
                         <p class="auth-error" id="register-error" style="display:none"></p>
-                        <button class="btn btn-primary btn-full" type="submit" id="register-submit-btn">Create Account</button>
+                        <button class="btn btn-primary btn-full" type="submit" id="register-submit-btn">Create account</button>
                     </form>
                     <p class="auth-switch">Already have an account? <button class="auth-link" id="switch-to-login">Sign in</button></p>
                 </div>
 
+            </div>
             </div>
         </div>
 
@@ -364,7 +296,7 @@
                 <button class="modal-close" id="camera-modal-close" aria-label="Close">&times;</button>
                 <div class="modal-header">
                     <div class="modal-icon"><i data-lucide="camera" style="width:22px;height:22px"></i></div>
-                    <h3 class="modal-title">Capture a Page</h3>
+                    <h3 class="modal-title">Capture a page</h3>
                     <p class="modal-sub">Position the page in frame, then capture</p>
                 </div>
                 <div class="camera-preview-wrap">
@@ -392,18 +324,18 @@
                 <p class="modal-sub">Your mock test is still running — leaving now abandons your answers and timer.</p>
                 <div style="display:flex;gap:12px;margin-top:22px">
                     <button class="btn btn-secondary" id="mock-leave-yes-btn" style="flex:1;justify-content:center">Yes</button>
-                    <button class="btn" id="mock-leave-keepgoing-btn" style="flex:1;justify-content:center;background:#7f1d1d;color:#fff;box-shadow:0 4px 15px rgba(127,29,29,.4)">Keep Going</button>
+                    <button class="btn" id="mock-leave-keepgoing-btn" style="flex:1;justify-content:center;background:#7f1d1d;color:#fff;box-shadow:0 4px 15px rgba(127,29,29,.4)">Keep going</button>
                 </div>
             </div>
         </div>
 
-    <div class="app-container app-hidden" id="app-container">
+    <div class="app-container" id="app-container">
         <!-- Sidebar Navigation -->
         <aside class="sidebar">
             <div class="logo-area">
                 <div class="logo-glow"></div>
-                <button type="button" class="logo-link" id="sidebar-logo-btn" aria-label="Return to landing page">
-                    <img draggable="false" class="logo-wordmark-img" src="/img/arrow-logo-dark-bg.png" alt="Arrow">
+                <button type="button" class="logo-link" id="sidebar-logo-btn" aria-label="Arrow home page">
+                    <img draggable="false" class="logo-wordmark-img" src="/img/arrow-logo-180.png" alt="Arrow" width="180" height="70">
                 </button>
             </div>
             
@@ -472,14 +404,14 @@
             <div class="sidebar-footer">
                 <!-- Auth widget -->
                 <div id="auth-widget-guest" class="auth-widget">
-                    <p class="auth-widget-label">Your Account</p>
+                    <p class="auth-widget-label">Your account</p>
                     <button class="auth-signin-btn" id="open-login-btn">
                         <i data-lucide="log-in" style="width:15px;height:15px"></i>
-                        <span>Sign In</span>
+                        <span>Sign in</span>
                     </button>
                     <button class="auth-signup-btn" id="open-register-btn">
                         <i data-lucide="user-plus" style="width:14px;height:14px"></i>
-                        <span>Create Account</span>
+                        <span>Create account</span>
                     </button>
                 </div>
                 <div id="auth-widget-user" class="auth-widget" style="display:none">
@@ -492,14 +424,13 @@
                     </div>
                     <button class="auth-nav-btn auth-nav-btn--accent" id="profile-open-btn">
                         <i data-lucide="user-circle-2" style="width:13px;height:13px"></i>
-                        <span>My Profile</span>
+                        <span>My profile</span>
                     </button>
                     <button class="auth-nav-btn auth-nav-btn--ghost" id="logout-btn">
                         <i data-lucide="log-out" style="width:13px;height:13px"></i>
-                        <span>Sign Out</span>
+                        <span>Sign out</span>
                     </button>
                 </div>
-                <p style="margin-top:10px">v1.0.0 &bull; Dark Mode Active</p>
             </div>
         </aside>
 
@@ -534,16 +465,16 @@
                 <!-- Tab bar -->
                 <div class="profile-tabs">
                     <button class="profile-tab active" data-panel="profile-panel-activity">
-                        <i data-lucide="activity" style="width:13px;height:13px"></i> Activity Log
+                        <i data-lucide="activity" style="width:13px;height:13px"></i> Activity log
                     </button>
                     <button class="profile-tab" data-panel="profile-panel-files">
-                        <i data-lucide="paperclip" style="width:13px;height:13px"></i> Uploaded Files
+                        <i data-lucide="paperclip" style="width:13px;height:13px"></i> Uploaded files
                     </button>
                     <button class="profile-tab" data-panel="profile-panel-address">
                         <i data-lucide="map-pin" style="width:13px;height:13px"></i> Address
                     </button>
                     <button class="profile-tab" data-panel="profile-panel-quizzes">
-                        <i data-lucide="book-open-check" style="width:13px;height:13px"></i> Notes Quizzes
+                        <i data-lucide="book-open-check" style="width:13px;height:13px"></i> Notes quizzes
                     </button>
                     <button class="profile-tab" data-panel="profile-panel-grades">
                         <i data-lucide="graduation-cap" style="width:13px;height:13px"></i> Grades Overview
@@ -568,10 +499,10 @@
 
                 <!-- Address panel -->
                 <div id="profile-panel-address" class="glass-card" style="display:none">
-                    <h4 class="profile-section-title">Address Details</h4>
+                    <h4 class="profile-section-title">Address details</h4>
                     <form id="profile-address-form">
                         <div class="form-group">
-                            <label class="form-label">Street Address</label>
+                            <label class="form-label">Street address</label>
                             <input class="form-input" id="addr-street" type="text" placeholder="e.g. 123 Main Street">
                         </div>
                         <div class="addr-row">
@@ -580,13 +511,13 @@
                                 <input class="form-input" id="addr-city" type="text" placeholder="City">
                             </div>
                             <div class="form-group">
-                                <label class="form-label">State / Province</label>
+                                <label class="form-label">State / province</label>
                                 <input class="form-input" id="addr-state" type="text" placeholder="State or Province">
                             </div>
                         </div>
                         <div class="addr-row">
                             <div class="form-group">
-                                <label class="form-label">ZIP / Postal Code</label>
+                                <label class="form-label">ZIP / postal code</label>
                                 <input class="form-input" id="addr-zip" type="text" placeholder="ZIP or Postal Code">
                             </div>
                             <div class="form-group">
@@ -720,7 +651,7 @@
                             </div>
                         </div>
                         <button class="btn btn-primary" type="submit">
-                            <i data-lucide="save" style="width:14px;height:14px"></i>&nbsp;Save Address
+                            <i data-lucide="save" style="width:14px;height:14px"></i>&nbsp;Save address
                         </button>
                         <p class="auth-success" id="addr-saved-msg" style="display:none;margin-top:12px">Address saved.</p>
                     </form>
@@ -751,69 +682,61 @@
                  landing page; this in-app tab is purely functional. -->
             <section id="tab-home" class="tab-section active">
                 <!-- Overview — signed-in users only, hidden otherwise -->
-                <div id="home-overview-section" style="display:none;margin:28px 0">
-                    <h2 style="margin:0 0 16px;font-size:1.15rem">Your Overview</h2>
+                <div id="home-overview-section" style="display:none;margin:0 0 40px">
+                    <h2 class="tool-group__title">Your latest results</h2>
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px" id="home-overview-grid">
                         <div class="glass-card" id="overview-card-recommendation">
-                            <h4 style="font-size:.85rem;color:var(--text-secondary);margin:0 0 10px">Latest Compatibility Score</h4>
+                            <h4 style="font-size:.85rem;color:var(--text-secondary);margin:0 0 10px">Latest compatibility score</h4>
                             <div id="overview-recommendation-body" style="font-size:.85rem;color:var(--text-secondary)">No advisor results yet.</div>
                         </div>
                         <div class="glass-card" id="overview-card-mock">
-                            <h4 style="font-size:.85rem;color:var(--text-secondary);margin:0 0 10px">Most Recent Mock Result</h4>
+                            <h4 style="font-size:.85rem;color:var(--text-secondary);margin:0 0 10px">Most recent mock result</h4>
                             <div id="overview-mock-body" style="font-size:.85rem;color:var(--text-secondary)">No mock tests taken yet.</div>
                         </div>
                         <div class="glass-card" id="overview-card-scholarship">
-                            <h4 style="font-size:.85rem;color:var(--text-secondary);margin:0 0 10px">Top Scholarship Match</h4>
+                            <h4 style="font-size:.85rem;color:var(--text-secondary);margin:0 0 10px">Top scholarship match</h4>
                             <div id="overview-scholarship-body" style="font-size:.85rem;color:var(--text-secondary)">No scholarship matches yet.</div>
                         </div>
                     </div>
                 </div>
 
-                <div class="feature-grid">
-                    <div class="feature-card" onclick="switchTab('dashboard')">
-                        <div class="feature-icon"><i data-lucide="line-chart"></i></div>
-                        <h3>Global Subject Analytics</h3>
-                        <p>Evaluate O Level entry volumes, grade distributions, and historical trends directly sourced from Cambridge.</p>
+                <div class="tool-index">
+                    <div class="tool-group">
+                        <h2 class="tool-group__title">Study and practise</h2>
+                        <ul class="tool-list">
+                        <li><button type="button" class="tool-row" data-goto-tab="diagnostics"><span class="tool-row__icon"><i data-lucide="file-check-2"></i></span><span class="tool-row__text"><span class="tool-row__name">Scripted<span class="tool-row__tag">Account</span></span><span class="tool-row__line">Upload a marked answer and see which marking points it missed.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
+                        <li><button type="button" class="tool-row" data-goto-tab="past-papers"><span class="tool-row__icon"><i data-lucide="library"></i></span><span class="tool-row__text"><span class="tool-row__name">Past Papers</span><span class="tool-row__line">Question papers, mark schemes and examiner reports by paper code.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
+                        <li><button type="button" class="tool-row" data-goto-tab="mocktests"><span class="tool-row__icon"><i data-lucide="brain-circuit"></i></span><span class="tool-row__text"><span class="tool-row__name">Test Yourself<span class="tool-row__tag">Account</span></span><span class="tool-row__line">Topical questions, weak-topic practice and timed mock papers.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
+                        <li><button type="button" class="tool-row" data-goto-tab="notes-quiz"><span class="tool-row__icon"><i data-lucide="notebook-pen"></i></span><span class="tool-row__text"><span class="tool-row__name">Notes → Questions<span class="tool-row__tag">Account</span></span><span class="tool-row__line">Turn photos of your notes into a quiz with marked short answers.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
+                        <li><button type="button" class="tool-row" data-goto-tab="dashboard"><span class="tool-row__icon"><i data-lucide="bar-chart-2"></i></span><span class="tool-row__text"><span class="tool-row__name">Subject Analytics</span><span class="tool-row__line">Grade distributions and entry trends for Cambridge subjects.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
+                        </ul>
                     </div>
-                    <div class="feature-card" onclick="switchTab('advisor')">
-                        <div class="feature-icon"><i data-lucide="cpu"></i></div>
-                        <h3>AI selection Advisor</h3>
-                        <p>Submit middle-school records, interests, and target careers to build your optimized, compliant profile.</p>
-                    </div>
-                    <div class="feature-card" onclick="switchTab('diagnostics')">
-                        <div class="feature-icon"><i data-lucide="eye"></i></div>
-                        <h3>Scripted</h3>
-                        <p>Upload handwritten exam sheets to map errors to conceptual issues vs. structural command keyword gaps.</p>
-                    </div>
-                    <div class="feature-card" onclick="switchTab('notes-quiz')">
-                        <div class="feature-icon"><i data-lucide="file-edit"></i></div>
-                        <h3>Notes → Questions</h3>
-                        <p>Turn a photo of your handwritten study notes into an original practice quiz in seconds.</p>
-                    </div>
-                    <div class="feature-card" onclick="switchTab('mocktests')">
-                        <div class="feature-icon"><i data-lucide="brain-circuit"></i></div>
-                        <h3>Test Yourself</h3>
-                        <p>Topical practice, weakness-targeted questions, and timed mock papers — all graded instantly.</p>
-                    </div>
-                    <div class="feature-card" onclick="switchTab('scholarships')">
-                        <div class="feature-icon"><i data-lucide="graduation-cap"></i></div>
-                        <h3>Scholarship Finder</h3>
-                        <p>Personalized matches from a directory of real international undergraduate scholarships.</p>
+                    <div class="tool-group">
+                        <h2 class="tool-group__title">Plan subjects, universities and funding</h2>
+                        <ul class="tool-list">
+                        <li><button type="button" class="tool-row" data-goto-tab="advisor"><span class="tool-row__icon"><i data-lucide="compass"></i></span><span class="tool-row__text"><span class="tool-row__name">O Level Advisor</span><span class="tool-row__line">Check a subject choice against the degree you want.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
+                        <li><button type="button" class="tool-row" data-goto-tab="al-advisor"><span class="tool-row__icon"><i data-lucide="graduation-cap"></i></span><span class="tool-row__text"><span class="tool-row__name">A Level Advisor</span><span class="tool-row__line">From your O Level results to A Levels and universities.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
+                        <li><button type="button" class="tool-row" data-goto-tab="ssc-advisor"><span class="tool-row__icon"><i data-lucide="award"></i></span><span class="tool-row__text"><span class="tool-row__name">HSC Advisor</span><span class="tool-row__line">Your SSC GPA and the HSC streams and colleges it opens.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
+                        <li><button type="button" class="tool-row" data-goto-tab="new-ssc-advisor"><span class="tool-row__icon"><i data-lucide="book-open"></i></span><span class="tool-row__text"><span class="tool-row__name">SSC Advisor</span><span class="tool-row__line">Your 8th grade results and the SSC stream that fits them.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
+                        <li><button type="button" class="tool-row" data-goto-tab="uni-checker"><span class="tool-row__icon"><i data-lucide="building-2"></i></span><span class="tool-row__text"><span class="tool-row__name">University Checker<span class="tool-row__tag">Account</span></span><span class="tool-row__line">Your grades against universities ranked by QS.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
+                        <li><button type="button" class="tool-row" data-goto-tab="scholarships"><span class="tool-row__icon"><i data-lucide="hand-coins"></i></span><span class="tool-row__text"><span class="tool-row__name">Scholarship Finder<span class="tool-row__tag">Account</span></span><span class="tool-row__line">Real scholarships ranked by fit, with deadline reminders.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
+                        </ul>
                     </div>
                 </div>
+                <p class="tool-index__note">Tools marked Account need a free account. Each AI tool can be used 10 times a day.</p>
             </section>
 
             <!-- TAB: DASHBOARD -->
             <section id="tab-dashboard" class="tab-section">
                 <div class="control-panel">
                     <div class="filter-group">
-                        <label for="db-subject">Select Subject:</label>
+                        <label for="db-subject">Select subject:</label>
                         <select id="db-subject" class="styled-select">
                             <!-- Populated dynamically -->
                         </select>
                     </div>
                     <div class="filter-group">
-                        <label for="db-region">Geographical Filter:</label>
+                        <label for="db-region">Geographical filter:</label>
                         <select id="db-region" class="styled-select">
                             <option value="Global">Global Totals (Official Cambridge Data)</option>
                         </select>
@@ -850,7 +773,7 @@
 
                 <!-- Grade distribution chart -->
                 <div class="glass-card chart-container">
-                    <h3>Grade Distribution Breakdown (2025)</h3>
+                    <h3>Grade distribution breakdown (2025)</h3>
                     <canvas id="grade-dist-chart"></canvas>
                     <p class="chart-source">Source: Cambridge International Education, <em>Cambridge O Level Results Statistics, June 2025</em>. www.cambridgeinternational.org</p>
                 </div>
@@ -869,7 +792,7 @@
 
                     <!-- Step 1: Academic History -->
                     <div class="wizard-step active" id="wizard-step-1">
-                        <h3>Ingest Academic Records</h3>
+                        <h3>Ingest academic records</h3>
                         <p class="step-description">Upload a photo/PDF of your recent transcript/middle school grades to autofill, or input them manually below.</p>
                         
                         <div class="upload-dropzone" id="transcript-dropzone">
@@ -882,9 +805,9 @@
 
                         <div class="manual-input-area">
                             <div class="section-title">
-                                <h4>Manual Grades Ledger</h4>
+                                <h4>Manual grades ledger</h4>
                                 <button type="button" class="btn btn-small" id="add-history-row-btn">
-                                    <i data-lucide="plus"></i> Add Subject
+                                    <i data-lucide="plus"></i> Add subject
                                 </button>
                             </div>
                             <div class="history-table-container">
@@ -904,13 +827,13 @@
                         </div>
 
                         <div class="wizard-actions">
-                            <button class="btn btn-primary" onclick="nextWizardStep(2)">Next Step <i data-lucide="chevron-right"></i></button>
+                            <button class="btn btn-primary" onclick="nextWizardStep(2)">Next step <i data-lucide="chevron-right"></i></button>
                         </div>
                     </div>
 
                     <!-- Step 2: Interests Audit -->
                     <div class="wizard-step" id="wizard-step-2">
-                        <h3>Academic Interests & Strengths</h3>
+                        <h3>Academic interests & strengths</h3>
                         <p class="step-description">Quantify your comfort zones to help calculate matching subject vectors.</p>
                         
                         <div class="sliders-grid">
@@ -977,18 +900,18 @@
 
                         <div class="wizard-actions">
                             <button class="btn btn-secondary" onclick="prevWizardStep(1)"><i data-lucide="chevron-left"></i> Back</button>
-                            <button class="btn btn-primary" onclick="nextWizardStep(3)">Next Step <i data-lucide="chevron-right"></i></button>
+                            <button class="btn btn-primary" onclick="nextWizardStep(3)">Next step <i data-lucide="chevron-right"></i></button>
                         </div>
                     </div>
 
                     <!-- Step 3: Pathways Setup -->
                     <div class="wizard-step" id="wizard-step-3">
-                        <h3>Future Targets & Career Destinations</h3>
+                        <h3>Future targets & career destinations</h3>
                         <p class="step-description">Determine compliance constraints and target university paths.</p>
                         
                         <div class="form-row-grid">
                             <div class="form-field">
-                                <label for="adv-career">Target Career / Specialization:</label>
+                                <label for="adv-career">Target career / specialization:</label>
                                 <select id="adv-career" class="styled-select">
                                     <option value="General">General / Not Decided</option>
                                     <option value="Engineering">Engineering & Physical Sciences</option>
@@ -1000,7 +923,7 @@
                             </div>
 
                             <div class="form-field">
-                                <label for="adv-country">University Destination / Local Equivalence Board:</label>
+                                <label for="adv-country">University destination / local equivalence board:</label>
                                 <select id="adv-country" class="styled-select">
                                     <option value="Bangladesh" selected>Bangladesh (Equivalence Committee / SSC)</option>
                                     <option value="Global">International Universities (UK, US, EU)</option>
@@ -1010,24 +933,24 @@
 
                         <div class="wizard-actions">
                             <button class="btn btn-secondary" onclick="prevWizardStep(2)"><i data-lucide="chevron-left"></i> Back</button>
-                            <button class="btn btn-primary" onclick="nextWizardStep(4)">Next Step <i data-lucide="chevron-right"></i></button>
+                            <button class="btn btn-primary" onclick="nextWizardStep(4)">Next step <i data-lucide="chevron-right"></i></button>
                         </div>
                     </div>
 
                     <!-- Step 4: Subjects Draft -->
                     <div class="wizard-step" id="wizard-step-4">
-                        <h3>Draft Selected Subjects</h3>
+                        <h3>Draft selected subjects</h3>
                         <p class="step-description">Select the subject combination you wish to analyze. Our algorithms will optimize and validate your selections.</p>
                         
                         <div class="subjects-selector-layout">
                             <div class="category-block">
-                                <h5>Compulsory Core (Highly Recommended)</h5>
+                                <h5>Compulsory core (highly recommended)</h5>
                                 <div class="checkbox-grid" id="core-subjects-list">
                                     <!-- Dynamic -->
                                 </div>
                             </div>
                             <div class="category-block">
-                                <h5>Elective Options (Sciences, Math, Business, Languages & Humanities)</h5>
+                                <h5>Elective options (sciences, math, business, languages & humanities)</h5>
                                 <div class="checkbox-grid" id="elective-subjects-list">
                                     <!-- Dynamic -->
                                 </div>
@@ -1037,7 +960,7 @@
                         <div class="wizard-actions">
                             <button class="btn btn-secondary" onclick="prevWizardStep(3)"><i data-lucide="chevron-left"></i> Back</button>
                             <button class="btn btn-success" id="generate-recommendation-btn">
-                                <span>Compile Selection Report</span>
+                                <span>Compile selection report</span>
                                 <i data-lucide="sparkles"></i>
                             </button>
                         </div>
@@ -1047,7 +970,7 @@
                 <!-- ADVISOR RESULTS PANEL (Revealed after calculation) -->
                 <div class="advisor-results-container" id="advisor-results-panel">
                     <div class="section-title">
-                        <h2>Selection Optimization Audit</h2>
+                        <h2>Selection optimization audit</h2>
                         <span class="badge badge-success" id="score-badge">Compatibility: --%</span>
                     </div>
                     <div id="advisor-share-container" style="margin:-8px 0 16px"></div>
@@ -1057,7 +980,7 @@
                         <div class="results-left-pane">
                             <!-- Overall compatibility circular panel -->
                             <div class="glass-card compatibility-glowing-card">
-                                <h4>Compatibility Rating</h4>
+                                <h4>Compatibility rating</h4>
                                 <div class="radial-gauge-container">
                                     <div class="gauge-value" id="gauge-score-value">0%</div>
                                     <svg viewBox="0 0 36 36" class="circular-chart">
@@ -1071,7 +994,7 @@
                             <!-- Stress Index & Load Score -->
                             <div class="glass-card stress-audit-card">
                                 <div class="card-header">
-                                    <h4>Workload Stress Index</h4>
+                                    <h4>Workload stress index</h4>
                                     <span class="stress-badge" id="stress-level-label">Low</span>
                                 </div>
                                 <div class="stress-metric">
@@ -1101,7 +1024,7 @@
                         <div class="results-right-pane">
                             <!-- Prerequisites Check -->
                             <div class="glass-card">
-                                <h3><i data-lucide="alert-triangle"></i> Prerequisite Audit</h3>
+                                <h3><i data-lucide="alert-triangle"></i> Prerequisite audit</h3>
                                 <div class="alerts-list" id="prereq-alerts-container">
                                     <!-- Dynamic alerts inserted -->
                                 </div>
@@ -1109,7 +1032,7 @@
 
                             <!-- Equivalence Verification -->
                             <div class="glass-card">
-                                <h3><i data-lucide="shield-check"></i> National Board Equivalence</h3>
+                                <h3><i data-lucide="shield-check"></i> National board equivalence</h3>
                                 <div class="equivalence-status-block" id="equivalence-status-block">
                                     <!-- Dynamic content -->
                                 </div>
@@ -1117,16 +1040,16 @@
 
                             <!-- A-Level / IB Future Pathways Map -->
                             <div class="glass-card">
-                                <h3><i data-lucide="git-branch"></i> Future A-Level / IB Pathways Map</h3>
+                                <h3><i data-lucide="git-branch"></i> Future A-Level / IB pathways map</h3>
                                 <div class="pathways-layout">
                                     <div class="pathway-track">
-                                        <h5><span class="indicator-dot unlocked"></span> Unlocked Routes</h5>
+                                        <h5><span class="indicator-dot unlocked"></span> Unlocked routes</h5>
                                         <ul id="unlocked-pathways-list">
                                             <!-- Dynamic -->
                                         </ul>
                                     </div>
                                     <div class="pathway-track">
-                                        <h5><span class="indicator-dot locked"></span> Blocked Routes (Requires selection changes)</h5>
+                                        <h5><span class="indicator-dot locked"></span> Blocked routes (requires selection changes)</h5>
                                         <ul id="locked-pathways-list">
                                             <!-- Dynamic -->
                                         </ul>
@@ -1140,7 +1063,7 @@
                     <div class="glass-card explanation-banner">
                         <div class="ai-header">
                             <i data-lucide="message-square"></i>
-                            <h3>Advisor Rationale Context</h3>
+                            <h3>Advisor rationale context</h3>
                         </div>
                         <p id="ai-explanation-text">...</p>
                     </div>
@@ -1159,7 +1082,7 @@
 
                     <!-- AL Step 1: Import O Level grades -->
                     <div class="wizard-step active" id="al-wizard-step-1">
-                        <h3>Import Your O Level Results</h3>
+                        <h3>Import your O Level results</h3>
                         <p class="step-description">Upload your O Level transcript or enter grades manually. These are used to assess your strengths and calculate university likelihood scores.</p>
                         <div class="upload-dropzone" id="al-transcript-dropzone">
                             <i data-lucide="upload-cloud" class="dropzone-icon"></i>
@@ -1170,9 +1093,9 @@
                         <div id="al-transcript-ocr-fallback" class="ocr-fallback-box" style="display:none"></div>
                         <div class="manual-input-area">
                             <div class="section-title">
-                                <h4>O Level Grade Ledger</h4>
+                                <h4>O Level grade ledger</h4>
                                 <button type="button" class="btn btn-small" id="al-add-history-row-btn">
-                                    <i data-lucide="plus"></i> Add Subject
+                                    <i data-lucide="plus"></i> Add subject
                                 </button>
                             </div>
                             <div class="history-table-container">
@@ -1189,7 +1112,7 @@
 
                     <!-- AL Step 2: Interests (reuses same sliders concept) -->
                     <div class="wizard-step" id="al-wizard-step-2">
-                        <h3>Academic Interests & Strengths</h3>
+                        <h3>Academic interests & strengths</h3>
                         <p class="step-description">Rate your comfort zones to align A Level subject recommendations with your profile.</p>
                         <div class="sliders-grid">
                             <div class="slider-card">
@@ -1226,11 +1149,11 @@
 
                     <!-- AL Step 3: Career & Destination -->
                     <div class="wizard-step" id="al-wizard-step-3">
-                        <h3>Career Target & University Destination</h3>
+                        <h3>Career target & university destination</h3>
                         <p class="step-description">Your career track determines which A Level subjects are recommended and which universities will be matched.</p>
                         <div class="form-row-grid">
                             <div class="form-field">
-                                <label for="al-adv-career">Target Career / Specialization:</label>
+                                <label for="al-adv-career">Target career / specialization:</label>
                                 <select id="al-adv-career" class="styled-select">
                                     <option value="General">General / Not Decided</option>
                                     <option value="Engineering">Engineering & Physical Sciences</option>
@@ -1241,7 +1164,7 @@
                                 </select>
                             </div>
                             <div class="form-field">
-                                <label for="al-adv-country">University Destination:</label>
+                                <label for="al-adv-country">University destination:</label>
                                 <select id="al-adv-country" class="styled-select">
                                     <option value="Bangladesh" selected>Bangladesh</option>
                                     <option value="UK">United Kingdom</option>
@@ -1262,22 +1185,22 @@
 
                     <!-- AL Step 4: A Level Subject Selection -->
                     <div class="wizard-step" id="al-wizard-step-4">
-                        <h3>Select Your A Level Subjects</h3>
+                        <h3>Select your A Level subjects</h3>
                         <p class="step-description">Choose 2–4 A Level subjects. The advisor will assess compatibility, stress index, HSC equivalence, and university likelihood.</p>
                         <div class="subjects-selector-layout">
                             <div class="category-block">
-                                <h5>Recommended for Your Career Track</h5>
+                                <h5>Recommended for your career track</h5>
                                 <div class="checkbox-grid" id="al-core-subjects-list"></div>
                             </div>
                             <div class="category-block">
-                                <h5>All A Level Subjects</h5>
+                                <h5>All A Level subjects</h5>
                                 <div class="checkbox-grid" id="al-elective-subjects-list"></div>
                             </div>
                         </div>
                         <div class="wizard-actions">
                             <button class="btn btn-secondary" onclick="prevAlStep(3)"><i data-lucide="chevron-left"></i> Back</button>
                             <button class="btn btn-success" id="al-generate-btn">
-                                <span>Generate A Level Report</span>
+                                <span>Generate A Level report</span>
                                 <i data-lucide="sparkles"></i>
                             </button>
                         </div>
@@ -1287,7 +1210,7 @@
                 <!-- A LEVEL RESULTS PANEL -->
                 <div class="advisor-results-container" id="al-advisor-results-panel">
                     <div class="section-title">
-                        <h2>A Level Selection Report</h2>
+                        <h2>A Level selection report</h2>
                         <span class="badge badge-success" id="al-score-badge">Compatibility: --%</span>
                     </div>
                     <div id="al-advisor-share-container" style="margin:-8px 0 16px"></div>
@@ -1295,7 +1218,7 @@
                     <div class="results-layout-grid">
                         <div class="results-left-pane">
                             <div class="glass-card compatibility-glowing-card">
-                                <h4>Compatibility Rating</h4>
+                                <h4>Compatibility rating</h4>
                                 <div class="radial-gauge-container">
                                     <div class="gauge-value" id="al-gauge-score-value">0%</div>
                                     <svg viewBox="0 0 36 36" class="circular-chart">
@@ -1307,7 +1230,7 @@
                             </div>
                             <div class="glass-card stress-audit-card">
                                 <div class="card-header">
-                                    <h4>Workload Stress Index</h4>
+                                    <h4>Workload stress index</h4>
                                     <span class="stress-badge" id="al-stress-level-label">Low</span>
                                 </div>
                                 <div class="stress-metric">
@@ -1324,22 +1247,22 @@
 
                         <div class="results-right-pane">
                             <div class="glass-card">
-                                <h3><i data-lucide="alert-triangle"></i> Prerequisite Audit</h3>
+                                <h3><i data-lucide="alert-triangle"></i> Prerequisite audit</h3>
                                 <div class="alerts-list" id="al-prereq-alerts-container"></div>
                             </div>
                             <div class="glass-card">
-                                <h3><i data-lucide="shield-check"></i> HSC / University Equivalence</h3>
+                                <h3><i data-lucide="shield-check"></i> HSC / university equivalence</h3>
                                 <div class="equivalence-status-block" id="al-equivalence-status-block"></div>
                             </div>
                             <div class="glass-card">
-                                <h3><i data-lucide="git-branch"></i> University Degree Pathways</h3>
+                                <h3><i data-lucide="git-branch"></i> University degree pathways</h3>
                                 <div class="pathways-layout">
                                     <div class="pathway-track">
-                                        <h5><span class="indicator-dot unlocked"></span> Unlocked Routes</h5>
+                                        <h5><span class="indicator-dot unlocked"></span> Unlocked routes</h5>
                                         <ul id="al-unlocked-pathways-list"></ul>
                                     </div>
                                     <div class="pathway-track">
-                                        <h5><span class="indicator-dot locked"></span> Blocked Routes</h5>
+                                        <h5><span class="indicator-dot locked"></span> Blocked routes</h5>
                                         <ul id="al-locked-pathways-list"></ul>
                                     </div>
                                 </div>
@@ -1351,15 +1274,15 @@
                     <div class="glass-card university-guide-panel" id="al-university-guide-panel" style="display:none;">
                         <div class="ai-header">
                             <i data-lucide="map-pin"></i>
-                            <h3>University Pathway Guide</h3>
+                            <h3>University pathway guide</h3>
                         </div>
                         <div class="guide-strength-row">
                             <div class="strength-block">
-                                <h5><i data-lucide="trending-up"></i> Strong Subjects</h5>
+                                <h5><i data-lucide="trending-up"></i> Strong subjects</h5>
                                 <ul id="al-strong-subjects-list"></ul>
                             </div>
                             <div class="strength-block">
-                                <h5><i data-lucide="trending-down"></i> Areas to Develop</h5>
+                                <h5><i data-lucide="trending-down"></i> Areas to develop</h5>
                                 <ul id="al-weak-subjects-list"></ul>
                             </div>
                         </div>
@@ -1371,7 +1294,7 @@
                     <div class="glass-card explanation-banner">
                         <div class="ai-header">
                             <i data-lucide="message-square"></i>
-                            <h3>Advisor Rationale</h3>
+                            <h3>Advisor rationale</h3>
                         </div>
                         <p id="al-ai-explanation-text">...</p>
                     </div>
@@ -1387,15 +1310,15 @@
                         <h3>Sign in to access Scripted</h3>
                         <p>Create a free Arrow account or sign in to upload and analyse handwritten exam scripts.</p>
                         <div class="auth-wall-btns">
-                            <button class="btn btn-primary" onclick="openModal('login')">Sign In</button>
-                            <button class="btn btn-secondary" onclick="openModal('register')">Create Account</button>
+                            <button class="btn btn-primary" onclick="openModal('login')">Sign in</button>
+                            <button class="btn btn-secondary" onclick="openModal('register')">Create account</button>
                         </div>
                     </div>
                 </div>
                 <div class="diagnostics-layout">
                     <!-- Script Upload Side -->
                     <div class="glass-card drop-pane">
-                        <h3>Upload Handwritten Test Script</h3>
+                        <h3>Upload handwritten test script</h3>
                         <p class="section-description">Capture a photo of a graded classroom exam page, or paste an image directly (Ctrl+V). The system evaluates marking and keyword gaps against the selected board's criteria.</p>
 
                         <!-- Board system selector -->
@@ -1433,7 +1356,7 @@
                              this document directly instead of only the AI's general subject knowledge -->
                         <div class="form-group" style="margin-top:14px">
                             <label class="form-label" for="diag-mark-scheme-input">
-                                Mark Scheme <span style="opacity:.55;font-weight:400">(optional — checks your answers against the actual mark scheme)</span>
+                                Mark scheme <span style="opacity:.55;font-weight:400">(optional — checks your answers against the actual mark scheme)</span>
                             </label>
                             <div class="upload-dropzone" id="diag-mark-scheme-dropzone" style="padding:14px">
                                 <i data-lucide="file-check-2" class="dropzone-icon" style="width:22px;height:22px"></i>
@@ -1505,7 +1428,7 @@
                         <div class="diag-camera-trigger">
                             <button class="btn btn-secondary btn-block" id="diag-camera-btn" type="button">
                                 <i data-lucide="camera"></i>
-                                <span>Use Camera</span>
+                                <span>Use camera</span>
                             </button>
                         </div>
 
@@ -1532,7 +1455,7 @@
 
                         <div class="evaluation-content hidden" id="diagnostic-content">
                             <div class="eval-header" id="diag-eval-header">
-                                <h3>Scripted Report</h3>
+                                <h3>Scripted report</h3>
                                 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
                                     <span class="badge badge-info" id="diag-type-badge">—</span>
                                     <span class="badge badge-success" id="diag-markscheme-badge" style="display:none">Checked vs. mark scheme</span>
@@ -1565,8 +1488,8 @@
                         <h3>Sign in to generate practice questions</h3>
                         <p>Create a free Arrow account or sign in to turn your handwritten notes into a practice quiz.</p>
                         <div class="auth-wall-btns">
-                            <button class="btn btn-primary" onclick="openModal('login')">Sign In</button>
-                            <button class="btn btn-secondary" onclick="openModal('register')">Create Account</button>
+                            <button class="btn btn-primary" onclick="openModal('login')">Sign in</button>
+                            <button class="btn btn-secondary" onclick="openModal('register')">Create account</button>
                         </div>
                     </div>
                 </div>
@@ -1574,7 +1497,7 @@
                 <div class="diagnostics-layout">
                     <!-- Notes Upload Side -->
                     <div class="glass-card drop-pane">
-                        <h3>Upload Handwritten Notes</h3>
+                        <h3>Upload handwritten notes</h3>
                         <p class="section-description">Photograph or upload a PDF of your study notes and Arrow AI will generate an original practice quiz — a mix of multiple-choice and short-answer questions — covering exactly what's in them.</p>
 
                         <div class="form-group" style="margin-top:14px">
@@ -1583,7 +1506,7 @@
                         </div>
 
                         <div class="form-group" style="margin-top:14px">
-                            <label class="form-label" for="notes-count-select">Number of Questions</label>
+                            <label class="form-label" for="notes-count-select">Number of questions</label>
                             <select id="notes-count-select" class="styled-select" style="width:100%">
                                 <option value="5">5 questions</option>
                                 <option value="8" selected>8 questions</option>
@@ -1601,14 +1524,14 @@
                         <div class="diag-camera-trigger">
                             <button class="btn btn-secondary btn-block" id="notes-camera-btn" type="button">
                                 <i data-lucide="camera"></i>
-                                <span>Use Camera</span>
+                                <span>Use camera</span>
                             </button>
                         </div>
 
                         <div class="diagnostic-actions">
                             <button class="btn btn-primary btn-block" id="generate-notes-quiz-btn">
                                 <i data-lucide="sparkles"></i>
-                                <span>Generate Questions</span>
+                                <span>Generate questions</span>
                             </button>
                         </div>
                     </div>
@@ -1621,7 +1544,7 @@
                         </div>
                         <div class="evaluation-content hidden" id="notes-quiz-content">
                             <div class="eval-header">
-                                <h3>Practice Quiz</h3>
+                                <h3>Practice quiz</h3>
                                 <span class="badge badge-info" id="notes-quiz-count-badge">—</span>
                             </div>
                             <div class="eval-section" id="notes-quiz-summary-section">
@@ -1638,7 +1561,7 @@
             <!-- TAB: SSC ADVISOR -->
             <section id="tab-past-papers" class="tab-section">
                 <div class="glass-card" style="margin-bottom:20px">
-                    <h3>Find a Past Paper</h3>
+                    <h3>Find a past paper</h3>
                     <p class="section-description">Question papers, mark schemes, examiner reports and grade thresholds for 106 O Level and AS &amp; A Level subjects, back to 2002. Papers come from PapaCambridge, a third-party archive — Arrow doesn't host them and isn't affiliated with Cambridge International.</p>
 
                     <div class="pp-modes" role="tablist" aria-label="How to find papers">
@@ -1697,7 +1620,7 @@
                             <legend class="form-label">Variants</legend>
                             <div class="pp-chips" id="pp-b-variants"></div>
                         </fieldset>
-                        <button class="btn btn-primary" id="pp-browse-btn"><i data-lucide="list-checks"></i>&nbsp;Show Papers</button>
+                        <button class="btn btn-primary" id="pp-browse-btn"><i data-lucide="list-checks"></i>&nbsp;Show papers</button>
                         <p class="pp-error" id="pp-browse-error" role="alert"></p>
                     </div>
 
@@ -1750,7 +1673,7 @@
                             </div>
                         </div>
                         <button class="btn btn-primary" id="pp-find-btn">
-                            <i data-lucide="search"></i>&nbsp;Find Paper
+                            <i data-lucide="search"></i>&nbsp;Find paper
                         </button>
                     </div>
                 </div>
@@ -1763,12 +1686,12 @@
                     <!-- Left: Input -->
                     <div class="bd-input-panel glass-card">
                         <div class="bd-panel-header">
-                            <h3>SSC Grade Entry</h3>
+                            <h3>SSC grade entry</h3>
                             <p>Enter your SSC results to calculate your GPA, get an HSC stream recommendation, and see college eligibility.</p>
                         </div>
 
                         <div class="form-group" style="margin-bottom:20px">
-                            <label class="form-label">Your Stream</label>
+                            <label class="form-label">Your stream</label>
                             <div class="bd-stream-pills" id="ssc-stream-pills">
                                 <button class="bd-stream-pill active" data-stream="Science">Science</button>
                                 <button class="bd-stream-pill" data-stream="Commerce">Commerce</button>
@@ -1785,7 +1708,7 @@
                         </div>
 
                         <button class="btn btn-primary btn-block" id="ssc-calculate-btn" style="margin-top:20px">
-                            <i data-lucide="calculator"></i>&nbsp; Calculate GPA &amp; Recommendations
+                            <i data-lucide="calculator"></i>&nbsp; Calculate GPA &amp; recommendations
                         </button>
                     </div>
 
@@ -1805,19 +1728,19 @@
 
                         <!-- Subject breakdown -->
                         <div class="glass-card">
-                            <h4 style="margin-bottom:14px"><i data-lucide="bar-chart-2" style="width:16px;height:16px;vertical-align:-2px"></i> Subject Breakdown</h4>
+                            <h4 style="margin-bottom:14px"><i data-lucide="bar-chart-2" style="width:16px;height:16px;vertical-align:-2px"></i> Subject breakdown</h4>
                             <div id="ssc-subject-breakdown" class="bd-subject-breakdown"></div>
                         </div>
 
                         <!-- HSC stream recommendation -->
                         <div class="glass-card">
-                            <h4 style="margin-bottom:14px"><i data-lucide="git-branch" style="width:16px;height:16px;vertical-align:-2px"></i> Recommended HSC Stream</h4>
+                            <h4 style="margin-bottom:14px"><i data-lucide="git-branch" style="width:16px;height:16px;vertical-align:-2px"></i> Recommended HSC stream</h4>
                             <div id="ssc-stream-recommendation" class="bd-recommendation-box"></div>
                         </div>
 
                         <!-- College eligibility -->
                         <div class="glass-card">
-                            <h4 style="margin-bottom:14px"><i data-lucide="building-2" style="width:16px;height:16px;vertical-align:-2px"></i> College Admission Eligibility</h4>
+                            <h4 style="margin-bottom:14px"><i data-lucide="building-2" style="width:16px;height:16px;vertical-align:-2px"></i> College admission eligibility</h4>
                             <div id="ssc-eligibility-list" class="bd-eligibility-list"></div>
                         </div>
                     </div>
@@ -1830,7 +1753,7 @@
                     <!-- Left: Input -->
                     <div class="bd-input-panel glass-card">
                         <div class="bd-panel-header">
-                            <h3>8th Grade / JSC Grade Entry</h3>
+                            <h3>8th grade / JSC grade entry</h3>
                             <p>Enter your 8th grade (JSC / JDC) results. The advisor will analyse your strengths and recommend the best SSC stream for you.</p>
                         </div>
 
@@ -1842,7 +1765,7 @@
                         </div>
 
                         <div class="form-group" style="margin-top:18px">
-                            <label class="form-label" style="margin-bottom:6px;display:block">Optional: Upload your JSC result sheet</label>
+                            <label class="form-label" style="margin-bottom:6px;display:block">Optional: upload your JSC result sheet</label>
                             <div class="upload-dropzone" id="jsc-dropzone" style="padding:16px 12px">
                                 <i data-lucide="upload-cloud" class="dropzone-icon" style="width:28px;height:28px"></i>
                                 <p style="font-size:.82rem">Drag result image here or <span>browse</span></p>
@@ -1852,7 +1775,7 @@
                         </div>
 
                         <button class="btn btn-primary btn-block" id="jsc-calculate-btn" style="margin-top:18px">
-                            <i data-lucide="compass"></i>&nbsp; Analyse &amp; Recommend SSC Stream
+                            <i data-lucide="compass"></i>&nbsp; Analyse &amp; recommend SSC stream
                         </button>
                     </div>
 
@@ -1872,19 +1795,19 @@
 
                         <!-- Stream recommendation -->
                         <div class="glass-card">
-                            <h4 style="margin-bottom:14px"><i data-lucide="git-branch" style="width:16px;height:16px;vertical-align:-2px"></i> Recommended SSC Stream</h4>
+                            <h4 style="margin-bottom:14px"><i data-lucide="git-branch" style="width:16px;height:16px;vertical-align:-2px"></i> Recommended SSC stream</h4>
                             <div id="jsc-stream-rec" class="bd-recommendation-box" style="font-size:.9rem"></div>
                         </div>
 
                         <!-- Subject strengths -->
                         <div class="glass-card">
-                            <h4 style="margin-bottom:14px"><i data-lucide="bar-chart-2" style="width:16px;height:16px;vertical-align:-2px"></i> Strength Analysis</h4>
+                            <h4 style="margin-bottom:14px"><i data-lucide="bar-chart-2" style="width:16px;height:16px;vertical-align:-2px"></i> Strength analysis</h4>
                             <div id="jsc-strength-breakdown" class="bd-subject-breakdown"></div>
                         </div>
 
                         <!-- All 3 streams overview -->
                         <div class="glass-card">
-                            <h4 style="margin-bottom:14px"><i data-lucide="layers" style="width:16px;height:16px;vertical-align:-2px"></i> Stream Comparison</h4>
+                            <h4 style="margin-bottom:14px"><i data-lucide="layers" style="width:16px;height:16px;vertical-align:-2px"></i> Stream comparison</h4>
                             <div id="jsc-stream-comparison" class="bd-eligibility-list"></div>
                         </div>
                     </div>
@@ -1942,9 +1865,9 @@
                 <div class="glass-card" id="admin-analytics-card" style="display:none">
                     <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px">
                         <i data-lucide="bar-chart-2" style="width:22px;height:22px;color:var(--accent)"></i>
-                        <h3 class="card-title" style="margin:0">Usage Analytics <span class="admin-audience-tag" data-audience-tag></span></h3>
+                        <h3 class="card-title" style="margin:0">Usage analytics <span class="admin-audience-tag" data-audience-tag></span></h3>
                     </div>
-                    <h4 style="font-size:.82rem;font-weight:600;color:var(--text-secondary);margin-bottom:10px;text-transform:uppercase;letter-spacing:.04em">Feature Usage</h4>
+                    <h4 style="font-size:.82rem;font-weight:600;color:var(--text-secondary);margin-bottom:10px;text-transform:uppercase;letter-spacing:.04em">Feature usage</h4>
                     <div class="admin-feature-usage">
                         <div class="admin-feature-pie" id="analytics-feature-pie-wrap">
                             <canvas id="analytics-feature-pie" role="img"></canvas>
@@ -1954,11 +1877,11 @@
                     <p style="font-size:.78rem;color:var(--text-muted);margin:10px 0 22px">Each page open and each action (a search, an upload, a message) counts as one use.</p>
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px">
                         <div>
-                            <h4 style="font-size:.82rem;font-weight:600;color:var(--text-secondary);margin-bottom:10px;text-transform:uppercase;letter-spacing:.04em">Geographic Distribution</h4>
+                            <h4 style="font-size:.82rem;font-weight:600;color:var(--text-secondary);margin-bottom:10px;text-transform:uppercase;letter-spacing:.04em">Geographic distribution</h4>
                             <div id="analytics-geo-list" style="font-size:.84rem;line-height:2"></div>
                         </div>
                         <div>
-                            <h4 style="font-size:.82rem;font-weight:600;color:var(--text-secondary);margin-bottom:10px;text-transform:uppercase;letter-spacing:.04em">Top Universities Searched</h4>
+                            <h4 style="font-size:.82rem;font-weight:600;color:var(--text-secondary);margin-bottom:10px;text-transform:uppercase;letter-spacing:.04em">Top universities searched</h4>
                             <div id="analytics-uni-list" style="font-size:.84rem;line-height:2"></div>
                         </div>
                     </div>
@@ -1969,7 +1892,7 @@
                 <div class="glass-card" id="admin-visits-card" style="display:none;margin-top:20px">
                     <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px">
                         <i data-lucide="pie-chart" style="width:22px;height:22px;color:var(--accent)"></i>
-                        <h3 class="card-title" style="margin:0">Website Visits <span class="admin-audience-tag" data-audience-tag></span></h3>
+                        <h3 class="card-title" style="margin:0">Website visits <span class="admin-audience-tag" data-audience-tag></span></h3>
                     </div>
                     <p style="color:var(--text-secondary);font-size:.82rem;margin-bottom:16px">
                         A visit is one page load, so reloads count; switching tabs inside the app doesn't. Unique visitors ignores repeat visits: devices signed in to the same account count as one person, and a browser that has never signed in counts as one. It's an estimate, since someone signed out on two devices counts as two.
@@ -1977,13 +1900,13 @@
                     <div class="admin-visit-stats" id="admin-visits-stats"></div>
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px">
                         <div>
-                            <h4 style="font-size:.82rem;font-weight:600;color:var(--text-secondary);margin-bottom:10px;text-transform:uppercase;letter-spacing:.04em">Last 7 Days</h4>
+                            <h4 style="font-size:.82rem;font-weight:600;color:var(--text-secondary);margin-bottom:10px;text-transform:uppercase;letter-spacing:.04em">Last 7 days</h4>
                             <div class="shared-chart-wrap" style="margin-bottom:0">
                                 <canvas id="admin-visits-daily-chart"></canvas>
                             </div>
                         </div>
                         <div>
-                            <h4 style="font-size:.82rem;font-weight:600;color:var(--text-secondary);margin-bottom:10px;text-transform:uppercase;letter-spacing:.04em">Last 8 Weeks</h4>
+                            <h4 style="font-size:.82rem;font-weight:600;color:var(--text-secondary);margin-bottom:10px;text-transform:uppercase;letter-spacing:.04em">Last 8 weeks</h4>
                             <div class="shared-chart-wrap" style="margin-bottom:0">
                                 <canvas id="admin-visits-weekly-chart"></canvas>
                             </div>
@@ -1997,10 +1920,10 @@
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px">
                         <div style="display:flex;align-items:center;gap:14px">
                             <i data-lucide="upload" style="width:22px;height:22px;color:var(--accent)"></i>
-                            <h3 class="card-title" style="margin:0">Import Topical Questions</h3>
+                            <h3 class="card-title" style="margin:0">Import topical questions</h3>
                         </div>
                         <button class="btn btn-secondary" id="admin-mock-clear-btn" style="border-color:rgba(220,38,38,.4);color:#dc2626">
-                            <i data-lucide="trash-2" style="width:15px;height:15px"></i><span>Clear All</span>
+                            <i data-lucide="trash-2" style="width:15px;height:15px"></i><span>Clear all</span>
                         </button>
                     </div>
                     <p style="color:var(--text-secondary);font-size:.82rem;margin-bottom:12px">
@@ -2019,7 +1942,7 @@
                         <input type="text" id="admin-mock-parse-source" class="styled-select" style="width:100%;margin-bottom:10px" placeholder="Source citation (optional), e.g. 4024/12 May/June 2023">
                         <input type="file" id="admin-mock-parse-file-input" class="styled-file-input" accept=".pdf,.md,.markdown,.txt,application/pdf,text/plain,text/markdown" style="width:100%;margin-bottom:10px">
                         <button class="btn btn-primary" id="admin-mock-parse-btn">
-                            <i data-lucide="sparkles"></i><span>Extract Questions</span>
+                            <i data-lucide="sparkles"></i><span>Extract questions</span>
                         </button>
                         <div id="admin-mock-parse-result" style="margin-top:10px;font-size:.82rem"></div>
                     </div>
@@ -2049,10 +1972,10 @@
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px">
                         <div style="display:flex;align-items:center;gap:14px">
                             <i data-lucide="upload" style="width:22px;height:22px;color:var(--accent)"></i>
-                            <h3 class="card-title" style="margin:0">Import Mock Test Questions</h3>
+                            <h3 class="card-title" style="margin:0">Import Mock Test questions</h3>
                         </div>
                         <button class="btn btn-secondary" id="admin-mockbank-clear-btn" style="border-color:rgba(220,38,38,.4);color:#dc2626">
-                            <i data-lucide="trash-2" style="width:15px;height:15px"></i><span>Clear All</span>
+                            <i data-lucide="trash-2" style="width:15px;height:15px"></i><span>Clear all</span>
                         </button>
                     </div>
                     <p style="color:var(--text-secondary);font-size:.82rem;margin-bottom:12px">
@@ -2071,7 +1994,7 @@
                         <input type="text" id="admin-mockbank-parse-source" class="styled-select" style="width:100%;margin-bottom:10px" placeholder="Source citation (optional), e.g. 4024/12 May/June 2023">
                         <input type="file" id="admin-mockbank-parse-file-input" class="styled-file-input" accept=".pdf,.md,.markdown,.txt,application/pdf,text/plain,text/markdown" style="width:100%;margin-bottom:10px">
                         <button class="btn btn-primary" id="admin-mockbank-parse-btn">
-                            <i data-lucide="sparkles"></i><span>Extract Questions</span>
+                            <i data-lucide="sparkles"></i><span>Extract questions</span>
                         </button>
                         <div id="admin-mockbank-parse-result" style="margin-top:10px;font-size:.82rem"></div>
                     </div>
@@ -2084,28 +2007,28 @@
                 <div class="auth-wall" id="uni-checker-auth-wall">
                     <div class="auth-wall-inner">
                         <div class="auth-wall-icon"><i data-lucide="lock-keyhole"></i></div>
-                        <h3>Sign in to check University Eligibility</h3>
+                        <h3>Sign in to check university eligibility</h3>
                         <p>Create a free Arrow account or sign in to search and match universities worldwide.</p>
                         <div class="auth-wall-btns">
-                            <button class="btn btn-primary" onclick="openModal('login')">Sign In</button>
-                            <button class="btn btn-secondary" onclick="openModal('register')">Create Account</button>
+                            <button class="btn btn-primary" onclick="openModal('login')">Sign in</button>
+                            <button class="btn btn-secondary" onclick="openModal('register')">Create account</button>
                         </div>
                     </div>
                 </div>
 
                 <!-- Curriculum selector -->
                 <div class="uc-curriculum-chooser" id="uc-curriculum-chooser">
-                    <h3 style="margin-bottom:8px;font-size:1.1rem;font-weight:700;color:#1e2028">Select Your Curriculum</h3>
+                    <h3 style="margin-bottom:8px;font-size:1.1rem;font-weight:700;color:#1e2028">Select your curriculum</h3>
                     <p style="color:#5a6477;font-size:.86rem;margin-bottom:18px">This tool works for both Cambridge International (A Level) and Bangladesh National (HSC) students.</p>
                     <div class="uc-curric-pills">
                         <button class="uc-curric-pill" id="btn-curric-cambridge">
                             <i data-lucide="globe-2" style="width:20px;height:20px"></i>
-                            <span class="uc-curric-name">Cambridge / International</span>
+                            <span class="uc-curric-name">Cambridge / international</span>
                             <span class="uc-curric-desc">A Level grades → universities worldwide</span>
                         </button>
                         <button class="uc-curric-pill" id="btn-curric-national">
                             <i data-lucide="flag" style="width:20px;height:20px"></i>
-                            <span class="uc-curric-name">Bangladesh National (HSC)</span>
+                            <span class="uc-curric-name">Bangladesh national (HSC)</span>
                             <span class="uc-curric-desc">SSC + HSC GPA → BD university eligibility</span>
                         </button>
                     </div>
@@ -2144,7 +2067,7 @@
                         <div id="qs-country-browse">
                             <button class="qs-all-countries-btn" id="qs-all-countries-btn">
                                 <i data-lucide="globe"></i>
-                                <span>View All Countries</span>
+                                <span>View all countries</span>
                                 <span class="qs-country-chip-count" id="qs-all-countries-count"></span>
                             </button>
                             <div class="qs-search-wrap">
@@ -2170,7 +2093,7 @@
                         <div class="glass-card qs-nat-card" id="qs-nationality-card" style="display:none">
                             <div class="qs-nat-header">
                                 <i data-lucide="globe"></i>
-                                <h5 id="qs-nationality-title">International Student Mix</h5>
+                                <h5 id="qs-nationality-title">International student mix</h5>
                             </div>
                             <div id="qs-nationality-body" class="nationality-grid"></div>
                             <p class="qs-nat-note">Country-wide approximate figures (UKCISA, IIE Open Doors, IRCC, IEAA, DAAD, JASSO) — not specific to any single institution, which does not publish this breakdown for most universities.</p>
@@ -2195,7 +2118,7 @@
                 <!-- Input card -->
                 <div class="glass-card" style="margin-bottom:24px">
                     <div style="margin-bottom:20px">
-                        <h3 class="card-title">Cambridge / International A Level Checker</h3>
+                        <h3 class="card-title">Cambridge / international A Level checker</h3>
                         <p style="color:var(--text-secondary);margin-top:6px;font-size:.92rem;">Enter your A Level grades below and instantly see which universities you qualify for — with real entry-requirement matching and likelihood scores.</p>
                     </div>
 
@@ -2203,7 +2126,7 @@
                     <div class="section-block">
                         <div class="section-label-row">
                             <span class="section-tag">Your A Level Results</span>
-                            <button class="add-row-btn" id="uc-add-row-btn"><i data-lucide="plus"></i> Add Subject</button>
+                            <button class="add-row-btn" id="uc-add-row-btn"><i data-lucide="plus"></i> Add subject</button>
                         </div>
                         <div class="history-table-wrap">
                             <table class="history-table">
@@ -2222,7 +2145,7 @@
                     <!-- Career + destination selectors -->
                     <div class="two-col-grid" style="margin-top:22px">
                         <div class="form-group">
-                            <label class="form-label">Career Interest</label>
+                            <label class="form-label">Career interest</label>
                             <select class="form-select" id="uc-career">
                                 <option value="Engineering">Engineering</option>
                                 <option value="Medicine">Medicine</option>
@@ -2233,7 +2156,7 @@
                             </select>
                         </div>
                         <div class="form-group">
-                            <label class="form-label">Target Country</label>
+                            <label class="form-label">Target country</label>
                             <select class="form-select" id="uc-country">
                                 <option value="Bangladesh">Bangladesh</option>
                                 <option value="UK">United Kingdom</option>
@@ -2258,7 +2181,7 @@
 
                     <!-- Target university selector (populates based on country) -->
                     <div class="form-group" style="margin-top:16px">
-                        <label class="form-label">Target University <span style="opacity:.55;font-weight:400">(optional — filter to a specific institution)</span></label>
+                        <label class="form-label">Target university <span style="opacity:.55;font-weight:400">(optional — filter to a specific institution)</span></label>
                         <select class="form-select" id="uc-university">
                             <option value="">Any university in selected country</option>
                         </select>
@@ -2276,7 +2199,7 @@
                     <div style="text-align:center;margin-top:36px;padding-bottom:4px">
                         <button class="generate-btn" id="uc-check-btn">
                             <i data-lucide="building-2"></i>
-                            <span>Check Universities</span>
+                            <span>Check universities</span>
                             <i data-lucide="arrow-right"></i>
                         </button>
                     </div>
@@ -2288,7 +2211,7 @@
                         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:18px">
                             <h4 class="card-title" style="margin:0">
                                 <i data-lucide="trophy" style="width:18px;height:18px;vertical-align:middle;margin-right:6px"></i>
-                                Your University Matches
+                                Your university matches
                             </h4>
                             <div class="ucas-total-badge" id="uc-ucas-badge" style="display:none">
                                 <span class="ucas-label">UCAS Score</span>
@@ -2298,11 +2221,11 @@
                         </div>
                         <div class="guide-strength-row">
                             <div class="strength-block">
-                                <h5>Strong Subjects</h5>
+                                <h5>Strong subjects</h5>
                                 <ul id="uc-strong-list"></ul>
                             </div>
                             <div class="strength-block">
-                                <h5>Areas to Develop</h5>
+                                <h5>Areas to develop</h5>
                                 <ul id="uc-weak-list"></ul>
                             </div>
                         </div>
@@ -2315,7 +2238,7 @@
                     <div class="glass-card" id="uc-nationality-card" style="display:none;margin-top:18px">
                         <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
                             <i data-lucide="globe" style="width:17px;height:17px;color:var(--accent)"></i>
-                            <h5 style="margin:0;font-size:.92rem;font-weight:700" id="uc-nationality-title">International Student Mix</h5>
+                            <h5 style="margin:0;font-size:.92rem;font-weight:700" id="uc-nationality-title">International student mix</h5>
                         </div>
                         <div id="uc-nationality-body" class="nationality-grid"></div>
                     </div>
@@ -2324,7 +2247,7 @@
                     <div class="glass-card" id="uc-scholarship-card" style="display:none;margin-top:18px">
                         <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
                             <i data-lucide="badge-dollar-sign" style="width:17px;height:17px;color:#f59e0b"></i>
-                            <h5 style="margin:0;font-size:.92rem;font-weight:700">Scholarships &amp; Funding Opportunities</h5>
+                            <h5 style="margin:0;font-size:.92rem;font-weight:700">Scholarships &amp; funding opportunities</h5>
                         </div>
                         <div id="uc-scholarship-body" class="scholarship-list"></div>
                     </div>
@@ -2337,7 +2260,7 @@
                         <!-- Left: Input -->
                         <div class="bd-input-panel glass-card">
                             <div class="bd-panel-header">
-                                <h3>HSC Grade Entry</h3>
+                                <h3>HSC grade entry</h3>
                                 <p>Enter your SSC GPA and HSC results to get combined GPA, university eligibility, and international equivalence.</p>
                             </div>
 
@@ -2347,7 +2270,7 @@
                             </div>
 
                             <div class="form-group" style="margin-bottom:20px">
-                                <label class="form-label">HSC Stream</label>
+                                <label class="form-label">HSC stream</label>
                                 <div class="bd-stream-pills" id="uc-hsc-stream-pills">
                                     <button class="bd-stream-pill active" data-stream="Science">Science</button>
                                     <button class="bd-stream-pill" data-stream="Commerce">Commerce</button>
@@ -2363,7 +2286,7 @@
                             </div>
 
                             <button class="btn btn-primary btn-block" id="uc-hsc-calculate-btn" style="margin-top:20px">
-                                <i data-lucide="sparkles"></i>&nbsp; Calculate &amp; Get University Matches
+                                <i data-lucide="sparkles"></i>&nbsp; Calculate &amp; get university matches
                             </button>
                         </div>
 
@@ -2393,19 +2316,19 @@
                             </div>
 
                             <div class="glass-card">
-                                <h4 style="margin-bottom:14px"><i data-lucide="building-2" style="width:16px;height:16px;vertical-align:-2px"></i> Bangladesh University Eligibility</h4>
+                                <h4 style="margin-bottom:14px"><i data-lucide="building-2" style="width:16px;height:16px;vertical-align:-2px"></i> Bangladesh university eligibility</h4>
                                 <div id="uc-hsc-uni-eligibility" class="bd-uni-eligibility"></div>
                             </div>
 
                             <div class="glass-card">
-                                <h4 style="margin-bottom:14px"><i data-lucide="globe" style="width:16px;height:16px;vertical-align:-2px"></i> Approximate International Equivalence</h4>
+                                <h4 style="margin-bottom:14px"><i data-lucide="globe" style="width:16px;height:16px;vertical-align:-2px"></i> Approximate international equivalence</h4>
                                 <div id="uc-hsc-intl-equivalence" class="bd-intl-equiv"></div>
                             </div>
 
                             <div class="glass-card explanation-banner">
                                 <div class="ai-header">
                                     <i data-lucide="message-square"></i>
-                                    <h4>Advisor Note</h4>
+                                    <h4>Advisor note</h4>
                                 </div>
                                 <p id="uc-hsc-advisor-note"></p>
                             </div>
@@ -2423,21 +2346,21 @@
                         <h3>Sign in to find matching scholarships</h3>
                         <p>Create a free Arrow account or sign in to get personalized scholarship matches.</p>
                         <div class="auth-wall-btns">
-                            <button class="btn btn-primary" onclick="openModal('login')">Sign In</button>
-                            <button class="btn btn-secondary" onclick="openModal('register')">Create Account</button>
+                            <button class="btn btn-primary" onclick="openModal('login')">Sign in</button>
+                            <button class="btn btn-secondary" onclick="openModal('register')">Create account</button>
                         </div>
                     </div>
                 </div>
 
                 <div class="glass-card" style="margin-bottom:20px">
-                    <h3>About This Feature</h3>
+                    <h3>About this feature</h3>
                     <p class="section-description">Arrow matches you against a curated directory of real, named undergraduate scholarships open internationally — using Llama AI to weigh your academic strength, extracurriculars, and financial need against each scholarship's actual eligibility rules, not a generic search.</p>
                 </div>
 
                 <div class="diagnostics-layout">
                     <!-- Profile Form Side -->
                     <div class="glass-card drop-pane">
-                        <h3>Your Profile</h3>
+                        <h3>Your profile</h3>
                         <p class="section-description">Tell us about yourself so we can find scholarships you're actually eligible for.</p>
                         <p class="schol-autofill-note" id="schol-autofill-note" style="display:none"></p>
 
@@ -2463,7 +2386,7 @@
                         </div>
 
                         <div class="form-group" style="margin-top:14px">
-                            <label class="form-label" for="schol-career">Intended Field of Study</label>
+                            <label class="form-label" for="schol-career">Intended field of study</label>
                             <select id="schol-career" class="styled-select" style="width:100%">
                                 <option value="Engineering">Engineering</option>
                                 <option value="Medicine">Medicine</option>
@@ -2475,7 +2398,7 @@
                         </div>
 
                         <div class="form-group" style="margin-top:14px">
-                            <label class="form-label" for="schol-destination">Preferred Study Destination</label>
+                            <label class="form-label" for="schol-destination">Preferred study destination</label>
                             <select id="schol-destination" class="styled-select" style="width:100%">
                                 <option value="Any">Any / No preference</option>
                                 <option value="Bangladesh">Bangladesh</option>
@@ -2500,7 +2423,7 @@
                         </div>
 
                         <div class="form-group" style="margin-top:14px">
-                            <label class="form-label" for="schol-academic">Academic Strength</label>
+                            <label class="form-label" for="schol-academic">Academic strength</label>
                             <select id="schol-academic" class="styled-select" style="width:100%">
                                 <option value="Exceptional (A*/A across the board)">Exceptional (A*/A across the board)</option>
                                 <option value="Strong (mostly A/B)" selected>Strong (mostly A/B)</option>
@@ -2510,16 +2433,16 @@
                         </div>
 
                         <div class="form-group" style="margin-top:14px">
-                            <label class="form-label">Extracurricular Activities</label>
+                            <label class="form-label">Extracurricular activities</label>
                             <div class="eca-checkbox-grid" id="schol-eca-grid">
                                 <label><input type="checkbox" value="Sports"> Sports</label>
                                 <label><input type="checkbox" value="Debate/MUN"> Debate / MUN</label>
-                                <label><input type="checkbox" value="Arts & Music"> Arts &amp; Music</label>
-                                <label><input type="checkbox" value="Community Service/Volunteering"> Community Service / Volunteering</label>
-                                <label><input type="checkbox" value="Leadership/Student Government"> Leadership / Student Government</label>
-                                <label><input type="checkbox" value="STEM Olympiads/Competitions"> STEM Olympiads / Competitions</label>
+                                <label><input type="checkbox" value="Arts & Music"> Arts &amp; music</label>
+                                <label><input type="checkbox" value="Community Service/Volunteering"> Community service / volunteering</label>
+                                <label><input type="checkbox" value="Leadership/Student Government"> Leadership / student government</label>
+                                <label><input type="checkbox" value="STEM Olympiads/Competitions"> STEM olympiads / competitions</label>
                                 <label><input type="checkbox" value="Entrepreneurship"> Entrepreneurship</label>
-                                <label><input type="checkbox" value="Research/Publications"> Research / Publications</label>
+                                <label><input type="checkbox" value="Research/Publications"> Research / publications</label>
                             </div>
                         </div>
 
@@ -2540,7 +2463,7 @@
                         <div class="diagnostic-actions">
                             <button class="btn btn-primary btn-block" id="find-scholarships-btn">
                                 <i data-lucide="sparkles"></i>
-                                <span>Find My Scholarships</span>
+                                <span>Find my scholarships</span>
                             </button>
                         </div>
                     </div>
@@ -2553,7 +2476,7 @@
                         </div>
                         <div class="evaluation-content hidden" id="scholarships-content">
                             <div class="eval-header">
-                                <h3>Your Scholarship Matches</h3>
+                                <h3>Your scholarship matches</h3>
                                 <span class="badge badge-info" id="scholarships-count-badge">—</span>
                             </div>
                             <div class="eval-section">
@@ -2574,8 +2497,8 @@
                         <h3>Sign in to test yourself</h3>
                         <p>Create a free Arrow account or sign in to practice and take timed mock tests.</p>
                         <div class="auth-wall-btns">
-                            <button class="btn btn-primary" onclick="openModal('login')">Sign In</button>
-                            <button class="btn btn-secondary" onclick="openModal('register')">Create Account</button>
+                            <button class="btn btn-primary" onclick="openModal('login')">Sign in</button>
+                            <button class="btn btn-secondary" onclick="openModal('register')">Create account</button>
                         </div>
                     </div>
                 </div>
@@ -2583,7 +2506,7 @@
                 <!-- HUB: performance summary + the three test-yourself modes -->
                 <div id="tyourself-hub">
                     <div class="glass-card" id="tyourself-performance-card" style="display:none">
-                        <h3>Your Performance</h3>
+                        <h3>Your performance</h3>
                         <p class="section-description">Strengths and weaknesses across every mock test you've taken.</p>
                         <div id="tyourself-performance-empty" style="display:none">
                             <p style="color:var(--text-secondary);padding:12px 0">Take a test to see your strengths and weaknesses here.</p>
@@ -2607,7 +2530,7 @@
                             </button>
                             <button class="tyourself-mode-card" data-mode="weakness">
                                 <i data-lucide="target"></i>
-                                <h4>Weakness Targeted Test</h4>
+                                <h4>Weakness targeted test</h4>
                                 <p>Fresh AI-generated questions on your repeated mistakes.</p>
                             </button>
                             <button class="tyourself-mode-card" data-mode="mock">
@@ -2626,7 +2549,7 @@
                     <div class="topical-layout">
                         <!-- LEFT: subject picker + chapter/topic tree -->
                         <div class="glass-card topical-tree-panel">
-                            <h4 class="topical-tree-title">Exam Questions</h4>
+                            <h4 class="topical-tree-title">Exam questions</h4>
                             <select id="topical-subject-select" class="styled-select" style="width:100%;margin-bottom:14px"></select>
                             <div id="topical-tree-empty" style="display:none">
                                 <p style="color:var(--text-secondary);font-size:.85rem;padding:12px 0">No topical content is available yet for this subject.</p>
@@ -2663,7 +2586,7 @@
                                         <i data-lucide="check"></i><span>Submit answer</span>
                                     </button>
                                     <button class="btn btn-primary hidden" id="topical-next-btn">
-                                        <span>Next Question</span><i data-lucide="arrow-right"></i>
+                                        <span>Next question</span><i data-lucide="arrow-right"></i>
                                     </button>
                                 </div>
                             </div>
@@ -2687,7 +2610,7 @@
                     <button class="btn btn-secondary tyourself-back-btn"><i data-lucide="arrow-left"></i>&nbsp; Back</button>
 
                     <div class="glass-card" id="weakness-setup-panel">
-                        <h3>Weakness Targeted Test</h3>
+                        <h3>Weakness targeted test</h3>
                         <p class="section-description">Fresh AI-generated questions built from the topics you've repeatedly gotten wrong.</p>
 
                         <div class="form-group" style="margin-top:14px">
@@ -2707,7 +2630,7 @@
                         <div class="diagnostic-actions" style="margin-top:18px">
                             <button class="btn btn-primary btn-block" id="weakness-generate-btn">
                                 <i data-lucide="sparkles"></i>
-                                <span>Generate My Weakness Test</span>
+                                <span>Generate my weakness test</span>
                             </button>
                         </div>
                     </div>
@@ -2756,7 +2679,7 @@
                         <div class="diagnostic-actions">
                             <button class="btn btn-primary btn-block" id="mock-submit-btn">
                                 <i data-lucide="send"></i>
-                                <span>Submit Test</span>
+                                <span>Submit test</span>
                             </button>
                         </div>
                     </div>
@@ -2771,7 +2694,7 @@
 
                         <!-- Strengths/weaknesses dashboard (this one attempt) -->
                         <div id="mock-results-dashboard" style="display:none;margin-bottom:24px">
-                            <h4 style="font-size:.9rem;font-weight:600;color:var(--text-secondary);margin-bottom:12px">Strengths & Weaknesses by Topic</h4>
+                            <h4 style="font-size:.9rem;font-weight:600;color:var(--text-secondary);margin-bottom:12px">Strengths & weaknesses by topic</h4>
                             <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
                                 <div class="shared-chart-wrap" style="margin-bottom:0">
                                     <canvas id="mock-topic-chart"></canvas>
@@ -2784,7 +2707,7 @@
                         <div class="diagnostic-actions">
                             <button class="btn btn-secondary btn-block" id="mock-retry-btn">
                                 <i data-lucide="rotate-ccw"></i>
-                                <span>Take Another Test</span>
+                                <span>Take another test</span>
                             </button>
                         </div>
                     </div>
@@ -2803,7 +2726,7 @@
                             <span class="subject-detail-level-badge" id="subj-detail-level"></span>
                             <span class="subject-detail-category-badge" id="subj-detail-category"></span>
                         </div>
-                        <h2 id="subj-detail-name">Subject Name</h2>
+                        <h2 id="subj-detail-name">Subject name</h2>
                         <p class="subject-detail-code" id="subj-detail-code">Code: —</p>
                     </div>
 
@@ -2813,12 +2736,12 @@
                     </div>
 
                     <div class="subject-detail-section">
-                        <h4>Workload Profile</h4>
+                        <h4>Workload profile</h4>
                         <div id="subj-detail-metrics" class="nationality-grid"></div>
                     </div>
 
                     <div class="subject-detail-section" id="subj-detail-stats-section" style="display:none">
-                        <h4>Latest Global Grade Distribution</h4>
+                        <h4>Latest global grade distribution</h4>
                         <div id="subj-detail-stats"></div>
                     </div>
                 </div>
@@ -2851,7 +2774,7 @@
             <div id="chat-messages" role="log" aria-live="polite"></div>
             <div id="chat-auth-notice" style="display:none">
                 <p>Sign in to chat with Arrow AI.</p>
-                <button class="btn btn-primary" onclick="openModal('login');closeChatPanel()">Sign In</button>
+                <button class="btn btn-primary" onclick="openModal('login');closeChatPanel()">Sign in</button>
             </div>
             <div id="chat-input-row">
                 <textarea id="chat-input" placeholder="Ask about subjects, universities, study abroad…" rows="1" maxlength="2000"></textarea>
@@ -2868,7 +2791,7 @@
             <div style="width:52px;height:52px;border-radius:50%;background:#fef2f2;display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
             </div>
-            <h3 style="font-size:1.05rem;font-weight:700;color:#0f172a;margin-bottom:10px">Account Restricted</h3>
+            <h3 style="font-size:1.05rem;font-weight:700;color:#0f172a;margin-bottom:10px">Account restricted</h3>
             <p id="account-status-message" style="font-size:.88rem;color:#475569;line-height:1.6;margin-bottom:22px"></p>
             <button onclick="document.getElementById('account-status-modal').style.display='none'" style="background:#0f172a;color:#fff;border:none;border-radius:8px;padding:10px 28px;font-size:.88rem;font-weight:600;cursor:pointer">OK</button>
         </div>
@@ -2922,6 +2845,6 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=103"></script>
+    <script src="/js/app.js?v=105"></script>
 </body>
 </html>
