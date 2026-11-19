@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Arrow: success is this way. Study tools for O Level, A Level, SSC and HSC</title>
-<script src="/js/theme.js?v=1"></script>
+<script src="/js/theme.js?v=2"></script>
 <meta name="description" content="Arrow is one place for the work before an exam: past papers by their code, answers marked against the mark scheme, practice on your weak topics, and advice on subjects, universities and scholarships.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Arrow: success is this way. Study tools for O Level, A Level, SSC and HSC">
@@ -276,6 +276,9 @@ html[data-theme="dark"] .theme-toggle .theme-icon--sun { display: block; }
   const stops = svg.querySelector('.way__stops');
   const len = teal.getTotalLength();
   const NS = 'http://www.w3.org/2000/svg';
+  // The path rises left to right, so a label sits above-left or below-right of its stop, clear of the line.
+  // Each box is measured once the mono font has loaded (measuring the fallback font left boxes too narrow).
+  const boxes = [];
   [[0.16,'9702/22/M/J/23'],[0.42,'Q4(b) · 3 / 3 marks'],[0.68,'Weak topics: done'],[0.9,'Offer: Engineering']].forEach(([f, label], i) => {
     const p = teal.getPointAtLength(len * f);
     const g = document.createElementNS(NS, 'g');
@@ -283,18 +286,26 @@ html[data-theme="dark"] .theme-toggle .theme-icon--sun { display: block; }
     g.style.animationDelay = `${1.05 + f * 1.7}s`;
     const text = document.createElementNS(NS, 'text');
     text.textContent = label;
-    const above = i % 2 === 0;
-    const flip = p.x > 1180;   // near the right edge the label sits to the left of its stop
-    if (flip) text.setAttribute('text-anchor', 'end');
-    text.setAttribute('x', flip ? p.x - 16 : p.x + 16); text.setAttribute('y', p.y + (above ? -18 : 30));
+    const upLeft = i === 0 || i === 3;   // the third sits below its stop, clear of the hero buttons
+    text.setAttribute('text-anchor', upLeft ? 'end' : 'start');
+    text.setAttribute('dominant-baseline', 'central');
+    text.setAttribute('x', upLeft ? p.x - 22 : p.x + 22);
+    text.setAttribute('y', upLeft ? p.y - 26 : p.y + 26);
     const rect = document.createElementNS(NS, 'rect');
     const c = document.createElementNS(NS, 'circle');
     c.setAttribute('cx', p.x); c.setAttribute('cy', p.y); c.setAttribute('r', 6);
     g.append(rect, c, text);
     stops.append(g);
-    const b = text.getBBox();
-    rect.setAttribute('x', b.x - 10); rect.setAttribute('y', b.y - 7); rect.setAttribute('width', b.width + 20); rect.setAttribute('height', b.height + 14); rect.setAttribute('rx', 9);
+    boxes.push([rect, text]);
   });
+  const fit = () => boxes.forEach(([rect, text]) => {
+    const b = text.getBBox();
+    const h = 30, cy = Number(text.getAttribute('y'));
+    rect.setAttribute('x', b.x - 12); rect.setAttribute('width', b.width + 24);
+    rect.setAttribute('y', cy - h / 2); rect.setAttribute('height', h); rect.setAttribute('rx', 9);
+  });
+  fit();
+  if (document.fonts) { document.fonts.ready.then(fit); document.fonts.addEventListener?.('loadingdone', fit); }
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fine = matchMedia('(pointer: fine)').matches;
   const layers = [...svg.querySelectorAll('[data-depth]')];

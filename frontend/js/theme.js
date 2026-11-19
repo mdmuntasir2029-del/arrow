@@ -1,14 +1,14 @@
 /* Light / dark theme, shared by the landing page and the app.
    Loaded in <head> without defer so the saved theme is on <html> before the first paint (no white flash).
    The choice is kept per browser in localStorage.arrow_theme ('light' | 'dark'); with no choice saved the
-   site uses the light look the owner approved. Any button with [data-theme-toggle] flips it; any <img> with
+   site opens in dark mode (owner, Nov 2026). Any button with [data-theme-toggle] flips it; any <img> with
    data-dark-src swaps to that file in dark mode (the logo's light-on-dark version). */
 (function () {
     var KEY = 'arrow_theme';
     var root = document.documentElement;
 
     function saved() {
-        try { return localStorage.getItem(KEY) === 'dark' ? 'dark' : 'light'; } catch (e) { return 'light'; }
+        try { return localStorage.getItem(KEY) === 'light' ? 'light' : 'dark'; } catch (e) { return 'dark'; }
     }
 
     function swapImages(theme) {

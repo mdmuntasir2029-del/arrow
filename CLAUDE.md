@@ -178,7 +178,7 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
   gradients, glows or uppercase labels. The tokens are the `:root` block at the top of `style.css`; the
   "ARROW 2026" section at the end of the file overrides the older layers above it, so add new rules there.
 - **Dark mode (Nov 2026, owner request):**
-  - **Default:** light, the approved look; dark only when the user switches it on.
+  - **Default:** dark (owner, Nov 2026); light once the user switches to it (`arrow_theme = 'light'`).
   - **Mechanism:** `js/theme.js` (in `<head>` of `index.html` and `landing.html`, no defer) sets
     `<html data-theme>` from `localStorage.arrow_theme` before paint, handles every `[data-theme-toggle]` button,
     and swaps `img[data-dark-src]` (the logo). It's loaded as `theme.js?v=N`; bump N in both pages when it changes.

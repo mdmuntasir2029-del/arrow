@@ -66,9 +66,9 @@ each page retraces your path through the app, and the logo in the sidebar return
 On a phone the sidebar becomes a row of icons along the top; the menu button at its end opens your account,
 **Help** and **Dark mode**.
 
-**Dark mode.** **Dark mode** at the bottom of the sidebar (also the moon button in the landing page's top bar and
-at the top of the sign-in pages) switches the whole site to a dark look; **Light mode** switches it back. Arrow
-remembers the choice in that browser, on every page and in other open tabs. Downloaded result cards and PDFs stay
+**Dark mode.** Arrow opens in dark mode. **Light mode** at the bottom of the sidebar (also the sun button in the
+homepage's top bar and at the top of the sign-in pages) switches the whole site to the light look; **Dark mode**
+switches it back. Arrow remembers the choice in that browser, on every page and in other open tabs. Downloaded result cards and PDFs stay
 light so they print well.
 
 **Accounts.** Signing in and creating an account have their own pages, `/sign-in` and `/create-account`. **Back**

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Arrow</title>
-    <script src="/js/theme.js?v=1"></script>
+    <script src="/js/theme.js?v=2"></script>
     <script>try { if (sessionStorage.getItem('arrow_intro_seen')) document.documentElement.classList.add('no-intro'); } catch (e) {}</script>
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" href="/img/favicon-32.png">
@@ -40,7 +40,7 @@
     <!-- Loading screen — shown on every visit/refresh until the page has
          finished loading; hidden by _hideAppLoader() in app.js. -->
     <div id="app-loader" class="app-loader" role="status" aria-live="polite" aria-label="Loading Arrow">
-        <img draggable="false" class="app-loader-logo" src="/img/arrow-logo.png" alt="Arrow">
+        <img draggable="false" class="app-loader-logo" src="/img/arrow-logo.png" data-dark-src="/img/arrow-logo-dark-bg.png" alt="Arrow">
         <div class="app-loader-center">
             <p class="app-loader-headline">the direction you needed.</p>
             <div class="app-loader-track"><div class="app-loader-fill" id="app-loader-fill"></div></div>
@@ -55,6 +55,8 @@
     (function () {
         var loader = document.getElementById('app-loader');
         if (!loader) return;
+        var logo = loader.querySelector('.app-loader-logo');   // dark mode: the light-on-dark logo from the first frame
+        if (logo && document.documentElement.dataset.theme === 'dark') logo.src = logo.getAttribute('data-dark-src');
         var head = loader.querySelector('.app-loader-headline');
         var fill = document.getElementById('app-loader-fill');
         var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -3066,6 +3068,6 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=117"></script>
+    <script src="/js/app.js?v=118"></script>
 </body>
 </html>
