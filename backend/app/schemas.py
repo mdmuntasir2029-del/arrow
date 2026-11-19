@@ -476,7 +476,7 @@ class ResetPasswordRequest(BaseModel):
 
 # ── Persistent academic profile ─────────────────────────────────────────────────
 class AcademicRecordItem(BaseModel):
-    level: str                    # "M" (middle school) | "O" (O-Level results) | "A" (A-Level results)
+    level: str                    # "M" (middle school) | "O" (O-Level) | "A" (A-Level) | "J" (8th grade) | "S" (SSC) | "H" (HSC)
     subject_name: str
     subject_code: Optional[str] = None
     grade: str

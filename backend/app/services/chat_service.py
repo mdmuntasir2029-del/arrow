@@ -33,8 +33,8 @@ def chat_with_llm(message: str, history: List[Dict]) -> str:
     """
     if not ANTHROPIC_API_KEY:
         return (
-            "Arrow AI is not configured right now (no API key). "
-            "Please contact the administrator."
+            "The assistant isn't available right now. Past Papers, the advisors "
+            "and Test Yourself still work, so try those, or ask again later."
         )
     try:
         import anthropic

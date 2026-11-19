@@ -2726,7 +2726,7 @@ def build_university_guide(request: RecommendationRequest, db: Session) -> Unive
                     actual_grade = al_grade_map[gap_code]
                     req_gap_entries.append(
                         f"{code_to_name.get(gap_code, gap_code)} "
-                        f"({actual_grade} — need {min_grade}+ for top options)"
+                        f"({actual_grade} — top options ask for {min_grade if min_grade == 'A*' else min_grade + ' or above'})"
                     )
                     weak_codes.add(gap_code)
 
@@ -2753,7 +2753,7 @@ def build_university_guide(request: RecommendationRequest, db: Session) -> Unive
         gap += f"{recommendations[0].name} is a strong Safety option for your profile."
     elif recommendations[0].tier_level == 0:
         top_missing = recommendations[0].missing_subjects
-        gap += f"Critical gap: {'; '.join(top_missing[:2])}." if top_missing else ""
+        gap += f"The main thing missing: {'; '.join(top_missing[:2])}." if top_missing else ""
     else:
         top_missing = recommendations[0].requirements_missing
         if top_missing:
@@ -3164,10 +3164,11 @@ def get_recommendations_workflow(request: RecommendationRequest, db: Session) ->
     uni_guide = build_university_guide(request, db) if request.level == "A" else None
 
     names = [s.name for s in selected_subjects]
-    explanation = (f"Your {request.level} Level subject combination ({', '.join(names)}) has a compatibility of "
-                   f"{compat:.1f}% with your {request.career_track} target. ")
+    explanation = (f"Your {request.level} Level subjects ({', '.join(names)}) fit your {request.career_track} plan "
+                   f"at {compat:.0f}%. ")
     if level_str in ("High", "Critical"):
-        explanation += f"Stress Index is {stress_val:.1f} ({level_str}) — excellent time-management will be essential."
+        explanation += (f"The workload is {stress_val:.1f} out of 10, on the heavy side, so a steady revision plan "
+                        f"will help.")
     else:
         explanation += "Your workload has a healthy balance of practical and written components."
     if not equiv.is_eligible:

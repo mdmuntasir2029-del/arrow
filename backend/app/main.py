@@ -330,6 +330,7 @@ def get_stats(
 @app.post("/api/parser/transcript")
 async def upload_transcript(
     file: UploadFile = File(...),
+    scale: str = Form("cambridge"),
     db: Session = Depends(get_db),
     _: User = Depends(ai_quota("transcript")),
 ):
@@ -343,7 +344,7 @@ async def upload_transcript(
         contents = await file.read()
         if len(contents) > MAX_UPLOAD_BYTES:
             raise HTTPException(status_code=413, detail=UPLOAD_TOO_LARGE_DETAIL)
-        parsed_grades, confidence = parse_transcript_with_llm(contents, file.filename, content_type=file.content_type)
+        parsed_grades, confidence = parse_transcript_with_llm(contents, file.filename, content_type=file.content_type, scale="bd" if scale == "bd" else "cambridge")
         return {
             "success": True,
             "filename": file.filename,
@@ -602,7 +603,7 @@ def get_recommendation(
     try:
         response = get_recommendations_workflow(request, db)
         try:
-            saved = save_result(db, current_user.id, "recommendation", response.model_dump(exclude={"saved_result_id"}))
+            saved = save_result(db, current_user.id, "recommendation", {**response.model_dump(exclude={"saved_result_id"}), "level": getattr(request, "level", None)})
             response.saved_result_id = saved.id
         except Exception as exc:
             logger.warning(f"Could not save recommendation snapshot: {exc}")
@@ -987,7 +988,8 @@ def update_profile(body: UpdateProfileRequest, db: Session = Depends(get_db), cu
 # These used to share "O" between M and O-Level-results, which meant editing one
 # tab's grades silently overwrote what another tab showed — split apart per
 # explicit user feedback that this was wrong, not the intended design.
-ACADEMIC_PROFILE_LEVELS = ("M", "O", "A")
+# M/O/A: Cambridge (middle school, O Level, A Level). J/S/H: Bangladesh (8th grade JSC/JDC, SSC, HSC).
+ACADEMIC_PROFILE_LEVELS = ("M", "O", "A", "J", "S", "H")
 
 
 @app.get("/api/profile/academic", response_model=AcademicProfileResponse)
@@ -1866,11 +1868,22 @@ def _serve_app_shell():
 
 @app.get("/")
 def read_root():
-    # The marketing landing page is its own file; every tool lives in the app shell (index.html)
-    # under its own path, so "Create a free account" links to /overview#create-account.
+    # The homepage (what Arrow is) is its own file; every tool lives in the app shell (index.html)
+    # under its own path, and its sign-in pages are /sign-in and /create-account.
     landing_path = FRONTEND_DIR / "landing.html"
     if landing_path.exists():
         return FileResponse(str(landing_path), headers=_NO_CACHE)
+    return _serve_app_shell()
+
+
+@app.get("/features")
+@app.get("/features/")
+def read_features():
+    # Every tool shown working, one section each (features.html); "Sign in to go on a quick tour" starts
+    # the app's guided tour after sign-in.
+    features_path = FRONTEND_DIR / "features.html"
+    if features_path.exists():
+        return FileResponse(str(features_path), headers=_NO_CACHE)
     return _serve_app_shell()
 
 # Every page of the single-page app has its own URL (/past-papers, /o-level-advisor, …),
@@ -1881,8 +1894,10 @@ def read_root():
 APP_PAGE_PATHS = (
     "/overview", "/subject-analytics", "/o-level-advisor", "/a-level-advisor", "/scripted",
     "/notes-to-questions", "/past-papers", "/hsc-advisor", "/ssc-advisor", "/university-checker",
-    "/scholarship-finder", "/test-yourself", "/admin-panel", "/profile",
+    "/scholarship-finder", "/test-yourself", "/admin-panel", "/profile", "/help",
     "/sign-in", "/create-account",  # the auth pages, drawn by app.js over the app shell
+    # Test Yourself's three modes (TY_MODE_PATHS in app.js)
+    "/test-yourself/topical", "/test-yourself/weak-topics", "/test-yourself/mock-papers",
 )
 
 

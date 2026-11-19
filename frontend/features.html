@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="soft" data-ground="sage" data-buttons="tonal" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Every Arrow tool, shown working</title>
+<script src="/js/theme.js?v=1"></script>
+<meta name="description" content="Scripted, Past Papers, Notes to Questions, Test Yourself, Subject Analytics, the O Level, A Level, SSC and HSC Advisors, University Checker and Scholarship Finder, each running live.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Every Arrow tool, shown working">
+<meta property="og:description" content="Scripted, Past Papers, Notes to Questions, Test Yourself, Subject Analytics, the O Level, A Level, SSC and HSC Advisors, University Checker and Scholarship Finder, each running live.">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.ico">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<meta name="theme-color" content="#f7f9f9">
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="css/demos.css?v=1">
+<style>
+:root {
+  --p-bg: #f7f9f9; --p-surface: #edf2f2; --p-ink: #14201f; --p-muted: #4b5352;
+  --p-accent: #3f8f90; --p-accent-ink: #111111; --p-action: #3f8f90; --p-action-ink: #111111;
+  --p-inv-bg: #14201f; --p-inv-surface: #212d2c; --p-inv-ink: #f7f9f9; --p-inv-muted: #989f9e;
+  --p-inv-accent: #54a4a5; --p-inv-accent-ink: #111111; --p-inv-action: #54a4a5; --p-inv-action-ink: #111111;
+  --font-display: "Geist", system-ui, sans-serif;
+  --font-text: "Geist", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.035em;
+  --display-tracking-xl: -0.045em;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --p-bg: #0f1716; --p-surface: #172120; --p-ink: #e9eeee; --p-muted: #b3bcbb;
+  --p-accent: #54a4a5; --p-accent-ink: #0b1111; --p-action: #54a4a5; --p-action-ink: #0b1111;
+  --p-inv-bg: #0a1010; --p-inv-surface: #141d1c; --p-inv-ink: #e9eeee; --p-inv-muted: #9ba5a4;
+}
+/* text isn't selectable on the marketing pages; fields still are */
+body { -webkit-user-select: none; user-select: none; }
+input, textarea, [contenteditable] { -webkit-user-select: text; user-select: text; }
+.nav__logo img { display: block; height: 28px; width: auto; }
+@media (max-width: 639px) { .nav .nav__logo img { height: 24px; } }
+.footer--dark .nav__logo img { height: 40px; }
+.theme-toggle { width: 40px; height: 40px; display: inline-grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--ink); cursor: pointer; transition: background .15s ease; }
+.theme-toggle:hover { background: color-mix(in oklab, var(--ink) 7%, transparent); }
+.theme-toggle .theme-icon--sun, html[data-theme="dark"] .theme-toggle .theme-icon--moon { display: none; }
+html[data-theme="dark"] .theme-toggle .theme-icon--sun { display: block; }
+[hidden] { display: none !important; }
+
+/* the tool sections: words on the left, the tool running on the right */
+.feat > .wrap { height: 100%; display: flex; flex-direction: column; justify-content: center; }
+.feat .feat__facts { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.feat .feat__facts li { display: grid; grid-template-columns: 18px 1fr; gap: 10px; color: var(--ink); }
+.feat .feat__facts li svg { width: 16px; height: 16px; margin-top: 4px; color: var(--accent); }
+.feat__demo { align-self: center; }
+.tour-note { color: var(--muted); font-size: var(--t-small, 0.9375rem); }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: var(--s-6); }
+.toolbar a { display: inline-flex; align-items: center; height: 34px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--line); color: var(--ink); text-decoration: none; font-size: 0.875rem; transition: border-color .15s, background .15s; }
+.toolbar a:hover { border-color: var(--accent); background: color-mix(in oklab, var(--accent) 8%, transparent); }
+
+</style>
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+
+</head>
+<body>
+<!-- type: software. The tools page: every Arrow tool with a live HTML demo of it being used (js/demos.js, css/demos.css), no static images. -->
+<header class="nav nav--centre">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="/"><img src="img/arrow-logo-180.png" data-dark-src="img/arrow-logo-dark-bg-240.png" alt="Arrow home" width="180" height="70"></a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item"><a class="nav__link" href="/">What Arrow is</a></div>
+      <div class="nav__item"><a class="nav__link" href="/features" aria-current="page">Every tool</a></div>
+    </nav>
+    <div class="nav__actions">
+      <button class="theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="Switch to dark mode"><svg class="theme-icon--moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="theme-icon--sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
+      <a class="nav__link" href="/sign-in" data-signed-out>Sign in</a>
+      <a class="btn btn--primary" href="/create-account" data-signed-out>Create a free account</a>
+      <a class="btn btn--primary" href="/overview" data-signed-in hidden>Open Arrow</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+<main id="top">
+  <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text">
+      <div class="hero__c">
+        <h1 id="hero-h">Every Arrow tool, shown working</h1>
+        <p class="hero__lead">Thirteen tools for Cambridge O Level, A Level, SSC and HSC students. Each one below runs the way it runs in the app.</p>
+        <div class="btn-row">
+          <a class="btn btn--primary" href="/create-account" data-signed-out>Create a free account</a>
+          <a class="btn btn--secondary" href="/sign-in?tour=1" data-signed-out>Sign in to go on a quick tour</a>
+          <a class="btn btn--primary" href="/overview" data-signed-in hidden>Open Arrow</a>
+        </div>
+        <nav class="toolbar" aria-label="Jump to a tool"><a href="#scripted">Scripted</a><a href="#past-papers">Past Papers</a><a href="#notes">Notes → Questions</a><a href="#topical">Topical questions</a><a href="#weak-topics">Weak-topic test</a><a href="#mock-papers">Mock papers</a><a href="#analytics">Subject Analytics</a><a href="#o-level">O Level Advisor</a><a href="#a-level">A Level Advisor</a><a href="#ssc">SSC Advisor</a><a href="#hsc">HSC Advisor</a><a href="#universities">University Checker</a><a href="#scholarships">Scholarship Finder</a></nav>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section feat" id="scripted" aria-labelledby="scripted-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-5">
+          <h2 id="scripted-h">Scripted marks your answer against the mark scheme</h2>
+          <p class="t-lead">Photograph up to four pages of a handwritten answer. Scripted gives the marks for each question, the marking points you earned and missed, and how to get the rest.</p>
+          <ul class="feat__facts"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Marks shown only where the paper or mark scheme gives the total</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Add the mark scheme for the closest marking</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>It says when AI marking might be wrong</span></li></ul>
+          <a class="link" href="/scripted">Open Scripted</a>
+        </div>
+        <div class="span-6 start-7 feat__demo">
+          <div class="dm" data-loop="11"><div class="dw"><div class="dw__bar"><span class="dw__dots" aria-hidden="true"><i></i><i></i><i></i></span><span aria-hidden="true"><b>Scripted</b> · Physics 5054 · Paper 22</span><span class="dw__sp"></span><button class="dm-pause" type="button" aria-pressed="false" aria-label="Pause the demo"><svg class="dm-pause__pp" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5v7M8.5 2.5v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><svg class="dm-pause__play" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.2 9.5 6l-6 3.8z" fill="currentColor"/></svg><span class="dm-pause__label">Pause</span></button></div><div class="dw__body" role="img" aria-label="Scripted marking three pages of a Physics answer and listing the marking points earned and missed"><div class="dw-label">Your answer pages</div>
+<div class="dw-slots"><span class="dw-slot" data-on=".4"><b></b></span><span class="dw-slot" data-on=".8"><b></b></span><span class="dw-slot" data-on="1.2"><b></b></span><span class="dw-slot">Add page</span></div>
+<div class="dw-row"><span class="dw-btn" data-press="1.9">Evaluate</span><span class="dw-status" data-at="2.1" data-out="4.7"><i class="dw-spin" aria-hidden="true"></i>Marking page 1 of 3 against your mark scheme</span></div>
+<div class="dw-card" data-at="4.8"><div class="dw-big"><span data-count="4" data-at="4.8" data-dur=".7">4</span> <small>/ 7 marks</small></div><div class="dw-faint">Marks lost on Q4(b) (2) and Q6 (1).</div></div>
+<div class="dw-card" data-at="5.6"><div class="dw-row dw-row--between"><b>Q4(b) · Forces and motion</b><span class="dw-chip">1 / 3 marks</span></div>
+<ul class="dw-points"><li class="ok" data-at="6.2"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Names both forces: weight and air resistance</span></li><li class="no" data-at="6.7"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span>States the resultant force is zero</span></li><li class="no" data-at="7.2"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span>Links it to a constant velocity</span></li></ul></div></div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section feat" id="past-papers" aria-labelledby="past-papers-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-5">
+          <h2 id="past-papers-h">Past Papers finds any Cambridge paper by its code</h2>
+          <p class="t-lead">Type the code printed on the paper. Arrow checks PapaCambridge and gives you the question paper, mark scheme, examiner report and grade thresholds.</p>
+          <ul class="feat__facts"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>106 O Level and AS & A Level subjects, back to 2002</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Browse by year, session, paper and variant</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>No account needed</span></li></ul>
+          <a class="link" href="/past-papers">Open Past Papers</a>
+        </div>
+        <div class="span-6 start-7 feat__demo">
+          <div class="dm" data-loop="9"><div class="dw"><div class="dw__bar"><span class="dw__dots" aria-hidden="true"><i></i><i></i><i></i></span><span aria-hidden="true"><b>Past Papers</b></span><span class="dw__sp"></span><button class="dm-pause" type="button" aria-pressed="false" aria-label="Pause the demo"><svg class="dm-pause__pp" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5v7M8.5 2.5v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><svg class="dm-pause__play" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.2 9.5 6l-6 3.8z" fill="currentColor"/></svg><span class="dm-pause__label">Pause</span></button></div><div class="dw__body" role="img" aria-label="Past Papers finding the files for the paper code 9702/22/M/J/23"><div class="dw-label">Paper code</div>
+<div class="dw-row"><span class="dw-field dw-mono" style="flex:1"><span data-type data-at=".5" data-dur="1.3">9702/22/M/J/23</span></span><span class="dw-btn" data-press="2.1">Go</span></div>
+<div class="dw-faint" data-at="2.4">Physics (9702), May/June 2023, Paper 22</div>
+<div class="dw-grid dw-grid--2">
+<div class="dw-card" data-at="2.7"><b>Question paper</b><span class="dw-faint dw-mono">9702_s23_qp_22.pdf</span><span><span class="dw-badge dw-badge--ok">View</span></span></div>
+<div class="dw-card" data-at="2.9"><b>Mark scheme</b><span class="dw-faint dw-mono">9702_s23_ms_22.pdf</span><span><span class="dw-badge dw-badge--ok">View</span></span></div>
+<div class="dw-card" data-at="3.1"><b>Examiner report</b><span class="dw-faint dw-mono">9702_s23_er.pdf</span><span><span class="dw-badge dw-badge--ok">View</span></span></div>
+<div class="dw-card" data-at="3.3"><b>Grade thresholds</b><span class="dw-faint dw-mono">9702_s23_gt.pdf</span><span><span class="dw-badge dw-badge--ok">View</span></span></div>
+</div></div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section feat" id="notes" aria-labelledby="notes-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-5">
+          <h2 id="notes-h">Notes → Questions quizzes you on your own notes</h2>
+          <p class="t-lead">Photograph the notes you revised from. Arrow writes a quiz on exactly what is in them, then marks your short answers.</p>
+          <ul class="feat__facts"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Up to four pages, photos or a PDF</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Multiple-choice and short-answer questions</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Each short answer marked as you go</span></li></ul>
+          <a class="link" href="/notes-to-questions">Open Notes → Questions</a>
+        </div>
+        <div class="span-6 start-7 feat__demo">
+          <div class="dm" data-loop="11"><div class="dw"><div class="dw__bar"><span class="dw__dots" aria-hidden="true"><i></i><i></i><i></i></span><span aria-hidden="true"><b>Notes → Questions</b> · Chemistry 5070</span><span class="dw__sp"></span><button class="dm-pause" type="button" aria-pressed="false" aria-label="Pause the demo"><svg class="dm-pause__pp" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5v7M8.5 2.5v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><svg class="dm-pause__play" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.2 9.5 6l-6 3.8z" fill="currentColor"/></svg><span class="dm-pause__label">Pause</span></button></div><div class="dw__body" role="img" aria-label="Notes to Questions reading three pages of Chemistry notes and marking a short answer"><div class="dw-grid dw-grid--3">
+<div class="dw-card" data-at=".3"><b>Rates p1</b><div class="dw-bar"><i style="--v:1"></i></div></div>
+<div class="dw-card" data-at=".6"><b>Rates p2</b><div class="dw-bar"><i style="--v:1"></i></div></div>
+<div class="dw-card" data-at=".9"><b>Catalysts</b><div class="dw-bar"><i style="--v:1"></i></div></div></div>
+<div class="dw-status" data-at="1.6" data-out="3.2"><i class="dw-spin" aria-hidden="true"></i>Writing 8 questions from 3 pages</div>
+<div class="dw-card" data-at="3.3"><span class="dw-faint">Question 3 of 8 · short answer</span><b>Why does a higher temperature make a reaction faster?</b>
+<div class="dw-field" style="min-height:62px;align-items:flex-start;padding-top:9px"><span class="dw-type" data-type data-at="4" data-dur="2.4">Particles move faster, so they collide more often and more collisions have the activation energy.</span></div>
+<div class="dw-row"><span class="dw-btn" data-press="6.8">Check answer</span><span class="dw-badge dw-badge--ok" data-at="7.2">2 / 2 marks</span></div></div></div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section feat" id="topical" aria-labelledby="topical-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-5">
+          <h2 id="topical-h">Topical questions, one chapter at a time</h2>
+          <p class="t-lead">Pick a subject and a topic. Past-paper questions come one at a time, with the answer and its working after each.</p>
+          <ul class="feat__facts"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Questions from real past papers</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Multiple choice and structured</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Part of Test Yourself</span></li></ul>
+          <a class="link" href="/test-yourself/topical">Open Topical questions</a>
+        </div>
+        <div class="span-6 start-7 feat__demo">
+          <div class="dm" data-loop="9"><div class="dw"><div class="dw__bar"><span class="dw__dots" aria-hidden="true"><i></i><i></i><i></i></span><span aria-hidden="true"><b>Test Yourself</b> · Topical questions</span><span class="dw__sp"></span><button class="dm-pause" type="button" aria-pressed="false" aria-label="Pause the demo"><svg class="dm-pause__pp" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5v7M8.5 2.5v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><svg class="dm-pause__play" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.2 9.5 6l-6 3.8z" fill="currentColor"/></svg><span class="dm-pause__label">Pause</span></button></div><div class="dw__body" role="img" aria-label="A topical multiple-choice question on moments answered correctly"><div class="dw-row dw-row--between"><span class="dw-chip">Physics 5054 · Moments</span><span class="dw-faint">Question 2 of 6</span></div>
+<div class="dw-card"><b>A 40 cm spanner turns a nut with a force of 25 N. What is the moment of the force?</b>
+<div class="dw-grid"><span class="dw-pick">A&nbsp;&nbsp;0.625 N m</span><span class="dw-pick" data-press="1.5" data-on="1.7">B&nbsp;&nbsp;10 N m</span><span class="dw-pick">C&nbsp;&nbsp;100 N m</span><span class="dw-pick">D&nbsp;&nbsp;1000 N m</span></div></div>
+<div class="dw-soft" data-at="2.3"><b>Correct.</b> Moment = force × distance = 25 N × 0.40 m = 10 N m.</div>
+<div class="dw-row"><span class="dw-btn" data-press="4.6">Next question</span><span class="dw-faint" data-at="2.6">2 of 2 right so far</span></div></div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section feat" id="weak-topics" aria-labelledby="weak-topics-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-5">
+          <h2 id="weak-topics-h">A weak-topic test on what you keep getting wrong</h2>
+          <p class="t-lead">Arrow finds the topics you have answered wrong at least twice and writes new questions on exactly those.</p>
+          <ul class="feat__facts"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Three topics, three new questions each</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Questions you haven't seen before</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Part of Test Yourself</span></li></ul>
+          <a class="link" href="/test-yourself/weak-topics">Open Weak-topic test</a>
+        </div>
+        <div class="span-6 start-7 feat__demo">
+          <div class="dm" data-loop="9"><div class="dw"><div class="dw__bar"><span class="dw__dots" aria-hidden="true"><i></i><i></i><i></i></span><span aria-hidden="true"><b>Test Yourself</b> · Weak-topic test</span><span class="dw__sp"></span><button class="dm-pause" type="button" aria-pressed="false" aria-label="Pause the demo"><svg class="dm-pause__pp" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5v7M8.5 2.5v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><svg class="dm-pause__play" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.2 9.5 6l-6 3.8z" fill="currentColor"/></svg><span class="dm-pause__label">Pause</span></button></div><div class="dw__body" role="img" aria-label="A weak-topic test listing three weak Physics topics and writing nine new questions"><div class="dw-label">Your weakest topics in Physics 5054</div>
+<ul class="dw-list">
+<li data-at=".3"><span class="dw-row"><span style="flex:1">Moments</span><span class="dw-bar" style="width:120px"><i style="--v:.35"></i></span><span class="dw-num" style="width:38px;text-align:right">35%</span></span></li>
+<li data-at=".6"><span class="dw-row"><span style="flex:1">Pressure</span><span class="dw-bar" style="width:120px"><i style="--v:.42"></i></span><span class="dw-num" style="width:38px;text-align:right">42%</span></span></li>
+<li data-at=".9"><span class="dw-row"><span style="flex:1">Refraction</span><span class="dw-bar" style="width:120px"><i style="--v:.58"></i></span><span class="dw-num" style="width:38px;text-align:right">58%</span></span></li></ul>
+<div class="dw-row"><span class="dw-btn" data-press="2.2">Start the test</span><span class="dw-status" data-at="2.4" data-out="4.4"><i class="dw-spin" aria-hidden="true"></i>Writing 9 new questions</span></div>
+<div class="dw-card" data-at="4.5"><div class="dw-row dw-row--between"><b>9 questions ready</b><span class="dw-chip">3 topics</span></div><span class="dw-faint">Three on each topic, none you have seen before.</span></div></div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section feat" id="mock-papers" aria-labelledby="mock-papers-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-5">
+          <h2 id="mock-papers-h">Mock papers, timed like the real exam</h2>
+          <p class="t-lead">A full paper drawn at random from past papers, with a clock that submits for you. Every written answer is marked.</p>
+          <ul class="feat__facts"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>About 1.5 minutes a mark, as in the exam</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Results by topic</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Part of Test Yourself</span></li></ul>
+          <a class="link" href="/test-yourself/mock-papers">Open Mock papers</a>
+        </div>
+        <div class="span-6 start-7 feat__demo">
+          <div class="dm" data-loop="10"><div class="dw"><div class="dw__bar"><span class="dw__dots" aria-hidden="true"><i></i><i></i><i></i></span><span aria-hidden="true"><b>Test Yourself</b> · Mock paper · Physics 5054</span><span class="dw__sp"></span><button class="dm-pause" type="button" aria-pressed="false" aria-label="Pause the demo"><svg class="dm-pause__pp" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5v7M8.5 2.5v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><svg class="dm-pause__play" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.2 9.5 6l-6 3.8z" fill="currentColor"/></svg><span class="dm-pause__label">Pause</span></button></div><div class="dw__body" role="img" aria-label="A timed Physics mock paper counting down, then marked at 34 out of 50"><div class="dw-row dw-row--between"><span class="dw-chip dw-mono" data-down="45:00" data-at="0">45:00</span><span class="dw-faint">Question 18 of 30</span></div>
+<div class="dw-dots"><i data-on="0.20">1</i><i data-on="0.35">2</i><i data-on="0.50">3</i><i data-on="0.65">4</i><i data-on="0.80">5</i><i data-on="0.95">6</i><i data-on="1.10">7</i><i data-on="1.25">8</i><i data-on="1.40">9</i><i data-on="1.55">10</i><i data-on="1.70">11</i><i data-on="1.85">12</i><i data-on="2.00">13</i><i data-on="2.15">14</i><i data-on="2.30">15</i><i data-on="2.45">16</i><i data-on="2.60">17</i><i data-on="2.75">18</i><i>19</i><i>20</i><i>21</i><i>22</i><i>23</i><i>24</i><i>25</i><i>26</i><i>27</i><i>28</i><i>29</i><i>30</i></div>
+<div class="dw-row"><span class="dw-btn" data-press="3.8">Submit the paper</span></div>
+<div class="dw-card" data-at="4.2"><div class="dw-big"><span data-count="34" data-at="4.2" data-dur=".8">34</span> <small>/ 50 marks · 68%</small></div>
+<div class="dw-grid">
+<div class="dw-row" data-at="4.7"><span style="width:96px">Moments</span><span class="dw-bar" style="flex:1"><i style="--v:.5"></i></span></div>
+<div class="dw-row" data-at="4.9"><span style="width:96px">Pressure</span><span class="dw-bar" style="flex:1"><i style="--v:.8"></i></span></div>
+<div class="dw-row" data-at="5.1"><span style="width:96px">Electricity</span><span class="dw-bar" style="flex:1"><i style="--v:.7"></i></span></div></div></div></div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section feat" id="analytics" aria-labelledby="analytics-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-5">
+          <h2 id="analytics-h">Subject Analytics shows how a subject is graded</h2>
+          <p class="t-lead">Pass rates and the grade spread for Cambridge O Level subjects, from Cambridge's own results statistics.</p>
+          <ul class="feat__facts"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Pass rate, A* and A, A* to C</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>How the last June series compares</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>No account needed</span></li></ul>
+          <a class="link" href="/subject-analytics">Open Subject Analytics</a>
+        </div>
+        <div class="span-6 start-7 feat__demo">
+          <div class="dm" data-loop="8"><div class="dw"><div class="dw__bar"><span class="dw__dots" aria-hidden="true"><i></i><i></i><i></i></span><span aria-hidden="true"><b>Subject Analytics</b> · Mathematics D (4024)</span><span class="dw__sp"></span><button class="dm-pause" type="button" aria-pressed="false" aria-label="Pause the demo"><svg class="dm-pause__pp" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5v7M8.5 2.5v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><svg class="dm-pause__play" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.2 9.5 6l-6 3.8z" fill="currentColor"/></svg><span class="dm-pause__label">Pause</span></button></div><div class="dw__body" role="img" aria-label="Subject Analytics showing pass rates and the grade distribution for Mathematics D"><div class="dw-grid dw-grid--3">
+<div class="dw-soft"><span class="dw-faint">Pass rate (A*–E)</span><div class="dw-big"><span data-count="92.1" data-dec="1" data-suffix="%" data-at=".4">92.1%</span></div></div>
+<div class="dw-soft"><span class="dw-faint">A* and A</span><div class="dw-big"><span data-count="35.2" data-dec="1" data-suffix="%" data-at=".6">35.2%</span></div></div>
+<div class="dw-soft"><span class="dw-faint">A* to C</span><div class="dw-big"><span data-count="79.6" data-dec="1" data-suffix="%" data-at=".8">79.6%</span></div></div></div>
+<div class="dw-cols" data-at="1.4"><span><i style="--v:.72"></i>A*</span><span><i style="--v:.68"></i>A</span><span><i style="--v:.92"></i>B</span><span><i style="--v:.84"></i>C</span><span><i style="--v:.24"></i>D</span><span><i style="--v:.24"></i>E</span></div>
+<div class="dw-faint" data-at="2.6">June 2025 series · Cambridge results statistics</div></div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section feat" id="o-level" aria-labelledby="o-level-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-5">
+          <h2 id="o-level-h">The O Level Advisor checks subjects against your degree</h2>
+          <p class="t-lead">Tell it your grades, what you enjoy and the career you have in mind. It shows how well your subjects fit and what is missing.</p>
+          <ul class="feat__facts"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>48 subjects with their workload</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Warns when a degree needs a subject you dropped</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Grades saved to your profile</span></li></ul>
+          <a class="link" href="/o-level-advisor">Open O Level Advisor</a>
+        </div>
+        <div class="span-6 start-7 feat__demo">
+          <div class="dm" data-loop="10"><div class="dw"><div class="dw__bar"><span class="dw__dots" aria-hidden="true"><i></i><i></i><i></i></span><span aria-hidden="true"><b>O Level Advisor</b> · Pick subjects</span><span class="dw__sp"></span><button class="dm-pause" type="button" aria-pressed="false" aria-label="Pause the demo"><svg class="dm-pause__pp" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5v7M8.5 2.5v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><svg class="dm-pause__play" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.2 9.5 6l-6 3.8z" fill="currentColor"/></svg><span class="dm-pause__label">Pause</span></button></div><div class="dw__body" role="img" aria-label="The O Level Advisor ticking four subjects and warning that Additional Mathematics is needed for Engineering"><div class="dw-label">Your subjects</div>
+<div class="dw-grid dw-grid--2">
+<span class="dw-row" data-on="0"><span class="dw-tick"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span>English Language <span class="dw-faint dw-mono">1123</span></span>
+<span class="dw-row" data-on=".4"><span class="dw-tick"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span>Mathematics D <span class="dw-faint dw-mono">4024</span></span>
+<span class="dw-row" data-on=".8"><span class="dw-tick"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span>Physics <span class="dw-faint dw-mono">5054</span></span>
+<span class="dw-row" data-on="1.2"><span class="dw-tick"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span>Chemistry <span class="dw-faint dw-mono">5070</span></span>
+<span class="dw-row" data-on="1.6"><span class="dw-tick"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span>Computer Science <span class="dw-faint dw-mono">2210</span></span>
+<span class="dw-row"><span class="dw-tick"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span>Additional Mathematics <span class="dw-faint dw-mono">4037</span></span></div>
+<div class="dw-row"><span class="dw-chip dw-chip--plain">Career: Engineering</span><span class="dw-btn" data-press="2.3">Check my subjects</span></div>
+<div class="dw-card" data-at="2.7"><div class="dw-row dw-row--between"><span>How well they fit</span><span class="dw-big"><span data-count="82" data-at="2.7" data-suffix="%">82%</span></span></div><div class="dw-bar" data-at="2.7"><i style="--v:.82"></i></div></div>
+<div class="dw-soft" data-at="3.8"><span class="dw-badge dw-badge--warn">Add</span>&nbsp; Most Engineering degrees ask for Additional Mathematics 4037.</div></div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section feat" id="a-level" aria-labelledby="a-level-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-5">
+          <h2 id="a-level-h">The A Level Advisor goes from O Levels to degrees</h2>
+          <p class="t-lead">It reads your O Level results, then shows how your A Level choice fits the path you want and which degrees it leads to.</p>
+          <ul class="feat__facts"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Upload your result sheet to fill your grades in</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Two to four A Levels</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Degrees and universities that fit</span></li></ul>
+          <a class="link" href="/a-level-advisor">Open A Level Advisor</a>
+        </div>
+        <div class="span-6 start-7 feat__demo">
+          <div class="dm" data-loop="10"><div class="dw"><div class="dw__bar"><span class="dw__dots" aria-hidden="true"><i></i><i></i><i></i></span><span aria-hidden="true"><b>A Level Advisor</b> · Pick A Levels</span><span class="dw__sp"></span><button class="dm-pause" type="button" aria-pressed="false" aria-label="Pause the demo"><svg class="dm-pause__pp" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5v7M8.5 2.5v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><svg class="dm-pause__play" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.2 9.5 6l-6 3.8z" fill="currentColor"/></svg><span class="dm-pause__label">Pause</span></button></div><div class="dw__body" role="img" aria-label="The A Level Advisor reading four O Level grades and checking Mathematics, Physics and Chemistry"><div class="dw-label">Your O Level grades</div>
+<div class="dw-row" style="flex-wrap:wrap;gap:6px"><span class="dw-chip" data-at=".3">Mathematics D · A*</span><span class="dw-chip" data-at=".5">Physics · A*</span><span class="dw-chip" data-at=".7">Chemistry · A</span><span class="dw-chip" data-at=".9">Additional Maths · A</span></div>
+<div class="dw-label" data-at="1.2">A Levels</div>
+<div class="dw-grid dw-grid--3"><span class="dw-pick dw-pick--sel" data-on="1.6">Mathematics <span class="dw-faint dw-mono">9709</span></span><span class="dw-pick dw-pick--sel" data-on="2">Physics <span class="dw-faint dw-mono">9702</span></span><span class="dw-pick dw-pick--sel" data-on="2.4">Chemistry <span class="dw-faint dw-mono">9701</span></span></div>
+<div class="dw-row"><span class="dw-btn" data-press="3">Generate A Level report</span></div>
+<div class="dw-card" data-at="3.4"><div class="dw-row dw-row--between"><span>How well they fit Engineering</span><span class="dw-big"><span data-count="78" data-at="3.4" data-suffix="%">78%</span></span></div>
+<div class="dw-row" style="flex-wrap:wrap;gap:6px" data-at="4.2"><span class="dw-badge dw-badge--ok">Engineering</span><span class="dw-badge dw-badge--ok">Physics</span><span class="dw-badge dw-badge--ok">Computer Science</span></div></div></div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section feat" id="ssc" aria-labelledby="ssc-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-5">
+          <h2 id="ssc-h">The SSC Advisor finds the SSC stream that suits you</h2>
+          <p class="t-lead">Enter your 8th grade JSC or JDC grades. Arrow works out your GPA and the stream your results point to.</p>
+          <ul class="feat__facts"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Science, Commerce or Humanities</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Upload your result sheet to fill it in</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>No account needed</span></li></ul>
+          <a class="link" href="/ssc-advisor">Open SSC Advisor</a>
+        </div>
+        <div class="span-6 start-7 feat__demo">
+          <div class="dm" data-loop="9"><div class="dw"><div class="dw__bar"><span class="dw__dots" aria-hidden="true"><i></i><i></i><i></i></span><span aria-hidden="true"><b>SSC Advisor</b> · 8th grade results</span><span class="dw__sp"></span><button class="dm-pause" type="button" aria-pressed="false" aria-label="Pause the demo"><svg class="dm-pause__pp" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5v7M8.5 2.5v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><svg class="dm-pause__play" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.2 9.5 6l-6 3.8z" fill="currentColor"/></svg><span class="dm-pause__label">Pause</span></button></div><div class="dw__body" role="img" aria-label="The SSC Advisor working out an 8th grade GPA of 4.50 and suggesting the Science stream"><div class="dw-row dw-row--between"><span>Bangla</span><span class="dw-field dw-mono" style="min-height:32px;width:72px;justify-content:center"><span data-type data-at=".4" data-dur=".25">A</span></span></div><div class="dw-row dw-row--between"><span>English</span><span class="dw-field dw-mono" style="min-height:32px;width:72px;justify-content:center"><span data-type data-at=".7" data-dur=".25">A+</span></span></div><div class="dw-row dw-row--between"><span>Mathematics</span><span class="dw-field dw-mono" style="min-height:32px;width:72px;justify-content:center"><span data-type data-at="1" data-dur=".25">A+</span></span></div><div class="dw-row dw-row--between"><span>Science</span><span class="dw-field dw-mono" style="min-height:32px;width:72px;justify-content:center"><span data-type data-at="1.3" data-dur=".25">A+</span></span></div><div class="dw-row dw-row--between"><span>Bangladesh & Global Studies</span><span class="dw-field dw-mono" style="min-height:32px;width:72px;justify-content:center"><span data-type data-at="1.6" data-dur=".25">A-</span></span></div>
+<div class="dw-row"><span class="dw-btn" data-press="2.4">Find my SSC stream</span></div>
+<div class="dw-card" data-at="2.8"><div class="dw-big"><span data-count="4.5" data-dec="2" data-at="2.8">4.50</span> <small>GPA, out of 5.00</small></div><div class="dw-bar" data-at="2.8"><i style="--v:.9"></i></div>
+<div class="dw-row" data-at="3.6"><span class="dw-badge dw-badge--ok">Science</span><span class="dw-muted">suits these grades best</span></div></div></div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section feat" id="hsc" aria-labelledby="hsc-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-5">
+          <h2 id="hsc-h">The HSC Advisor shows the colleges your SSC opens</h2>
+          <p class="t-lead">Choose your stream and your SSC grades. You get your GPA, an HSC stream and the colleges you can apply to.</p>
+          <ul class="feat__facts"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Science, Commerce, Humanities or General</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Government and private college rules</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>No account needed</span></li></ul>
+          <a class="link" href="/hsc-advisor">Open HSC Advisor</a>
+        </div>
+        <div class="span-6 start-7 feat__demo">
+          <div class="dm" data-loop="9"><div class="dw"><div class="dw__bar"><span class="dw__dots" aria-hidden="true"><i></i><i></i><i></i></span><span aria-hidden="true"><b>HSC Advisor</b> · SSC results · Science</span><span class="dw__sp"></span><button class="dm-pause" type="button" aria-pressed="false" aria-label="Pause the demo"><svg class="dm-pause__pp" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5v7M8.5 2.5v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><svg class="dm-pause__play" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.2 9.5 6l-6 3.8z" fill="currentColor"/></svg><span class="dm-pause__label">Pause</span></button></div><div class="dw__body" role="img" aria-label="The HSC Advisor working out an SSC GPA of 4.80 and listing the colleges it opens"><div class="dw-row dw-row--between"><span>Physics</span><span class="dw-field dw-mono" style="min-height:32px;width:72px;justify-content:center"><span data-type data-at=".4" data-dur=".25">A+</span></span></div><div class="dw-row dw-row--between"><span>Chemistry</span><span class="dw-field dw-mono" style="min-height:32px;width:72px;justify-content:center"><span data-type data-at=".7" data-dur=".25">A+</span></span></div><div class="dw-row dw-row--between"><span>Higher Mathematics</span><span class="dw-field dw-mono" style="min-height:32px;width:72px;justify-content:center"><span data-type data-at="1" data-dur=".25">A+</span></span></div><div class="dw-row dw-row--between"><span>Biology</span><span class="dw-field dw-mono" style="min-height:32px;width:72px;justify-content:center"><span data-type data-at="1.3" data-dur=".25">A</span></span></div>
+<div class="dw-row"><span class="dw-btn" data-press="2.1">Calculate my GPA</span></div>
+<div class="dw-card" data-at="2.5"><div class="dw-big"><span data-count="4.8" data-dec="2" data-at="2.5">4.80</span> <small>SSC GPA</small></div></div>
+<ul class="dw-list">
+<li data-at="3.1"><span style="flex:1">Notre Dame, Viqarunnisa, Govt. City College</span><span class="dw-badge dw-badge--ok">Eligible</span></li>
+<li data-at="3.4"><span style="flex:1">Government colleges in your district</span><span class="dw-badge dw-badge--ok">Eligible</span></li>
+<li data-at="3.7"><span style="flex:1">Dhaka College, Rajshahi College</span><span class="dw-badge dw-badge--warn">GPA 5.0 needed</span></li></ul></div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section feat" id="universities" aria-labelledby="universities-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-5">
+          <h2 id="universities-h">University Checker matches your grades to universities</h2>
+          <p class="t-lead">Add your A Level grades and where you want to study. Arrow checks them against each university's real entry requirements and its QS rank.</p>
+          <ul class="feat__facts"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>1,501 QS-ranked universities in 106 countries</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Your UCAS points</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Bangladesh HSC mode too</span></li></ul>
+          <a class="link" href="/university-checker">Open University Checker</a>
+        </div>
+        <div class="span-6 start-7 feat__demo">
+          <div class="dm" data-loop="10"><div class="dw"><div class="dw__bar"><span class="dw__dots" aria-hidden="true"><i></i><i></i><i></i></span><span aria-hidden="true"><b>University Checker</b> · A Levels</span><span class="dw__sp"></span><button class="dm-pause" type="button" aria-pressed="false" aria-label="Pause the demo"><svg class="dm-pause__pp" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5v7M8.5 2.5v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><svg class="dm-pause__play" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.2 9.5 6l-6 3.8z" fill="currentColor"/></svg><span class="dm-pause__label">Pause</span></button></div><div class="dw__body" role="img" aria-label="University Checker matching A* A A at A Level to three UK universities"><div class="dw-grid dw-grid--3"><span class="dw-chip" data-at=".3">Mathematics · A*</span><span class="dw-chip" data-at=".5">Physics · A</span><span class="dw-chip" data-at=".7">Chemistry · A</span></div>
+<div class="dw-row"><span class="dw-chip dw-chip--plain">United Kingdom</span><span class="dw-chip dw-chip--plain">Engineering</span><span class="dw-btn" data-press="1.6">Check universities</span></div>
+<div class="dw-status" data-at="1.8" data-out="3.3"><i class="dw-spin" aria-hidden="true"></i>Matching your grades to entry requirements</div>
+<div class="dw-faint" data-at="3.3">UCAS points: <b class="dw-num" data-count="152" data-at="3.3">152</b></div>
+<ul class="dw-list">
+<li data-at="3.5"><span style="flex:1">Imperial College London</span><span class="dw-chip dw-chip--plain dw-mono">QS #2</span><span class="dw-badge dw-badge--ok">Meets A*AA</span></li>
+<li data-at="3.8"><span style="flex:1">University College London</span><span class="dw-chip dw-chip--plain dw-mono">QS #9</span><span class="dw-badge dw-badge--ok">Meets A*AA</span></li>
+<li data-at="4.1"><span style="flex:1">University of Manchester</span><span class="dw-chip dw-chip--plain dw-mono">QS #34</span><span class="dw-badge dw-badge--ok">Meets AAA</span></li></ul></div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section feat" id="scholarships" aria-labelledby="scholarships-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-5">
+          <h2 id="scholarships-h">Scholarship Finder ranks real scholarships by fit</h2>
+          <p class="t-lead">It checks your grades, activities and financial need against each scholarship's own rules, then emails you 14 days before a deadline.</p>
+          <ul class="feat__facts"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Real, named undergraduate scholarships</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Ranked by how well you fit</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>A reminder before each deadline</span></li></ul>
+          <a class="link" href="/scholarship-finder">Open Scholarship Finder</a>
+        </div>
+        <div class="span-6 start-7 feat__demo">
+          <div class="dm" data-loop="10"><div class="dw"><div class="dw__bar"><span class="dw__dots" aria-hidden="true"><i></i><i></i><i></i></span><span aria-hidden="true"><b>Scholarship Finder</b> · Engineering</span><span class="dw__sp"></span><button class="dm-pause" type="button" aria-pressed="false" aria-label="Pause the demo"><svg class="dm-pause__pp" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5v7M8.5 2.5v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><svg class="dm-pause__play" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.2 9.5 6l-6 3.8z" fill="currentColor"/></svg><span class="dm-pause__label">Pause</span></button></div><div class="dw__body" role="img" aria-label="Scholarship Finder ranking three scholarships and setting a deadline reminder"><div class="dw-status" data-at=".3" data-out="1.8"><i class="dw-spin" aria-hidden="true"></i>Checking your profile against each scholarship's rules</div>
+<ul class="dw-list">
+<li data-at="1.9"><span style="flex:1"><b>Lester B. Pearson International Scholarship</b><br><span class="dw-faint">Canada · University of Toronto</span></span><span class="dw-bar" style="width:90px"><i style="--v:.81"></i></span><span class="dw-num" style="width:38px;text-align:right">81%</span></li>
+<li data-at="2.2"><span style="flex:1"><b>Reach Oxford Scholarship</b><br><span class="dw-faint">United Kingdom · University of Oxford</span></span><span class="dw-bar" style="width:90px"><i style="--v:.74"></i></span><span class="dw-num" style="width:38px;text-align:right">74%</span></li>
+<li data-at="2.5"><span style="flex:1"><b>MEXT Undergraduate Scholarship</b><br><span class="dw-faint">Japan · Government of Japan</span></span><span class="dw-bar" style="width:90px"><i style="--v:.69"></i></span><span class="dw-num" style="width:38px;text-align:right">69%</span></li></ul>
+<div class="dw-row"><span class="dw-btn dw-btn--soft" data-press="3.6">Remind me before the deadline</span></div>
+<div class="dw-toast" data-at="4"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg> We'll email you 14 days before it closes</div></div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing footer--dark ground-inverse" id="contact">
+  <div class="wrap">
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="/"><img src="img/arrow-logo-dark-bg-240.png" alt="Arrow home" width="240" height="93" loading="lazy"></a>
+          <p class="footer__lede">Study tools for Cambridge O Level, A Level, SSC and HSC students.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>Arrow</h3><ul><li><a href="/">What Arrow is</a></li><li><a href="/features">Every tool</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Study</h3><ul><li><a href="/features#scripted">Scripted</a></li><li><a href="/features#past-papers">Past Papers</a></li><li><a href="/features#topical">Test Yourself</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Plan</h3><ul><li><a href="/features#o-level">Advisors</a></li><li><a href="/features#universities">University Checker</a></li><li><a href="/features#scholarships">Scholarship Finder</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Account</h3><ul><li><a href="/sign-in">Sign in</a></li><li><a href="/create-account">Create an account</a></li></ul></div>
+      </div>
+      <div class="footer__legal"><span>&copy; 2026 Arrow</span><div class="socials"></div></div>
+    </div>
+  </div>
+</footer>
+<script>
+/* Signed in (the app keeps the session in localStorage.arrow_auth): swap the account buttons for "Open Arrow" and
+   hide anything only for signed-out visitors, such as the quick tour. */
+(function () {
+  let signedIn = false;
+  try { signedIn = !!JSON.parse(localStorage.getItem('arrow_auth') || 'null')?.token; } catch (e) {}
+  document.querySelectorAll('[data-signed-out]').forEach(el => { el.hidden = signedIn; });
+  document.querySelectorAll('[data-signed-in]').forEach(el => { el.hidden = !signedIn; });
+})();
+</script>
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+<script src="js/demos.js?v=1" defer></script>
+</body>
+</html>

@@ -29,6 +29,15 @@
         ],
         "createdAt": "2026-11-17T18:52:24.563Z",
         "reason": "Claude: .ly-live is a rule in the copied kit's layout.css that landing.html never uses (no .ly-live element on the page)"
+      },
+      {
+        "rule": "tight-leading",
+        "value": "*",
+        "files": [
+          "frontend/landing.html"
+        ],
+        "createdAt": "2026-11-19T14:29:33.215Z",
+        "reason": "Only display type is tight: hero h1, close h2, statement and fact numerals (all 28px+); body copy is 1.5+."
       }
     ]
   }

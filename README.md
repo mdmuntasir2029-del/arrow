@@ -60,10 +60,10 @@ A step-by-step guide to every page is in **[`docs/FEATURE_GUIDE.md`](docs/FEATUR
 
 | Feature | What it does |
 |---|---|
-| **O Level Advisor** | Four steps (academic history, interests, career targets, subject draft) produce a compatibility rating, a workload stress index, prerequisite alerts and the reasoning behind them. |
+| **O Level Advisor** | Four steps (your grades, what you enjoy, where you're heading, pick subjects) produce a fit score, a workload score, prerequisite alerts and the reasoning behind them. |
 | **A Level Advisor** | The same flow from O Level results, plus a university pathway guide with admission likelihood. |
 | **Subject Analytics** | Official Cambridge grade distributions and entry trends for every subject, with a detail page per subject. |
-| **HSC Advisor** | For Bangladesh's national curriculum: enter SSC results to get a GPA, an HSC stream recommendation and college eligibility. |
+| **HSC Advisor** | For Bangladesh's national curriculum: enter SSC results, or upload the result sheet, to get a GPA, an HSC stream recommendation and college eligibility. |
 | **SSC Advisor** | Enter 8th grade / JSC results, or upload the result sheet, to find the best-fitting SSC stream. |
 
 ### Practise
@@ -72,7 +72,7 @@ A step-by-step guide to every page is in **[`docs/FEATURE_GUIDE.md`](docs/FEATUR
 |---|---|
 | **Past Papers** | Question papers, mark schemes, examiner reports and grade thresholds for 106 O Level and AS &amp; A Level subjects, back to 2002. Search by the code printed on the paper, browse with tick-box filters, and read papers in an in-site viewer. |
 | **Test Yourself** | Topical flashcard training, AI-generated tests aimed at the topics a student keeps getting wrong, and full timed mock papers with AI marking of written answers. |
-| **Scripted** | Upload a photo of a handwritten exam answer, optionally with the mark scheme. The AI separates conceptual gaps from command-word and structural mistakes. |
+| **Scripted** | Upload a photo of a handwritten exam answer, optionally with the mark scheme. The AI gives marks where the paper or mark scheme shows them, the marking points earned and missed, and separates concept gaps from missing keywords. |
 | **Notes → Questions** | Photograph up to four pages of handwritten notes and get an original practice quiz (multiple choice and short answer), with the short answers marked by AI. |
 
 ### Apply
@@ -88,6 +88,9 @@ A step-by-step guide to every page is in **[`docs/FEATURE_GUIDE.md`](docs/FEATUR
 - **Arrow AI chat:** an assistant available on every page for signed-in students.
 - **My Profile:** an activity log, personal and address details, and an AI-written overview of the student's grades.
 - **Download as image:** advisor results, mock-test results and the grades overview can be saved as a clean report card (PNG).
+- **Help page and quick tour:** `/help` explains every tool and what it needs, lists the keyboard shortcuts, and starts
+  a quick tour of every tool (the features page's "Sign in to go on a quick tour" does the same after sign-in).
+- **Keyboard shortcuts:** `/` jumps to the paper code box, `?` opens help, and `g` then a letter opens a tool.
 - **Every page has its own URL**, so pages can be bookmarked and shared, and the browser's Back/Forward buttons work.
 - **Admin panel:** user management, question-bank import and editing, a university-requirements editor, and usage analytics (named features with a most-used pie chart) that keep the team's own activity separate from real visitors.
 
@@ -95,9 +98,11 @@ A step-by-step guide to every page is in **[`docs/FEATURE_GUIDE.md`](docs/FEATUR
 
 | Page | Path | Sign-in |
 |---|---|---|
-| Landing page | `/` | — |
+| Homepage | `/` | — |
+| Features (every tool, with live demos) | `/features` | — |
 | Sign in, Create account | `/sign-in`, `/create-account` | — |
 | Overview | `/overview` | — |
+| Help and shortcuts | `/help` | — |
 | Subject Analytics | `/subject-analytics` | — |
 | O Level Advisor | `/o-level-advisor` | — |
 | A Level Advisor | `/a-level-advisor` | — |
@@ -129,6 +134,10 @@ isn't an admin and opens `/admin-panel` is sent to the Overview.
 The landing page at `/` is its own file, `landing.html`. The app is separate: it handles navigation itself, each
 page being a section of `index.html` with its own path (`/past-papers`, `/o-level-advisor`, …), and the backend
 returns the app for each of those paths so direct links and refreshes work.
+
+Both have a light and a dark theme. `js/theme.js`, loaded in each page's `<head>`, puts the saved choice
+(`localStorage.arrow_theme`) on `<html data-theme>` before the first paint and runs every `[data-theme-toggle]`
+button. The app's colours are CSS tokens in `style.css`, and the dark theme only redefines them.
 
 ## AI model routing
 
@@ -493,6 +502,7 @@ frontend/
   index.html              # Single-page app shell (every page is a section)
   admin.html              # University-requirements editor
   js/app.js               # All client-side logic
+  js/theme.js             # Light / dark theme switch, shared by the landing page and the app
   css/style.css
   img/, fonts/            # Logo, favicons, self-hosted loading-screen font
 docs/

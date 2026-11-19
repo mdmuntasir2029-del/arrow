@@ -54,15 +54,45 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
 - **Frontend:** a single-page app, `frontend/index.html` (every page is a `<section id="tab-…">`), plus
   `frontend/js/app.js` (all logic, about 7k lines) and `frontend/css/style.css`. No framework and no build step.
   FastAPI serves `frontend/` as static files from `/`.
-- **Landing page:** `frontend/landing.html`, served at `/` by `read_root` (the app paths still serve `index.html`).
-  - **How it was built:** with the `design-taste-frontend` skill. Its kit is copied into `frontend/assets/`, cut down
-    to the files the page loads. Don't edit kit files; page-specific CSS goes in `landing.html`'s own `<style>`.
+- **Marketing pages** (built with the `design-taste-frontend` skill; its kit is copied into `frontend/assets/`, cut
+  down to the files the pages load. Don't edit kit files; page CSS goes in each page's own `<style>`):
+  - **Homepage:** `frontend/landing.html`, served at `/` by `read_root`. Only about what Arrow is: the "Success is
+    this way" hero (an SVG path scene, drawn and paused by its own script; class `is-way-paused`, because the kit's
+    `.is-still` is added after every hero entrance), a statement, three jobs with small live demos, the facts and a
+    close. No section nav, no close-word, no loading screen (the loader below is the app's).
+  - **Features page:** `frontend/features.html` at `/features` (`read_features`). One section per tool, each beside a
+    live demo. Owner rule: **no static images or screenshots** of the tools; every picture is a demo.
+  - **Demos:** `js/demos.js` + `css/demos.css` (`?v=N`, bump on change). A `.dm[data-loop]` is a small HTML copy of a
+    tool that plays a scripted run: `data-at`, `data-out`, `data-on`, `data-type`, `data-count`, `data-press`,
+    `data-down`, documented at the top of `demos.js`. Every demo has a `.dm-pause` button and rests in its finished
+    state under reduced motion.
+  - **Signed-in state:** both pages swap `[data-signed-in]` / `[data-signed-out]` items from `localStorage.arrow_auth`.
+    The features page's "Sign in to go on a quick tour" (`/sign-in?tour=1`) shows only signed out.
   - **Links into the app:** "Create a free account" and "Sign in" go to `/create-account` and `/sign-in`. Leaving
     the app (sidebar logo, Back to `/`) is a full page load to `/`.
-  - **Screens on it:** the Past Papers section is a real screenshot (`frontend/img/app-past-papers.jpg`, taken
-    signed out so no account shows). The Scripted, practice and advisor pictures are still drawn mock-ups: they need
-    the AI to produce real results. Retake the screenshot when the Past Papers page changes.
-  - **No loading screen:** the landing page doesn't have one; the loader below is the app's.
+- **Quick tour:** `TOUR_STEPS` / `startTour()` in `app.js` walk every tool. `?tour=1` (or the Help page button, signed
+  out) sets `sessionStorage.arrow_tour = 'pending'`, and `authUpdateUI` starts the tour once the user is signed in.
+  Steps switch tabs with `replaceState`, so the tour doesn't fill the Back history. A new tool needs a tour step.
+- **Help page:** `/help` (tab `help`, opened from the Help button beside Dark mode). It lists every tool, what it
+  needs and whether it needs an account, plus the keyboard shortcuts. Update it when a tool is added or renamed.
+- **Step-by-step tools:** the HSC Advisor, SSC Advisor and University Checker are wizards like the O Level Advisor:
+  a `[data-wizard]` with a step bar and `.wizard-step[data-wstep]` panels, moved by `_wizGo()`. Buttons with
+  `data-wiz-go="n"` change step, after the `_WIZ_CHECKS` test named in `data-wiz-check`. University Checker has two
+  sets of steps 2–4 (`[data-wmode]`), chosen by the wizard's `data-mode`; the step labels come from
+  `data-label-cambridge` / `data-label-national`. Each tool's calculate handler calls `_wizGo` to its last step.
+- **Results lead on:** each wizard's last step ends in a primary `[data-next-tool]` button (SSC → HSC Advisor →
+  University Checker's HSC mode with the SSC GPA filled in → Scholarship Finder). Fit and eligibility words use
+  the calm ink/teal styles in the "Round 7" CSS block; never red, amber or green.
+- **Phones (≤768px):** the sidebar is an icon strip; its footer (account, Help, Dark mode) opens as a sheet from the
+  menu button (`_sidebarSheet`). Nav buttons are named by `aria-label`; the hover/focus tooltip is `#nav-tip`
+  (laptop layout only), filled from `TAB_SUBTITLES`.
+- **Search and page help:** `openSearch()` (Ctrl K, `#open-search-btn` in every page header) searches
+  `TAB_NAMES`/`TAB_SUBTITLES` plus `_SEARCH_EXTRA`. `#page-help-btn` opens /help at `#help-<tab>` (each help entry has
+  that id). Things that change without a page load are announced through `_announce()` (`#sr-status`).
+- **Remembered picks:** `select[data-remember]` saves its value to `localStorage.arrow_pick_<id>`; Scripted's board too.
+- **Keyboard shortcuts:** `/` (paper code), `?` (help), and `g` then a letter for every tool (`_SHORTCUT_TABS`;
+  listed on /help and in the sidebar tooltips). They're
+  ignored while typing, with a modifier, or while a dialog, the sign-in page or the tour is open.
 - **Sign in / Create account pages:** `/sign-in` and `/create-account` (in `APP_PAGE_PATHS`) serve the app shell;
   `openModal(panel)` in `app.js` shows `#auth-modal` as a full page over the app and puts its path in the address bar
   (`AUTH_PATHS`), `closeModal()` returns to the page underneath, and the popstate handler keeps Back/Forward in step.
@@ -78,9 +108,13 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
   | `dashboard` | Subject Analytics |
   | `home` | Overview |
 
-- **Page URLs:** every page has a path (`/past-papers`, `/hsc-advisor`, …). Two lists must stay in sync:
+- **Page URLs:** every page has a path (`/past-papers`, `/hsc-advisor`, `/help`, …). Two lists must stay in sync:
   `TAB_PATHS` in `app.js` and `APP_PAGE_PATHS` in `main.py` (which serves the app shell for each path, plus its
-  trailing-slash form). Add a new page to both.
+  trailing-slash form). Add a new page to both. Test Yourself's three modes have paths too (`TY_MODE_PATHS` in
+  `app.js`, also listed in `APP_PAGE_PATHS`).
+- **Signing in or out without a reload:** `authUpdateUI()` refreshes every lock screen (`PROTECTED_TABS`) and reruns
+  the open page's setup, because a locked page skips its account-only setup when it opens. A new account-only page
+  goes in `PROTECTED_TABS`.
 - **Cache busting:** `index.html` loads `/css/style.css?v=N` and `/js/app.js?v=N`. **Bump N whenever you change
   either file,** or users keep the old version. `index.html` itself is served `no-cache`.
 - **Database migrations:** `Base.metadata.create_all` doesn't alter existing tables. A new column needs an entry in
@@ -143,6 +177,17 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
   a light sidebar, Geist for everything and Geist Mono for codes and figures, sentence case everywhere, no
   gradients, glows or uppercase labels. The tokens are the `:root` block at the top of `style.css`; the
   "ARROW 2026" section at the end of the file overrides the older layers above it, so add new rules there.
+- **Dark mode (Nov 2026, owner request):**
+  - **Default:** light, the approved look; dark only when the user switches it on.
+  - **Mechanism:** `js/theme.js` (in `<head>` of `index.html` and `landing.html`, no defer) sets
+    `<html data-theme>` from `localStorage.arrow_theme` before paint, handles every `[data-theme-toggle]` button,
+    and swaps `img[data-dark-src]` (the logo). It's loaded as `theme.js?v=N`; bump N in both pages when it changes.
+  - **Colours:** use the tokens (`var(--bg-card)`, `var(--text-primary)`, `rgb(var(--ink-rgb) / .1)` for ink
+    tints …), never literal colours, or the colour won't change in dark mode. The dark values are the
+    `html[data-theme="dark"]` block at the end of `style.css`.
+  - **Exports stay light:** `.keep-light` restores the light tokens inside an element (the download card).
+  - **Charts:** read their colours through `_cssVar()` and redraw on the `arrow:themechange` event.
+  - **Landing:** the dark palette is its `--p-*` override. The kit's lit picture grounds stay lit on purpose.
   `PRODUCT.md` holds the product facts the design work relies on.
 - **Loading screen:**
   - **Parts:** `#app-loader` in `index.html`, `_hideAppLoader` in `app.js`, and the `.app-loader*` styles in
@@ -152,6 +197,26 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
     six intro styles, with a randomised progress bar and duration. That variety is intentional. **No outro and no
     fade:** the owner asked for both to be removed.
   - **Timing:** it stays up for at least `LOADER_MIN_MS` (3–4.4s) and at most 8s.
+  - **Once per visit (owner, Nov 2026):** it plays on the first load of a browser session only
+    (`sessionStorage.arrow_intro_seen`); a head script adds `html.no-intro` before paint on later loads.
+- **Messages to the user (Nov 2026):** no `alert()`. Something the student can fix (no file, no subject, an empty
+  grade) uses `showFieldError(anchor, text)`, which shows the message next to that control and clears it on the next
+  edit. Server failures and admin confirmations use `showNoticeModal(text, title)`.
+- **Scripted marks:** the prompt (`_MARKS_INSTRUCTION` in `ocr_service.py`) asks for `marks_available`,
+  `marks_awarded`, `points_hit` and `points_missed` per question. Marks stay null unless the paper or mark scheme
+  shows the total, so the UI never shows a guessed score. Every report carries the "AI marking can be wrong" line.
+- **Result-sheet uploads:** `/api/parser/transcript` converts grades to Cambridge letters unless the form field
+  `scale=bd` is sent; then it keeps Bangladesh letters (A+ … F, `_bd_grade` in `ocr_service.py`). The SSC and HSC
+  Advisors send `scale=bd` (`_wireBdSheetUpload` in `app.js`) and match sheet subjects to table rows loosely
+  (`_BD_SUBJECT_ALIASES`).
+- **Saved grades (`academic_records`):** one bucket per `level`: M, O, A (Cambridge: middle school, O Level, A Level)
+  and J, S, H (Bangladesh: 8th grade, SSC, HSC). Each tool saves its own bucket when the student calculates and
+  fills its table from it (`_hydrateBdTable` for the Bangladesh tables). Scholarship Finder's academic strength comes
+  from them too (`_tierFromSavedGrades`). Add a new grade tool to `ACADEMIC_PROFILE_LEVELS` in `main.py`.
+- **Fit and workload are advice, not grades:** no red. `_compatibilityColor`, `_fitWords` and `_workloadLabel`
+  (Light, Moderate, Demanding, Heavy) word them calmly. The API still returns Low/Medium/High/Critical.
+- **One name per tool:** `TAB_NAMES` / `TAB_SUBTITLES` in `app.js` feed the page header, browser title and profile
+  log. Rename a tool there and in the sidebar.
 - **Email** is sent in only three cases: the sign-in 2FA code, the password-reset code, and scholarship deadline
   reminders (a daily check, 14 days before the deadline). Don't add others without asking.
 

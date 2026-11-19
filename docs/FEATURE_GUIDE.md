@@ -32,15 +32,44 @@ use it, and what you get back. For the technical overview, see the [README](../R
 
 ## Getting started
 
-**Landing page (`/`).** The first thing a visitor sees. It shows Scripted marking a Physics answer, then Past Papers
-(a real screenshot of the page), the four practice tools, how Scripted works step by step, common questions and the
-advisors. **Create a free account** and **Sign in** open those pages; the section links such as **Open Past
-Papers** go straight to that page, which works without an account.
+**Homepage (`/`).** The first thing a visitor sees: what Arrow is, the three jobs it does for a student, and the
+numbers behind it. **Create a free account** and **Sign in** open those pages.
 
-**Navigation.** The sidebar lists every tool, grouped into *Foreign Curriculum* (Cambridge), *National
-Curriculum* (Bangladesh SSC/HSC) and *Tools*. Every page has its own address (for example `/past-papers`), so
+**Features page (`/features`).** One section per tool, each beside a short live demo of the tool being used (every
+demo has a pause button). Signed out, **Sign in to go on a quick tour** signs you in and then walks you through every
+tool; signed in, the button is replaced by **Open Arrow**.
+
+**Help (`/help`).** The **Help** button at the bottom of the sidebar opens a page that says what every tool does,
+what you need for it and whether it needs an account. Each tool name opens that tool. It also starts the **quick
+tour**, which plays on its own (pause it, or step with the arrow keys; Esc ends it).
+
+**Search and page help.** At the top of every page, **Search tools and help** (or Ctrl K) finds any tool or help
+topic as you type; arrow keys and Enter open it. **How this page works** opens Help at that tool's own entry.
+
+**Remembered choices.** Arrow remembers the level you last picked in Past Papers, your exam board in Scripted, and
+the subject area and country in University Checker. The step-by-step tools have **Start over**, which clears the
+form (not your saved grades); removing a recent paper can be undone.
+
+**Keyboard shortcuts.** Ctrl K opens search. `/` jumps to the Past Papers code box. `?` opens Help. `g` then a letter opens a tool:
+`o` Overview, `d` Subject Analytics, `l` O Level Advisor, `a` A Level Advisor, `s` Scripted, `n` Notes → Questions,
+`p` Past Papers, `t` Test Yourself, `j` SSC Advisor, `h` HSC Advisor, `u` University Checker, `f` Scholarship
+Finder, `m` My profile. Shortcuts do nothing while you're typing in a box. Hovering over (or tabbing to) a tool in
+the sidebar shows what it does and its shortcut.
+
+**Loading screen.** The intro plays once per visit; refreshing or opening a bookmark in the same visit goes straight
+to the page.
+
+**Navigation.** The sidebar lists every tool, grouped into *Cambridge (O / A Level)*, *Bangladesh (SSC / HSC)*
+and *Tools*. Keyboard users can press Tab once for **Skip to content** to jump past the sidebar. Every page has its own address (for example `/past-papers`), so
 you can bookmark it, share it, or use the browser's Back and Forward buttons. The **Back** button at the top of
 each page retraces your path through the app, and the logo in the sidebar returns to the landing page.
+On a phone the sidebar becomes a row of icons along the top; the menu button at its end opens your account,
+**Help** and **Dark mode**.
+
+**Dark mode.** **Dark mode** at the bottom of the sidebar (also the moon button in the landing page's top bar and
+at the top of the sign-in pages) switches the whole site to a dark look; **Light mode** switches it back. Arrow
+remembers the choice in that browser, on every page and in other open tabs. Downloaded result cards and PDFs stay
+light so they print well.
 
 **Accounts.** Signing in and creating an account have their own pages, `/sign-in` and `/create-account`. **Back**
 (or the browser's Back button) returns you to the page you were on, and signing in takes you back there too.
@@ -69,10 +98,15 @@ available again.
 
 `/overview`
 
-The app's home page. Every tool is listed in two groups, *Study and practise* and *Plan subjects, universities
-and funding*, each with one line on what it does and an **Account** tag where it needs one. Once you've used the
-advisors, Test Yourself or Scholarship Finder, **Your latest results** appears above the list with your latest
-compatibility score, mock result and top scholarship match.
+The app's home page.
+- **Your latest results** (signed in): your latest subject check (fit and workload), your latest test score
+  and your top scholarship match, each with a next step: open the advisor, **Practise your weak topics**, or see all
+  matches. A card with nothing yet offers the first step instead (**Start the O Level Advisor**, **Take a topic
+  test**, **Find my scholarships**). Saved Bangladesh grades add a **Your GPA** card (8th grade, SSC, HSC).
+- **Where to start** (**What to do next** once you have results): three first steps, which are checking an exam
+  answer with Scripted, finding a past paper by its code, and practising a topic.
+- **All tools**, folded away: every tool in two groups, *Study and practise* and *Plan subjects, universities and
+  funding*, with an **Account** tag where one is needed (hidden once you're signed in).
 
 ### Subject Analytics
 
@@ -81,8 +115,11 @@ compatibility score, mock result and top scholarship match.
 The real numbers behind a subject choice.
 
 1. Choose a subject.
-2. Read the headline figures: overall pass rate (A*–E), the A*/A share, and the passing rate (A*–C) with its trend.
-3. The **Grade Distribution Breakdown** chart shows the share of candidates at each grade.
+2. Read the headline figures for the latest June series: the pass rate (A*–E), the share at A* or A, and the share at
+   A* to C, with how that last figure moved since the year before.
+3. The **Grade distribution** chart shows the share of candidates at each grade.
+
+If Arrow has no statistics for a subject, the page says so instead of showing figures.
 
 Statistics come from Cambridge International's published results. Opening a subject leads to its **detail page**:
 an overview, its **workload profile** (practical work, reading/writing load and content density) and the latest
@@ -94,13 +131,14 @@ global grade distribution.
 
 Builds and checks an O Level subject combination in four steps.
 
-1. **Academic History.** Upload a photo or PDF of your recent transcript or middle-school grades and Arrow reads
-   it for you, or enter subjects and grades by hand in the **Manual Grades Ledger**.
-2. **Interests Audit.** Tell it your academic interests and strengths.
-3. **Pathways Setup.** Add your future targets and career destinations.
-4. **Subjects Draft.** Pick the subjects you're considering.
+1. **Your grades.** Upload a photo or PDF of your latest school report and Arrow reads it for you, or add subjects
+   and grades by hand.
+2. **What you enjoy.** Slide each area (theory or hands-on, maths, humanities, languages, business) to how much it
+   suits you.
+3. **Where you're heading.** Choose the career you have in mind and where you want to study.
+4. **Pick subjects.** Tick at least 3. Each subject has an *About* button and a link to its Cambridge syllabus page.
 
-**You get:** a **Compatibility Rating** for the combination, a **Workload Stress Index**, alerts for missing
+**You get:** how well the subjects fit you, their **workload** out of 10, alerts for missing
 prerequisites, and the advisor's reasoning, which explains how your grades, interests and career goals shaped the
 result. Your grades are saved to your profile so you don't have to enter them again.
 
@@ -110,12 +148,12 @@ result. Your grades are saved to your profile so you don't have to enter them ag
 
 The same idea, one stage on, from completed O Level results.
 
-1. **Import Your O Level Results.** Upload your result sheet or fill in the **O Level Grade Ledger**.
-2. Add your **interests and strengths**.
-3. Set your **career target and university destination**.
-4. **Select your A Level subjects.**
+1. **Your O Level grades.** Upload your result sheet or enter them by hand.
+2. **What you enjoy.**
+3. **Where you're heading:** the career you have in mind and where you want to study.
+4. **Pick A Levels** (2 to 4).
 
-**You get:** a **Compatibility Rating**, a **Workload Stress Index**, a **University Pathway Guide** (universities
+**You get:** how well the subjects fit you, their **workload**, a **University Pathway Guide** (universities
 that fit your plan, with an estimate of your admission likelihood and their QS ranking where available) and the
 advisor's reasoning.
 
@@ -125,17 +163,32 @@ advisor's reasoning.
 
 For students on Bangladesh's national curriculum moving from SSC to HSC.
 
-1. Choose your stream: **Science, Commerce, Humanities** or **General**.
-2. Enter your grade for each SSC subject.
+Three steps, shown in the bar at the top (click a finished step to go back to it):
 
-**You get:** your SSC GPA, a recommended HSC stream and which colleges you're eligible for.
+1. **Your stream:** **Science, Commerce, Humanities** or **General**.
+2. **Your SSC grades:** choose your grade for each subject, or upload a photo or PDF of your SSC result sheet to fill
+   them in (signed in). Arrow says how many subjects it filled; choose the rest yourself. If any are still empty,
+   **Check my HSC options** says how many and marks them in the table.
+3. **Your HSC options:** your SSC GPA, a recommended HSC stream and which colleges you're eligible for. **Check
+   universities with this GPA** opens University Checker's HSC mode with your SSC GPA filled in; **Change my
+   grades** goes back a step.
 
 ### SSC Advisor
 
 `/ssc-advisor`
 
-One stage earlier: from 8th grade / JSC results to the SSC stream that suits you best. Enter your grades, or
-upload a photo of your JSC result sheet to fill them in automatically.
+One stage earlier: from 8th grade / JSC results to the SSC stream that suits you best, in two steps.
+
+1. **Your 8th grade grades:** choose them, or upload a photo or PDF of your JSC result sheet to fill them in
+   (signed in). Grades are kept as printed (A+, A, A- …), and Arrow says how many subjects it filled.
+2. **Your SSC stream:** press **Find my SSC stream** for your GPA, the stream your grades suit best and how the
+   other streams compare (one ranking decides both). **Look ahead: the HSC Advisor** is the next step.
+
+**Grades are entered once.** When you're signed in, the grades you calculate with in the SSC Advisor, the HSC
+Advisor and University Checker's HSC mode are saved to your profile. Next time those tables are filled in already,
+the HSC mode works out your SSC GPA for you, and Scholarship Finder uses them for your academic strength. The O Level
+and A Level Advisors and University Checker do the same with Cambridge grades. **My profile → Grades Overview** shows
+them all.
 
 ---
 
@@ -160,14 +213,19 @@ top of the page.
 | `9702_s23_qp_22` | File names work too |
 
 Sessions are **M/J** (May/June), **O/N** (Oct/Nov) and **F/M** (Feb/March). If a code can't be read, Arrow says
-exactly which part to fix.
+exactly which part to fix. The last five codes that found a paper appear under the box as **Recent** (kept in that
+browser); click one to open it again.
 
 **2. Browse with filters.** For working through many papers at once.
 
 1. Choose the qualification and subject.
-2. Tick the **years** you want, or use the *Last 3 / Last 5 / Last 10* shortcuts.
-3. Tick the **sessions**, **papers** (1–6) and **variants** (1–5, or *No variant* for papers that only had one version).
-4. Press **Show Papers**.
+2. Choose the **years** with *Last 3 / Last 5 / Last 10* (the last 3 to start with), or open *Pick years one by
+   one*. A line under the buttons says which years are chosen.
+3. Leave **sessions**, **papers** (1–6) and **variants** (1–5, or *No variant* for papers that only had one version)
+   unticked to see them all, or tick some to narrow the list.
+4. Press **Show papers**.
+
+Switching between the three ways of finding papers clears the previous result.
 
 Results are grouped by session, newest first. Each paper has buttons for its question paper (**QP**), mark scheme
 (**MS**), and insert or confidential practical instructions (**Insert**, **CI**) where it has them. Each session
@@ -190,18 +248,20 @@ host any papers itself.
 `/test-yourself` · *sign-in required*
 
 Practice that adapts to you. The page opens on a hub with your **performance summary** (strengths and weaknesses
-across every mock test you've taken) and three modes.
+across every mock test you've taken) below three ways to practise. Each way has its own address
+(`/test-yourself/topical`, `/test-yourself/weak-topics`, `/test-yourself/mock-papers`), so it can be bookmarked,
+and the **Back** button at the top of the page (or the browser's) returns to the three choices.
 
-**Topical Training.** Flashcard-style practice, one chapter at a time.
+**Topical questions.** Flashcard-style practice, one chapter at a time.
 1. Choose a subject, a topic and a question type (multiple choice or structured).
 2. Work through the questions one by one with **Next Question**. Each answer is revealed with its explanation.
 
-**Weakness Targeted Test.** Practice aimed at your real gaps.
+**Weak-topic test.** Practice aimed at your real gaps.
 1. Choose a subject. Arrow lists **your weakest topics right now**, which are topics you've answered wrong at least twice in mock tests.
 2. Start the test. The AI writes **fresh questions** (three topics, three questions each) aimed at exactly those
    weaknesses, so you're not just repeating questions you've seen.
 
-**Mock Tests.** A full paper under exam conditions.
+**Mock papers.** A full paper under exam conditions.
 1. Pick a subject. Questions are drawn at random to form a complete paper.
 2. A timer runs for the length of the paper, at about 1.5 minutes per mark (between 20 minutes and 2.5 hours).
 3. Submit to get your **results**: your score, a mark for every question, and **strengths and weaknesses by topic**.
@@ -220,9 +280,24 @@ Feedback on a handwritten exam answer, the way an examiner would read it.
 3. Optionally add the **mark scheme**, so your answers are checked against the actual marking criteria.
 4. Submit.
 
-**You get a Scripted Report** that separates *conceptual* gaps (not understanding the idea) from *structural*
-gaps: missing command words, missing keywords and answers that don't do what the question asks. A blank or
-unreadable page is detected and rejected before any analysis runs.
+While it marks, the results panel says which page it's on (usually 20 to 60 seconds a page).
+
+**You get a Scripted report**, question by question:
+- **Marks**, such as *1 / 3 marks*, wherever the paper (for example *[3]*) or your mark scheme shows how many a
+  question is worth. Questions without that show no score rather than a guess, and the report says how many
+  questions have marks.
+- The **marking points** the answer earned and missed.
+- Whether the gap is a *concept gap* (not understanding the idea) or *missing keywords* (the right idea without the
+  mark-scheme wording), with where the marks went and how to get them next time.
+- Next steps: **Practise topical questions** for the subject, **Find the mark scheme** in Past Papers, or **Ask
+  Arrow** about the question.
+
+A **page score** comes first, such as *3 / 5 marks, marks lost on Q4(b)*. A question with full marks says so,
+with what earned the marks, and sections with nothing to say are left out. Signed out, the page shows an **example
+report** next to the sign-up buttons, so you can see what you'd get.
+
+Every report reminds you that AI marking can be wrong, so check it against the mark scheme. A blank or unreadable
+page is detected and rejected before any analysis runs.
 
 ### Notes → Questions
 
@@ -248,17 +323,24 @@ Multiple-choice answers are checked instantly. Short answers are marked by AI as
 
 Shows where your grades can take you.
 
-1. Choose your curriculum: **Cambridge / International A Level** or **national HSC**.
-2. Enter your grades. For Cambridge, that's your A Level subjects and grades. For HSC, it's your SSC GPA (out of
-   5.00), your HSC grades and your stream.
-3. Choose a **career interest** (Engineering, Medicine, Computer Science, Business, Law or General/Undecided)
-   and a **target country**. You can also name a specific university.
-4. Run the check.
+Four steps, shown in the bar at the top (click a finished step to go back to it):
+
+1. **Your exams:** **Cambridge A Levels** or **Bangladesh HSC**. *Back* on the next step, or *Check other exams* at
+   the end, returns here.
+2. **Cambridge:** your A Level subjects and grades. **HSC:** your SSC GPA (out of 5.00) and your HSC stream.
+3. **Cambridge:** a **career interest** (Engineering, Medicine, Computer Science, Business, Law or
+   General/Undecided) and a **target country** (the United Kingdom to start with); you can also name one
+   university. **HSC:** your HSC grades.
+4. **Your universities:** press **Check universities** to see them, grouped as *Safety*, *Match* and *Reach*
+   (and *Missing a subject*). Each says what you'd need in plain words; **Why** shows the detail. **Find
+   scholarships** is the next step.
 
 **You get:** matching universities with their entry requirements, an estimate of your **admission likelihood** at
 each, and their QS World University Ranking.
 
-Below the checker is a **directory of 1,501 QS-ranked universities**, which you can browse and filter by country.
+On the first step, **Or browse every ranked university** opens a **directory of 1,501 QS-ranked universities**. It opens on the 12 countries with the most
+ranked universities; **Show all 106 countries** lists the rest, and typing in *Or find a country* searches all of
+them. *See every ranked university* lists the whole directory.
 
 ### Scholarship Finder
 
@@ -266,10 +348,13 @@ Below the checker is a **directory of 1,501 QS-ranked universities**, which you 
 
 Matches you against a curated directory of real, named undergraduate scholarships that are open internationally.
 
-1. Fill in your profile: **nationality**, **intended field of study**, **preferred study destination**,
-   **academic strength** and **extracurricular activities**, plus anything else worth mentioning.
-2. Say how important **financial support** is to you.
-3. Find matches.
+Three steps, shown in the bar at the top (click a finished step to go back to it):
+
+1. **About you:** **nationality**, **intended field of study**, **preferred study destination** and **academic
+   strength**.
+2. **Beyond your grades:** **extracurricular activities**, anything else worth mentioning, and how important
+   **financial support** is to you. Then **Find my scholarships**.
+3. **Your scholarships:** the matches. **Change my details** goes back; **Check universities** is the next step.
 
 If you've already entered grades elsewhere in Arrow, your academic strength is filled in for you. **You get:**
 your scholarship matches, each with a **fit score** based on its real eligibility rules, the reason it suits you,
@@ -292,14 +377,14 @@ last 20 messages); reloading the page or pressing clear starts afresh. You need 
 
 `/profile` · *sign-in required*
 
-Opened from **My Profile** in the sidebar. It has five tabs:
+Opened from **My Profile** in the sidebar. It opens on your uploaded files and has five tabs:
 
-- **Activity Log:** what you've done on Arrow, most recent first.
 - **Uploaded Files:** the transcripts, scripts and notes you've uploaded.
 - **Address:** your postal address and country.
 - **Notes Quizzes:** quizzes generated with Notes → Questions.
 - **Grades Overview:** every grade you've entered across Arrow in one place, with a short AI-written summary of
-  your academic profile.
+  your academic profile. Opening it uses one of the day's Grades Overview allowance.
+- **Activity Log:** what you've done on Arrow, most recent first.
 
 ### Downloading results
 
@@ -326,7 +411,7 @@ Opened from **Admin Panel** in the sidebar, which only admins see.
     signed in to the same account as one person; a browser that has never signed in counts as one, so it's an estimate.
   - **Admin** activity covers the team's accounts, including visits made while signed out from any browser that has
     signed in to one of them.
-- **Question banks:** import questions for **Topical Training** or **Mock Tests** by uploading a paper (PDF, Markdown or
+- **Question banks:** import questions for **topical questions** or **mock papers** by uploading a paper (PDF, Markdown or
   plain text). AI extracts the questions and shows them for review: correct an answer or untick a question, then import.
   Answers the AI worked out without a mark scheme are flagged, and questions already in the bank are left out. **Manage
   Topical Bank** renames chapters and topics and bulk-deletes questions.

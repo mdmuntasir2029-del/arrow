@@ -233,7 +233,7 @@ class AcademicRecord(Base):
 
     id           = Column(Integer, primary_key=True, autoincrement=True)
     user_id      = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
-    level        = Column(String(1), nullable=False)          # "O" or "A"
+    level        = Column(String(1), nullable=False)          # M/O/A (Cambridge) or J/S/H (Bangladesh)
     subject_name = Column(String(120), nullable=False)
     subject_code = Column(String(10), ForeignKey("subjects.code"), nullable=True)
     grade        = Column(String(2), nullable=False)

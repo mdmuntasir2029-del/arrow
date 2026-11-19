@@ -10,7 +10,8 @@ logger = logging.getLogger(__name__)
 
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
 
-_BUCKET_LABELS = {"M": "Middle School / Pre-O-Level History", "O": "O-Level Results", "A": "A-Level Results"}
+_BUCKET_LABELS = {"M": "Middle School / Pre-O-Level History", "O": "O-Level Results", "A": "A-Level Results",
+                  "J": "8th Grade (JSC/JDC) Results", "S": "SSC Results", "H": "HSC Results"}
 
 _SYSTEM_PROMPT = """You are an encouraging, specific Cambridge O/A Level academic advisor writing a short \
 commentary on a student's grade record for a read-only report they'll keep or share with a parent/guardian. \

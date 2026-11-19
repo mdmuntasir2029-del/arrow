@@ -267,11 +267,46 @@ Example: {"Mathematics": "A*", "English Language": "B", "Physics": "A", "Chemist
 """
 
 
-def parse_transcript_with_llm(image_bytes: bytes, filename: str, content_type: str = "") -> Tuple[Dict[str, str], float]:
+# Bangladesh result sheets (JSC/JDC, SSC, HSC) keep their own letter grades, so the SSC and HSC Advisor tables
+# can be filled as printed. Replaces the prompt's Cambridge conversion and output steps.
+_BD_GRADE_STEPS = """## STEP 6 — KEEP BANGLADESH LETTER GRADES
+  Report each subject's letter grade exactly on the Bangladesh scale: A+, A, A-, B, C, D or F.
+  Grade points (5.0 scale): 5.00 → A+ | 4.00–4.99 → A | 3.50–3.99 → A- | 3.00–3.49 → B
+                            2.00–2.99 → C | 1.00–1.99 → D | below 1.00 → F
+  Marks out of 100:         80+ → A+ | 70–79 → A | 60–69 → A- | 50–59 → B | 40–49 → C | 33–39 → D | <33 → F
+
+## OUTPUT FORMAT
+Return ONLY a valid JSON object — no markdown fences, no explanation — where each key is the
+English subject name and each value is the Bangladesh letter grade (A+, A, A-, B, C, D or F).
+Example: {"Bangla": "A+", "English": "A", "Mathematics": "A+", "Physics": "A-"}
+"""
+_BD_GRADES = ("A+", "A", "A-", "B", "C", "D", "F")
+
+
+def _bd_grade(raw) -> str:
+    """Map a grade string to a Bangladesh letter (A+ … F), or '' when it isn't one."""
+    s = str(raw).strip().upper().replace(" ", "")
+    if s in _BD_GRADES:
+        return s
+    if s in ("A*", "5", "5.0", "5.00"):
+        return "A+"
+    try:
+        v = float(s)
+    except ValueError:
+        return ""
+    if 0 <= v <= 5:
+        return "A+" if v >= 5 else "A" if v >= 4 else "A-" if v >= 3.5 else "B" if v >= 3 else "C" if v >= 2 else "D" if v >= 1 else "F"
+    return ""
+
+
+def parse_transcript_with_llm(image_bytes: bytes, filename: str, content_type: str = "", scale: str = "cambridge") -> Tuple[Dict[str, str], float]:
     """
     Parses a photo, scan, or PDF of a school transcript/report card.
-    Returns (subject_name -> grade) dict and a confidence float.
+    Returns (subject_name -> grade) dict and a confidence float. scale="bd" keeps Bangladesh letter grades
+    (A+ … F) instead of converting to Cambridge letters.
     """
+    bd = scale == "bd"
+    prompt = _TRANSCRIPT_PROMPT.split("## STEP 6")[0] + _BD_GRADE_STEPS if bd else _TRANSCRIPT_PROMPT
     client = _get_client()
 
     if client is None:
@@ -293,7 +328,7 @@ def parse_transcript_with_llm(image_bytes: bytes, filename: str, content_type: s
                     "role": "user",
                     "content": [
                         content_block,
-                        {"type": "text", "text": _TRANSCRIPT_PROMPT},
+                        {"type": "text", "text": prompt},
                     ],
                 }
             ],
@@ -308,7 +343,10 @@ def parse_transcript_with_llm(image_bytes: bytes, filename: str, content_type: s
             raw = m.group(0)
         parsed = json.loads(raw)
         # Normalise all grades through our map; drop any empty keys
-        result = {k.strip(): _normalise_grade(v) for k, v in parsed.items() if k and v}
+        if bd:
+            result = {k.strip(): g for k, v in parsed.items() if k and v and (g := _bd_grade(v))}
+        else:
+            result = {k.strip(): _normalise_grade(v) for k, v in parsed.items() if k and v}
         logger.info(f"Transcript parse: extracted {len(result)} subjects from {filename}")
         return result, 0.97
 
@@ -709,9 +747,23 @@ _STRUCTURED_JSON_SHAPE = (
     '"student_answer":"<verbatim transcription of the student\'s written answer for this question/part, preserving line breaks>",'
     '"command_word":"<command word: State|Describe|Explain|Calculate|Compare|Define|Suggest|Show>",'
     '"gap_type":"<Conceptual|Structural Keyword>",'
+    '"marks_available":<integer marks for this question/part as printed on the paper, e.g. [3], or given in the mark scheme; null if neither shows it>,'
+    '"marks_awarded":<integer marks you would award this answer; null when marks_available is null>,'
+    '"points_hit":["<each marking point the answer earns, in mark-scheme wording>"],'
+    '"points_missed":["<each marking point the answer does not earn, in mark-scheme wording>"],'
     '"explanation":"<detailed mark-loss breakdown referencing mark-scheme language>",'
     '"remediation_tips":"<actionable, concrete study tips>"}'
     ']}'
+)
+
+# Marks per question: only when the paper or mark scheme says how many are available, so the score shown
+# to the student is never a guess at the total. The marking points are listed either way.
+_MARKS_INSTRUCTION = (
+    "  6. Marks: if the number of marks for this question/part is visible on the page (e.g. [3]) or in the "
+    "mark scheme, set marks_available to it and marks_awarded to the marks this answer would earn under "
+    "Cambridge marking (never more than marks_available). If neither the paper nor the mark scheme shows it, "
+    "set both to null. List the marking points the answer earns in points_hit and the ones it misses in "
+    "points_missed, each as a short mark-scheme-style phrase (use [] when there are none).\n"
 )
 
 _HANDWRITING_CHECK_INSTRUCTION = (
@@ -745,6 +797,7 @@ _CAMBRIDGE_OL_USER_PROMPT = (
     "  3. Classify the gap type: Conceptual (wrong understanding) or Structural Keyword (right idea, missing mark-scheme language).\n"
     "  4. Write a detailed mark-loss explanation referencing Cambridge O Level mark-scheme language.\n"
     "  5. Give specific actionable remediation study tips.\n"
+    + _MARKS_INSTRUCTION +
     "Return ONLY valid JSON (no markdown), exactly this shape:\n" + _STRUCTURED_JSON_SHAPE
 )
 
@@ -769,6 +822,7 @@ _CAMBRIDGE_AL_USER_PROMPT = (
     "  3. Classify the gap type: Conceptual (wrong understanding) or Structural Keyword (right idea, missing mark-scheme language).\n"
     "  4. Write a detailed mark-loss explanation referencing Cambridge A Level mark-scheme criteria (AO1/AO2/AO3).\n"
     "  5. Give specific actionable remediation study tips.\n"
+    + _MARKS_INSTRUCTION +
     "Return ONLY valid JSON (no markdown), exactly this shape:\n" + _STRUCTURED_JSON_SHAPE
 )
 
