@@ -121,6 +121,11 @@ html[data-theme="dark"] .theme-toggle .theme-icon--sun { display: block; }
 .facts span { display: block; margin-top: var(--s-3); color: var(--muted); max-width: 24ch; }
 @media (max-width: 1023px) { .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
+/* The footer holds only the links (no close above them), so it is as tall as they are, not a full screen */
+footer.closing.footer--dark { height: auto; min-height: 0; padding: 72px 0 40px; }
+footer.closing.footer--dark > .wrap { display: block; height: auto; }
+footer.closing.footer--dark .closing__links { gap: 48px; }
+@media (max-width: 639px) { footer.closing.footer--dark { padding: 56px 0 32px; } }
 </style>
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>

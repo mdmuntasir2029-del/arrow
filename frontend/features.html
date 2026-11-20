@@ -66,6 +66,11 @@ html[data-theme="dark"] .theme-toggle .theme-icon--sun { display: block; }
 .toolbar a { display: inline-flex; align-items: center; height: 34px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--line); color: var(--ink); text-decoration: none; font-size: 0.875rem; transition: border-color .15s, background .15s; }
 .toolbar a:hover { border-color: var(--accent); background: color-mix(in oklab, var(--accent) 8%, transparent); }
 
+/* The footer holds only the links (no close above them), so it is as tall as they are, not a full screen */
+footer.closing.footer--dark { height: auto; min-height: 0; padding: 72px 0 40px; }
+footer.closing.footer--dark > .wrap { display: block; height: auto; }
+footer.closing.footer--dark .closing__links { gap: 48px; }
+@media (max-width: 639px) { footer.closing.footer--dark { padding: 56px 0 32px; } }
 </style>
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
