@@ -41,14 +41,22 @@ tool; signed in, the button is replaced by **Open Arrow**.
 
 **Help (`/help`).** The **Help** button at the bottom of the sidebar opens a page that says what every tool does,
 what you need for it and whether it needs an account. Each tool name opens that tool. It also starts the **quick
-tour**, which plays on its own (pause it, or step with the arrow keys; Esc ends it).
+tour**, which moves only when you press **Next** or **Back** (or the arrow keys; Esc ends it).
 
 **Search and page help.** At the top of every page, **Search tools and help** (or Ctrl K) finds any tool or help
-topic as you type; arrow keys and Enter open it. **How this page works** opens Help at that tool's own entry.
+topic as you type; arrow keys and Enter open it. It also takes a **paper code** (`9702/22/M/J/23` or
+`9702_s23_qp_22` opens that paper) or a **subject** (`physics`, `9709` offers its past papers and its results
+statistics). **How this page works** explains the page in a box over it, without leaving; **All of Help** opens the
+full Help page. On University Checker it also explains UCAS points and the result groups.
+
+**Pasting grades.** Every grade table (both advisors, University Checker, SSC and HSC) has **Paste a list of
+grades**: one subject and grade per line (`Mathematics A`, `Physics: B`, `9709 A*`, `Bangla A+`), or a pair of
+columns copied from a spreadsheet. Arrow fills the matching rows and says which lines it couldn't place.
 
 **Remembered choices.** Arrow remembers the level you last picked in Past Papers, your exam board in Scripted, and
 the subject area and country in University Checker. The step-by-step tools have **Start over**, which clears the
-form (not your saved grades); removing a recent paper can be undone.
+form (not your saved grades) and leaves an **Undo** at the top of step 1 until you change something. Removing a
+recent paper can be undone too, until you type a new code.
 
 **Keyboard shortcuts.** Ctrl K opens search. `/` jumps to the Past Papers code box. `?` opens Help. `g` then a letter opens a tool:
 `o` Overview, `d` Subject Analytics, `l` O Level Advisor, `a` A Level Advisor, `s` Scripted, `n` Notes → Questions,
@@ -129,14 +137,17 @@ global grade distribution.
 
 `/o-level-advisor`
 
-Builds and checks an O Level subject combination in four steps.
+Builds and checks an O Level subject combination in four steps, with the results as a fifth.
 
-1. **Your grades.** Upload a photo or PDF of your latest school report and Arrow reads it for you, or add subjects
-   and grades by hand.
+1. **Your grades.** Your school grades so far (class 7 or 8). Upload a photo or PDF of your latest school report and
+   Arrow reads it for you, add subjects and grades by hand, or paste a list.
 2. **What you enjoy.** Slide each area (theory or hands-on, maths, humanities, languages, business) to how much it
    suits you.
 3. **Where you're heading.** Choose the career you have in mind and where you want to study.
-4. **Pick subjects.** Tick at least 3. Each subject has an *About* button and a link to its Cambridge syllabus page.
+4. **Your O Levels.** Tick at least 3. Subjects from step 1 start ticked. The ticked ones and a few more show first;
+   **Find a subject** or **Show all** reaches the rest. Each subject has an *About* button and a link to its
+   Cambridge syllabus page.
+5. **Your results** (below). **Plan your A Levels** takes you on to the A Level Advisor.
 
 **You get:** how well the subjects fit you, their **workload** out of 10, alerts for missing
 prerequisites, and the advisor's reasoning, which explains how your grades, interests and career goals shaped the
@@ -258,6 +269,7 @@ and the **Back** button at the top of the page (or the browser's) returns to the
 
 **Weak-topic test.** Practice aimed at your real gaps.
 1. Choose a subject. Arrow lists **your weakest topics right now**, which are topics you've answered wrong at least twice in mock tests.
+   If you haven't taken a test in that subject yet, **Generate** says so and links to topical questions to take one.
 2. Start the test. The AI writes **fresh questions** (three topics, three questions each) aimed at exactly those
    weaknesses, so you're not just repeating questions you've seen.
 

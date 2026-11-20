@@ -1,5 +1,6 @@
 import json
 import logging
+import re
 
 from sqlalchemy.orm import Session
 from typing import List, Dict
@@ -2601,6 +2602,37 @@ def _llama_university_likelihoods(unis: List[dict], al_grade_map: Dict[str, str]
     return {r["name"]: r for r in result.get("results", []) if "name" in r}
 
 
+_GRADE_WORDS = {1: "one grade", 2: "two grades", 3: "three grades", 4: "four grades", 5: "five grades"}
+
+
+def _plain_requirement(text: str, code_to_name: Dict[str, str]) -> str:
+    """Turn a requirement line ("9709: you achieved C, minimum is A") into words a
+    student reads at a glance ("Mathematics at A; you have C, two grades under"),
+    and swap any other bare subject code for the subject's name."""
+    s = (text or "").strip()
+    name = lambda c: code_to_name.get(c, c)
+
+    m = re.match(r"^(\d{4}):\s*you achieved\s*([A-Z]\*?),\s*minimum is\s*([A-Z]\*?)\.?$", s, re.I)
+    if m:
+        code, have, need = m.group(1), m.group(2).upper(), m.group(3).upper()
+        gap = GRADE_RANK.get(need, 0) - GRADE_RANK.get(have, 0)
+        under = f", {_GRADE_WORDS.get(gap, f'{gap} grades')} under" if gap > 0 else ""
+        return f"{name(code)} at {need}; you have {have}{under}"
+
+    m = re.match(r"^A Level (\d{4}) not taken \(minimum required:\s*([A-Z]\*?)\)\.?$", s, re.I)
+    if m:
+        return f"{name(m.group(1))} at {m.group(2).upper()} (you don't take it)"
+
+    m = re.match(r"^(\d{4}):\s*([A-Z]\*?)\s*✓\s*(?:\((.*)\))?$", s)
+    if m:
+        detail = (m.group(3) or "").replace("exactly meets minimum", "exactly their minimum")
+        detail = re.sub(r"\+(\d+) grade bands? above minimum",
+                        lambda g: f"{_GRADE_WORDS.get(int(g.group(1)), g.group(1) + ' grades')} above their minimum", detail)
+        return f"{name(m.group(1))} at {m.group(2)}" + (f", {detail}" if detail else "")
+
+    return re.sub(r"\b(\d{4})\b", lambda g: name(g.group(1)), s)
+
+
 def build_university_guide(request: RecommendationRequest, db: Session) -> UniversityGuide:
     import json as _json
     from app.models import UniversityEntry, Subject as SubjectModel
@@ -2613,8 +2645,11 @@ def build_university_guide(request: RecommendationRequest, db: Session) -> Unive
         k.strip(): v.strip() for k, v in request.middle_school_history.items()
     }
 
-    # Resolve subject codes → names for display
+    # Resolve subject codes → names for display (the student's subjects and every
+    # subject a candidate university asks for, so no bare code reaches the page)
     codes = list(al_grade_map.keys())
+    for _entry in db.query(UniversityEntry).filter_by(career_track=career).all():
+        codes.extend(str(r[0]) for r in _json.loads(_entry.al_req_json or "[]"))
     subj_rows = db.query(SubjectModel).filter(SubjectModel.code.in_(codes)).all()
     code_to_name = {s.code: s.name for s in subj_rows}
 
@@ -2668,6 +2703,7 @@ def build_university_guide(request: RecommendationRequest, db: Session) -> Unive
     tier_level_map = {"Safety": 3, "Match": 2, "Reach": 1, "Ineligible": 0}
 
     recommendations = []
+    raw_missing_by_uni: Dict[str, List[str]] = {}
     for entry in entries:
         al_req = entry_al_req[entry.name]
         llama_r = llama_likelihoods.get(entry.name)
@@ -2684,6 +2720,8 @@ def build_university_guide(request: RecommendationRequest, db: Session) -> Unive
             tier_label, tier_level, met, missing, hard_missing, ucas_stu, ucas_req = \
                 _compute_likelihood_fallback(uni, al_grade_map)
 
+        raw_missing_by_uni[entry.name] = list(missing)
+
         # Bridge suggestions for missing subjects
         bridge_codes = [m.split()[2] for m in hard_missing if len(m.split()) >= 3]
         bridge_hints = [_BRIDGES.get(c, "") for c in bridge_codes if _BRIDGES.get(c)]
@@ -2698,14 +2736,14 @@ def build_university_guide(request: RecommendationRequest, db: Session) -> Unive
             program=entry.program,
             likelihood=tier_label,
             likelihood_level=tier_level,
-            requirements_met=met,
-            requirements_missing=missing,
+            requirements_met=[_plain_requirement(m, code_to_name) for m in met],
+            requirements_missing=[_plain_requirement(m, code_to_name) for m in missing],
             notes=notes,
             tier=tier_label,
             tier_level=tier_level,
             ucas_student=ucas_stu,
             ucas_required=ucas_req,
-            missing_subjects=hard_missing,
+            missing_subjects=[_plain_requirement(m, code_to_name) for m in hard_missing],
             website_url=entry.website_url or None,
             qs_rank=_lookup_qs_rank(db, entry.name),
         ))
@@ -2718,7 +2756,7 @@ def build_university_guide(request: RecommendationRequest, db: Session) -> Unive
     # Format of grade_gaps entries: "{code}: you achieved {actual}, minimum is {min_grade}"
     req_gap_entries: List[str] = []
     for rec in recommendations:
-        for gap_str in (rec.requirements_missing or []):
+        for gap_str in raw_missing_by_uni.get(rec.name, []):
             if ": you achieved" in gap_str and "minimum is" in gap_str:
                 gap_code = gap_str.split(":")[0].strip()
                 min_grade = gap_str.split("minimum is")[-1].strip()
@@ -2757,7 +2795,7 @@ def build_university_guide(request: RecommendationRequest, db: Session) -> Unive
     else:
         top_missing = recommendations[0].requirements_missing
         if top_missing:
-            gap += f"To move from Reach to Match: {'; '.join(top_missing[:2])}."
+            gap += f"To meet their grades: {'; '.join(top_missing[:2])}."
 
     # Cross-link scholarships offered by the same destination country — the
     # Scholarship Finder and University Guide were previously fully disconnected.
@@ -2945,7 +2983,7 @@ def check_prerequisites(selected_subjects: List[Subject], request: Recommendatio
 
     if not alerts:
         alerts.append(PrerequisiteAlert(subject_code="-", subject_name="-", rule_type="success",
-            message="All prerequisite checks passed. No mandatory conflicts detected."))
+            message="Your subjects include everything these courses usually ask for."))
     return alerts
 
 
@@ -3046,14 +3084,14 @@ _AL_PATHWAYS_MAP = [
 
 # O Level subject code -> (A Level it bridges into, reason shown when locked)
 _OL_TO_AL_BRIDGES = [
-    ("4024","A-Level Mathematics (9709)","Requires O Level Mathematics D (4024)"),
-    ("4037","A-Level Further Mathematics (9231)","Requires O Level Additional Mathematics (4037)"),
-    ("5054","A-Level Physics (9702)","Requires O Level Physics (5054)"),
-    ("5070","A-Level Chemistry (9701)","Requires O Level Chemistry (5070)"),
-    ("5090","A-Level Biology (9700)","Requires O Level Biology (5090)"),
-    ("2210","A-Level Computer Science (9618)","Requires O Level Computer Science (2210)"),
-    ("2281","A-Level Economics (9708)","Requires O Level Economics (2281)"),
-    ("7707","A-Level Accounting (9706)","Requires O Level Accounting (7707)"),
+    ("4024","A Level Mathematics","Requires O Level Mathematics D (4024)"),
+    ("4037","A Level Further Mathematics","Requires O Level Additional Mathematics (4037)"),
+    ("5054","A Level Physics","Requires O Level Physics (5054)"),
+    ("5070","A Level Chemistry","Requires O Level Chemistry (5070)"),
+    ("5090","A Level Biology","Requires O Level Biology (5090)"),
+    ("2210","A Level Computer Science","Requires O Level Computer Science (2210)"),
+    ("2281","A Level Economics","Requires O Level Economics (2281)"),
+    ("7707","A Level Accounting","Requires O Level Accounting (7707)"),
 ]
 
 
@@ -3080,7 +3118,7 @@ def _check_future_pathways_fallback(selected_subjects: List[Subject], request: R
             career_status = "Blocked"
         return FuturePathwaysMap(unlocked_a_levels=unlocked, locked_a_levels=locked, career_status=career_status)
 
-    unlocked = ["A-Level General Studies", "A-Level English Language"]
+    unlocked = ["A Level General Studies", "A Level English Language"]
     locked = []
     for ol_code, al_name, reason in _OL_TO_AL_BRIDGES:
         if ol_code in selected_codes:
@@ -3115,7 +3153,7 @@ def check_future_pathways(selected_subjects: List[Subject], request: Recommendat
     reference_table = _AL_PATHWAYS_MAP if is_al else _OL_TO_AL_BRIDGES
     baseline_unlocked = (
         ["Foundation Year (any discipline)", "International Foundation Programme"] if is_al
-        else ["A-Level General Studies", "A-Level English Language"]
+        else ["A Level General Studies", "A Level English Language"]
     )
 
     user_prompt = json.dumps({

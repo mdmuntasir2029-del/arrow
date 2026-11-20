@@ -10,7 +10,7 @@ logger = logging.getLogger(__name__)
 
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
 
-_BUCKET_LABELS = {"M": "Middle School / Pre-O-Level History", "O": "O-Level Results", "A": "A-Level Results",
+_BUCKET_LABELS = {"M": "School grades before O Level", "O": "O Level results", "A": "A Level results",
                   "J": "8th Grade (JSC/JDC) Results", "S": "SSC Results", "H": "HSC Results"}
 
 _SYSTEM_PROMPT = """You are an encouraging, specific Cambridge O/A Level academic advisor writing a short \
@@ -18,7 +18,7 @@ commentary on a student's grade record for a read-only report they'll keep or sh
 Look at the actual grades given — call out real strengths (e.g. a run of A*/A grades, a strong science \
 combination) and real gaps (e.g. a weak grade in a foundational subject, an unusually thin subject spread) \
 specific to what's actually there. Do not restate the grades back verbatim; add insight. Keep it to 3-5 \
-sentences, warm but substantive — not generic praise. If a bucket (middle school / O-Level / A-Level) has no \
+sentences, warm but substantive — not generic praise. If a bucket (school grades / O Level / A Level) has no \
 grades yet, don't comment on it. Respond with plain text only, no markdown, no JSON."""
 
 

@@ -73,6 +73,7 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
 - **Quick tour:** `TOUR_STEPS` / `startTour()` in `app.js` walk every tool. `?tour=1` (or the Help page button, signed
   out) sets `sessionStorage.arrow_tour = 'pending'`, and `authUpdateUI` starts the tour once the user is signed in.
   Steps switch tabs with `replaceState`, so the tour doesn't fill the Back history. A new tool needs a tour step.
+  The tour never moves by itself (owner, Nov 2026); its bar shows progress through the steps.
 - **Help page:** `/help` (tab `help`, opened from the Help button beside Dark mode). It lists every tool, what it
   needs and whether it needs an account, plus the keyboard shortcuts. Update it when a tool is added or renamed.
 - **Step-by-step tools:** the HSC Advisor, SSC Advisor and University Checker are wizards like the O Level Advisor:
@@ -87,8 +88,15 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
   menu button (`_sidebarSheet`). Nav buttons are named by `aria-label`; the hover/focus tooltip is `#nav-tip`
   (laptop layout only), filled from `TAB_SUBTITLES`.
 - **Search and page help:** `openSearch()` (Ctrl K, `#open-search-btn` in every page header) searches
-  `TAB_NAMES`/`TAB_SUBTITLES` plus `_SEARCH_EXTRA`. `#page-help-btn` opens /help at `#help-<tab>` (each help entry has
-  that id). Things that change without a page load are announced through `_announce()` (`#sr-status`).
+  `TAB_NAMES`/`TAB_SUBTITLES` plus `_SEARCH_EXTRA`, and `_searchQueryItems()` turns a paper code or subject (from
+  `PP_SUBJECTS`) into results that open the paper, the subject's papers or its statistics. `#page-help-btn` shows the
+  `#help-<tab>` entry in the notice dialog, plus `_PAGE_HELP_EXTRA[tab]`, with **All of Help** to open /help there.
+  Things that change without a page load are announced through `_announce()` (`#sr-status`).
+- **Grade tables:** every one has class `grade-table` (one look, in the style.css block of that name).
+  The Cambridge rows come from `_appendGradeRow()`. `_wirePasteGrades()` adds **Paste a list of grades** above each
+  table (`_parseGradeList` / `_fillGradeTable`).
+- **Notice dialog extras:** `showNoticeModal(text, title, { steps, actions, html })`. AI failures use
+  `_aiFailNotice()`, so they say what to try and offer **Try again**.
 - **Remembered picks:** `select[data-remember]` saves its value to `localStorage.arrow_pick_<id>`; Scripted's board too.
 - **Keyboard shortcuts:** `/` (paper code), `?` (help), and `g` then a letter for every tool (`_SHORTCUT_TABS`;
   listed on /help and in the sidebar tooltips). They're

@@ -60,7 +60,7 @@ A step-by-step guide to every page is in **[`docs/FEATURE_GUIDE.md`](docs/FEATUR
 
 | Feature | What it does |
 |---|---|
-| **O Level Advisor** | Four steps (your grades, what you enjoy, where you're heading, pick subjects) produce a fit score, a workload score, prerequisite alerts and the reasoning behind them. |
+| **O Level Advisor** | Four steps (your school grades, what you enjoy, where you're heading, your O Levels) and a results step with a fit score, a workload score, prerequisite alerts and the reasoning behind them. |
 | **A Level Advisor** | The same flow from O Level results, plus a university pathway guide with admission likelihood. |
 | **Subject Analytics** | Official Cambridge grade distributions and entry trends for every subject, with a detail page per subject. |
 | **HSC Advisor** | For Bangladesh's national curriculum: enter SSC results, or upload the result sheet, to get a GPA, an HSC stream recommendation and college eligibility. |

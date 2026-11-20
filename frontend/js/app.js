@@ -455,7 +455,7 @@ const TAB_NAMES = {
 };
 const TAB_SUBTITLES = {
     home: 'Your latest results, and every tool in one place',
-    dashboard: 'Grade distributions and pass rates for Cambridge O Level subjects',
+    dashboard: 'Grade distributions and pass rates for Cambridge O Level and A Level subjects',
     advisor: 'Check your O Level subject choice against the degree you want',
     'al-advisor': 'From your O Level results to A Levels and universities',
     'uni-checker': 'Your grades against real university entry requirements',
@@ -601,8 +601,8 @@ function _switchTabImmediate(tabName) {
     if (tabName === 'uni-checker') _ucShowChooser();
 
     // Advisor tabs: hydrate grade tables from the persistent academic profile.
-    // "M" = pre-O-Level/middle-school history (O Level Advisor's own bucket),
-    // "O" = completed O-Level results (A Level Advisor's own bucket) — these
+    // "M" = pre-O Level/middle-school history (O Level Advisor's own bucket),
+    // "O" = completed O Level results (A Level Advisor's own bucket) — these
     // used to share one "O" bucket, which meant editing one silently changed
     // the other; now genuinely separate.
     if (tabName === 'past-papers') _initPastPapers();
@@ -918,6 +918,57 @@ const _SEARCH_EXTRA = [
     { label: 'Which tools need an account?', hint: 'Help', keys: 'account sign in lock', run: () => _openHelpAt('help-notes') },
     { label: 'Switch between light and dark mode', hint: 'Appearance', keys: 'theme dark light', run: () => document.querySelector('.sidebar [data-theme-toggle]')?.click() },
 ];
+// Search also takes a paper code ("9702/22/M/J/23", "9702_s23_qp_22") or a subject ("physics", "9709"):
+// these results come first and open the paper, or the subject's past papers and statistics.
+function _ppOpenCode(raw) {
+    switchTab('past-papers');
+    setTimeout(() => {
+        document.querySelector('.pp-mode[data-pp-mode="code"]')?.click();
+        const box = document.getElementById('pp-code');
+        box.value = raw;
+        findPastPaperByCode();
+    }, 80);
+}
+function _ppOpenSubject(level, code) {
+    switchTab('past-papers');
+    setTimeout(() => {
+        document.querySelector('.pp-mode[data-pp-mode="browse"]')?.click();
+        const lv = document.getElementById('pp-b-level');
+        if (lv.value !== level) { lv.value = level; lv.dispatchEvent(new Event('change', { bubbles: true })); }
+        document.getElementById('pp-b-subject').value = code;
+        browsePastPapers();
+    }, 80);
+}
+function _openSubjectStats(code) {
+    switchTab('dashboard');
+    setTimeout(() => {
+        const sel = document.getElementById('db-subject');
+        if ([...sel.options].some(o => o.value === code)) { sel.value = code; sel.dispatchEvent(new Event('change')); }
+    }, 80);
+}
+function _searchQueryItems(q) {
+    q = q.trim();
+    if (q.length < 2) return [];
+    const out = [];
+    const looksLikePaper = /^\d{4}\s*[\/_ ]/.test(q) || /^\d{4}_[smw]\d{2}/i.test(q);
+    if (looksLikePaper) {
+        const parsed = _ppParseCode(q);
+        const subj = [...PP_SUBJECTS.O, ...PP_SUBJECTS.A].find(([c]) => c === q.slice(0, 4));
+        out.push(typeof parsed === 'string'
+            ? { label: `Find paper ${q}`, hint: `Past Papers · ${parsed}`, run: () => _ppOpenCode(q) }
+            : { label: `Open paper ${q.toUpperCase()}`, hint: `Past Papers${subj ? ` · ${subj[1]}` : ''}`, run: () => _ppOpenCode(q) });
+    }
+    const key = _normSubject(q);
+    const subjects = [...PP_SUBJECTS.O.map(s => ['O', ...s]), ...PP_SUBJECTS.A.map(s => ['A', ...s])]
+        .filter(([, c, n]) => c === q.slice(0, 4) || (key.length >= 3 && _normSubject(n).includes(key)))
+        .slice(0, 4);
+    subjects.forEach(([lv, c, n]) => {
+        const lvName = lv === 'A' ? 'A Level' : 'O Level';
+        out.push({ label: `${n} past papers`, hint: `${lvName} · ${c}`, run: () => _ppOpenSubject(lv, c) });
+        if (appState.subjects.some(s => s.code === c)) out.push({ label: `${n} results statistics`, hint: `Subject Analytics · ${lvName}`, run: () => _openSubjectStats(c) });
+    });
+    return out;
+}
 function _searchItems() {
     const signedIn = !!authLoad(), admin = !!authLoad()?.is_admin;
     const tools = Object.keys(TAB_NAMES).filter(t => (t !== 'admin' || admin) && (t !== 'profile' || signedIn))
@@ -932,7 +983,7 @@ function openSearch() {
     _searchEl.className = 'search-backdrop';
     _searchEl.innerHTML = `<div class="search-dialog" role="dialog" aria-modal="true" aria-label="Search tools and help">
         <div class="search-dialog__field"><i data-lucide="search"></i>
-            <input type="text" id="search-input" role="combobox" aria-expanded="true" aria-controls="search-list" aria-autocomplete="list" placeholder="Search tools and help" autocomplete="off" spellcheck="false">
+            <input type="text" id="search-input" role="combobox" aria-expanded="true" aria-controls="search-list" aria-autocomplete="list" placeholder="Search tools, subjects or a paper code" autocomplete="off" spellcheck="false">
             <kbd>Esc</kbd></div>
         <ul class="search-dialog__list" id="search-list" role="listbox" aria-label="Results"></ul>
         <p class="search-dialog__foot">Arrows to move, Enter to open</p>
@@ -943,10 +994,10 @@ function openSearch() {
     let items = [], cur = 0;
     const draw = () => {
         const q = input.value.trim().toLowerCase();
-        items = _searchItems().filter(i => !q || `${i.label} ${i.hint} ${i.keys}`.toLowerCase().includes(q)).slice(0, 9);
+        items = [..._searchQueryItems(input.value), ..._searchItems().filter(i => !q || `${i.label} ${i.hint} ${i.keys}`.toLowerCase().includes(q))].slice(0, 9);
         cur = Math.min(cur, Math.max(0, items.length - 1));
         list.innerHTML = items.length ? items.map((i, n) => `<li role="option" id="search-opt-${n}" class="search-opt${n === cur ? ' is-current' : ''}" aria-selected="${n === cur}" data-n="${n}"><span class="search-opt__label">${_esc(i.label)}</span><span class="search-opt__hint">${_esc(i.hint)}</span></li>`).join('')
-            : '<li class="search-empty">Nothing matches. Try a tool name, like "paper" or "GPA".</li>';
+            : '<li class="search-empty">Nothing matches. Try a tool, a subject like "Physics", or a paper code like 9702/22/M/J/23.</li>';
         input.setAttribute('aria-activedescendant', items.length ? `search-opt-${cur}` : '');
     };
     const pick = n => { const i = items[n]; if (!i) return; closeSearch(false); i.run(); };
@@ -985,7 +1036,21 @@ function _openHelpAt(id) {
         target.focus?.({ preventScroll: true });
     }, 80);
 }
-document.getElementById('page-help-btn')?.addEventListener('click', () => _openHelpAt(`help-${appState.currentTab}`));
+document.getElementById('page-help-btn')?.addEventListener('click', () => {
+    const tab = appState.currentTab, entry = document.getElementById(`help-${tab}`);
+    if (!entry) { _openHelpAt(`help-${tab}`); return; }
+    const parts = [...entry.querySelectorAll(':scope > p')].map(p => `<p>${p.innerHTML}</p>`).join('');
+    const extra = _PAGE_HELP_EXTRA[tab] ? `<div class="page-help-extra">${_PAGE_HELP_EXTRA[tab]}</div>` : '';
+    showNoticeModal('', `How ${TAB_NAMES[tab] || 'this page'} works`, {
+        html: `<span class="page-help">${parts}${extra}</span>`,
+        actions: [{ label: 'All of Help', run: () => _openHelpAt(`help-${tab}`) }],
+    });
+});
+// More to say on some pages than the Help list carries: the words a student meets in the results.
+const _PAGE_HELP_EXTRA = {
+    'uni-checker': '<p><strong>UCAS points</strong> turn A Level grades into one number UK universities use: A* is 56, A 48, B 40, C 32, D 24, E 16. Arrow adds up yours and compares them with the grades a course asks for.</p>'
+        + '<p><strong>Safety</strong>: your grades are comfortably above what the course asks for. <strong>Match</strong>: you meet them. <strong>Below their grades</strong>: you take every subject they ask for, but a grade is under their minimum. <strong>Missing a subject</strong>: they ask for a subject you don\'t take.</p>',
+};
 
 // ── Keyboard shortcuts (listed on the help page). Ignored while typing, with a modifier held, or while a
 // dialog, the sign-in page or the tour is open, so they never steal a key from something else. ──
@@ -1021,25 +1086,57 @@ document.addEventListener('keydown', e => {
 // API Helpers
 // ============================================================
 let _noticeReturnFocus = null;
-function showNoticeModal(message, title = 'Notice') {
+// opts.steps: things the student can try, shown as a short list. opts.actions: [{ label, run }] buttons that
+// do the next step (the first is the main one); the plain button then says "Close". opts.html: trusted markup
+// in place of the message text (the in-page help).
+function showNoticeModal(message, title = 'Notice', opts = {}) {
     const modal = document.getElementById('notice-modal');
     if (!modal) { alert(message); return; }
     document.getElementById('notice-modal-title').textContent = title;
-    document.getElementById('notice-modal-message').textContent = message;
+    const msg = document.getElementById('notice-modal-message');
+    if (opts.html) msg.innerHTML = opts.html; else msg.textContent = message;
+    const steps = document.getElementById('notice-modal-steps');
+    steps.innerHTML = (opts.steps || []).map(s => `<li>${_esc(s)}</li>`).join('');
+    steps.hidden = !(opts.steps || []).length;
+    const acts = document.getElementById('notice-modal-actions');
+    acts.querySelectorAll('[data-notice-action]').forEach(b => b.remove());
+    const ok = document.getElementById('notice-modal-ok-btn');
+    const actions = opts.actions || [];
+    actions.forEach((a, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `btn ${i === 0 ? 'btn-primary' : 'btn-secondary'}`;
+        b.dataset.noticeAction = '';
+        b.textContent = a.label;
+        b.addEventListener('click', () => { _closeNoticeModal(false); a.run(); });
+        acts.insertBefore(b, ok);
+    });
+    ok.textContent = actions.length ? 'Close' : 'OK';
+    ok.className = actions.length ? 'btn btn-secondary' : 'btn btn-primary';
     _noticeReturnFocus = document.activeElement;
     modal.style.display = 'flex';
     lucide.createIcons();
-    document.getElementById('notice-modal-ok-btn')?.focus();
+    (acts.querySelector('[data-notice-action]') || ok).focus();
 }
-function _closeNoticeModal() {
+// After an AI tool fails: what to try, and buttons that do it.
+function _aiFailNotice(title, message, { retry, change, changeLabel, steps }) {
+    showNoticeModal(message, title, {
+        steps: steps || [],
+        actions: [
+            ...(retry ? [{ label: 'Try again', run: retry }] : []),
+            ...(change ? [{ label: changeLabel || 'Change the photos', run: change }] : []),
+        ],
+    });
+}
+function _closeNoticeModal(restore = true) {
     const modal = document.getElementById('notice-modal');
     if (!modal || modal.style.display === 'none') return;
     modal.style.display = 'none';
-    if (_noticeReturnFocus && document.contains(_noticeReturnFocus)) _noticeReturnFocus.focus();
+    if (restore !== false && _noticeReturnFocus && document.contains(_noticeReturnFocus)) _noticeReturnFocus.focus();
     _noticeReturnFocus = null;
 }
-document.getElementById('notice-modal-close')?.addEventListener('click', _closeNoticeModal);
-document.getElementById('notice-modal-ok-btn')?.addEventListener('click', _closeNoticeModal);
+document.getElementById('notice-modal-close')?.addEventListener('click', () => _closeNoticeModal());
+document.getElementById('notice-modal-ok-btn')?.addEventListener('click', () => _closeNoticeModal());
 document.addEventListener('keydown', e => { if (e.key === 'Escape') _closeNoticeModal(); });
 
 // ── Tab lists (Past Papers modes, admin audience): Left/Right/Home/End move between tabs, as screen
@@ -1455,8 +1552,11 @@ function renderDashboardFromAPI(stats) {
     }
 
     document.getElementById('grade-dist-title').textContent = `Grade distribution, June ${latest}`;
+    // Name the qualification of the chosen subject: A Level subjects come from the A Level statistics.
+    const code = document.getElementById('db-subject').value;
+    const level = appState.subjects.find(s => s.code === code)?.level === 'A' ? 'International AS & A Level' : 'O Level';
     document.getElementById('grade-dist-source').innerHTML =
-        `Source: Cambridge International Education, <em>Cambridge O Level Results Statistics, June ${latest}</em>. www.cambridgeinternational.org`;
+        `Source: Cambridge International Education, <em>Cambridge ${level} Results Statistics, June ${latest}</em>. www.cambridgeinternational.org`;
     _setDashboardEmpty(false);
 
     // Grade dist for latest year (single subject or averaged)
@@ -1575,6 +1675,7 @@ function nextWizardStep(step) {
     });
 
     appState.wizardStep = step;
+    if (step === 4) { _tickSubjectsFromGrades(); _compactElectives(); }
     _syncStepButtons('#tab-advisor');
     lucide.createIcons();
 }
@@ -1622,6 +1723,7 @@ document.addEventListener('click', e => {
     else if (next === 'hsc') switchTab('ssc-advisor');
     else if (next === 'scholarships') switchTab('scholarships');
     else if (next === 'uc') switchTab('uni-checker');
+    else if (next === 'al') switchTab('al-advisor');
 });
 
 // ── Step-by-step tools (HSC Advisor, SSC Advisor, University Checker) ──
@@ -1669,17 +1771,54 @@ function _announce(text) {
     setTimeout(() => { el.textContent = text; }, 30);
 }
 // "Start over" clears the tool's form (not your saved grades) and goes back to step 1.
+// It keeps what it cleared, and an Undo at the top of step 1 puts it all back; the
+// Undo stays until the student changes something in the form.
+function _wizSnapshot(wiz) {
+    return {
+        step: parseInt(wiz.dataset.step, 10) || 1,
+        fields: [...wiz.querySelectorAll('select, input[type="checkbox"], input[type="number"], input[type="text"], textarea')]
+            .map(el => [el, el.type === 'checkbox' ? el.checked : el.value]),
+        files: [...wiz.querySelectorAll('.file-info')].map(el => [el, el.textContent]),
+    };
+}
+function _wizHideUndo(wiz) {
+    const u = wiz.querySelector('.wiz-undo');
+    if (u) u.remove();
+    wiz._undo = null;
+}
 document.addEventListener('click', e => {
     const b = e.target.closest('[data-wiz-reset]');
     if (!b) return;
     const wiz = b.closest('[data-wizard]');
+    const snap = _wizSnapshot(wiz);
     wiz.querySelectorAll('select').forEach(s => { s.selectedIndex = 0; s.removeAttribute('aria-invalid'); });
     wiz.querySelectorAll('input[type="checkbox"]').forEach(c => { c.checked = false; });
     wiz.querySelectorAll('input[type="number"], input[type="text"], textarea').forEach(i => { i.value = ''; });
     wiz.querySelectorAll('.file-info').forEach(i => { i.textContent = ''; });
     _wizGo(wiz, 1);
-    _announce('Cleared. Back at step 1.');
+    _wizHideUndo(wiz);
+    wiz._undo = snap;
+    const note = document.createElement('p');
+    note.className = 'wiz-undo';
+    note.innerHTML = 'Cleared. <button type="button" class="btn-text-sm">Undo</button>';
+    const first = _wizPanels(wiz).find(p => p.dataset.wstep === '1');
+    first.insertBefore(note, first.firstChild);
+    note.querySelector('button').addEventListener('click', () => {
+        const s = wiz._undo;
+        if (!s) return;
+        s.fields.forEach(([el, v]) => { if (el.type === 'checkbox') el.checked = v; else el.value = v; });
+        s.files.forEach(([el, t]) => { el.textContent = t; });
+        _wizHideUndo(wiz);
+        _wizGo(wiz, s.step);
+        _announce('Put back what you had.');
+    });
+    _announce('Cleared. Back at step 1. Undo is at the top of the step.');
 });
+// Editing the form after Start over makes the old answers stale, so the Undo goes.
+['input', 'change'].forEach(type => document.addEventListener(type, e => {
+    const wiz = e.target.closest?.('[data-wizard]');
+    if (wiz && wiz._undo) _wizHideUndo(wiz);
+}));
 const _WIZ_CHECKS = {
     'uc-al-grades': () => {
         const ok = [...document.querySelectorAll('#uc-grades-body tr')].some(r => r.querySelector('.uc-code-sel')?.value && r.querySelector('.uc-grade-sel')?.value);
@@ -1713,31 +1852,28 @@ function prevWizardStep(step) {
 const _gradeNorm = {'a+':'A*','a*':'A*','a':'A','b':'B','c':'C','d':'D','e':'E','f':'E','u':'E'};
 function normaliseGrade(g) { return _gradeNorm[(g||'').trim().toLowerCase()] || g; }
 
-function addHistoryRow(subjectName = '', grade = '') {
-    const g = normaliseGrade(grade);
-    const tbody = document.getElementById('history-grades-body');
+// Every Cambridge grade table (O Level Advisor, A Level Advisor, University Checker) uses this one
+// row: a subject, a grade from the same list, and a remove button. subjectCell is the subject control.
+function _gradeOptionsHtml(grade) {
+    return '<option value="">Choose</option>' + ['A*', 'A', 'B', 'C', 'D', 'E']
+        .map(x => `<option value="${x}" ${x === grade ? 'selected' : ''}>${x}</option>`).join('');
+}
+function _appendGradeRow(tbodyId, subjectCell, grade, gradeClass = '') {
     const tr = document.createElement('tr');
     tr.innerHTML = `
-        <td><input type="text" placeholder="e.g. Mathematics" value="${subjectName}"></td>
-        <td>
-            <select>
-                <option value="" ${!g ? 'selected' : ''}>Select Grade</option>
-                <option value="A*" ${g === 'A*' ? 'selected' : ''}>A*</option>
-                <option value="A" ${g === 'A' ? 'selected' : ''}>A</option>
-                <option value="B" ${g === 'B' ? 'selected' : ''}>B</option>
-                <option value="C" ${g === 'C' ? 'selected' : ''}>C</option>
-                <option value="D" ${g === 'D' ? 'selected' : ''}>D</option>
-                <option value="E" ${g === 'E' ? 'selected' : ''}>E</option>
-            </select>
-        </td>
-        <td>
-            <button type="button" class="remove-row-btn" aria-label="Remove this subject" title="Remove this subject" onclick="this.closest('tr').remove()">
-                <i data-lucide="trash-2"></i>
-            </button>
-        </td>
-    `;
-    tbody.appendChild(tr);
+        <td>${subjectCell}</td>
+        <td><select class="${gradeClass}" aria-label="Grade">${_gradeOptionsHtml(grade)}</select></td>
+        <td><button type="button" class="remove-row-btn" aria-label="Remove this subject" title="Remove this subject" onclick="this.closest('tr').remove()"><i data-lucide="trash-2"></i></button></td>`;
+    document.getElementById(tbodyId).appendChild(tr);
     lucide.createIcons();
+    return tr;
+}
+function _subjectInputHtml(name, listId) {
+    return `<input type="text" list="${listId}" placeholder="Type or choose a subject" aria-label="Subject" value="${_esc(name)}">`;
+}
+
+function addHistoryRow(subjectName = '', grade = '') {
+    _appendGradeRow('history-grades-body', _subjectInputHtml(subjectName, 'dl-school-subjects'), normaliseGrade(grade));
 }
 
 document.getElementById('add-history-row-btn').addEventListener('click', () => addHistoryRow());
@@ -1881,6 +2017,95 @@ function _wireBdSheetUpload(prefix, tbodyId) {
     zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('drag-over'); handle(e.dataTransfer.files[0]); });
     input.addEventListener('change', () => handle(input.files[0]));
 }
+
+// ── Paste a list of grades: every grade table takes a typed or copied list ──
+// "Mathematics A", "Physics: B", "9709 A*", "Bangla A+" … one per line, or separated by commas
+// or semicolons (a spreadsheet column pair pastes as "Subject<TAB>Grade" lines, which works too).
+function _parseGradeList(text) {
+    return String(text || '').split(/[\n;,]+/).map(line => {
+        const t = line.replace(/\t+/g, ' ').replace(/^\s*[-•*\d]+[.)]\s+/, '').trim();
+        const m = t.match(/^(.*?)[\s:=\-–]*\b(A\*|A\+|A-|[A-GU])\s*$/i);
+        if (!m || !m[1].trim()) return null;
+        const g = m[2].toUpperCase();
+        return { subject: m[1].replace(/[\s:=\-–(]+$/, '').trim(), grade: g };
+    }).filter(Boolean);
+}
+const _normSubject = t => String(t || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/\bmaths?\b/g, 'mathematics').replace(/[^a-z]/g, '');
+function _fillGradeTable(table, entries) {
+    const tbody = table.tBodies[0];
+    const unplaced = [];
+    let filled = 0;
+    if (table.classList.contains('bd-grade-table')) {
+        const map = {};
+        entries.forEach(e => { map[e.subject] = e.grade; });
+        filled = _fillBdTableFromSheet(tbody.id, map).filled;
+        if (filled < entries.length) unplaced.push(`${entries.length - filled} line${entries.length - filled === 1 ? '' : 's'}`);
+    } else if (tbody.id === 'uc-grades-body') {
+        const subs = appState.subjects.filter(s => s.level === 'A');
+        entries.forEach(e => {
+            const code = (e.subject.match(/\b\d{4}\b/) || [])[0];
+            const key = _normSubject(e.subject.replace(/\b\d{4}\b/, ''));
+            const s = subs.find(x => x.code === code) || subs.find(x => _normSubject(x.name) === key)
+                || (key.length > 3 && subs.find(x => _normSubject(x.name).startsWith(key)));
+            if (!s || !['A*', 'A', 'B', 'C', 'D', 'E'].includes(e.grade)) { unplaced.push(e.subject); return; }
+            const row = [...tbody.rows].find(r => r.querySelector('.uc-code-sel')?.value === s.code)
+                || [...tbody.rows].find(r => !r.querySelector('.uc-code-sel')?.value);
+            if (row) { row.querySelector('.uc-code-sel').value = s.code; row.querySelector('.uc-grade-sel').value = e.grade; }
+            else addUcRow(s.code, e.grade);
+            filled++;
+        });
+    } else {
+        const add = tbody.id === 'al-history-grades-body' ? addAlHistoryRow : addHistoryRow;
+        entries.forEach(e => {
+            const g = normaliseGrade(e.grade);
+            if (!['A*', 'A', 'B', 'C', 'D', 'E'].includes(g)) { unplaced.push(e.subject); return; }
+            const key = _normSubject(e.subject);
+            const row = [...tbody.rows].find(r => _normSubject(r.querySelector('input')?.value) === key)
+                || [...tbody.rows].find(r => !r.querySelector('input')?.value.trim());
+            if (row) { row.querySelector('input').value = e.subject; row.querySelector('select').value = g; }
+            else add(e.subject, g);
+            filled++;
+        });
+    }
+    _updateGradeCounts();
+    return { filled, unplaced };
+}
+function _wirePasteGrades(table) {
+    const host = table.closest('.history-table-container, .history-table-wrap, .bd-grade-table-wrap') || table;
+    if (host.previousElementSibling?.classList.contains('paste-grades')) return;
+    const id = `paste-${table.tBodies[0]?.id || Math.random().toString(36).slice(2)}`;
+    const box = document.createElement('div');
+    box.className = 'paste-grades';
+    box.innerHTML = `
+        <button type="button" class="btn-text-sm paste-grades__open" aria-expanded="false" aria-controls="${id}"><i data-lucide="clipboard-paste"></i> Paste a list of grades</button>
+        <div class="paste-grades__panel" id="${id}" hidden>
+            <label class="form-label" for="${id}-text">Your grades, one subject per line</label>
+            <textarea id="${id}-text" rows="5" spellcheck="false" placeholder="Mathematics A&#10;Physics B&#10;Chemistry A*"></textarea>
+            <p class="paste-grades__note" role="status"></p>
+            <div class="paste-grades__actions">
+                <button type="button" class="btn btn-primary btn-small" data-paste="fill">Fill the table</button>
+                <button type="button" class="btn btn-small" data-paste="cancel">Close</button>
+            </div>
+        </div>`;
+    host.parentNode.insertBefore(box, host);
+    const open = box.querySelector('.paste-grades__open'), panel = box.querySelector('.paste-grades__panel');
+    const area = box.querySelector('textarea'), note = box.querySelector('.paste-grades__note');
+    const show = on => { panel.hidden = !on; open.setAttribute('aria-expanded', String(on)); if (on) area.focus(); else open.focus(); };
+    open.addEventListener('click', () => show(panel.hidden));
+    box.querySelector('[data-paste="cancel"]').addEventListener('click', () => show(false));
+    box.querySelector('[data-paste="fill"]').addEventListener('click', () => {
+        const entries = _parseGradeList(area.value);
+        if (!entries.length) { note.textContent = 'Write a subject and its grade on each line, like "Mathematics A".'; return; }
+        const { filled, unplaced } = _fillGradeTable(table, entries);
+        note.textContent = unplaced.length
+            ? `Filled ${filled} of ${entries.length}. Couldn't place: ${unplaced.join(', ')}. Add ${unplaced.length === 1 ? 'it' : 'them'} in the table.`
+            : `Filled ${filled} subject${filled === 1 ? '' : 's'}. Check them in the table.`;
+        _announce(note.textContent);
+        if (!unplaced.length) { area.value = ''; }
+    });
+    lucide.createIcons();
+}
+document.querySelectorAll('table.grade-table').forEach(_wirePasteGrades);
 
 async function persistAcademicProfile(level, records) {
     const auth = authLoad();
@@ -2060,7 +2285,82 @@ function _cambridgeLinkHtml(code) {
     return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="cambridge-syllabus-link" title="Cambridge syllabus page (opens in a new tab)" aria-label="Cambridge syllabus page for ${code} (opens in a new tab)"><i data-lucide="external-link"></i></a>`;
 }
 
+function _fillSubjectLists() {
+    const make = (id, names) => {
+        let dl = document.getElementById(id);
+        if (!dl) { dl = document.createElement('datalist'); dl.id = id; document.body.appendChild(dl); }
+        dl.innerHTML = [...new Set(names)].map(n => `<option value="${_esc(n)}"></option>`).join('');
+    };
+    const oNames = appState.subjects.filter(s => s.level === 'O').map(s => s.name);
+    make('dl-olevel-subjects', oNames);
+    make('dl-school-subjects', ['Bangla', 'English', 'Mathematics', 'Science', 'Physics', 'Chemistry', 'Biology',
+        'History', 'Geography', 'Religious Studies', 'ICT', 'Computer Science', 'Art', ...oNames]);
+}
+
+// Step 4 starts with the subjects from step 1 ticked, so a student doesn't pick the same subjects twice.
+let _advisorPicksTouched = false;
+function _tickSubjectsFromGrades() {
+    if (_advisorPicksTouched) return;
+    const norm = t => (t || '').toLowerCase().replace(/[^a-z]/g, '');
+    const had = new Set([...document.querySelectorAll('#history-grades-body tr input')].map(i => norm(i.value)).filter(Boolean));
+    if (!had.size) return;
+    document.querySelectorAll('#elective-subjects-list label').forEach(l => {
+        const cb = l.querySelector('input');
+        const name = norm(l.querySelector('span')?.firstChild?.textContent);
+        if (name && had.has(name)) cb.checked = true;
+    });
+}
+document.addEventListener('change', e => {
+    if (e.target.closest?.('#core-subjects-list, #elective-subjects-list')) _advisorPicksTouched = true;
+});
+
+// Step 4 shows the subjects already ticked plus a few more; the rest wait behind "Show all", and the
+// find box searches every one of them.
+const _ELECTIVES_SHOWN = 8;
+function _compactElectives() {
+    const list = document.getElementById('elective-subjects-list');
+    if (!list) return;
+    const labels = [...list.querySelectorAll(':scope > label')];
+    labels.sort((a, b) => Number(b.querySelector('input').checked) - Number(a.querySelector('input').checked));
+    labels.forEach(l => list.appendChild(l));
+    let tools = document.getElementById('elective-tools');
+    if (!tools) {
+        tools = document.createElement('div');
+        tools.id = 'elective-tools';
+        tools.className = 'elective-tools';
+        tools.innerHTML = `<label class="sr-only" for="elective-find">Find a subject</label>
+            <input type="search" id="elective-find" class="elective-find" placeholder="Find a subject" autocomplete="off">
+            <button type="button" class="btn-text-sm" id="elective-all-btn" aria-expanded="false" aria-controls="elective-subjects-list"></button>`;
+        list.parentNode.insertBefore(tools, list);
+        tools.querySelector('#elective-find').addEventListener('input', _filterElectives);
+        tools.querySelector('#elective-all-btn').addEventListener('click', e => {
+            const open = e.currentTarget.getAttribute('aria-expanded') !== 'true';
+            e.currentTarget.setAttribute('aria-expanded', String(open));
+            _filterElectives();
+        });
+    }
+    _filterElectives();
+}
+function _filterElectives() {
+    const list = document.getElementById('elective-subjects-list');
+    const q = (document.getElementById('elective-find')?.value || '').trim().toLowerCase();
+    const allBtn = document.getElementById('elective-all-btn');
+    const all = allBtn?.getAttribute('aria-expanded') === 'true';
+    const labels = [...list.querySelectorAll(':scope > label')];
+    const ticked = labels.filter(l => l.querySelector('input').checked).length;
+    const limit = Math.max(_ELECTIVES_SHOWN, ticked);
+    labels.forEach((l, i) => {
+        const text = l.textContent.toLowerCase();
+        l.hidden = q ? !text.includes(q) : (!all && i >= limit && !l.querySelector('input').checked);
+    });
+    if (allBtn) {
+        allBtn.hidden = !!q || labels.length <= limit;
+        allBtn.textContent = all ? 'Show fewer' : `Show all ${labels.length} subjects`;
+    }
+}
+
 function populateAdvisorSubjects() {
+    _fillSubjectLists();
     const coreContainer = document.getElementById('core-subjects-list');
     const electiveContainer = document.getElementById('elective-subjects-list');
     coreContainer.innerHTML = '';
@@ -2242,7 +2542,7 @@ function calculateRecommendationLocally(payload) {
         alerts.push({
             subject_code: '-', subject_name: '-',
             rule_type: 'success',
-            message: 'All prerequisite checks passed. No mandatory conflicts detected.'
+            message: 'Your subjects include everything these courses usually ask for.'
         });
     }
 
@@ -2279,14 +2579,14 @@ function calculateRecommendationLocally(payload) {
     }
 
     // Pathways
-    const unlocked = ['A-Level General Studies', 'A-Level English Language'];
+    const unlocked = ['A Level General Studies', 'A Level English Language'];
     const locked = [];
-    if (codes.has('4024')) { unlocked.push('A-Level Mathematics'); } else { locked.push({ a_level: 'A-Level Mathematics', reason: 'Requires O-Level Mathematics D (4024).' }); }
-    if (codes.has('4037')) { unlocked.push('A-Level Further Mathematics'); } else { locked.push({ a_level: 'A-Level Further Mathematics', reason: 'Requires O-Level Additional Mathematics (4037).' }); }
-    if (codes.has('5054')) { unlocked.push('A-Level Physics'); } else { locked.push({ a_level: 'A-Level Physics', reason: 'Requires O-Level Physics (5054).' }); }
-    if (codes.has('5070')) { unlocked.push('A-Level Chemistry'); } else { locked.push({ a_level: 'A-Level Chemistry', reason: 'Requires O-Level Chemistry (5070).' }); }
-    if (codes.has('5090')) { unlocked.push('A-Level Biology'); } else { locked.push({ a_level: 'A-Level Biology', reason: 'Requires O-Level Biology (5090).' }); }
-    if (codes.has('2210')) { unlocked.push('A-Level Computer Science'); } else { unlocked.push('A-Level Computer Science (Conditional)'); }
+    if (codes.has('4024')) { unlocked.push('A Level Mathematics'); } else { locked.push({ a_level: 'A Level Mathematics', reason: 'Requires O Level Mathematics D (4024).' }); }
+    if (codes.has('4037')) { unlocked.push('A Level Further Mathematics'); } else { locked.push({ a_level: 'A Level Further Mathematics', reason: 'Requires O Level Additional Mathematics (4037).' }); }
+    if (codes.has('5054')) { unlocked.push('A Level Physics'); } else { locked.push({ a_level: 'A Level Physics', reason: 'Requires O Level Physics (5054).' }); }
+    if (codes.has('5070')) { unlocked.push('A Level Chemistry'); } else { locked.push({ a_level: 'A Level Chemistry', reason: 'Requires O Level Chemistry (5070).' }); }
+    if (codes.has('5090')) { unlocked.push('A Level Biology'); } else { locked.push({ a_level: 'A Level Biology', reason: 'Requires O Level Biology (5090).' }); }
+    if (codes.has('2210')) { unlocked.push('A Level Computer Science'); } else { unlocked.push('A Level Computer Science (Conditional)'); }
 
     let careerStatus = 'Eligible';
     if (career === 'medicine' && (!codes.has('5070') || !codes.has('5090'))) careerStatus = 'Blocked';
@@ -2320,6 +2620,9 @@ function _compatibilityColor(score) {
     if (score >= 50) return 'var(--text-secondary)';
     return 'var(--text-muted)';
 }
+// "A-Level Physics (9702)" from older saved results reads "A Level Physics".
+function _levelWords(t) { return String(t || '').replace(/\b([AO])-Level\b/g, '$1 Level').replace(/^(A Level [A-Za-z ]+?) \(\d{4}\)$/, '$1'); }
+
 const _WORKLOAD_WORDS = { Low: 'Light', Medium: 'Moderate', High: 'Demanding', Critical: 'Heavy' };
 function _workloadLabel(level) { return _WORKLOAD_WORDS[level] || level || ''; }
 function _fitWords(score) {
@@ -2333,6 +2636,7 @@ function _fitWords(score) {
 function renderRecommendationResults(result) {
     const panel = document.getElementById('advisor-results-panel');
     panel.classList.add('visible');
+    nextWizardStep(5);
     _showDownloadButton('advisor-share-container', 'recommendation', result);
 
     // Compatibility gauge
@@ -2401,13 +2705,13 @@ function renderRecommendationResults(result) {
 
     result.pathways_map.unlocked_a_levels.forEach(al => {
         const li = document.createElement('li');
-        li.textContent = al;
+        li.textContent = _levelWords(al);
         unlockedList.appendChild(li);
     });
 
     result.pathways_map.locked_a_levels.forEach(al => {
         const li = document.createElement('li');
-        li.innerHTML = `${al.a_level}<span class="reason">${al.reason}</span>`;
+        li.innerHTML = `${_esc(_levelWords(al.a_level))}<span class="reason">${_esc(_levelWords(al.reason))}</span>`;
         lockedList.appendChild(li);
     });
 
@@ -2860,11 +3164,17 @@ document.getElementById('run-diagnostic-btn').addEventListener('click', async ()
             }
             _resetDiagnosticButtons();
             document.getElementById('diag-placeholder-text').textContent = _DIAG_IDLE_TEXT;
-            if (_lastUploadErrorDetail) {
-                showNoticeModal(_lastUploadErrorDetail, "Couldn't mark this page");
-            } else {
-                showNoticeModal(`Arrow couldn't read ${f.name}. Try a sharper, well-lit photo, or try again in a minute.`, "Couldn't mark that page");
-            }
+            _aiFailNotice("Couldn't mark this page",
+                _lastUploadErrorDetail || `Arrow couldn't read ${f.name}.`, {
+                    steps: [
+                        'Photograph the page flat, in good light, with the whole answer in the frame.',
+                        'Use one photo per page, and a PDF if you scanned it.',
+                        'Still failing? Wait a minute and try again: the marking service may be busy.',
+                    ],
+                    retry: () => document.getElementById('run-diagnostic-btn').click(),
+                    change: () => { const s = document.querySelector('#tab-diagnostics .diag-slot'); s?.scrollIntoView({ block: 'center' }); s?.focus(); },
+                    changeLabel: 'Change the photo',
+                });
             return;
         }
         results.push(r);
@@ -2887,7 +3197,10 @@ document.getElementById('run-diagnostic-btn').addEventListener('click', async ()
     }
     const card = document.getElementById('diagnostic-results-card');
     if (card.getBoundingClientRect().top > window.innerHeight * 0.6) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    if (partialNote) showNoticeModal(partialNote, "Some pages weren't marked");
+    if (partialNote) _aiFailNotice("Some pages weren't marked", partialNote, {
+        change: () => { const s = document.querySelector('#tab-diagnostics .diag-slot'); s?.scrollIntoView({ block: 'center' }); s?.focus(); },
+        changeLabel: 'Add the missing page',
+    });
 });
 
 // ── Lightweight formatting for LLM-generated feedback text ───────────────────
@@ -3365,11 +3678,18 @@ document.getElementById('generate-notes-quiz-btn').addEventListener('click', asy
         activityLog('notes_quiz_generated', `${_notesFiles.length} page(s)`);
     } catch (err) {
         console.error('Notes question generation failed', err);
-        if (err.message && !err.message.startsWith('API error')) {
-            showNoticeModal(err.message, "Couldn't make questions");
-        } else {
-            showNoticeModal("Arrow couldn't read your notes this time. Try sharper photos, or try again in a minute.", "Couldn't make questions");
-        }
+        const fromServer = err.message && !err.message.startsWith('API error') && !/fetch/i.test(err.message);
+        _aiFailNotice("Couldn't make questions",
+            fromServer ? err.message : "Arrow couldn't read your notes this time.", {
+                steps: [
+                    'Use photos where the writing is sharp and fills most of the frame.',
+                    'Typed or printed notes read best; very faint pencil may not read at all.',
+                    'Adding the subject helps Arrow ask the right kind of question.',
+                    'Still failing? Wait a minute and try again.',
+                ],
+                retry: () => document.getElementById('generate-notes-quiz-btn').click(),
+                change: () => { const s = document.getElementById('notes-slots'); s?.scrollIntoView({ block: 'center' }); s?.querySelector('button, input, [tabindex]')?.focus(); },
+            });
     } finally {
         btn.innerHTML = '<span>Make my quiz</span>';
         btn.disabled = false;
@@ -3599,23 +3919,7 @@ function prevAlStep(step) { nextAlStep(step); }
 
 // ── History rows (AL) ──
 function addAlHistoryRow(subjectName = '', grade = '') {
-    const g = normaliseGrade(grade);
-    const tbody = document.getElementById('al-history-grades-body');
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-        <td><input type="text" placeholder="e.g. Mathematics" value="${subjectName}"></td>
-        <td><select>
-            <option value="" ${!g?'selected':''}>Select Grade</option>
-            <option value="A*" ${g==='A*'?'selected':''}>A*</option>
-            <option value="A"  ${g==='A' ?'selected':''}>A</option>
-            <option value="B"  ${g==='B' ?'selected':''}>B</option>
-            <option value="C"  ${g==='C' ?'selected':''}>C</option>
-            <option value="D"  ${g==='D' ?'selected':''}>D</option>
-            <option value="E"  ${g==='E' ?'selected':''}>E</option>
-        </select></td>
-        <td><button type="button" class="remove-row-btn" aria-label="Remove this subject" title="Remove this subject" onclick="this.closest('tr').remove()"><i data-lucide="trash-2"></i></button></td>`;
-    tbody.appendChild(tr);
-    lucide.createIcons();
+    _appendGradeRow('al-history-grades-body', _subjectInputHtml(subjectName, 'dl-olevel-subjects'), normaliseGrade(grade));
 }
 document.getElementById('al-add-history-row-btn').addEventListener('click', () => addAlHistoryRow());
 
@@ -3760,7 +4064,7 @@ function calculateAlRecommendationLocally(payload) {
     const unlocked = ['Foundation Year (any discipline)'];
     const locked = [];
     const pathMap = [
-        ['9709','University Mathematics / Engineering'],['9702','A-Level Physics → Engineering degrees'],
+        ['9709','University Mathematics / Engineering'],['9702','A Level Physics → Engineering degrees'],
         ['9701','Chemistry / Medicine / Chemical Engineering'],['9700','Medicine / Biomedical Sciences'],
         ['9618','Computer Science / Software Engineering'],['9708','Economics / Finance degrees'],
     ];
@@ -3825,6 +4129,7 @@ function buildLocalUniRecommendations(career, codes) {
 function renderAlResults(result) {
     const panel = document.getElementById('al-advisor-results-panel');
     panel.classList.add('visible');
+    nextAlStep(5);
     _showDownloadButton('al-advisor-share-container', 'recommendation', result);
 
     const score = result.compatibility_score;
@@ -3873,8 +4178,8 @@ function renderAlResults(result) {
     const ul = document.getElementById('al-unlocked-pathways-list');
     const ll = document.getElementById('al-locked-pathways-list');
     ul.innerHTML = ''; ll.innerHTML = '';
-    result.pathways_map.unlocked_a_levels.forEach(r => { const li = document.createElement('li'); li.textContent = r; ul.appendChild(li); });
-    result.pathways_map.locked_a_levels.forEach(r  => { const li = document.createElement('li'); li.innerHTML = `${r.a_level}<span class="reason">${r.reason}</span>`; ll.appendChild(li); });
+    result.pathways_map.unlocked_a_levels.forEach(r => { const li = document.createElement('li'); li.textContent = _levelWords(r); ul.appendChild(li); });
+    result.pathways_map.locked_a_levels.forEach(r  => { const li = document.createElement('li'); li.innerHTML = `${_esc(_levelWords(r.a_level))}<span class="reason">${_esc(_levelWords(r.reason))}</span>`; ll.appendChild(li); });
 
     // University Guide
     if (result.university_guide) {
@@ -4137,29 +4442,11 @@ async function runQsGlobalSearch(term) {
 
 // Rows start empty: a grade that defaulted to "A" quietly shaped the results for anyone who didn't change it.
 function addUcRow(code = '', grade = '') {
-    const tbody    = document.getElementById('uc-grades-body');
-    const alSubs   = appState.subjects.filter(s => s.level === 'A');
-    const subOpts  = alSubs.map(s =>
-        `<option value="${s.code}" ${s.code === code ? 'selected' : ''}>${s.name} (${s.code})</option>`
-    ).join('');
-    const gradeOpts = ['A*','A','B','C','D','E']
-        .map(g => `<option value="${g}" ${g === grade ? 'selected' : ''}>${g}</option>`).join('');
-
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-        <td><select class="uc-code-sel styled-select" aria-label="A Level subject">
-            <option value="">Choose a subject</option>
-            ${subOpts}
-        </select></td>
-        <td><select class="uc-grade-sel styled-select" aria-label="Grade">
-            <option value="">Choose</option>
-            ${gradeOpts}
-        </select></td>
-        <td><button type="button" class="remove-row-btn" aria-label="Remove this subject" title="Remove this subject" onclick="this.closest('tr').remove()">
-            <i data-lucide="trash-2"></i>
-        </button></td>`;
-    tbody.appendChild(tr);
-    lucide.createIcons();
+    const subOpts = appState.subjects.filter(s => s.level === 'A').map(s =>
+        `<option value="${s.code}" ${s.code === code ? 'selected' : ''}>${_esc(s.name)}</option>`).join('');
+    _appendGradeRow('uc-grades-body',
+        `<select class="uc-code-sel" aria-label="Subject"><option value="">Choose a subject</option>${subOpts}</select>`,
+        grade, 'uc-grade-sel');
 }
 
 document.getElementById('uc-add-row-btn').addEventListener('click', () => addUcRow());
@@ -4255,7 +4542,7 @@ function renderUcResults(guide) {
     const TIERS = {
         3: { label: 'Safety', sub: 'Your grades are comfortably above what they ask for.', fit: 'Comfortably above the requirements' },
         2: { label: 'Match', sub: 'Your grades meet what they publish.', fit: 'Meets the requirements' },
-        1: { label: 'Reach', sub: 'Your grades are just under what they ask for.', fit: 'Just under the requirements' },
+        1: { label: 'Below their grades', sub: 'You take every subject they ask for, but at least one grade is under their minimum.', fit: 'Under their minimum grade' },
         0: { label: 'Missing a subject', sub: "They ask for a subject you aren't taking. A foundation year or one more A Level can open these.", fit: "Asks for a subject you aren't taking" },
     };
 
@@ -4274,7 +4561,10 @@ function renderUcResults(guide) {
         return;
     }
 
-    const html = [];
+    const html = [`<details class="uc-explain"><summary>What these groups and UCAS points mean</summary>
+        <p><strong>UCAS points</strong> turn A Level grades into one number UK universities use: A* is 56, A 48, B 40, C 32, D 24, E 16.</p>
+        <p><strong>Safety</strong>: comfortably above what they ask for. <strong>Match</strong>: you meet it. <strong>Below their grades</strong>: you take every subject they ask for, but a grade is under their minimum. <strong>Missing a subject</strong>: they ask for one you don't take.</p>
+    </details>`];
     [3, 2, 1, 0].forEach(level => {
         const unis = groups[level];
         if (!unis.length) return;
@@ -4289,7 +4579,7 @@ function renderUcResults(guide) {
             const ucasStudent = uni.ucas_student ?? 0, ucasRequired = uni.ucas_required ?? 0;
             const diff = ucasStudent - ucasRequired;
             const ucasLine = ucasRequired > 0
-                ? `<p>UCAS points: yours ${ucasStudent}, their minimum ${ucasRequired} (${diff >= 0 ? `${diff} above` : `${-diff} below`}).</p>` : '';
+                ? `<p>UCAS points (A* 56, A 48, B 40, C 32): yours ${ucasStudent}, their minimum ${ucasRequired} (${diff >= 0 ? `${diff} above` : `${-diff} below`}).</p>` : '';
             const url = uni.website_url || 'https://www.google.com/search?q=' + encodeURIComponent(uni.name + ' university official website');
             html.push(`<li class="uc-uni">
                 <div class="uc-uni__top">
@@ -4405,33 +4695,37 @@ function renderScholarshipMatches(result, savedAt) {
     document.getElementById('scholarships-count-badge').textContent = unranked ? `${result.matches.length} scholarships, unranked` : `${result.matches.length} matches`;
     document.getElementById('scholarships-summary').textContent = result.summary || '—';
 
+    // Each card says the three things that decide whether to open it (who, what it pays, when); the reason and
+    // the reminder sit behind "Why it fits". The best five show first, the rest behind one button.
+    const SHOW_FIRST = 5;
     const listEl = document.getElementById('scholarships-list');
-    listEl.innerHTML = result.matches.map(m => {
-        const color = _scholFitColor(m.fit_score);
-        return `
-            <div class="uni-card">
-                ${_uniCardFlagBg(m.country)}
+    listEl.innerHTML = result.matches.map((m, i) => `
+            <div class="uni-card schol-card"${i >= SHOW_FIRST ? ' hidden data-schol-more' : ''}>
                 <div class="uni-card-header">
-                    <a class="uni-card-name uni-card-name-link" href="${m.official_url}" target="_blank" rel="noopener noreferrer">
-                        ${_esc(m.name)}
-                        <svg style="display:inline;width:11px;height:11px;vertical-align:middle;opacity:.55" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                    </a>
-                    <span class="uni-card-program">${_esc(m.provider)} &bull; ${_esc(m.country)}</span>
-                </div>
-                <div style="display:flex;align-items:center;gap:8px;margin:6px 0">
+                    <a class="uni-card-name uni-card-name-link" href="${_esc(m.official_url)}" target="_blank" rel="noopener noreferrer">${_esc(m.name)}<span class="sr-only"> (opens in a new tab)</span></a>
                     ${m.fit_score ? `<span class="fit-badge${m.fit_score >= 70 ? ' fit-badge--strong' : ''}">${m.fit_score}% fit</span>` : ''}
                 </div>
-                <div class="uni-card-details">
-                    <p class="uni-notes"><strong>Coverage:</strong> ${_esc(m.coverage)}</p>
-                    <p class="uni-notes"><strong>Deadline:</strong> ${_esc(m.deadline_note)}</p>
-                    ${unranked ? '' : `<p class="uni-notes">${_esc(m.match_reason)}</p>`}
+                <p class="schol-card__meta">${_esc(m.provider)} · ${_esc(m.country)}</p>
+                <dl class="schol-card__facts">
+                    <div><dt>Covers</dt><dd>${_esc(m.coverage)}</dd></div>
+                    <div><dt>Deadline</dt><dd>${_esc(m.deadline_note)}</dd></div>
+                </dl>
+                ${(!unranked && m.match_reason) || (m.id && m.deadline_date) ? `<details class="schol-card__why"><summary>${unranked ? 'Reminder' : 'Why it fits'}</summary>
+                    ${unranked ? '' : `<p>${_esc(m.match_reason)}</p>`}
                     ${m.id && m.deadline_date ? `
-                        <button type="button" class="btn btn-ghost scholarship-remind-btn" data-scholarship-id="${m.id}" style="margin-top:8px">
+                        <button type="button" class="btn btn-ghost scholarship-remind-btn" data-scholarship-id="${m.id}">
                             <i data-lucide="bell" style="width:14px;height:14px"></i><span>Remind me before the deadline</span>
                         </button>` : ''}
-                </div>
-            </div>`;
-    }).join('');
+                </details>` : ''}
+            </div>`).join('')
+        + (result.matches.length > SHOW_FIRST
+            ? `<button type="button" class="btn btn-secondary schol-more-btn" id="schol-more-btn">Show ${result.matches.length - SHOW_FIRST} more</button>` : '');
+    document.getElementById('schol-more-btn')?.addEventListener('click', e => {
+        const more = [...listEl.querySelectorAll('[data-schol-more]')];
+        more.forEach(c => { c.hidden = false; });
+        e.currentTarget.remove();
+        more[0]?.querySelector('a')?.focus();
+    });
 
     let note = document.getElementById('scholarships-saved-note');
     if (savedAt) {
@@ -4949,35 +5243,37 @@ async function loadWeaknessView() {
     // Reuses the Topical Training subject list — same bank, same subjects.
     const subjects = await apiFetch('/api/mocktests/subjects');
     const sel = document.getElementById('weakness-subject-select');
+    document.getElementById('weakness-empty-state').hidden = true;
     if (!subjects || subjects.length === 0) {
         sel.innerHTML = '';
-        document.getElementById('weakness-empty-state').style.display = '';
+        _weaknessHasData = false;
         document.getElementById('weakness-topics-wrap').style.display = 'none';
-        document.getElementById('weakness-generate-btn').disabled = true;
         return;
     }
-    document.getElementById('weakness-generate-btn').disabled = false;
     sel.innerHTML = subjects.map(s => `<option value="${s.subject_code}">${_esc(s.subject_name)}</option>`).join('');
     _loadWeaknessTopics();
 }
 
 document.getElementById('weakness-subject-select').addEventListener('change', _loadWeaknessTopics);
 
+// Whether the chosen subject has any marked answers to find weak topics in. The
+// button stays clickable either way; with no data it explains why instead of
+// spending an AI allowance on a request the server would refuse.
+let _weaknessHasData = false;
+
 async function _loadWeaknessTopics() {
     const subjectCode = document.getElementById('weakness-subject-select').value;
     const emptyState = document.getElementById('weakness-empty-state');
     const topicsWrap = document.getElementById('weakness-topics-wrap');
-    const genBtn = document.getElementById('weakness-generate-btn');
 
+    emptyState.hidden = true;
     const result = await apiFetch(`/api/mocktests/performance?subject_code=${encodeURIComponent(subjectCode)}`);
-    if (!result || result.topics.length === 0) {
-        emptyState.style.display = '';
+    if (!result || !result.topics || result.topics.length === 0) {
+        _weaknessHasData = false;
         topicsWrap.style.display = 'none';
-        genBtn.disabled = true;
         return;
     }
-    genBtn.disabled = false;
-    emptyState.style.display = 'none';
+    _weaknessHasData = true;
     topicsWrap.style.display = '';
 
     const colorFor = pct => pct >= 70 ? '#34d399' : pct >= 40 ? '#f59e0b' : '#f87171';
@@ -4991,7 +5287,13 @@ async function _loadWeaknessTopics() {
 document.getElementById('weakness-generate-btn').addEventListener('click', async () => {
     const btn = document.getElementById('weakness-generate-btn');
     const subjectCode = document.getElementById('weakness-subject-select').value;
-    if (!subjectCode) { showFieldError('weakness-subject-select', 'Choose a subject first.'); return; }
+    const emptyState = document.getElementById('weakness-empty-state');
+    if (!subjectCode || !_weaknessHasData) {
+        emptyState.hidden = false;
+        _announce('No tests taken. Take a test to find your weaknesses.');
+        return;
+    }
+    emptyState.hidden = true;
 
     btn.disabled = true;
     const originalHtml = btn.innerHTML;
@@ -5008,6 +5310,11 @@ document.getElementById('weakness-generate-btn').addEventListener('click', async
 
     if (!result) { showNoticeModal("Arrow couldn't build a weakness test. Try again in a minute.", "Couldn't build the test"); return; }
     _beginTestSession(result, 'weakness', 'Weakness Practice');
+});
+
+document.getElementById('weakness-take-test-link').addEventListener('click', e => {
+    e.preventDefault();
+    _showTyourselfMode('topical');
 });
 
 function _renderMockQuestions() {
@@ -5753,7 +6060,7 @@ const UC_SCHOLARSHIPS = {
     ],
     'Singapore': [
         { icon: '🇸🇬', name: 'ASEAN Undergraduate Scholarship', desc: 'For citizens of ASEAN countries (including Bangladesh). Full tuition + living allowance at NUS/NTU/SMU. Bond-free for outstanding students.', value: 'Full tuition + SGD 5,800/year stipend' },
-        { icon: '🎓', name: 'NUS/NTU Merit Scholarships', desc: 'Individual institutions offer merit-based awards for top A-Level performers. Highly competitive. Bond to work in Singapore for 3–6 years post-graduation.', value: 'Full tuition + allowance' },
+        { icon: '🎓', name: 'NUS/NTU Merit Scholarships', desc: 'Individual institutions offer merit-based awards for top A Level performers. Highly competitive. Bond to work in Singapore for 3–6 years post-graduation.', value: 'Full tuition + allowance' },
         { icon: '🏢', name: 'DSTA / A*STAR Scholarships', desc: 'Government-linked scholarships for engineering, CS and science students. Bond-based. Includes internship placements.', value: 'Full funding + stipend' },
     ],
     'Germany': [
@@ -6124,14 +6431,13 @@ function authClear()    { localStorage.removeItem(AUTH_KEY); }
 // marks it in the sidebar and explains it in a small card. It moves on by itself (Pause stops that), and
 // Back/Next, the arrow keys and Escape work. Steps change the page in place, without filling the history.
 // ============================================================
-const TOUR_STEP_MS = 7000;
 const TOUR_STEPS = [
     ['home', 'Overview', 'Your latest results and three places to start. Every tool is also listed under All tools.'],
     ['diagnostics', 'Scripted', 'Photograph a handwritten answer. Scripted marks it against the mark scheme and lists the marking points you earned and missed.'],
     ['past-papers', 'Past Papers', 'Type the code printed on a Cambridge paper to get its question paper, mark scheme, examiner report and grade thresholds.'],
     ['notes-quiz', 'Notes → Questions', 'Photograph your notes and get a quiz on exactly what is in them, with your short answers marked.'],
     ['mocktests', 'Test Yourself', 'Topical questions, a weak-topic test on what you keep getting wrong, and timed mock papers.'],
-    ['dashboard', 'Subject Analytics', 'Pass rates and the grade spread for Cambridge O Level subjects, from Cambridge\'s own results.'],
+    ['dashboard', 'Subject Analytics', 'Pass rates and the grade spread for Cambridge O Level and A Level subjects, from Cambridge\'s own results.'],
     ['advisor', 'O Level Advisor', 'Checks your O Level subjects against the degree you want and warns you when one is missing.'],
     ['al-advisor', 'A Level Advisor', 'From your O Level results to an A Level choice and the degrees it leads to.'],
     ['new-ssc-advisor', 'SSC Advisor', 'Your 8th grade results, your GPA and the SSC stream that suits them.'],
@@ -6140,7 +6446,7 @@ const TOUR_STEPS = [
     ['scholarships', 'Scholarship Finder', 'Real scholarships ranked by how well you fit, with an email 14 days before each deadline.'],
     ['profile', 'Your profile', 'Your saved grades, files and activity. That is the whole tour: pick any tool in the sidebar to start.'],
 ];
-const _tour = { i: 0, timer: 0, started: 0, left: TOUR_STEP_MS, paused: false, el: null };
+const _tour = { i: 0, el: null };
 
 function _tourGo(tab) {
     const was = _routingFromHistory;
@@ -6162,13 +6468,12 @@ function _tourBuild() {
         <div class="tour-card__bar" aria-hidden="true"><i></i></div>
         <div class="tour-card__actions">
             <button type="button" class="btn btn-small" data-tour="back">Back</button>
-            <button type="button" class="btn btn-small" data-tour="pause" aria-pressed="false">Pause</button>
             <button type="button" class="btn btn-primary btn-small tour-card__next" data-tour="next">Next</button>
         </div>`;
     el.addEventListener('click', e => {
         const b = e.target.closest('[data-tour]');
         if (!b) return;
-        ({ end: _tourEnd, back: () => _tourShow(_tour.i - 1), next: _tourNext, pause: _tourTogglePause })[b.dataset.tour]();
+        ({ end: _tourEnd, back: () => _tourShow(_tour.i - 1), next: _tourNext })[b.dataset.tour]();
     });
     document.body.appendChild(el);
     return el;
@@ -6190,41 +6495,11 @@ function _tourShow(i) {
     el.querySelector('#tour-text').textContent = text;
     el.querySelector('[data-tour="back"]').disabled = i === 0;
     el.querySelector('.tour-card__next').textContent = i === TOUR_STEPS.length - 1 ? 'Finish' : 'Next';
-    _tourArm(TOUR_STEP_MS);
-}
-
-function _tourArm(ms) {
-    clearTimeout(_tour.timer);
-    const bar = _tour.el.querySelector('.tour-card__bar i');
-    bar.style.transition = 'none';
-    bar.style.transform = `scaleX(${1 - ms / TOUR_STEP_MS})`;
-    _tour.left = ms;
-    if (_tour.paused) return;
-    _tour.started = performance.now();
-    void bar.offsetWidth;   // restart the bar's fill from where it is
-    bar.style.transition = `transform ${ms}ms linear`;
-    bar.style.transform = 'scaleX(1)';
-    _tour.timer = setTimeout(_tourNext, ms);
+    // The bar shows how far through the tour you are; the tour only moves when you press Next.
+    el.querySelector('.tour-card__bar i').style.transform = `scaleX(${(i + 1) / TOUR_STEPS.length})`;
 }
 
 function _tourNext() { _tourShow(_tour.i + 1); }
-
-function _tourTogglePause() {
-    _tour.paused = !_tour.paused;
-    const btn = _tour.el.querySelector('[data-tour="pause"]');
-    btn.textContent = _tour.paused ? 'Play' : 'Pause';
-    btn.setAttribute('aria-pressed', String(_tour.paused));
-    if (_tour.paused) {
-        clearTimeout(_tour.timer);
-        const done = Math.min(TOUR_STEP_MS, TOUR_STEP_MS - _tour.left + (performance.now() - _tour.started));
-        _tour.left = TOUR_STEP_MS - done;
-        const bar = _tour.el.querySelector('.tour-card__bar i');
-        bar.style.transition = 'none';
-        bar.style.transform = `scaleX(${done / TOUR_STEP_MS})`;
-    } else {
-        _tourArm(_tour.left);
-    }
-}
 
 function _tourKeys(e) {
     if (!_tour.el) return;
@@ -6238,15 +6513,12 @@ function startTour() {
     try { sessionStorage.removeItem('arrow_tour'); } catch (e) {}
     if (_tour.el) _tourEnd(true);
     _tour.el = _tourBuild();
-    _tour.paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;   // reduced motion: step by hand
-    if (_tour.paused) { const b = _tour.el.querySelector('[data-tour="pause"]'); b.textContent = 'Play'; b.setAttribute('aria-pressed', 'true'); }
     document.addEventListener('keydown', _tourKeys);
     _tourShow(0);
     _tour.el.querySelector('#tour-title').focus({ preventScroll: true });
 }
 
 function _tourEnd(silent) {
-    clearTimeout(_tour.timer);
     document.removeEventListener('keydown', _tourKeys);
     document.querySelectorAll('.tour-spot').forEach(b => b.classList.remove('tour-spot'));
     _tour.el?.remove();
@@ -7925,8 +8197,6 @@ document.getElementById('pp-recent-chips')?.addEventListener('click', e => {
         undo.innerHTML = `Removed ${_esc(forget.dataset.ppForget)}. <button type="button" class="btn-text-sm" id="pp-undo-btn">Undo</button>`;
         undo.hidden = false;
         _announce(`Removed ${forget.dataset.ppForget} from recent papers. Undo is next to the paper code box.`);
-        clearTimeout(undo._t);
-        undo._t = setTimeout(() => { undo.hidden = true; }, 8000);
         document.getElementById('pp-undo-btn').addEventListener('click', () => {
             try { localStorage.setItem('arrow_pp_recent', JSON.stringify(before)); } catch (err) {}
             _ppRenderRecent();
@@ -7938,10 +8208,16 @@ document.getElementById('pp-recent-chips')?.addEventListener('click', e => {
     }
     const b = e.target.closest('[data-pp-recent]');
     if (!b) return;
+    document.getElementById('pp-undo').hidden = true;
     document.getElementById('pp-code').value = b.dataset.ppRecent;
     findPastPaperByCode();
 });
 _ppRenderRecent();
+// The Undo for a removed recent paper stays until the student types a new code.
+document.getElementById('pp-code')?.addEventListener('input', () => {
+    const undo = document.getElementById('pp-undo');
+    if (undo) undo.hidden = true;
+});
 
 function findPastPaperByCode() {
     const errEl = document.getElementById('pp-code-error');

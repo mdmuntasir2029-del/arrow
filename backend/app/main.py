@@ -364,7 +364,7 @@ async def upload_transcript(
         raise
     except Exception as e:
         logger.error(f"Transcript processing failed: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail="Failed to process transcript. Please try again.")
+        raise HTTPException(status_code=500, detail="Arrow couldn't read this result sheet. Try again, or upload a sharper photo or PDF.")
 
 @app.post("/api/parser/diagnostics", response_model=DiagnosticResult)
 async def upload_diagnostics(
@@ -417,7 +417,7 @@ async def upload_diagnostics(
         raise
     except Exception as e:
         logger.error(f"Script diagnosis failed: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail="Failed to diagnose script. Please try again.")
+        raise HTTPException(status_code=500, detail="Arrow couldn't mark this script just now. Try again in a minute, or upload a sharper photo or PDF.")
 
 
 @app.post("/api/notes/generate-questions", response_model=NotesQuestionsResult)
@@ -453,7 +453,7 @@ async def generate_questions(
         raise
     except Exception as e:
         logger.error(f"Notes question generation failed: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail="Failed to generate questions. Please try again.")
+        raise HTTPException(status_code=500, detail="Arrow couldn't write questions from these notes just now. Try again in a minute.")
 
 
 @app.post("/api/notes/check-answer", response_model=NotesAnswerCheckResult)
@@ -466,7 +466,7 @@ def check_notes_answer(request: NotesAnswerCheckRequest, _: User = Depends(ai_qu
         return result
     except Exception as e:
         logger.error(f"Answer check failed: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail="Failed to check answer. Please try again.")
+        raise HTTPException(status_code=500, detail="Arrow couldn't check this answer just now. Try again in a minute.")
 
 
 @app.post("/api/notes/save-quiz", response_model=NotesQuizSaveResponse)
@@ -560,7 +560,7 @@ def generate_weakness_test_endpoint(request: MockWeaknessTestRequest, db: Sessio
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         logger.error(f"Weakness test generation failed: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail="Failed to generate a weakness test. Please try again.")
+        raise HTTPException(status_code=500, detail="Arrow couldn't build a weak-topic test just now. Try again in a minute.")
 
 
 @app.post("/api/mocktests/start", response_model=MockStartResponse)
@@ -571,7 +571,7 @@ def start_mock(request: MockStartRequest, db: Session = Depends(get_db), _: User
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         logger.error(f"Mock test start failed: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail="Failed to start mock test. Please try again.")
+        raise HTTPException(status_code=500, detail="Arrow couldn't start this mock paper. Try again in a minute.")
 
 
 @app.post("/api/mocktests/submit", response_model=MockSubmitResponse)
@@ -588,7 +588,7 @@ def submit_mock(request: MockSubmitRequest, db: Session = Depends(get_db), curre
         raise
     except Exception as e:
         logger.error(f"Mock test grading failed: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail="Failed to grade mock test. Please try again.")
+        raise HTTPException(status_code=500, detail="Arrow couldn't mark this mock paper just now. Your answers are still here; try again in a minute.")
 
 
 @app.post("/api/recommend", response_model=RecommendationResponse)

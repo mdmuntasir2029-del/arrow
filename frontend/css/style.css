@@ -6165,7 +6165,7 @@ input, textarea, select, .eval-box, .mark-points, .pp-file, code, table { -webki
 .tour-card__title { font-size: 1.25rem; font-weight: 500; letter-spacing: -0.015em; margin: 0; outline: none; }
 .tour-card__text { margin: 0; color: var(--text-secondary); font-size: 0.9375rem; line-height: 1.5; }
 .tour-card__bar { height: 3px; border-radius: 99px; background: var(--tonal); overflow: hidden; margin: 4px 0 2px; }
-.tour-card__bar i { display: block; height: 100%; background: var(--accent-primary); transform: scaleX(0); transform-origin: left; }
+.tour-card__bar i { display: block; height: 100%; background: var(--accent-primary); transform: scaleX(0); transform-origin: left; transition: transform .2s ease-out; }
 .tour-card__actions { display: flex; gap: 8px; justify-content: flex-end; }
 .tour-card__actions .btn-small { height: 34px; }
 .tour-card__actions .btn-primary { min-width: 76px; }
@@ -6521,6 +6521,8 @@ html[data-theme="dark"] .bd-rec__name { color: var(--accent-primary); }
 .wizard-actions > .field-error { flex-basis: 100%; order: -1; margin: 0 0 4px; }
 .pp-undo { margin: 10px 0 0; font-size: 0.875rem; color: var(--text-secondary); }
 .pp-undo .btn-text-sm { margin-left: 6px; }
+.wiz-undo { margin: 0 0 14px; font-size: 0.875rem; color: var(--text-secondary); }
+.wiz-undo .btn-text-sm { margin-left: 6px; }
 
 /* Scholarship autofill note in the theme's tint (readable in both themes) */
 .schol-autofill-note { background: var(--accent-tint); border: 1px solid var(--border-subtle); color: var(--accent-strong); font-size: 0.875rem; }
@@ -6531,12 +6533,88 @@ html[data-theme="dark"] .schol-autofill-note { color: var(--text-primary); }
 .tour-card .btn { padding-left: 10px; padding-right: 10px; }
 @media (max-width: 768px) { .tour-card { left: 16px; right: 16px; width: auto; } }
 
+/* ── One grade table: every place you enter grades (both advisors, University Checker, SSC and HSC)
+   has the same header, rows and 36px controls ── */
+:is(#history-grades-table, #al-history-grades-table, .grade-table) { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+:is(#history-grades-table, #al-history-grades-table, .grade-table) thead th {
+    text-align: left; padding: 8px 10px; font-size: 0.8125rem; font-weight: 500; color: var(--text-muted);
+    background: transparent; border: 0; border-bottom: 1px solid var(--border-color); border-radius: 0; width: auto;
+}
+:is(#history-grades-table, #al-history-grades-table, .grade-table) tbody td { padding: 8px 10px; border-bottom: 1px solid var(--border-subtle); }
+:is(#history-grades-table, #al-history-grades-table, .grade-table) th:nth-child(2) { width: 120px; }
+:is(#history-grades-table, #al-history-grades-table, .grade-table) th:nth-child(3) { width: 48px; }
+:is(#history-grades-table, #al-history-grades-table, .grade-table) :is(input, select) {
+    height: 36px; width: 100%; min-width: 96px; padding: 0 12px; font: inherit; font-size: 0.9375rem;
+    color: var(--text-primary); background-color: var(--bg-card);
+    border: 1px solid rgb(var(--ink-rgb) / 0.18); border-radius: var(--radius-sm);
+}
+:is(#history-grades-table, #al-history-grades-table, .grade-table) select {
+    appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 28px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2387918f' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 8px center; background-size: 16px;
+}
+:is(#history-grades-table, #al-history-grades-table, .grade-table) :is(input, select):focus-visible {
+    border-color: var(--accent-primary); box-shadow: 0 0 0 3px rgb(63 143 144 / 0.18); outline: none;
+}
+:is(#history-grades-table, #al-history-grades-table, .grade-table) input::placeholder { color: var(--text-muted); }
+#wizard-step-5 .advisor-results-container, #al-wizard-step-5 .advisor-results-container { margin-top: 0; }
+
+/* ── Paste a list of grades, above every grade table ── */
+.paste-grades { margin: 4px 0 10px; }
+.paste-grades__open { display: inline-flex; align-items: center; gap: 6px; }
+.paste-grades__open svg { width: 16px; height: 16px; }
+.paste-grades__panel { margin-top: 10px; padding: 14px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-card); }
+.paste-grades__panel textarea {
+    display: block; width: 100%; min-height: 112px; margin-top: 6px; padding: 10px 12px; resize: vertical;
+    font-family: var(--font-mono, monospace); font-size: 0.9375rem; line-height: 1.5;
+    color: var(--text-primary); background: var(--bg-card); border: 1px solid rgb(var(--ink-rgb) / 0.18); border-radius: var(--radius-sm);
+}
+.paste-grades__panel textarea:focus-visible { border-color: var(--accent-primary); box-shadow: 0 0 0 3px rgb(63 143 144 / 0.18); outline: none; }
+.paste-grades__note { margin: 8px 0 0; font-size: 0.875rem; color: var(--text-secondary); min-height: 1em; }
+.paste-grades__note:empty { display: none; }
+.paste-grades__actions { display: flex; gap: 8px; margin-top: 10px; }
+
+/* ── Scholarship cards: who, what it pays, when; the rest behind "Why it fits" ── */
+.schol-card { display: block; margin-bottom: 12px; }
+.schol-card .uni-card-header { display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; gap: 12px; }
+#notice-modal .page-help .help-tool__need span::after { content: ":"; }
+.schol-card .fit-badge { flex: none; }
+.schol-card__meta { margin: 2px 0 10px; font-size: 0.875rem; color: var(--text-secondary); }
+.schol-card__facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; margin: 0; }
+.schol-card__facts dt { font-size: 0.8125rem; color: var(--text-muted); }
+.schol-card__facts dd { margin: 2px 0 0; font-size: 0.9375rem; color: var(--text-primary); }
+.schol-card__why { margin-top: 10px; font-size: 0.9375rem; }
+.schol-card__why summary { cursor: pointer; color: var(--accent-strong, var(--accent-primary)); font-weight: 500; }
+.schol-card__why p { margin: 8px 0 0; color: var(--text-secondary); }
+.schol-card__why .scholarship-remind-btn { margin-top: 8px; }
+.schol-more-btn { grid-column: 1 / -1; justify-self: start; }
+@media (max-width: 520px) { .schol-card__facts { grid-template-columns: 1fr; } }
+
+/* ── O Level step 4: find box and "Show all" above the electives ── */
+.elective-tools { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; flex-wrap: wrap; }
+.elective-find { height: 36px; min-width: 220px; padding: 0 12px; font: inherit; font-size: 0.9375rem; color: var(--text-primary); background: var(--bg-card); border: 1px solid rgb(var(--ink-rgb) / 0.18); border-radius: var(--radius-sm); }
+.elective-find:focus-visible { border-color: var(--accent-primary); box-shadow: 0 0 0 3px rgb(63 143 144 / 0.18); outline: none; }
+#elective-subjects-list > label[hidden] { display: none !important; }
+
+/* ── University Checker: what the groups and UCAS points mean ── */
+.uc-explain { margin: 0 0 18px; padding: 12px 14px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 0.9375rem; }
+.uc-explain summary { cursor: pointer; font-weight: 500; color: var(--text-primary); }
+.uc-explain p { margin: 8px 0 0; color: var(--text-secondary); line-height: 1.55; }
+
 /* ── Notice dialog: a plain message, left-aligned, no icon tile ── */
 #notice-modal .modal-card { text-align: left !important; padding: 28px; }
 #notice-modal .modal-icon { display: none; }
 #notice-modal .modal-title { font-size: 1.25rem; font-weight: 500; margin: 0 32px 0 0; }
 #notice-modal .modal-sub { font-size: 0.9375rem; line-height: 1.55; }
-#notice-modal #notice-modal-ok-btn { margin-top: 20px; min-width: 96px; }
+#notice-modal #notice-modal-ok-btn { min-width: 96px; }
+#notice-modal .modal-card { max-width: 480px !important; }
+.notice-steps { margin: 12px 0 0; padding-left: 20px; font-size: 0.9375rem; line-height: 1.55; color: var(--text-secondary); }
+.notice-steps li + li { margin-top: 4px; }
+.notice-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+#notice-modal .page-help { display: block; white-space: normal; }
+#notice-modal .page-help p { margin: 0 0 10px; }
+#notice-modal .page-help .help-tool__need span { font-weight: 500; color: var(--text-primary); margin-right: 4px; }
+#notice-modal .page-help-extra { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-subtle); }
 .auth-page .pw-toggle { color: var(--text-secondary); }
 @media (max-width: 860px) {
     .modal-backdrop.auth-page { grid-template-columns: 1fr; }

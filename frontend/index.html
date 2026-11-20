@@ -33,7 +33,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7/css/flag-icons.min.css">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="/css/style.css?v=96">
+    <link rel="stylesheet" href="/css/style.css?v=99">
 </head>
 <body>
     <a class="skip-link" id="skip-to-content" href="#main-content">Skip to content</a>
@@ -483,7 +483,7 @@
                     <ul class="help-tools">
                         <li class="help-tool" id="help-dashboard">
                             <div class="help-tool__head"><button type="button" class="help-tool__name" data-help-open="dashboard">Subject Analytics</button></div>
-                            <p>How students did in each Cambridge O Level subject: grade spreads and pass rates, so you can see how hard a subject is.</p>
+                            <p>How students did in each Cambridge O Level and A Level subject: grade spreads and pass rates, so you can see how hard a subject is.</p>
                             <p class="help-tool__need"><span>You need</span> Nothing. Pick a subject.</p>
                         </li>
                         <li class="help-tool" id="help-advisor">
@@ -953,7 +953,7 @@
                     <h3 id="grade-dist-title">Grade distribution</h3>
                     <canvas id="grade-dist-chart" role="img" aria-label="Grade distribution chart"></canvas>
                     <p class="db-empty" id="db-empty" hidden>No results statistics for this subject yet. Try another subject, or check back after the next June series.</p>
-                    <p class="chart-source" id="grade-dist-source">Source: Cambridge International Education, <em>Cambridge O Level Results Statistics</em>. www.cambridgeinternational.org</p>
+                    <p class="chart-source" id="grade-dist-source">Source: Cambridge International Education, <em>Cambridge Results Statistics</em>. www.cambridgeinternational.org</p>
                 </div>
             </section>
 
@@ -965,13 +965,14 @@
                         <button type="button" class="step-indicator active" data-step="1">1. Your grades</button>
                         <button type="button" class="step-indicator" data-step="2">2. What you enjoy</button>
                         <button type="button" class="step-indicator" data-step="3">3. Where you're heading</button>
-                        <button type="button" class="step-indicator" data-step="4">4. Pick subjects</button>
+                        <button type="button" class="step-indicator" data-step="4">4. Your O Levels</button>
+                        <button type="button" class="step-indicator" data-step="5">5. Your results</button>
                     </div>
 
                     <!-- Step 1: Academic History -->
                     <div class="wizard-step active" id="wizard-step-1">
-                        <h3>Your grades so far</h3>
-                        <p class="step-description">Upload a photo or PDF of your latest school report to fill this in, or add your subjects by hand.</p>
+                        <h3>Your school grades so far</h3>
+                        <p class="step-description">The subjects and grades on your latest school report (class 7 or 8). Upload a photo or PDF of it to fill this in, or add them by hand.</p>
                         
                         <div class="upload-dropzone" id="transcript-dropzone">
                             <i data-lucide="upload-cloud" class="dropzone-icon"></i>
@@ -983,18 +984,18 @@
 
                         <div class="manual-input-area">
                             <div class="section-title">
-                                <h4>Your subjects and grades</h4>
+                                <h4>Your school grades</h4>
                                 <button type="button" class="btn btn-small" id="add-history-row-btn">
                                     <i data-lucide="plus"></i> Add subject
                                 </button>
                             </div>
                             <div class="history-table-container">
-                                <table id="history-grades-table">
+                                <table id="history-grades-table" class="grade-table">
                                     <thead>
                                         <tr>
                                             <th>Subject</th>
                                             <th>Grade</th>
-                                            <th>Action</th>
+                                            <th><span class="sr-only">Remove</span></th>
                                         </tr>
                                     </thead>
                                     <tbody id="history-grades-body">
@@ -1117,8 +1118,8 @@
 
                     <!-- Step 4: Subjects Draft -->
                     <div class="wizard-step" id="wizard-step-4">
-                        <h3>Pick your subjects</h3>
-                        <p class="step-description">Tick the subjects you plan to take (at least 3). Arrow checks them against your grades, interests and goal.</p>
+                        <h3>The O Levels you plan to take</h3>
+                        <p class="step-description">Tick at least 3. Subjects from your school grades are already ticked; change any you like. Arrow checks them against your grades, interests and goal.</p>
                         
                         <div class="subjects-selector-layout">
                             <div class="category-block">
@@ -1142,9 +1143,9 @@
                             </button>
                         </div>
                     </div>
-                </div>
 
-                <!-- ADVISOR RESULTS PANEL (Revealed after calculation) -->
+                    <!-- Step 5: the results, as the wizard's last step -->
+                    <div class="wizard-step" id="wizard-step-5">
                 <div class="advisor-results-container" id="advisor-results-panel">
                     <div class="section-title">
                         <h2>Your subject check</h2>
@@ -1215,7 +1216,7 @@
                                 </div>
                             </div>
 
-                            <!-- A-Level / IB Future Pathways Map -->
+                            <!-- What these subjects lead to (A Levels) -->
                             <div class="glass-card">
                                 <h3><i data-lucide="git-branch"></i> What these subjects lead to</h3>
                                 <div class="pathways-layout">
@@ -1245,6 +1246,12 @@
                         <p id="ai-explanation-text">...</p>
                     </div>
                 </div>
+                        <div class="wizard-actions">
+                            <button class="btn btn-secondary" onclick="prevWizardStep(4)"><i data-lucide="chevron-left"></i> Change subjects</button>
+                            <button type="button" class="btn btn-primary" data-next-tool="al">Plan your A Levels <i data-lucide="chevron-right"></i></button>
+                        </div>
+                    </div>
+                </div>
             </section>
 
             <!-- TAB: A LEVEL ADVISOR -->
@@ -1255,6 +1262,7 @@
                         <button type="button" class="step-indicator" data-step="2" id="al-step-ind-2">2. What you enjoy</button>
                         <button type="button" class="step-indicator" data-step="3" id="al-step-ind-3">3. Where you're heading</button>
                         <button type="button" class="step-indicator" data-step="4" id="al-step-ind-4">4. Pick A Levels</button>
+                        <button type="button" class="step-indicator" data-step="5" id="al-step-ind-5">5. Your results</button>
                     </div>
 
                     <!-- AL Step 1: Import O Level grades -->
@@ -1276,8 +1284,8 @@
                                 </button>
                             </div>
                             <div class="history-table-container">
-                                <table id="al-history-grades-table">
-                                    <thead><tr><th>Subject</th><th>O Level Grade</th><th>Action</th></tr></thead>
+                                <table id="al-history-grades-table" class="grade-table">
+                                    <thead><tr><th>Subject</th><th>Grade</th><th><span class="sr-only">Remove</span></th></tr></thead>
                                     <tbody id="al-history-grades-body"></tbody>
                                 </table>
                             </div>
@@ -1377,13 +1385,13 @@
                         <div class="wizard-actions">
                             <button class="btn btn-secondary" onclick="prevAlStep(3)"><i data-lucide="chevron-left"></i> Back</button>
                             <button class="btn btn-primary" id="al-generate-btn">
-                                <span>Generate A Level report</span>
+                                <span>Check my A Levels</span>
                             </button>
                         </div>
                     </div>
-                </div>
 
-                <!-- A LEVEL RESULTS PANEL -->
+                    <!-- AL Step 5: the results -->
+                    <div class="wizard-step" id="al-wizard-step-5">
                 <div class="advisor-results-container" id="al-advisor-results-panel">
                     <div class="section-title">
                         <h2>A Level selection report</h2>
@@ -1473,6 +1481,12 @@
                             <h3>Advisor rationale</h3>
                         </div>
                         <p id="al-ai-explanation-text">...</p>
+                    </div>
+                </div>
+                        <div class="wizard-actions">
+                            <button class="btn btn-secondary" onclick="prevAlStep(4)"><i data-lucide="chevron-left"></i> Change subjects</button>
+                            <button type="button" class="btn btn-primary" data-next-tool="uc">Check universities <i data-lucide="chevron-right"></i></button>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -1909,7 +1923,7 @@
                             </div>
                             </div>
                         <div class="bd-grade-table-wrap">
-                            <table class="bd-grade-table">
+                            <table class="bd-grade-table grade-table">
                                 <thead><tr><th>Subject</th><th>Grade</th></tr></thead>
                                 <tbody id="ssc-grade-body"></tbody>
                             </table>
@@ -1978,7 +1992,7 @@
                             </div>
                             </div>
                         <div class="bd-grade-table-wrap">
-                            <table class="bd-grade-table">
+                            <table class="bd-grade-table grade-table">
                                 <thead><tr><th>Subject</th><th>Grade</th></tr></thead>
                                 <tbody id="jsc-grade-body"></tbody>
                             </table>
@@ -2261,12 +2275,12 @@
                             <button type="button" class="btn btn-small" id="uc-add-row-btn"><i data-lucide="plus"></i> Add subject</button>
                         </div>
                         <div class="history-table-wrap">
-                            <table class="history-table">
+                            <table class="history-table grade-table">
                                 <thead>
                                     <tr>
-                                        <th style="width:55%">Subject</th>
-                                        <th style="width:30%">Grade</th>
-                                        <th style="width:15%"></th>
+                                        <th>Subject</th>
+                                        <th>Grade</th>
+                                        <th><span class="sr-only">Remove</span></th>
                                     </tr>
                                 </thead>
                                 <tbody id="uc-grades-body"></tbody>
@@ -2417,7 +2431,7 @@
                         <h3>Your HSC grades</h3>
                         <p class="step-description">Choose a grade for each subject. Saved grades are filled in for you.</p>
                         <div class="bd-grade-table-wrap">
-                                <table class="bd-grade-table">
+                                <table class="bd-grade-table grade-table">
                                     <thead><tr><th>Subject</th><th>Grade</th></tr></thead>
                                     <tbody id="uc-hsc-grade-body"></tbody>
                                 </table>
@@ -2848,8 +2862,8 @@
                             <select id="weakness-subject-select" class="styled-select" style="width:100%"></select>
                         </div>
 
-                        <div id="weakness-empty-state" style="display:none">
-                            <p style="color:var(--text-secondary);padding:20px 0">Take a few mock or topical tests first so Arrow can learn your weak spots.</p>
+                        <div id="weakness-empty-state" role="status" hidden>
+                            <p style="color:var(--text-secondary);padding:20px 0 0">No tests taken; <a href="/test-yourself/topical" id="weakness-take-test-link">take a test</a> to find your weaknesses.</p>
                         </div>
 
                         <div id="weakness-topics-wrap" style="display:none;margin-top:16px">
@@ -3040,7 +3054,10 @@
             <div class="modal-icon" id="notice-modal-icon"><i data-lucide="alert-triangle" style="width:22px;height:22px"></i></div>
             <h3 class="modal-title" id="notice-modal-title">Notice</h3>
             <p class="modal-sub" id="notice-modal-message" style="white-space:pre-line;margin-top:6px"></p>
-            <button class="btn btn-primary" id="notice-modal-ok-btn" style="margin-top:20px">OK</button>
+            <ul class="notice-steps" id="notice-modal-steps" hidden></ul>
+            <div class="notice-actions" id="notice-modal-actions">
+                <button class="btn btn-primary" id="notice-modal-ok-btn">OK</button>
+            </div>
         </div>
     </div>
 
@@ -3068,6 +3085,6 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=118"></script>
+    <script src="/js/app.js?v=121"></script>
 </body>
 </html>

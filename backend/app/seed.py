@@ -956,13 +956,13 @@ def seed_database():
             pathways = [
                 {"career_track":"Engineering","destination_country":"UK",
                  "required_o_levels":json.dumps(["4024","5054","5070"]),
-                 "locked_a_levels":json.dumps(["A-Level Physics","A-Level Mathematics"])},
+                 "locked_a_levels":json.dumps(["A Level Physics","A Level Mathematics"])},
                 {"career_track":"Medicine","destination_country":"Global",
                  "required_o_levels":json.dumps(["5070","5090","5054"]),
-                 "locked_a_levels":json.dumps(["A-Level Biology","A-Level Chemistry"])},
+                 "locked_a_levels":json.dumps(["A Level Biology","A Level Chemistry"])},
                 {"career_track":"Business","destination_country":"Bangladesh",
                  "required_o_levels":json.dumps(["1123","4024","2281"]),
-                 "locked_a_levels":json.dumps(["A-Level Economics","A-Level Business"])},
+                 "locked_a_levels":json.dumps(["A Level Economics","A Level Business"])},
             ]
             for pw in pathways:
                 db.add(UniversityPathway(**pw))
