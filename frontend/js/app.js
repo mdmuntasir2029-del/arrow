@@ -881,6 +881,43 @@ document.querySelector('.sidebar .nav-menu')?.addEventListener('scroll', _hideNa
 // ── Phones: the sidebar footer (account, Help, dark mode) opens from the menu button as a sheet ──
 const _sidebarScrim = Object.assign(document.createElement('div'), { className: 'sidebar-scrim', hidden: true });
 document.body.appendChild(_sidebarScrim);
+// ── Heading outline: every tool page's title is the h1, and its cards and steps are written as h3 (h4, h5 below
+// them) for their look. Screen readers navigate by level, so each heading is given the level it really has in the
+// page: never more than one below the heading before it. Tags (and so the look) stay as they are.
+function _fixHeadingOutline() {
+    const main = document.querySelector('.main-content');
+    if (!main) return;
+    let prev = 1;   // the page title
+    main.querySelectorAll('.tab-section.active h1, .tab-section.active h2, .tab-section.active h3, .tab-section.active h4, .tab-section.active h5, .tab-section.active h6').forEach(h => {
+        if (!h.getClientRects().length) return;   // hidden steps and panels don't count
+        const tag = Number(h.tagName[1]);
+        const level = Math.min(tag, prev + 1);
+        if (level !== tag) h.setAttribute('aria-level', String(level)); else h.removeAttribute('aria-level');
+        prev = level;
+    });
+}
+let _outlineQueued = false;
+new MutationObserver(() => {
+    if (_outlineQueued) return;
+    _outlineQueued = true;
+    requestAnimationFrame(() => { _outlineQueued = false; _fixHeadingOutline(); });
+}).observe(document.querySelector('.main-content') || document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+
+// ── Phones: the chat button steps aside while a step's buttons (Next, Back, Check…) are on screen, so it never
+// covers them; it comes back as soon as they scroll away. ──
+(function () {
+    const fab = document.getElementById('chat-fab');
+    if (!fab || !('IntersectionObserver' in window)) return;
+    const showing = new Set();
+    const io = new IntersectionObserver(entries => {
+        entries.forEach(en => en.isIntersecting ? showing.add(en.target) : showing.delete(en.target));
+        document.body.classList.toggle('fab-yield', [...showing].some(el => el.offsetParent));
+    }, { rootMargin: '0px 0px -0px 0px', threshold: 0 });
+    const watch = () => document.querySelectorAll('.wizard-actions, .diagnostic-actions, .paste-grades__actions').forEach(el => io.observe(el));
+    watch();
+    new MutationObserver(watch).observe(document.querySelector('.main-content') || document.body, { childList: true, subtree: true });
+})();
+
 function _sidebarSheet(open) {
     const footer = document.getElementById('sidebar-footer'), btn = document.getElementById('sidebar-more-btn');
     if (!footer || !btn) return;

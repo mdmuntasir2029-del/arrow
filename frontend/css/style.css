@@ -5655,6 +5655,13 @@ html[data-theme="dark"] .schol-autofill-note { color: var(--text-primary); }
     .sidebar .nav-menu.is-scrolled-end { -webkit-mask-image: none; mask-image: none; }
 }
 
+/* ── Round 16 ── */
+/* Phones: the chat button gets out of the way of a step's buttons (see app.js); never while the chat is open */
+@media (max-width: 768px) {
+    #chat-fab { transition: opacity .15s ease, transform .15s ease; }
+    body.fab-yield #chat-fab[aria-expanded="false"] { opacity: 0; transform: scale(.9); pointer-events: none; }
+}
+
 /* ── Notice dialog: a plain message, left-aligned, no icon tile ── */
 #notice-modal .modal-card { text-align: left !important; padding: 28px; }
 #notice-modal .modal-icon { display: none; }
