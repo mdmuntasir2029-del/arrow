@@ -81,7 +81,7 @@ const ARROW_CHART_COLORS = ['#3f8f90', '#b45309', '#9d174d', '#3c5f7d', '#6b21a8
 
 async function _downloadElementAsImage(element, filename) {
     if (typeof html2canvas === 'undefined') {
-        showNoticeModal('Image export is temporarily unavailable — please try again in a moment.', 'Download Failed');
+        showNoticeModal('Image export is temporarily unavailable — please try again in a moment.', 'Download failed');
         return;
     }
     const canvas = await html2canvas(element, {
@@ -168,7 +168,7 @@ async function _downloadAdvisorImage(result) {
     new Chart(document.getElementById('dl-stress-chart'), {
         type: 'pie',
         data: {
-            labels: ['Practical', 'Reading/Writing', 'Content Density'],
+            labels: ['Practical', 'Reading and writing', 'Amount of content'],
             datasets: [{
                 data: [result.stress_breakdown.practical_workload, result.stress_breakdown.reading_writing_load, result.stress_breakdown.content_density],
                 backgroundColor: ARROW_CHART_COLORS,
@@ -249,7 +249,7 @@ function _showDownloadButton(containerId, kind, result) {
             else if (kind === 'mock_result') await _downloadMockImage(result);
         } catch (err) {
             console.error('Image download failed', err);
-            showNoticeModal('Could not generate the image. Please try again.', 'Download Failed');
+            showNoticeModal('Could not generate the image. Please try again.', 'Download failed');
         } finally {
             btn.disabled = false;
             btn.innerHTML = original;
@@ -314,7 +314,7 @@ function _renderSharedRecommendation(el, p) {
     new Chart(document.getElementById('shared-stress-chart'), {
         type: 'pie',
         data: {
-            labels: ['Practical Workload', 'Reading/Writing Load', 'Content Density'],
+            labels: ['Practical work', 'Reading and writing', 'Amount of content'],
             datasets: [{
                 data: [p.stress_breakdown.practical_workload, p.stress_breakdown.reading_writing_load, p.stress_breakdown.content_density],
                 backgroundColor: ['#3f8f90', '#f59e0b', '#ec4899'],
@@ -1287,7 +1287,7 @@ function clearFieldError(anchor) {
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
 function _rejectIfTooLarge(file) {
     if (file && file.size > MAX_UPLOAD_BYTES) {
-        showNoticeModal('File must be no higher than 10 MB.', 'File Too Large');
+        showNoticeModal('File must be no higher than 10 MB.', 'File too large');
         return true;
     }
     return false;
@@ -2223,9 +2223,9 @@ function showSubjectDetail(code) {
         subj.description || 'No overview is available for this subject yet.';
 
     const metrics = [
-        { label: 'Practical Workload', value: subj.practical_workload },
-        { label: 'Reading / Writing Load', value: subj.reading_writing_load },
-        { label: 'Content Density', value: subj.content_density },
+        { label: 'Practical work', value: subj.practical_workload },
+        { label: 'Reading and writing', value: subj.reading_writing_load },
+        { label: 'Amount of content', value: subj.content_density },
     ];
     document.getElementById('subj-detail-metrics').innerHTML = metrics.map(m => `
         <div class="nat-row">
@@ -2479,7 +2479,7 @@ sliderMap.forEach(({ slider, display }) => {
 // ============================================================
 document.getElementById('generate-recommendation-btn').addEventListener('click', async () => {
     const btn = document.getElementById('generate-recommendation-btn');
-    btn.innerHTML = '<span class="loader"></span> Computing...';
+    btn.innerHTML = '<span class="loader"></span> Checking…';
     btn.disabled = true;
 
     // Collect history
@@ -3760,7 +3760,7 @@ document.getElementById('generate-notes-quiz-btn').addEventListener('click', asy
     const subjectHint = document.getElementById('notes-subject-input').value;
     const count = document.getElementById('notes-count-select').value;
 
-    btn.innerHTML = '<span class="loader"></span> Generating Questions…';
+    btn.innerHTML = '<span class="loader"></span> Writing your questions…';
     btn.disabled = true;
     lucide.createIcons();
 
@@ -3922,7 +3922,7 @@ document.getElementById('notes-quiz-block').addEventListener('click', async e =>
                 <p class="notes-verdict-text">${_esc(result.feedback)}</p>`;
             feedbackEl.style.display = '';
             if (expEl) expEl.style.display = '';
-            checkBtn.textContent = 'Answer Checked';
+            checkBtn.textContent = 'Answer checked';
             q.studentAnswer = studentAnswer;
             q.verdict = result.verdict;
             q.feedback = result.feedback;
@@ -4081,7 +4081,7 @@ async function handleAlTranscriptFile(file) {
 // ── Generate AL recommendation ──
 document.getElementById('al-generate-btn').addEventListener('click', async () => {
     const btn = document.getElementById('al-generate-btn');
-    btn.innerHTML = '<span class="loader"></span> Computing...';
+    btn.innerHTML = '<span class="loader"></span> Checking…';
     btn.disabled = true;
 
     // Collect O Level history
@@ -4099,7 +4099,7 @@ document.getElementById('al-generate-btn').addEventListener('click', async () =>
 
     if (selectedSubjects.length < 2) {
         showFieldError(btn, 'Pick at least 2 A Level subjects.');
-        btn.innerHTML = '<span>Generate A Level report</span>';
+        btn.innerHTML = '<span>Check my A Levels</span>';
         btn.disabled = false;
         lucide.createIcons();
         return;
@@ -4128,7 +4128,7 @@ document.getElementById('al-generate-btn').addEventListener('click', async () =>
     saveAcademicProfile(history, payload.career_track, payload.destination_country, 'A Level Advisor');
     persistAcademicProfile('O', _historyRowsToRecords('al-history-grades-body', 'O'));
 
-    btn.innerHTML = '<span>Generate A Level report</span>';
+    btn.innerHTML = '<span>Check my A Levels</span>';
     btn.disabled = false;
     lucide.createIcons();
 });
@@ -4890,11 +4890,11 @@ async function _handleScholarshipRemindClick(btn) {
         } else {
             btn.disabled = false;
             const data = await res.json().catch(() => ({}));
-            showNoticeModal(data.detail || 'Could not set a reminder.', 'Reminder Failed');
+            showNoticeModal(data.detail || 'Could not set a reminder.', 'Reminder failed');
         }
     } catch {
         btn.disabled = false;
-        showNoticeModal('Network error — please try again.', 'Reminder Failed');
+        showNoticeModal('Network error — please try again.', 'Reminder failed');
     }
 }
 
@@ -5096,7 +5096,7 @@ document.getElementById('mock-start-btn').addEventListener('click', async () => 
     lucide.createIcons();
 
     if (!result) { showNoticeModal("Arrow couldn't start the mock test. Try again in a minute.", "Couldn't start the test"); return; }
-    _beginTestSession(result, 'mock', 'Mock Test');
+    _beginTestSession(result, 'mock', 'Mock paper');
 });
 
 // ---- "Topical Training" mode: left chapter/topic tree + one-question-at-a-time flashcards ----
@@ -5392,7 +5392,7 @@ document.getElementById('weakness-generate-btn').addEventListener('click', async
 
     btn.disabled = true;
     const originalHtml = btn.innerHTML;
-    btn.innerHTML = '<span class="loader"></span><span>Generating your questions…</span>';
+    btn.innerHTML = '<span class="loader"></span><span>Writing your questions…</span>';
 
     const result = await apiFetch('/api/mocktests/weakness-test', {
         method: 'POST',
@@ -5403,8 +5403,8 @@ document.getElementById('weakness-generate-btn').addEventListener('click', async
     btn.innerHTML = originalHtml;
     lucide.createIcons();
 
-    if (!result) { showNoticeModal("Arrow couldn't build a weakness test. Try again in a minute.", "Couldn't build the test"); return; }
-    _beginTestSession(result, 'weakness', 'Weakness Practice');
+    if (!result) { showNoticeModal("Arrow couldn't build a weak-topic test. Try again in a minute.", "Couldn't build the test"); return; }
+    _beginTestSession(result, 'weakness', 'Weak-topic test');
 });
 
 document.getElementById('weakness-take-test-link').addEventListener('click', e => {
@@ -5468,7 +5468,7 @@ async function _submitMockTest() {
 
     const btn = document.getElementById('mock-submit-btn');
     btn.disabled = true;
-    btn.innerHTML = '<span class="loader"></span><span>Grading…</span>';
+    btn.innerHTML = '<span class="loader"></span><span>Marking…</span>';
 
     const answers = {};
     _mockTestState.questions.forEach(q => {
@@ -7317,7 +7317,7 @@ document.getElementById('profile-grades-download-btn').addEventListener('click',
         await _downloadGradesOverviewImage(_gradesOverviewData);
     } catch (err) {
         console.error('Grades overview download failed', err);
-        showNoticeModal('Could not generate the image. Please try again.', 'Download Failed');
+        showNoticeModal('Could not generate the image. Please try again.', 'Download failed');
     } finally {
         btn.disabled = false;
         btn.innerHTML = original;
