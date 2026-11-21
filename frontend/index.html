@@ -33,7 +33,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7/css/flag-icons.min.css">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="/css/style.css?v=104">
+    <link rel="stylesheet" href="/css/style.css?v=105">
 </head>
 <body>
     <a class="skip-link" id="skip-to-content" href="#main-content">Skip to content</a>
@@ -1801,19 +1801,22 @@
                                 <div class="pp-chips" id="pp-b-years"></div>
                             </details>
                         </fieldset>
-                        <p class="pp-filter-note">Leave sessions, papers and variants unticked to see them all. Tick some to narrow the list.</p>
-                        <fieldset class="pp-filter">
-                            <legend class="form-label">Sessions</legend>
-                            <div class="pp-chips" id="pp-b-sessions"></div>
-                        </fieldset>
-                        <fieldset class="pp-filter">
-                            <legend class="form-label">Papers</legend>
-                            <div class="pp-chips" id="pp-b-papers"></div>
-                        </fieldset>
-                        <fieldset class="pp-filter">
-                            <legend class="form-label">Variants</legend>
-                            <div class="pp-chips" id="pp-b-variants"></div>
-                        </fieldset>
+                        <details class="pp-narrow">
+                            <summary>Narrow down by session, paper or variant</summary>
+                            <p class="pp-filter-note">Leave these unticked to see every session, paper and variant.</p>
+                            <fieldset class="pp-filter">
+                                <legend class="form-label">Sessions</legend>
+                                <div class="pp-chips" id="pp-b-sessions"></div>
+                            </fieldset>
+                            <fieldset class="pp-filter">
+                                <legend class="form-label">Papers</legend>
+                                <div class="pp-chips" id="pp-b-papers"></div>
+                            </fieldset>
+                            <fieldset class="pp-filter">
+                                <legend class="form-label">Variants</legend>
+                                <div class="pp-chips" id="pp-b-variants"></div>
+                            </fieldset>
+                        </details>
                         <button class="btn btn-primary" id="pp-browse-btn"><i data-lucide="list-checks"></i>&nbsp;Show papers</button>
                         <p class="pp-error" id="pp-browse-error" role="alert"></p>
                     </div>
@@ -2356,11 +2359,11 @@
                         </div>
                         <div class="guide-strength-row">
                             <div class="strength-block">
-                                <h5>Strong subjects</h5>
+                                <h5>Your grades</h5>
                                 <ul id="uc-strong-list"></ul>
                             </div>
                             <div class="strength-block">
-                                <h5>Areas to develop</h5>
+                                <h5>What would open more</h5>
                                 <ul id="uc-weak-list"></ul>
                             </div>
                         </div>
@@ -3075,6 +3078,6 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=128"></script>
+    <script src="/js/app.js?v=129"></script>
 </body>
 </html>

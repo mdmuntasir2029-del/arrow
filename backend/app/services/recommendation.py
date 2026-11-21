@@ -3233,7 +3233,9 @@ def get_recommendations_workflow(request: RecommendationRequest, db: Session) ->
     uni_guide = build_university_guide(request, db) if request.level == "A" and has_al_grades else None
 
     names = [s.name for s in selected_subjects]
-    explanation = (f"The {request.level} Level subjects you chose ({', '.join(names)}) fit your {request.career_track} plan "
+    plan = ("a general plan, with no particular degree chosen," if request.career_track.lower().startswith("general")
+            else f"your {request.career_track} plan")
+    explanation = (f"The {request.level} Level subjects you chose ({', '.join(names)}) fit {plan} "
                    f"at {compat:.0f}%. ")
     if level_str in ("High", "Critical"):
         explanation += (f"The workload is {stress_val:.1f} out of 10, on the heavy side, so a steady revision plan "
@@ -3241,7 +3243,7 @@ def get_recommendations_workflow(request: RecommendationRequest, db: Session) ->
     else:
         explanation += "Your workload has a healthy balance of practical and written components."
     if not equiv.is_eligible:
-        explanation += f" Note: This combination does not fully satisfy {equiv.country} equivalence requirements."
+        explanation += " Equivalence needs a little more; the Equivalence card says what."
 
     return RecommendationResponse(
         compatibility_score=round(compat, 1),

@@ -5662,6 +5662,37 @@ html[data-theme="dark"] .schol-autofill-note { color: var(--text-primary); }
     body.fab-yield #chat-fab[aria-expanded="false"] { opacity: 0; transform: scale(.9); pointer-events: none; }
 }
 
+/* ── Round 20 ── */
+/* University Checker: every entered grade listed, and what would open more */
+.uc-grade { font-family: var(--font-mono); color: var(--text-secondary); margin-left: 4px; }
+#uc-weak-list li strong { font-weight: 500; color: var(--text-primary); }
+/* Advisor results: fit is shown once, by the gauge; the badge beside the heading goes */
+#score-badge, #al-score-badge { display: none; }
+.results-left-pane .explanation-banner { margin-top: 0; }
+/* Phones: University Checker's two exams stack; the step bar reads "Step 2 of 5: Your grades" */
+.step-of { display: none; }
+@media (max-width: 560px) { .uc-curric-pills { grid-template-columns: 1fr; } }
+@media (max-width: 600px) {
+    .wizard-steps-header .step-indicator.active .step-of { display: inline; }
+    .wizard-steps-header .step-indicator.active .step-num { display: none; }
+}
+/* Scripted: a short example fills the results panel until there's a result, and Mark stays in reach */
+#diagnostic-placeholder { min-height: 0; padding: 28px 8px 8px; }
+.diag-example { width: 100%; margin-top: 20px; text-align: left; opacity: .85; }
+.diag-example__label { font-size: 0.8125rem; color: var(--text-muted); margin: 0 0 8px; }
+/* The optional mark-scheme box is compact, so the Mark button sits on the first screen at 1440x900 */
+#diag-mark-scheme-dropzone { min-height: 0; padding: 14px 16px; flex-direction: row; gap: 10px; justify-content: center; }
+#diag-mark-scheme-dropzone .dropzone-icon { width: 20px; height: 20px; margin: 0; }
+#diag-mark-scheme-dropzone p { margin: 0; }
+/* Past Papers browse: the finer filters fold away */
+.pp-narrow { margin: 4px 0 16px; }
+.pp-narrow > summary { cursor: pointer; font-weight: 500; color: var(--text-primary); padding: 6px 0; }
+.pp-narrow[open] > summary { margin-bottom: 8px; }
+/* Advisor subject cards: the Cambridge syllabus link shows on hover or keyboard focus, not on all 27 cards at once */
+.checkbox-grid .cambridge-syllabus-link { opacity: 0; transition: opacity .15s; }
+.checkbox-grid label:hover .cambridge-syllabus-link, .checkbox-grid .cambridge-syllabus-link:focus-visible { opacity: 1; }
+@media (hover: none) { .checkbox-grid .cambridge-syllabus-link { opacity: 1; } }
+
 /* ── Notice dialog: a plain message, left-aligned, no icon tile ── */
 #notice-modal .modal-card { text-align: left !important; padding: 28px; }
 #notice-modal .modal-icon { display: none; }

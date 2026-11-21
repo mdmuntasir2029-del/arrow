@@ -346,8 +346,11 @@ Four steps, shown in the bar at the top (click a finished step to go back to it)
    General/Undecided) and a **target country** (the United Kingdom to start with); you can also name one
    university. **HSC:** your HSC grades.
 4. **Your universities:** press **Check universities** to see them, grouped as *Safety*, *Match*, *Below their
-   grades* and *Missing a subject*. A short summary says how many fall in each group and your UCAS points; when
-   none takes your grades as they stand, it says so and offers **Change country or subject area**. A requirement
+   grades* and *Missing a subject*. **Your grades** lists every grade you entered; **What would open more** lists
+   the subjects and grades these universities ask for that you don't have yet, with how many ask for each. A short
+   summary says how many fall in each group; when none takes your grades as they stand, it names the nearest way
+   in (for example "All 6 ask for A Level Computer Science… Taking it, or a foundation year, would open them") and
+   offers **Change country or subject area**. A requirement
    every university in a group shares is said once above the group; otherwise each card says what you'd need in
    plain words, and **Why** shows the detail. **Find scholarships** is the next step.
 

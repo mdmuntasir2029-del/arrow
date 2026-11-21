@@ -918,6 +918,37 @@ new MutationObserver(() => {
     new MutationObserver(watch).observe(document.querySelector('.main-content') || document.body, { childList: true, subtree: true });
 })();
 
+// Advisor results: "Why Arrow says this" sits under Workload, filling the left column instead of trailing the page.
+['advisor-results-panel', 'al-advisor-results-panel'].forEach(id => {
+    const panel = document.getElementById(id);
+    const banner = panel?.querySelector(':scope > .explanation-banner');
+    const left = panel?.querySelector('.results-left-pane');
+    if (banner && left) left.appendChild(banner);
+});
+
+// On a touch screen there's nothing to drop: upload boxes offer the camera instead.
+if (window.matchMedia('(pointer: coarse)').matches) {
+    document.querySelectorAll('.upload-dropzone p, .diag-ms-drop p').forEach(p => {
+        p.innerHTML = p.innerHTML.replace(/^Drop a photo or PDF here, or/, 'Take a photo or').replace(/^Drop the mark scheme here, or/, 'Add the mark scheme: take a photo or');
+    });
+}
+
+// Scripted: until there's a result, the results panel shows a short example of a report instead of an empty box.
+document.addEventListener('DOMContentLoaded', () => {
+    const ph = document.getElementById('diagnostic-placeholder');
+    if (!ph || typeof renderStructuredQuiz !== 'function') return;
+    const ex = document.createElement('div');
+    ex.className = 'diag-example';
+    ex.innerHTML = '<p class="diag-example__label">Example of a marked answer</p><div id="diag-example-report"></div>';
+    ph.appendChild(ex);
+    const rep = document.getElementById('diag-example-report');
+    renderStructuredQuiz(_SCRIPTED_SAMPLE.slice(0, 1), rep, 'example');
+    // Only the marked question: no score block, no working buttons, no "ask" link. It's a picture, so it's inert.
+    rep.querySelectorAll(':scope > :not(.structured-card), .mcq-ask-row, .remediation-box').forEach(el => (el.closest('.eval-section') || el).remove());
+    ex.inert = true;
+    ex.setAttribute('aria-label', 'Example of a marked answer');
+});
+
 function _sidebarSheet(open) {
     const footer = document.getElementById('sidebar-footer'), btn = document.getElementById('sidebar-more-btn');
     if (!footer || !btn) return;
@@ -1775,7 +1806,8 @@ function _stepLabel(si, text) {
     const t = String(text || si.textContent).trim();
     const m = t.match(/^(\d+)\.\s*(.*)$/);
     si.setAttribute('aria-label', t);
-    si.innerHTML = m ? `<span class="step-num">${m[1]}.</span> <span class="step-name">${_esc(m[2])}</span>` : _esc(t);
+    const total = si.parentElement?.querySelectorAll('.step-indicator').length || 0;
+    si.innerHTML = m ? `<span class="step-of">Step ${m[1]} of ${total}: </span><span class="step-num">${m[1]}.</span> <span class="step-name">${_esc(m[2])}</span>` : _esc(t);
 }
 document.querySelectorAll('.step-indicator').forEach(si => _stepLabel(si));
 
@@ -2714,21 +2746,6 @@ function _equivHtml(eq) {
         </div>
         ${missing.length ? `<p class="equiv-add">To qualify, add:</p><ul class="missing-list">${missing.map(m => `<li>${_esc(m)}</li>`).join('')}</ul>` : ''}`;
 }
-// A subject in both lists ("Physics (A)" strong, "Physics (A — top options ask for A*)" to develop) is shown once,
-// in the strong list, with the note beside it.
-function _mergeStrongWeak(strong, weak) {
-    const key = t => String(t).split(' (')[0].trim().toLowerCase();
-    const notes = {};
-    const strongKeys = new Set((strong || []).map(key));
-    const rest = (weak || []).filter(w => {
-        if (!strongKeys.has(key(w))) return true;
-        const m = String(w).match(/top options ask for ([^)]+)\)/);
-        if (m) notes[key(w)] = `top choices ask for ${m[1]}`;
-        return false;
-    });
-    return { strong: (strong || []).map(s => notes[key(s)] ? `${s}; ${notes[key(s)]}` : s), weak: rest };
-}
-
 // "A-Level Physics (9702)" from older saved results reads "A Level Physics".
 function _levelWords(t) { return String(t || '').replace(/\b([AO])-Level\b/g, '$1 Level').replace(/^(A Level [A-Za-z ]+?) \(\d{4}\)$/, '$1'); }
 
@@ -2741,10 +2758,31 @@ function _alertsHeading(container, alerts) {
 
 const _WORKLOAD_WORDS = { Low: 'Light', Medium: 'Moderate', High: 'Demanding', Critical: 'Heavy' };
 function _workloadLabel(level) { return _WORKLOAD_WORDS[level] || level || ''; }
-function _fitWords(score) {
+// The fit line says what the result actually contains: it only points at "Subjects you may also need" when that
+// card lists something.
+function _fitWords(score, hasNotes) {
     if (score >= 75) return ['badge badge-success', 'A strong fit for the path you chose.'];
-    if (score >= 50) return ['badge badge-info', 'A reasonable fit. The notes below show what would make it stronger.'];
-    return ['badge badge-warning', 'A weaker fit for this path. The notes below show what would help.'];
+    if (score >= 50) return ['badge badge-info', hasNotes
+        ? 'A reasonable fit. "Subjects you may also need" lists what would make it stronger.'
+        : 'A reasonable fit for the path you chose.'];
+    return ['badge badge-warning', hasNotes
+        ? 'A weaker fit for this path. "Subjects you may also need" lists what would help.'
+        : 'A weaker fit for this path. A different mix of subjects may suit it better.'];
+}
+const _hasAlertNotes = alerts => (alerts || []).some(a => a.rule_type !== 'success');
+
+// "Open to you" starts with what the chosen career needs, so the first item is the useful one.
+const _CAREER_FIRST = {
+    Engineering: ['Mathematics', 'Further Mathematics', 'Physics', 'Chemistry', 'Engineering'],
+    Medicine: ['Biology', 'Chemistry', 'Medicine', 'Physics', 'Mathematics'],
+    'Computer Science': ['Computer Science', 'Mathematics', 'Further Mathematics', 'Physics'],
+    Business: ['Economics', 'Accounting', 'Business', 'Mathematics'],
+    Law: ['English', 'Law', 'History', 'Economics'],
+};
+function _sortForCareer(items, career, nameOf = x => x) {
+    const keys = _CAREER_FIRST[career] || [];
+    const rank = x => { const i = keys.findIndex(k => nameOf(x).includes(k)); return i === -1 ? keys.length + (/General Studies/.test(nameOf(x)) ? 1 : 0) : i; };
+    return [...items].sort((a, b) => rank(a) - rank(b));
 }
 
 // ============================================================
@@ -2763,7 +2801,7 @@ function renderRecommendationResults(result) {
     document.getElementById('circle-progress').setAttribute('stroke-dasharray', `${score}, 100`);
     document.getElementById('circle-progress').style.stroke = gaugeColor;
     document.getElementById('score-badge').textContent = `Fit: ${score.toFixed(0)}%`;
-    const [fitClass, fitText] = _fitWords(score);
+    const [fitClass, fitText] = _fitWords(score, _hasAlertNotes(result.prerequisite_alerts));
     document.getElementById('score-badge').className = fitClass;
     document.getElementById('compatibility-description').textContent = fitText;
 
@@ -2806,7 +2844,7 @@ function renderRecommendationResults(result) {
     unlockedList.innerHTML = '';
     lockedList.innerHTML = '';
 
-    result.pathways_map.unlocked_a_levels.forEach(al => {
+    _sortForCareer(result.pathways_map.unlocked_a_levels, document.getElementById('adv-career')?.value).forEach(al => {
         const li = document.createElement('li');
         li.textContent = _levelWords(al);
         unlockedList.appendChild(li);
@@ -4255,7 +4293,7 @@ function renderAlResults(result) {
     document.getElementById('al-circle-progress').setAttribute('stroke-dasharray', `${score}, 100`);
     document.getElementById('al-circle-progress').style.stroke = alGaugeColor;
     document.getElementById('al-score-badge').textContent = `Fit: ${score.toFixed(0)}%`;
-    const [alFitClass, alFitText] = _fitWords(score);
+    const [alFitClass, alFitText] = _fitWords(score, _hasAlertNotes(result.prerequisite_alerts));
     document.getElementById('al-score-badge').className = alFitClass;
     document.getElementById('al-compatibility-description').textContent = alFitText;
 
@@ -4290,7 +4328,7 @@ function renderAlResults(result) {
     const ul = document.getElementById('al-unlocked-pathways-list');
     const ll = document.getElementById('al-locked-pathways-list');
     ul.innerHTML = ''; ll.innerHTML = '';
-    result.pathways_map.unlocked_a_levels.forEach(r => { const li = document.createElement('li'); li.textContent = _levelWords(r); ul.appendChild(li); });
+    _sortForCareer(result.pathways_map.unlocked_a_levels, document.getElementById('al-adv-career')?.value).forEach(r => { const li = document.createElement('li'); li.textContent = _levelWords(r); ul.appendChild(li); });
     result.pathways_map.locked_a_levels.forEach(r  => { const li = document.createElement('li'); li.innerHTML = `${_esc(_levelWords(r.a_level))}<span class="reason">${_esc(_plainCodes(r.reason))}</span>`; ll.appendChild(li); });
 
 
@@ -4555,6 +4593,7 @@ document.getElementById('uc-check-btn').addEventListener('click', async () => {
     const result = await apiFetch('/api/recommend', { method: 'POST', body: JSON.stringify(payload) });
 
     if (result && result.university_guide) {
+        _ucLastGrades = history;
         renderUcResults(result.university_guide);
         _wizGo('#tab-uni-checker', 4);
         saveAcademicProfile(history, payload.career_track, payload.destination_country, 'University Checker');
@@ -4575,6 +4614,27 @@ document.getElementById('uc-check-btn').addEventListener('click', async () => {
     lucide.createIcons();
 });
 
+// The grades the student just checked (code -> grade), so the results can list every one of them.
+let _ucLastGrades = {};
+const _UC_GRADE_ORDER = ['A*', 'A', 'B', 'C', 'D', 'E', 'U'];
+
+// What the universities ask for, gathered from every result so the two columns can't disagree with the list:
+// subjects the student doesn't take (with how many ask for each) and grades under the minimum.
+function _ucWhatOpensMore(recs) {
+    const subjects = {}, grades = {};
+    recs.forEach(u => (u.requirements_missing || []).forEach(r => {
+        const txt = String(r);
+        let m = txt.match(/^(.+?) at ([A-Z]\*?) \(you don't take it\)/i);
+        if (m) { (subjects[m[1]] = subjects[m[1]] || new Set()).add(u.name); return; }
+        m = txt.match(/^(.+?) at ([A-Z]\*?); you have ([A-Z]\*?)/i);
+        if (m) {
+            const g = (grades[m[1]] = grades[m[1]] || { have: m[3], asks: {} });
+            (g.asks[m[2]] = g.asks[m[2]] || new Set()).add(u.name);
+        }
+    }));
+    return { subjects, grades };
+}
+
 function renderUcResults(guide) {
     const panel = document.getElementById('uc-results-panel');
     panel.style.display = '';
@@ -4587,21 +4647,26 @@ function renderUcResults(guide) {
         document.getElementById('uc-ucas-total').textContent = guide.total_ucas;
     }
 
-    ({ strong: guide.strong_subjects, weak: guide.weak_subjects } = _mergeStrongWeak(guide.strong_subjects, guide.weak_subjects));
-    document.getElementById('uc-strong-list').innerHTML = guide.strong_subjects.length
-        ? guide.strong_subjects.map(s => `<li>${_esc(s)}</li>`).join('')
-        : '<li style="color:var(--text-muted)">No A*/A grades recorded</li>';
-
-    if (guide.weak_subjects.length) {
-        document.getElementById('uc-weak-list').innerHTML = guide.weak_subjects.map(s => {
-            const isReqGap = s.includes('— need');
-            const cls  = isReqGap ? 'weak-req-gap' : '';
-            return `<li class="${cls}">${_esc(s)}</li>`;
-        }).join('');
-    } else {
-        document.getElementById('uc-weak-list').innerHTML =
-            '<li style="color:var(--text-muted)">All grades meet typical entry requirements</li>';
-    }
+    // Left: every grade the student entered, best first, so none can go missing. Right: what these universities
+    // ask for that the student doesn't have yet, built from the results themselves.
+    const recsAll = guide.recommendations || [];
+    const nameOf = code => appState.subjects.find(s => s.code === code)?.name || code;
+    const entered = Object.entries(_ucLastGrades || {}).sort((a, b) => _UC_GRADE_ORDER.indexOf(a[1]) - _UC_GRADE_ORDER.indexOf(b[1]));
+    document.getElementById('uc-strong-list').innerHTML = entered.length
+        ? entered.map(([code, g]) => `<li>${_esc(nameOf(code))} <span class="uc-grade">${_esc(g)}</span></li>`).join('')
+        : (guide.strong_subjects || []).map(s => `<li>${_esc(s)}</li>`).join('');
+    const more = _ucWhatOpensMore(recsAll);
+    const ofN = set => `${set.size} of ${recsAll.length}`;
+    const subjItems = Object.entries(more.subjects).sort((a, b) => b[1].size - a[1].size)
+        .map(([s, set]) => `<li><strong>${_esc(s)}</strong>, which you don't take: asked for by ${ofN(set)}</li>`);
+    const gradeItems = Object.entries(more.grades).map(([s, g]) => {
+        const asks = Object.entries(g.asks).sort((a, b) => _UC_GRADE_ORDER.indexOf(a[0]) - _UC_GRADE_ORDER.indexOf(b[0]))
+            .map(([grade, set]) => `${grade} by ${set.size}`).join(', ');
+        return `<li><strong>${_esc(s)}</strong> (you have ${_esc(g.have)}): asked at ${asks}</li>`;
+    });
+    document.getElementById('uc-weak-list').innerHTML = (subjItems.length + gradeItems.length)
+        ? subjItems.concat(gradeItems).join('')
+        : '<li style="color:var(--text-muted)">Nothing: your grades and subjects meet what these universities ask for.</li>';
 
     // Groups, calmly: a plain heading and count each, no coloured banners. Each card says the one thing that
     // matters (does it fit, and what's missing) and keeps the detail behind "Why".
@@ -4632,9 +4697,22 @@ function renderUcResults(guide) {
     const parts = [[3, 'comfortably above'], [2, 'a match'], [1, 'below their grades'], [0, 'missing a subject']]
         .filter(([k]) => n(k)).map(([k, w]) => `${n(k)} ${w}`);
     const fits = n(3) + n(2);
+    // The nearest way in: a subject every one of them asks for, or the one requirement that alone stands between
+    // the student and the most universities.
+    let nearest = '';
+    const topSubject = Object.entries(more.subjects).sort((a, b) => b[1].size - a[1].size)[0];
+    if (topSubject && topSubject[1].size === total) {
+        nearest = `All ${total} ask for A Level ${topSubject[0]}, which you don't take. Taking it, or a foundation year, would open them.`;
+    } else {
+        const single = {};
+        recsAll.forEach(u => { const m = u.requirements_missing || []; if (m.length === 1) single[m[0]] = (single[m[0]] || 0) + 1; });
+        const best = Object.entries(single).sort((a, b) => b[1] - a[1])[0];
+        if (best) nearest = `Nearest: ${best[1]} ${best[1] === 1 ? 'university asks' : 'universities ask'} only for ${best[0].replace(/;.*$/, '')}${/you have/.test(best[0]) ? ` (you have ${best[0].match(/you have ([A-Z]\*?)/i)?.[1] || ''})` : ''}.`;
+        else if (topSubject) nearest = `${ofN(topSubject[1])} ask for A Level ${topSubject[0]}, which you don't take.`;
+    }
     document.getElementById('uc-gap-analysis').innerHTML = `
         <span class="uc-summary__line">Arrow checked ${total} ${total === 1 ? 'university' : 'universities'}: ${parts.join(', ')}.</span>
-        ${fits ? '' : `<span class="uc-summary__next">None of these take your grades as they stand. Try another country or subject area, or look at the requirements below to see which grade would make the difference.
+        ${fits ? '' : `<span class="uc-summary__next">None of these take your grades as they stand.${nearest ? ` ${_esc(nearest)}` : ''} Or try another country or subject area.
             <button type="button" class="btn btn-secondary btn-small" data-wiz-go="3">Change country or subject area</button></span>`}`;
     document.getElementById('uc-results-intro').textContent = fits
         ? `${fits} of these ${total === 1 ? 'takes' : 'take'} your grades as they stand. Check each university's own page before you apply.`
@@ -8213,7 +8291,17 @@ function _initPastPapers() {
     document.getElementById('pp-b-subject').innerHTML = _ppSubjectOptions('O');
     document.getElementById('pp-b-level').addEventListener('change', e => {
         document.getElementById('pp-b-subject').innerHTML = _ppSubjectOptions(e.target.value);
+        _ppRestoreBrowseSubject();
     });
+    // Browse opens on the subject last browsed, not the first in the alphabet.
+    const bSubj = document.getElementById('pp-b-subject');
+    bSubj.addEventListener('change', () => { try { localStorage.setItem('arrow_pick_pp-b-subject', bSubj.value); } catch (e) {} });
+    function _ppRestoreBrowseSubject() {
+        try { const v = localStorage.getItem('arrow_pick_pp-b-subject'); if (v && [...bSubj.options].some(o => o.value === v)) bSubj.value = v; } catch (e) {}
+    }
+    const lvl = document.getElementById('pp-b-level');
+    if (lvl.value !== 'O') bSubj.innerHTML = _ppSubjectOptions(lvl.value);
+    _ppRestoreBrowseSubject();
     document.getElementById('pp-b-years').innerHTML = years.map(y => _ppChip('pp-year', y, y, false)).join('');
     _ppSetYearTicks(3);
     document.querySelectorAll('[data-pp-years]').forEach(b => b.addEventListener('click', () => _ppSetYearTicks(Number(b.dataset.ppYears))));
