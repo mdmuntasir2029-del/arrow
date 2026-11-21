@@ -7242,7 +7242,8 @@ document.getElementById('profile-quizzes-list').addEventListener('click', e => {
 // as an image.
 // ============================================================
 const _GRADE_BUCKET_LABELS = { M: 'Middle school', O: 'O Level results', A: 'A Level results', J: '8th grade (JSC / JDC)', S: 'SSC results', H: 'HSC results' };
-const _GRADE_COLORS = { 'A*': '#3f8f90', 'A': '#3f8f90', 'B': '#3c5f7d', 'C': '#b45309', 'D': '#9d174d', 'E': '#9d174d', 'F': '#9d174d' };
+// Top grades in teal, every other grade in plain ink: a grade is information, not a warning, so no amber or red.
+const _GRADE_COLORS = { 'A*': '#2a6f70', 'A+': '#2a6f70', 'A': '#2a6f70' };
 let _gradesOverviewData = null;
 
 function _groupGradesByBucket(records) {
@@ -7251,16 +7252,28 @@ function _groupGradesByBucket(records) {
     return { byBucket, buckets: ['M', 'O', 'A', 'J', 'S', 'H'].filter(b => byBucket[b] && byBucket[b].length) };
 }
 
+// The download button is off until there are grades to draw, so it never has to say "wait".
+function _gradesDownloadReady(ready, why) {
+    const btn = document.getElementById('profile-grades-download-btn');
+    if (!btn) return;
+    btn.disabled = !ready;
+    btn.title = ready ? '' : why;
+}
+
 async function renderProfileGradesOverview() {
     const contentEl = document.getElementById('profile-grades-content');
-    contentEl.innerHTML = '<p style="color:var(--text-secondary);font-size:.85rem">Loading…</p>';
+    _gradesOverviewData = null;
+    _gradesDownloadReady(false, 'Your grades are loading.');
+    contentEl.innerHTML = '<p style="color:var(--text-secondary);font-size:.85rem">Loading your grades…</p>';
     const data = await apiFetch('/api/profile/grades-overview');
     if (!data) {
-        contentEl.innerHTML = '<p style="color:var(--text-secondary);font-size:.85rem">Could not load your grades overview.</p>';
+        contentEl.innerHTML = '<p style="color:var(--text-secondary);font-size:.85rem">Arrow couldn\'t load your grades just now. Open this tab again in a minute.</p>';
+        _gradesDownloadReady(false, 'Your grades didn\'t load.');
         return;
     }
     _gradesOverviewData = data;
     const { byBucket, buckets } = _groupGradesByBucket(data.records);
+    _gradesDownloadReady(buckets.length > 0, 'No grades to download yet.');
 
     if (!buckets.length) {
         contentEl.innerHTML = '<p style="color:var(--text-secondary);font-size:.85rem">No grades saved yet — enter them in the O Level Advisor, A Level Advisor, or University Checker and they\'ll show up here.</p>';
@@ -7274,12 +7287,12 @@ async function renderProfileGradesOverview() {
                 ${byBucket[b].map(r => `
                     <div style="display:flex;align-items:center;gap:8px;background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:8px;padding:6px 12px">
                         <span style="font-size:.85rem">${_esc(r.subject_name)}</span>
-                        <span style="font-weight:700;font-size:.85rem;color:${_GRADE_COLORS[r.grade.toUpperCase()] || 'var(--text-primary)'}">${_esc(r.grade)}</span>
+                        <span style="font-weight:700;font-size:.85rem;color:${_GRADE_COLORS[r.grade.toUpperCase()] ? 'var(--accent-strong)' : 'var(--text-primary)'}">${_esc(r.grade)}</span>
                     </div>`).join('')}
             </div>
         </div>`).join('') + `
         <div style="margin-top:20px;padding:16px;background:var(--bg-secondary);border-radius:10px;border:1px solid var(--border-color)">
-            <h5 style="font-size:.78rem;color:var(--accent);margin:0 0 8px">Arrow's Take</h5>
+            <h5 style="font-size:.78rem;color:var(--text-accent);margin:0 0 8px">Arrow's take</h5>
             <p style="font-size:.88rem;line-height:1.6;margin:0;color:var(--text-primary)">${_esc(data.commentary)}</p>
         </div>`;
 }
@@ -7300,7 +7313,7 @@ async function _downloadGradesOverviewImage(data) {
             </div>
         </div>`).join('') : '<p style="font-size:.85rem;color:#64748b">No grades recorded yet.</p>') + `
         <div style="margin-top:20px;padding:16px;background:#fff;border:1px solid #e2e8f0;border-radius:10px">
-            <h3 style="font-size:.8rem;color:#3f8f90;margin:0 0 8px">Arrow's Take</h3>
+            <h3 style="font-size:.8rem;color:#2a6f70;margin:0 0 8px">Arrow's take</h3>
             <p style="font-size:.85rem;line-height:1.6;margin:0;color:#334155">${_esc(data.commentary)}</p>
         </div>`;
 
@@ -7308,7 +7321,7 @@ async function _downloadGradesOverviewImage(data) {
 }
 
 document.getElementById('profile-grades-download-btn').addEventListener('click', async () => {
-    if (!_gradesOverviewData) { showNoticeModal('Please wait for your grades to load first.', 'Not Ready'); return; }
+    if (!_gradesOverviewData) return;   // the button is disabled until the grades load
     const btn = document.getElementById('profile-grades-download-btn');
     btn.disabled = true;
     const original = btn.innerHTML;
