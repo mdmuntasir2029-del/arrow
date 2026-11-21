@@ -33,7 +33,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7/css/flag-icons.min.css">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="/css/style.css?v=102">
+    <link rel="stylesheet" href="/css/style.css?v=103">
 </head>
 <body>
     <a class="skip-link" id="skip-to-content" href="#main-content">Skip to content</a>
@@ -302,7 +302,7 @@
                 <button class="modal-close" id="camera-modal-close" aria-label="Close">&times;</button>
                 <div class="modal-header">
                     <div class="modal-icon"><i data-lucide="camera" style="width:22px;height:22px"></i></div>
-                    <h3 class="modal-title">Capture a page</h3>
+                    <h2 class="modal-title">Capture a page</h2>
                     <p class="modal-sub">Position the page in frame, then capture</p>
                 </div>
                 <div class="camera-preview-wrap">
@@ -469,7 +469,7 @@
                 <div class="help-layout">
                 <div class="help-main">
                 <div class="glass-card help-group">
-                    <h3>Start here</h3>
+                    <h2 class="help-group__title">Start here</h2>
                     <ul class="help-tools">
                         <li class="help-tool" id="help-home">
                             <div class="help-tool__head"><button type="button" class="help-tool__name" data-help-open="home">Overview</button></div>
@@ -493,7 +493,7 @@
                         </li>
                         <li class="help-tool" id="help-al-advisor">
                             <div class="help-tool__head"><button type="button" class="help-tool__name" data-help-open="al-advisor">A Level Advisor</button></div>
-                            <p>Takes your O Level results and suggests A Level subjects, then the universities and degrees they lead to.</p>
+                            <p>Takes your O Level results and checks the A Levels you plan to take: how well they fit, the workload, and the degrees they open.</p>
                             <p class="help-tool__need"><span>You need</span> Your O Level grades, typed or from a photo of your result slip.</p>
                         </li>
                         <li class="help-tool" id="help-diagnostics">
@@ -557,7 +557,7 @@
                 <aside class="help-side">
                     <div class="glass-card help-card">
                         <h3>Quick tour</h3>
-                        <p>A two-minute walk through every tool. It plays on its own; pause it or step through with the arrow keys.</p>
+                        <p>A two-minute walk through every tool. Move on with Next or the arrow keys, at your own pace.</p>
                         <button type="button" class="btn btn-primary" id="help-tour-btn"><i data-lucide="play"></i>&nbsp;Take the quick tour</button>
                     </div>
                     <div class="glass-card help-card">
@@ -645,7 +645,7 @@
 
                 <!-- Address panel -->
                 <div id="profile-panel-address" class="glass-card" style="display:none">
-                    <h4 class="profile-section-title">Address details</h4>
+                    <h3 class="profile-section-title">Address details</h3>
                     <form id="profile-address-form" novalidate>
                         <div class="form-group">
                             <label for="addr-street" class="form-label">Street address</label>
@@ -1128,13 +1128,13 @@
                         
                         <div class="subjects-selector-layout">
                             <div class="category-block">
-                                <h5>Core subjects (most students take these)</h5>
+                                <h4>Core subjects (most students take these)</h4>
                                 <div class="checkbox-grid" id="core-subjects-list">
                                     <!-- Dynamic -->
                                 </div>
                             </div>
                             <div class="category-block">
-                                <h5>Electives</h5>
+                                <h4>Electives</h4>
                                 <div class="checkbox-grid" id="elective-subjects-list">
                                     <!-- Dynamic -->
                                 </div>
@@ -1163,7 +1163,7 @@
                         <div class="results-left-pane">
                             <!-- Overall compatibility circular panel -->
                             <div class="glass-card compatibility-glowing-card">
-                                <h4>How well they fit</h4>
+                                <h3>How well they fit</h3>
                                 <div class="radial-gauge-container">
                                     <div class="gauge-value" id="gauge-score-value">0%</div>
                                     <svg viewBox="0 0 36 36" class="circular-chart">
@@ -1177,7 +1177,7 @@
                             <!-- Stress Index & Load Score -->
                             <div class="glass-card stress-audit-card">
                                 <div class="card-header">
-                                    <h4>Workload</h4>
+                                    <h3>Workload</h3>
                                     <span class="stress-badge" id="stress-level-label">Low</span>
                                 </div>
                                 <div class="stress-metric">
@@ -1226,13 +1226,13 @@
                                 <h3><i data-lucide="git-branch"></i> What these subjects lead to</h3>
                                 <div class="pathways-layout">
                                     <div class="pathway-track">
-                                        <h5><span class="indicator-dot unlocked"></span> Open to you</h5>
+                                        <h4><span class="indicator-dot unlocked"></span> Open to you</h4>
                                         <ul id="unlocked-pathways-list">
                                             <!-- Dynamic -->
                                         </ul>
                                     </div>
                                     <div class="pathway-track">
-                                        <h5><span class="indicator-dot locked"></span> Closed unless you change subjects</h5>
+                                        <h4><span class="indicator-dot locked"></span> Closed unless you change subjects</h4>
                                         <ul id="locked-pathways-list">
                                             <!-- Dynamic -->
                                         </ul>
@@ -1273,7 +1273,7 @@
                     <!-- AL Step 1: Import O Level grades -->
                     <div class="wizard-step active" id="al-wizard-step-1">
                         <h3>Your O Level results</h3>
-                        <p class="step-description">Upload your O Level transcript or enter grades manually. Arrow uses them to see your strengths and your chances at universities.</p>
+                        <p class="step-description">Upload your O Level result sheet, enter your grades by hand, or paste a list. Arrow uses them to see your strengths and which A Levels suit you.</p>
                         <div class="upload-dropzone" id="al-transcript-dropzone">
                             <i data-lucide="upload-cloud" class="dropzone-icon"></i>
                             <p>Drop a photo or PDF here, or <span>choose a file</span></p>
@@ -1376,14 +1376,14 @@
                     <!-- AL Step 4: A Level Subject Selection -->
                     <div class="wizard-step" id="al-wizard-step-4">
                         <h3>The A Levels you plan to take</h3>
-                        <p class="step-description">Choose 2–4 A Level subjects. Arrow checks how well they fit, the workload, HSC equivalence and your chances at universities.</p>
+                        <p class="step-description">Choose 2–4 A Level subjects. Arrow checks how well they fit, the workload, HSC equivalence and the degrees they open.</p>
                         <div class="subjects-selector-layout">
                             <div class="category-block">
-                                <h5>Recommended for your career track</h5>
+                                <h4>Recommended for your career track</h4>
                                 <div class="checkbox-grid" id="al-core-subjects-list"></div>
                             </div>
                             <div class="category-block">
-                                <h5>All A Level subjects</h5>
+                                <h4>All A Level subjects</h4>
                                 <div class="checkbox-grid" id="al-elective-subjects-list"></div>
                             </div>
                         </div>
@@ -1407,7 +1407,7 @@
                     <div class="results-layout-grid">
                         <div class="results-left-pane">
                             <div class="glass-card compatibility-glowing-card">
-                                <h4>How well they fit</h4>
+                                <h3>How well they fit</h3>
                                 <div class="radial-gauge-container">
                                     <div class="gauge-value" id="al-gauge-score-value">0%</div>
                                     <svg viewBox="0 0 36 36" class="circular-chart">
@@ -1419,7 +1419,7 @@
                             </div>
                             <div class="glass-card stress-audit-card">
                                 <div class="card-header">
-                                    <h4>Workload</h4>
+                                    <h3>Workload</h3>
                                     <span class="stress-badge" id="al-stress-level-label">Low</span>
                                 </div>
                                 <div class="stress-metric">
@@ -1447,11 +1447,11 @@
                                 <h3><i data-lucide="git-branch"></i> Degrees these subjects lead to</h3>
                                 <div class="pathways-layout">
                                     <div class="pathway-track">
-                                        <h5><span class="indicator-dot unlocked"></span> Open to you</h5>
+                                        <h4><span class="indicator-dot unlocked"></span> Open to you</h4>
                                         <ul id="al-unlocked-pathways-list"></ul>
                                     </div>
                                     <div class="pathway-track">
-                                        <h5><span class="indicator-dot locked"></span> Closed unless you change subjects</h5>
+                                        <h4><span class="indicator-dot locked"></span> Closed unless you change subjects</h4>
                                         <ul id="al-locked-pathways-list"></ul>
                                     </div>
                                 </div>
@@ -1463,27 +1463,6 @@
                     <div class="glass-card al-uni-next">
                         <h3><i data-lucide="building-2"></i> Universities</h3>
                         <p>Universities decide on A Level grades, so Arrow can't judge them from your O Levels. When you have predicted or final A Level grades, University Checker compares them with real entry requirements.</p>
-                    </div>
-
-                    <!-- UNIVERSITY GUIDE PANEL (no longer shown here) -->
-                    <div class="glass-card university-guide-panel" id="al-university-guide-panel" style="display:none;">
-                        <div class="ai-header">
-                            <i data-lucide="map-pin"></i>
-                            <h3>University pathway guide</h3>
-                        </div>
-                        <div class="guide-strength-row">
-                            <div class="strength-block">
-                                <h5><i data-lucide="trending-up"></i> Strong subjects</h5>
-                                <ul id="al-strong-subjects-list"></ul>
-                            </div>
-                            <div class="strength-block">
-                                <h5><i data-lucide="trending-down"></i> Areas to develop</h5>
-                                <ul id="al-weak-subjects-list"></ul>
-                            </div>
-                        </div>
-                        <p class="gap-analysis-text" id="al-gap-analysis"></p>
-                        <div id="al-related-scholarships"></div>
-                        <div class="uni-recommendations" id="al-uni-recommendations"></div>
                     </div>
 
                     <div class="glass-card explanation-banner">
@@ -2866,7 +2845,7 @@
 
                     <div class="glass-card" id="weakness-setup-panel">
                         <h2 class="card-heading">Pick a subject</h2>
-                        <p class="section-description">New AI-written questions on the topics you keep getting wrong.</p>
+                        <p class="section-description">Arrow picks your weakest topics in this subject and writes fresh questions on them.</p>
 
                         <div class="form-group" style="margin-top:14px">
                             <label class="form-label" for="weakness-subject-select">Subject</label>
@@ -2878,7 +2857,7 @@
                         </div>
 
                         <div id="weakness-topics-wrap" style="display:none;margin-top:16px">
-                            <h4 style="font-size:.85rem;font-weight:600;color:var(--text-secondary);margin-bottom:10px">Your weakest topics right now</h4>
+                            <h3 style="font-size:.85rem;font-weight:600;color:var(--text-secondary);margin-bottom:10px">Your weakest topics right now</h3>
                             <div id="weakness-topics-list"></div>
                         </div>
 
@@ -2984,17 +2963,17 @@
                     </div>
 
                     <div class="subject-detail-section">
-                        <h4>Overview</h4>
+                        <h3>Overview</h3>
                         <p id="subj-detail-description">—</p>
                     </div>
 
                     <div class="subject-detail-section">
-                        <h4>Workload profile</h4>
+                        <h3>Workload profile</h3>
                         <div id="subj-detail-metrics" class="nationality-grid"></div>
                     </div>
 
                     <div class="subject-detail-section" id="subj-detail-stats-section" style="display:none">
-                        <h4>Latest global grade distribution</h4>
+                        <h3>Latest global grade distribution</h3>
                         <div id="subj-detail-stats"></div>
                     </div>
                 </div>
@@ -3063,7 +3042,7 @@
         <div class="modal-card" style="max-width:420px;text-align:center">
             <button class="modal-close" id="notice-modal-close" aria-label="Close">&times;</button>
             <div class="modal-icon" id="notice-modal-icon"><i data-lucide="alert-triangle" style="width:22px;height:22px"></i></div>
-            <h3 class="modal-title" id="notice-modal-title">Notice</h3>
+            <h2 class="modal-title" id="notice-modal-title">Notice</h2>
             <p class="modal-sub" id="notice-modal-message" style="white-space:pre-line;margin-top:6px"></p>
             <ul class="notice-steps" id="notice-modal-steps" hidden></ul>
             <div class="notice-actions" id="notice-modal-actions">
@@ -3096,6 +3075,6 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=124"></script>
+    <script src="/js/app.js?v=125"></script>
 </body>
 </html>

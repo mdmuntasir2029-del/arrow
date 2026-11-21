@@ -232,6 +232,9 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
 
 - **Build:** Nixpacks (`railway.toml`, `nixpacks.toml`, which installs Tesseract). Start command:
   `uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port $PORT`. Each environment has its own Postgres.
+- **Dependencies:** the root `requirements.txt` is the only list (Railway, CI and the README install from it).
+  `backend/requirements.txt` is just `-r ../requirements.txt`. The two once drifted and a deploy crashed on a
+  missing `groq`, so add packages to the root file only.
 - **Postgres driver:** `DATABASE_URL` is rewritten to `postgresql+psycopg2://` in `core/database.py`, because
   SQLAlchemy ≥2.1 defaults to psycopg3, which isn't installed. An unpinned rebuild once took production down this way.
 - **Deploys can be slow or not start at all,** especially on staging. Confirm a deploy by fetching the site and

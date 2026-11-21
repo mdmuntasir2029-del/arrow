@@ -457,7 +457,7 @@ const TAB_SUBTITLES = {
     home: 'Your latest results, and every tool in one place',
     dashboard: 'Grade distributions and pass rates for Cambridge O Level and A Level subjects',
     advisor: 'Check your O Level subject choice against the degree you want',
-    'al-advisor': 'From your O Level results to A Levels and universities',
+    'al-advisor': 'From your O Level results to the A Levels that suit you',
     'uni-checker': 'Your grades against real university entry requirements',
     diagnostics: 'Photograph your answer and see which marking points it earned and missed',
     'notes-quiz': 'Turn photos of your notes into a quiz with marked short answers',
@@ -2341,6 +2341,15 @@ const _NAV_SHORT = { home: 'Overview', dashboard: 'Analytics', advisor: 'O Level
     'notes-quiz': 'Notes', 'past-papers': 'Papers', mocktests: 'Tests', 'new-ssc-advisor': 'SSC', 'ssc-advisor': 'HSC',
     'uni-checker': 'Universities', scholarships: 'Scholarships', admin: 'Admin' };
 document.querySelectorAll('.sidebar .nav-btn[data-tab]').forEach(b => { if (_NAV_SHORT[b.dataset.tab]) b.dataset.short = _NAV_SHORT[b.dataset.tab]; });
+// The fade at the strip's right edge goes once the last item is in view.
+(function () {
+    const strip = document.querySelector('.sidebar .nav-menu');
+    if (!strip) return;
+    const sync = () => strip.classList.toggle('is-scrolled-end', strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 4);
+    strip.addEventListener('scroll', sync, { passive: true });
+    window.addEventListener('resize', sync);
+    sync();
+})();
 
 // Step 4 shows the subjects already ticked plus a few more; the rest wait behind "Show all", and the
 // find box searches every one of them.
@@ -4247,9 +4256,6 @@ function renderAlResults(result) {
     result.pathways_map.unlocked_a_levels.forEach(r => { const li = document.createElement('li'); li.textContent = _levelWords(r); ul.appendChild(li); });
     result.pathways_map.locked_a_levels.forEach(r  => { const li = document.createElement('li'); li.innerHTML = `${_esc(_levelWords(r.a_level))}<span class="reason">${_esc(_plainCodes(r.reason))}</span>`; ll.appendChild(li); });
 
-    // Universities need A Level grades, which this tool doesn't have: the guide panel says where to go instead.
-    const guidePanel = document.getElementById('al-university-guide-panel');
-    if (guidePanel) guidePanel.style.display = 'none';
 
     document.getElementById('al-ai-explanation-text').textContent = result.ai_explanation;
     panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -4312,46 +4318,6 @@ function _renderRelatedScholarships(containerId, scholarships) {
         </div>`;
     lucide.createIcons();
 }
-
-function renderUniversityGuide(guide) {
-    const panel = document.getElementById('al-university-guide-panel');
-    panel.style.display = '';
-    _renderRelatedScholarships('al-related-scholarships', guide.related_scholarships);
-
-    const strongList = document.getElementById('al-strong-subjects-list');
-    const weakList   = document.getElementById('al-weak-subjects-list');
-    const sw = _mergeStrongWeak(guide.strong_subjects, guide.weak_subjects);
-    strongList.innerHTML = sw.strong.length
-        ? sw.strong.map(s => `<li>${_esc(s)}</li>`).join('')
-        : '<li style="color:var(--text-muted)">No A*/A grades recorded yet</li>';
-    weakList.innerHTML = sw.weak.length
-        ? sw.weak.map(s => `<li>${_esc(s)}</li>`).join('')
-        : '<li style="color:var(--text-muted)">Nothing below what most courses ask for</li>';
-
-    document.getElementById('al-gap-analysis').textContent = guide.gap_analysis;
-
-    const recsEl = document.getElementById('al-uni-recommendations');
-    recsEl.innerHTML = '';
-    guide.recommendations.forEach(uni => {
-        const metPills    = uni.requirements_met.map(r     => `<span class="req-pill met">${_esc(_levelWords(r))}</span>`).join('');
-        const missingPills= uni.requirements_missing.map(r => `<span class="req-pill missing">Needs ${_esc(_levelWords(r))}</span>`).join('');
-        const tierWord = { Reach: 'Below their grades', Ineligible: 'Missing a subject' }[uni.likelihood] || uni.likelihood;
-        recsEl.innerHTML += `
-            <div class="uni-card">
-                ${_uniCardFlagBg(uni.country)}
-                <div class="uni-card-header">
-                    <span class="uni-card-name">${uni.name}</span>
-                    <span class="uni-card-program">${uni.program} &bull; ${uni.country} ${_qsRankBadgeHtml(uni.qs_rank)}</span>
-                </div>
-                <span class="likelihood-badge likelihood-${uni.likelihood_level}">${_esc(tierWord)}</span>
-                <div class="uni-card-details">
-                    <div class="uni-req-row">${metPills}${missingPills}</div>
-                    <p class="uni-notes">${uni.notes}</p>
-                </div>
-            </div>`;
-    });
-}
-
 
 // ============================================================
 // Global QS-ranked University Directory
