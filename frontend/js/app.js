@@ -237,7 +237,7 @@ function _showDownloadButton(containerId, kind, result) {
     if (!container) return;
     const btnId = `_dl-btn-${containerId}`;
     container.innerHTML = `
-        <button class="btn btn-ghost" id="${btnId}"><i data-lucide="image-down" style="width:14px;height:14px"></i><span>Download as image</span></button>`;
+        <button class="btn btn-secondary btn-small" id="${btnId}"><i data-lucide="image-down" style="width:14px;height:14px"></i><span>Download as image</span></button>`;
     lucide.createIcons();
     document.getElementById(btnId).addEventListener('click', async () => {
         const btn = document.getElementById(btnId);
@@ -1039,7 +1039,9 @@ function _openHelpAt(id) {
 document.getElementById('page-help-btn')?.addEventListener('click', () => {
     const tab = appState.currentTab, entry = document.getElementById(`help-${tab}`);
     if (!entry) { _openHelpAt(`help-${tab}`); return; }
-    const parts = [...entry.querySelectorAll(':scope > p')].map(p => `<p>${p.innerHTML}</p>`).join('');
+    const parts = [...entry.querySelectorAll(':scope > p')].map(p => p.classList.contains('help-tool__need')
+        ? `<p class="help-tool__need"><strong>What you need:</strong> ${p.innerHTML.replace(/<span>[^<]*<\/span>\s*/, '')}</p>`
+        : `<p>${p.innerHTML}</p>`).join('');
     const extra = _PAGE_HELP_EXTRA[tab] ? `<div class="page-help-extra">${_PAGE_HELP_EXTRA[tab]}</div>` : '';
     showNoticeModal('', `How ${TAB_NAMES[tab] || 'this page'} works`, {
         html: `<span class="page-help">${parts}${extra}</span>`,
@@ -1730,6 +1732,16 @@ document.addEventListener('click', e => {
 // A [data-wizard] holds a step bar and .wizard-step[data-wstep] panels. University Checker has two sets of steps 2–4,
 // one per exam (inside [data-wmode]); the wizard's data-mode says which set is live. data-wiz-go="n" moves to step
 // n, after the data-wiz-check test (if any) passes.
+// "3. Where you're heading" becomes a number and a name; on a phone only the current step shows its name,
+// so a five-step bar stays on one line. The full label stays the button's accessible name.
+function _stepLabel(si, text) {
+    const t = String(text || si.textContent).trim();
+    const m = t.match(/^(\d+)\.\s*(.*)$/);
+    si.setAttribute('aria-label', t);
+    si.innerHTML = m ? `<span class="step-num">${m[1]}.</span> <span class="step-name">${_esc(m[2])}</span>` : _esc(t);
+}
+document.querySelectorAll('.step-indicator').forEach(si => _stepLabel(si));
+
 function _wizPanels(wiz) {
     return [...wiz.querySelectorAll('.wizard-step[data-wstep]')].filter(p => {
         const m = p.closest('[data-wmode]');
@@ -1745,7 +1757,7 @@ function _wizGo(wiz, step, { focus = true } = {}) {
     wiz.querySelectorAll('.step-indicator').forEach(si => {
         const n = Number(si.dataset.step);
         const label = wiz.dataset.mode && si.dataset[`label${wiz.dataset.mode[0].toUpperCase()}${wiz.dataset.mode.slice(1)}`];
-        if (label) si.textContent = label;
+        if (label) _stepLabel(si, label);
         si.classList.toggle('active', n === step);
         si.classList.toggle('done', n < step);
     });
@@ -2088,6 +2100,16 @@ function _wirePasteGrades(table) {
             </div>
         </div>`;
     host.parentNode.insertBefore(box, host);
+    // An empty table says what to do instead of showing a bare header.
+    if (!table.classList.contains('bd-grade-table')) {
+        const empty = document.createElement('p');
+        empty.className = 'grade-empty';
+        empty.textContent = 'No subjects yet. Add one, upload your result sheet, or paste a list.';
+        table.insertAdjacentElement('afterend', empty);
+        const sync = () => { empty.hidden = table.tBodies[0].rows.length > 0; table.tHead.hidden = !empty.hidden; };
+        new MutationObserver(sync).observe(table.tBodies[0], { childList: true });
+        sync();
+    }
     const open = box.querySelector('.paste-grades__open'), panel = box.querySelector('.paste-grades__panel');
     const area = box.querySelector('textarea'), note = box.querySelector('.paste-grades__note');
     const show = on => { panel.hidden = !on; open.setAttribute('aria-expanded', String(on)); if (on) area.focus(); else open.focus(); };
@@ -2313,6 +2335,12 @@ function _tickSubjectsFromGrades() {
 document.addEventListener('change', e => {
     if (e.target.closest?.('#core-subjects-list, #elective-subjects-list')) _advisorPicksTouched = true;
 });
+
+// The phone icon strip shows a short name under each icon, so no name is cut off.
+const _NAV_SHORT = { home: 'Overview', dashboard: 'Analytics', advisor: 'O Level', 'al-advisor': 'A Level', diagnostics: 'Scripted',
+    'notes-quiz': 'Notes', 'past-papers': 'Papers', mocktests: 'Tests', 'new-ssc-advisor': 'SSC', 'ssc-advisor': 'HSC',
+    'uni-checker': 'Universities', scholarships: 'Scholarships', admin: 'Admin' };
+document.querySelectorAll('.sidebar .nav-btn[data-tab]').forEach(b => { if (_NAV_SHORT[b.dataset.tab]) b.dataset.short = _NAV_SHORT[b.dataset.tab]; });
 
 // Step 4 shows the subjects already ticked plus a few more; the rest wait behind "Show all", and the
 // find box searches every one of them.
@@ -2554,15 +2582,16 @@ function calculateRecommendationLocally(payload) {
         if (!codes.has('1123')) missing.push('English Language (1123)');
         if (!codes.has('4024')) missing.push('Mathematics D (4024)');
 
+        const more = 5 - selectedSubs.length - missing.length;
+        if (more > 0) missing.push(`${more} more subject${more > 1 ? 's' : ''}`);
         equiv = {
-            country: 'Bangladesh (Equivalence Committee)',
-            is_eligible: missing.length === 0 && selectedSubs.length >= 5,
+            country: 'Bangladesh',
+            is_eligible: missing.length === 0,
             missing_mandatory: missing,
             mandatory_count_satisfied: selectedSubs.length,
             mandatory_count_required: 5,
-            message: missing.length === 0 && selectedSubs.length >= 5
-                ? "Your subjects comply with the Bangladesh Equivalence Committee's SSC-equivalence requirements."
-                : `Warning: Missing ${missing.join(', ')}. Requires ${5} subjects (you have ${selectedSubs.length}).`,
+            message: 'Five O Level passes including English and Mathematics count as SSC-equivalent in Bangladesh.'
+                + (missing.length ? ` You have chosen ${selectedSubs.length}.` : ''),
         };
     } else {
         const missing = [];
@@ -2620,8 +2649,49 @@ function _compatibilityColor(score) {
     if (score >= 50) return 'var(--text-secondary)';
     return 'var(--text-muted)';
 }
+// Subject codes in brackets ("Requires O Level Physics (5054).") read as plain words.
+function _plainCodes(t) { return _levelWords(t).replace(/\s*\((?:\d{4})\)/g, '').replace(/\s+([.,;])/g, '$1'); }
+// Equivalence, calmly: where the student stands and what to add, without red or a verdict.
+function _equivHtml(eq) {
+    const where = String(eq.country || '').replace(/\s*\(.*?\)\s*/g, ' ').trim();
+    const missing = (eq.missing_mandatory || []).map(_plainCodes);
+    // The list below names what's missing, so the message doesn't repeat it.
+    const msg = _plainCodes(eq.message || '').replace(/^Equivalence warning:\s*/i, '')
+        .replace(/\s*Also missing:.*$/i, '')
+        .replace(/missing subject\(s\) required for an? (.+?) track\s*—.*$/i, 'a $1 track needs a few more subjects.');
+    return `<div class="equiv-status ${eq.is_eligible ? 'eligible' : 'not-yet'}">
+            <i data-lucide="${eq.is_eligible ? 'check-circle' : 'list-plus'}"></i>
+            <div class="equiv-details">
+                <strong>${_esc(/^(Global Standard|International)/.test(where) ? 'International' : where)}: ${eq.is_eligible ? 'your subjects qualify' : 'not yet'}</strong>
+                <p>${_esc(msg.charAt(0).toUpperCase() + msg.slice(1))}</p>
+            </div>
+        </div>
+        ${missing.length ? `<p class="equiv-add">To qualify, add:</p><ul class="missing-list">${missing.map(m => `<li>${_esc(m)}</li>`).join('')}</ul>` : ''}`;
+}
+// A subject in both lists ("Physics (A)" strong, "Physics (A — top options ask for A*)" to develop) is shown once,
+// in the strong list, with the note beside it.
+function _mergeStrongWeak(strong, weak) {
+    const key = t => String(t).split(' (')[0].trim().toLowerCase();
+    const notes = {};
+    const strongKeys = new Set((strong || []).map(key));
+    const rest = (weak || []).filter(w => {
+        if (!strongKeys.has(key(w))) return true;
+        const m = String(w).match(/top options ask for ([^)]+)\)/);
+        if (m) notes[key(w)] = `top choices ask for ${m[1]}`;
+        return false;
+    });
+    return { strong: (strong || []).map(s => notes[key(s)] ? `${s}; ${notes[key(s)]}` : s), weak: rest };
+}
+
 // "A-Level Physics (9702)" from older saved results reads "A Level Physics".
 function _levelWords(t) { return String(t || '').replace(/\b([AO])-Level\b/g, '$1 Level').replace(/^(A Level [A-Za-z ]+?) \(\d{4}\)$/, '$1'); }
+
+function _alertsHeading(container, alerts) {
+    const h = container?.closest('.glass-card')?.querySelector('h3');
+    if (!h) return;
+    const needs = (alerts || []).some(a => a.rule_type !== 'success');
+    h.innerHTML = `<i data-lucide="${needs ? 'list-plus' : 'check-circle'}"></i> ${needs ? 'Subjects you may also need' : 'Nothing else you need'}`;
+}
 
 const _WORKLOAD_WORDS = { Low: 'Light', Medium: 'Moderate', High: 'Demanding', Critical: 'Heavy' };
 function _workloadLabel(level) { return _WORKLOAD_WORDS[level] || level || ''; }
@@ -2670,8 +2740,9 @@ function renderRecommendationResults(result) {
     // Prerequisite alerts
     const alertsContainer = document.getElementById('prereq-alerts-container');
     alertsContainer.innerHTML = '';
+    _alertsHeading(alertsContainer, result.prerequisite_alerts);
     result.prerequisite_alerts.forEach(alert => {
-        const iconName = alert.rule_type === 'warning' ? 'alert-triangle' : (alert.rule_type === 'compulsory' ? 'x-circle' : 'check-circle');
+        const iconName = alert.rule_type === 'success' ? 'check-circle' : 'plus-circle';
         const div = document.createElement('div');
         div.className = `alert-item ${alert.rule_type}`;
         div.innerHTML = `<i data-lucide="${iconName}"></i><span>${alert.message}</span>`;
@@ -2681,21 +2752,7 @@ function renderRecommendationResults(result) {
     // Equivalence
     const equivBlock = document.getElementById('equivalence-status-block');
     const eq = result.equivalence_results;
-    let equivHTML = `
-        <div class="equiv-status ${eq.is_eligible ? 'eligible' : 'not-eligible'}">
-            <i data-lucide="${eq.is_eligible ? 'shield-check' : 'shield-x'}"></i>
-            <div class="equiv-details">
-                <strong>${eq.country} — ${eq.is_eligible ? 'Eligible' : 'Not Eligible'}</strong>
-                <p>${eq.message}</p>
-            </div>
-        </div>
-    `;
-    if (eq.missing_mandatory && eq.missing_mandatory.length > 0) {
-        equivHTML += `<ul class="missing-list">`;
-        eq.missing_mandatory.forEach(m => { equivHTML += `<li>${m}</li>`; });
-        equivHTML += `</ul>`;
-    }
-    equivBlock.innerHTML = equivHTML;
+    equivBlock.innerHTML = _equivHtml(eq);
 
     // Pathways
     const unlockedList = document.getElementById('unlocked-pathways-list');
@@ -2711,7 +2768,7 @@ function renderRecommendationResults(result) {
 
     result.pathways_map.locked_a_levels.forEach(al => {
         const li = document.createElement('li');
-        li.innerHTML = `${_esc(_levelWords(al.a_level))}<span class="reason">${_esc(_levelWords(al.reason))}</span>`;
+        li.innerHTML = `${_esc(_levelWords(al.a_level))}<span class="reason">${_esc(_plainCodes(al.reason))}</span>`;
         lockedList.appendChild(li);
     });
 
@@ -3061,6 +3118,15 @@ const CAMBRIDGE_SUBJECTS = {
         'Psychology 9990', 'Sociology 9699', 'Law 9084',
     ],
 };
+
+// Notes → Questions offers the same subjects as Scripted, both levels, so the two pickers match.
+(function _fillNotesSubjects() {
+    const sel = document.getElementById('notes-subject-input');
+    if (!sel) return;
+    sel.innerHTML = '<option value="">Not sure, or another subject</option>'
+        + [['cambridge_ol', 'O Level'], ['cambridge_al', 'A Level']].map(([k, label]) =>
+            `<optgroup label="${label}">${(CAMBRIDGE_SUBJECTS[k] || []).map(s => `<option value="${label} ${s}">${s}</option>`).join('')}</optgroup>`).join('');
+})();
 
 function updateBoardUI(board) {
     const sel = document.getElementById('cambridge-subject-select');
@@ -3645,7 +3711,7 @@ document.getElementById('generate-notes-quiz-btn').addEventListener('click', asy
         return;
     }
 
-    const subjectHint = document.getElementById('notes-subject-input').value.trim();
+    const subjectHint = document.getElementById('notes-subject-input').value;
     const count = document.getElementById('notes-count-select').value;
 
     btn.innerHTML = '<span class="loader"></span> Generating Questions…';
@@ -4061,14 +4127,17 @@ function calculateAlRecommendationLocally(payload) {
     const uniRecs = buildLocalUniRecommendations(career, codes);
 
     // Pathways
-    const unlocked = ['Foundation Year (any discipline)'];
-    const locked = [];
-    const pathMap = [
-        ['9709','University Mathematics / Engineering'],['9702','A Level Physics → Engineering degrees'],
-        ['9701','Chemistry / Medicine / Chemical Engineering'],['9700','Medicine / Biomedical Sciences'],
-        ['9618','Computer Science / Software Engineering'],['9708','Economics / Finance degrees'],
-    ];
-    pathMap.forEach(([code, name]) => { if (codes.has(code)) unlocked.push(name); else locked.push({a_level: name, reason: `Requires ${name.split(' ')[0]} A Level`}); });
+    // Same table as the backend's _AL_DEGREES: a degree is open only when every A Level it needs is chosen.
+    const unlocked = [], locked = [];
+    const AL_NAME = { '9709': 'Mathematics', '9702': 'Physics', '9701': 'Chemistry', '9700': 'Biology' };
+    [['Engineering', ['9709', '9702']], ['Mathematics', ['9709']], ['Physics', ['9702', '9709']], ['Chemistry', ['9701']],
+     ['Chemical Engineering', ['9701', '9709']], ['Medicine and Dentistry', ['9700', '9701']],
+     ['Biology and Biomedical Sciences', ['9700']], ['Computer Science', ['9709']], ['Economics', ['9709']],
+     ['Accounting and Finance', ['9709']], ['Business and Management', []], ['Law', []]].forEach(([name, need]) => {
+        const lacking = need.filter(c => !codes.has(c));
+        if (!lacking.length) unlocked.push(name);
+        else locked.push({ a_level: name, reason: `Needs A Level ${lacking.map(c => AL_NAME[c]).join(' and ')}` });
+    });
 
     return {
         compatibility_score: compat,
@@ -4076,7 +4145,8 @@ function calculateAlRecommendationLocally(payload) {
         stress_level: stressLevel,
         stress_breakdown: {practical_workload: parseFloat(p.toFixed(1)), reading_writing_load: parseFloat(rw.toFixed(1)), content_density: parseFloat(cd.toFixed(1))},
         prerequisite_alerts: [{subject_code:'-', subject_name:'-', rule_type: missing.length ? 'warning' : 'success', message: missing.length ? `Missing key subjects: ${missing.join(', ')}` : 'No prerequisite conflicts detected.'}],
-        equivalence_results: {country: `${country} (HSC / University Entry)`, is_eligible: isEl, missing_mandatory: missing, mandatory_count_satisfied: alSubs.length, mandatory_count_required: 2, message: isEl ? `Your A Level combination satisfies ${country} university entry requirements.` : `Gaps: ${missing.join(', ')}`},
+        equivalence_results: {country: country === 'Bangladesh' ? 'Bangladesh' : 'International', is_eligible: alSubs.length >= 2, missing_mandatory: [], mandatory_count_satisfied: alSubs.length, mandatory_count_required: 2,
+            message: (alSubs.length >= 2 ? 'Two or more A Level passes meet the usual minimum.' : 'Most universities ask for at least two A Levels.') + (missing.length ? ` Universities will also ask for: ${missing.join(', ')}.` : '')},
         pathways_map: {unlocked_a_levels: unlocked, locked_a_levels: locked, career_status: missing.length ? 'Blocked' : 'Eligible'},
         university_guide: {career_track: payload.career_track, strong_subjects: strong, weak_subjects: weak, recommendations: uniRecs, gap_analysis: strong.length ? `Strongest areas: ${strong.slice(0,3).join(', ')}.` : 'No A* or A grades detected yet — upload your O Level transcript to get personalised likelihood scores.'},
         ai_explanation: `Your A Level combination (${alSubs.map(s=>s.name).join(', ')}) scores ${compat}% compatibility for ${payload.career_track}. Workload: ${stress.toFixed(1)} out of 10 (${_workloadLabel(stressLevel).toLowerCase()}).`,
@@ -4157,8 +4227,9 @@ function renderAlResults(result) {
     // Prereqs
     const ac = document.getElementById('al-prereq-alerts-container');
     ac.innerHTML = '';
+    _alertsHeading(ac, result.prerequisite_alerts);
     result.prerequisite_alerts.forEach(a => {
-        const icon = a.rule_type === 'warning' ? 'alert-triangle' : a.rule_type === 'compulsory' ? 'x-circle' : 'check-circle';
+        const icon = a.rule_type === 'success' ? 'check-circle' : 'plus-circle';
         const div = document.createElement('div');
         div.className = `alert-item ${a.rule_type}`;
         div.innerHTML = `<i data-lucide="${icon}"></i><span>${a.message}</span>`;
@@ -4167,24 +4238,18 @@ function renderAlResults(result) {
 
     // Equivalence
     const eq = result.equivalence_results;
-    document.getElementById('al-equivalence-status-block').innerHTML = `
-        <div class="equiv-status ${eq.is_eligible ? 'eligible' : 'not-eligible'}">
-            <i data-lucide="${eq.is_eligible ? 'shield-check' : 'shield-x'}"></i>
-            <div class="equiv-details"><strong>${eq.country} — ${eq.is_eligible ? 'Eligible' : 'Not Eligible'}</strong><p>${eq.message}</p></div>
-        </div>
-        ${eq.missing_mandatory.length ? '<ul class="missing-list">' + eq.missing_mandatory.map(m=>`<li>${m}</li>`).join('') + '</ul>' : ''}`;
+    document.getElementById('al-equivalence-status-block').innerHTML = _equivHtml(eq);
 
     // Pathways (degree routes)
     const ul = document.getElementById('al-unlocked-pathways-list');
     const ll = document.getElementById('al-locked-pathways-list');
     ul.innerHTML = ''; ll.innerHTML = '';
     result.pathways_map.unlocked_a_levels.forEach(r => { const li = document.createElement('li'); li.textContent = _levelWords(r); ul.appendChild(li); });
-    result.pathways_map.locked_a_levels.forEach(r  => { const li = document.createElement('li'); li.innerHTML = `${_esc(_levelWords(r.a_level))}<span class="reason">${_esc(_levelWords(r.reason))}</span>`; ll.appendChild(li); });
+    result.pathways_map.locked_a_levels.forEach(r  => { const li = document.createElement('li'); li.innerHTML = `${_esc(_levelWords(r.a_level))}<span class="reason">${_esc(_plainCodes(r.reason))}</span>`; ll.appendChild(li); });
 
-    // University Guide
-    if (result.university_guide) {
-        renderUniversityGuide(result.university_guide);
-    }
+    // Universities need A Level grades, which this tool doesn't have: the guide panel says where to go instead.
+    const guidePanel = document.getElementById('al-university-guide-panel');
+    if (guidePanel) guidePanel.style.display = 'none';
 
     document.getElementById('al-ai-explanation-text').textContent = result.ai_explanation;
     panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -4255,20 +4320,22 @@ function renderUniversityGuide(guide) {
 
     const strongList = document.getElementById('al-strong-subjects-list');
     const weakList   = document.getElementById('al-weak-subjects-list');
-    strongList.innerHTML = guide.strong_subjects.length
-        ? guide.strong_subjects.map(s => `<li>${_esc(s)}</li>`).join('')
+    const sw = _mergeStrongWeak(guide.strong_subjects, guide.weak_subjects);
+    strongList.innerHTML = sw.strong.length
+        ? sw.strong.map(s => `<li>${_esc(s)}</li>`).join('')
         : '<li style="color:var(--text-muted)">No A*/A grades recorded yet</li>';
-    weakList.innerHTML = guide.weak_subjects.length
-        ? guide.weak_subjects.map(s => `<li>&#9888; ${s}</li>`).join('')
-        : '<li style="color:var(--text-muted)">No weak grades identified</li>';
+    weakList.innerHTML = sw.weak.length
+        ? sw.weak.map(s => `<li>${_esc(s)}</li>`).join('')
+        : '<li style="color:var(--text-muted)">Nothing below what most courses ask for</li>';
 
     document.getElementById('al-gap-analysis').textContent = guide.gap_analysis;
 
     const recsEl = document.getElementById('al-uni-recommendations');
     recsEl.innerHTML = '';
     guide.recommendations.forEach(uni => {
-        const metPills    = uni.requirements_met.map(r     => `<span class="req-pill met">&#10003; ${r}</span>`).join('');
-        const missingPills= uni.requirements_missing.map(r => `<span class="req-pill missing">&#10007; ${r}</span>`).join('');
+        const metPills    = uni.requirements_met.map(r     => `<span class="req-pill met">${_esc(_levelWords(r))}</span>`).join('');
+        const missingPills= uni.requirements_missing.map(r => `<span class="req-pill missing">Needs ${_esc(_levelWords(r))}</span>`).join('');
+        const tierWord = { Reach: 'Below their grades', Ineligible: 'Missing a subject' }[uni.likelihood] || uni.likelihood;
         recsEl.innerHTML += `
             <div class="uni-card">
                 ${_uniCardFlagBg(uni.country)}
@@ -4276,7 +4343,7 @@ function renderUniversityGuide(guide) {
                     <span class="uni-card-name">${uni.name}</span>
                     <span class="uni-card-program">${uni.program} &bull; ${uni.country} ${_qsRankBadgeHtml(uni.qs_rank)}</span>
                 </div>
-                <span class="likelihood-badge likelihood-${uni.likelihood_level}">${uni.likelihood}</span>
+                <span class="likelihood-badge likelihood-${uni.likelihood_level}">${_esc(tierWord)}</span>
                 <div class="uni-card-details">
                     <div class="uni-req-row">${metPills}${missingPills}</div>
                     <p class="uni-notes">${uni.notes}</p>
@@ -4517,9 +4584,7 @@ function renderUcResults(guide) {
         document.getElementById('uc-ucas-total').textContent = guide.total_ucas;
     }
 
-    const _subjOf = t => String(t).split(' (')[0].trim().toLowerCase();
-    const strongNames = new Set((guide.strong_subjects || []).map(_subjOf));
-    guide.weak_subjects = (guide.weak_subjects || []).filter(w => !strongNames.has(_subjOf(w)));
+    ({ strong: guide.strong_subjects, weak: guide.weak_subjects } = _mergeStrongWeak(guide.strong_subjects, guide.weak_subjects));
     document.getElementById('uc-strong-list').innerHTML = guide.strong_subjects.length
         ? guide.strong_subjects.map(s => `<li>${_esc(s)}</li>`).join('')
         : '<li style="color:var(--text-muted)">No A*/A grades recorded</li>';
@@ -4534,8 +4599,6 @@ function renderUcResults(guide) {
         document.getElementById('uc-weak-list').innerHTML =
             '<li style="color:var(--text-muted)">All grades meet typical entry requirements</li>';
     }
-
-    document.getElementById('uc-gap-analysis').textContent = guide.gap_analysis;
 
     // Groups, calmly: a plain heading and count each, no coloured banners. Each card says the one thing that
     // matters (does it fit, and what's missing) and keeps the detail behind "Why".
@@ -4561,6 +4624,21 @@ function renderUcResults(guide) {
         return;
     }
 
+    // The summary says what the list shows, in short sentences, and when nothing fits, what to try next.
+    const n = k => groups[k].length;
+    const parts = [[3, 'comfortably above'], [2, 'a match'], [1, 'below their grades'], [0, 'missing a subject']]
+        .filter(([k]) => n(k)).map(([k, w]) => `${n(k)} ${w}`);
+    const fits = n(3) + n(2);
+    document.getElementById('uc-gap-analysis').innerHTML = `
+        <span class="uc-summary__line">Arrow checked ${total} ${total === 1 ? 'university' : 'universities'}: ${parts.join(', ')}.</span>
+        ${fits ? '' : `<span class="uc-summary__next">None of these take your grades as they stand. Try another country or subject area, or look at the requirements below to see which grade would make the difference.
+            <button type="button" class="btn btn-secondary btn-small" data-wiz-go="3">Change country or subject area</button></span>`}`;
+    document.getElementById('uc-results-intro').textContent = fits
+        ? `${fits} of these ${total === 1 ? 'takes' : 'take'} your grades as they stand. Check each university's own page before you apply.`
+        : "How your grades compare with each university's published entry requirements. Check each university's own page before you apply.";
+
+    document.getElementById('uc-results-title').textContent = fits ? 'Universities that take your grades' : 'How your grades compare';
+
     const html = [`<details class="uc-explain"><summary>What these groups and UCAS points mean</summary>
         <p><strong>UCAS points</strong> turn A Level grades into one number UK universities use: A* is 56, A 48, B 40, C 32, D 24, E 16.</p>
         <p><strong>Safety</strong>: comfortably above what they ask for. <strong>Match</strong>: you meet it. <strong>Below their grades</strong>: you take every subject they ask for, but a grade is under their minimum. <strong>Missing a subject</strong>: they ask for one you don't take.</p>
@@ -4569,12 +4647,24 @@ function renderUcResults(guide) {
         const unis = groups[level];
         if (!unis.length) return;
         const t = TIERS[level];
+        // Universities that ask for the same thing sit together under one line saying it, so it isn't repeated on
+        // every card; a university with its own requirement says it on its card.
+        const missKey = u => (u.requirements_missing || []).join('; ');
+        const bunches = [];
+        unis.forEach(u => {
+            const k = missKey(u);
+            const b = bunches.find(x => x.key === k);
+            b ? b.unis.push(u) : bunches.push({ key: k, unis: [u] });
+        });
         html.push(`<section class="uc-tier">
             <h5 class="uc-tier__head">${t.label} <span class="uc-tier__count">${unis.length}</span></h5>
-            <p class="uc-tier__sub">${t.sub}</p>
+            <p class="uc-tier__sub">${t.sub}</p>`);
+        bunches.forEach(({ key, unis: bunch }) => {
+        const shared = bunch.length > 1 && key ? key : '';
+        html.push(`${shared ? `<div class="uc-bunch"><p>${bunch.length === unis.length ? 'All of them' : `These ${bunch.length}`} ask for:</p><ul>${bunch[0].requirements_missing.map(r => `<li>${_esc(r)}</li>`).join('')}</ul></div>` : ''}
             <ul class="uc-unis">`);
-        unis.forEach(uni => {
-            const missing = uni.requirements_missing || [];
+        bunch.forEach(uni => {
+            const missing = shared ? [] : (uni.requirements_missing || []);
             const met = uni.requirements_met || [];
             const ucasStudent = uni.ucas_student ?? 0, ucasRequired = uni.ucas_required ?? 0;
             const diff = ucasStudent - ucasRequired;
@@ -4587,7 +4677,7 @@ function renderUcResults(guide) {
                     ${_qsRankBadgeHtml(uni.qs_rank)}
                 </div>
                 <p class="uc-uni__meta">${_esc(uni.program)} · ${_esc(uni.country)}</p>
-                <p class="uc-uni__fit">${t.fit}${missing.length ? `. You'd need: ${missing.map(_esc).join('; ')}` : ''}</p>
+                ${missing.length ? `<div class="uc-uni__fit"><p>You'd need:</p><ul>${missing.map(r => `<li>${_esc(r)}</li>`).join('')}</ul></div>` : ''}
                 <details class="uc-uni__why"><summary>Why</summary>
                     ${ucasLine}
                     ${met.length ? `<p>You meet: ${met.map(_esc).join('; ')}</p>` : ''}
@@ -4595,7 +4685,9 @@ function renderUcResults(guide) {
                 </details>
             </li>`);
         });
-        html.push('</ul></section>');
+        html.push('</ul>');
+        });
+        html.push('</section>');
     });
     recsEl.innerHTML = html.join('');
 
@@ -5686,7 +5778,7 @@ function renderSSCResults(gpa, subjectGrades) {
 function _ucShowChooser() {
     const wiz = document.querySelector('#tab-uni-checker [data-wizard]');
     wiz.dataset.mode = '';
-    wiz.querySelectorAll('.step-indicator').forEach(si => { if (si.dataset.labelCambridge) si.textContent = si.dataset.step === '2' ? '2. Your grades' : '3. Your plans'; });
+    wiz.querySelectorAll('.step-indicator').forEach(si => { if (si.dataset.labelCambridge) _stepLabel(si, si.dataset.step === '2' ? '2. Your grades' : '3. Your plans'); });
     _wizGo(wiz, 1, { focus: false });
     document.getElementById('uc-curriculum-chooser').style.display = '';
     document.getElementById('uc-cambridge-mode').style.display = 'none';
@@ -6284,7 +6376,7 @@ function renderQsNationalityCard(qsCountryName) {
 function updateUcCountryExtras(country) {
     // ── University dropdown ───────────────────────────────────────────────
     const uniSel = document.getElementById('uc-university');
-    uniSel.innerHTML = '<option value="">Any university in selected country</option>';
+    uniSel.innerHTML = '<option value="">Any university in this country</option>';
     (UC_UNIVERSITIES[country] || []).forEach(u => {
         const opt = document.createElement('option');
         opt.value = u; opt.textContent = u;
@@ -6295,10 +6387,10 @@ function updateUcCountryExtras(country) {
     const visaCard = document.getElementById('uc-visa-card');
     const visa = UC_VISA_DATA[country];
     if (visa) {
-        document.getElementById('uc-visa-title').textContent = `Post-Study Work Visa — ${country}`;
+        document.getElementById('uc-visa-title').textContent = `Work after you graduate in ${country}`;
         document.getElementById('uc-visa-body').innerHTML = `
             <div class="visa-item">
-                <div class="visa-item-name">Visa / Permit</div>
+                <div class="visa-item-name">Visa or permit</div>
                 <div class="visa-item-val">${visa.name}</div>
             </div>
             <div class="visa-item">

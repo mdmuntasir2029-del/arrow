@@ -33,7 +33,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7/css/flag-icons.min.css">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="/css/style.css?v=99">
+    <link rel="stylesheet" href="/css/style.css?v=102">
 </head>
 <body>
     <a class="skip-link" id="skip-to-content" href="#main-content">Skip to content</a>
@@ -546,6 +546,11 @@
                             <p>Lists real international undergraduate scholarships and ranks them by how well you fit, with deadline reminders by email.</p>
                             <p class="help-tool__need"><span>You need</span> Your grades and where you want to study.</p>
                         </li>
+                        <li class="help-tool" id="help-profile">
+                            <div class="help-tool__head"><button type="button" class="help-tool__name" data-help-open="profile">Your profile</button><span class="help-tag">Account</span></div>
+                            <p>Everything Arrow has saved for you: your grades from every tool with a short commentary, the files you uploaded, your activity and your address.</p>
+                            <p class="help-tool__need"><span>You need</span> An account. Grades appear here once you use an advisor or University Checker.</p>
+                        </li>
                     </ul>
                 </div>
                 </div>
@@ -809,7 +814,7 @@
                 <div id="profile-panel-grades" class="glass-card profile-panel profile-panel--page" style="display:none">
                     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px">
                         <h4 class="profile-section-title" style="margin:0">Grades overview</h4>
-                        <button class="btn btn-ghost" id="profile-grades-download-btn">
+                        <button class="btn btn-secondary btn-small" id="profile-grades-download-btn">
                             <i data-lucide="image-down" style="width:14px;height:14px"></i><span>Download as image</span>
                         </button>
                     </div>
@@ -962,7 +967,7 @@
                 <div class="wizard-container">
                     <!-- Form wizard step tabs -->
                     <div class="wizard-steps-header" role="group" aria-label="Steps">
-                        <button type="button" class="step-indicator active" data-step="1">1. Your grades</button>
+                        <button type="button" class="step-indicator active" data-step="1">1. Your school grades</button>
                         <button type="button" class="step-indicator" data-step="2">2. What you enjoy</button>
                         <button type="button" class="step-indicator" data-step="3">3. Where you're heading</button>
                         <button type="button" class="step-indicator" data-step="4">4. Your O Levels</button>
@@ -1210,7 +1215,7 @@
 
                             <!-- Equivalence Verification -->
                             <div class="glass-card">
-                                <h3><i data-lucide="shield-check"></i> Bangladesh equivalence</h3>
+                                <h3><i data-lucide="shield-check"></i> Equivalence</h3>
                                 <div class="equivalence-status-block" id="equivalence-status-block">
                                     <!-- Dynamic content -->
                                 </div>
@@ -1258,16 +1263,16 @@
             <section id="tab-al-advisor" class="tab-section">
                 <div class="wizard-container">
                     <div class="wizard-steps-header" role="group" aria-label="Steps">
-                        <button type="button" class="step-indicator active" data-step="1" id="al-step-ind-1">1. Your O Level grades</button>
+                        <button type="button" class="step-indicator active" data-step="1" id="al-step-ind-1">1. Your O Level results</button>
                         <button type="button" class="step-indicator" data-step="2" id="al-step-ind-2">2. What you enjoy</button>
                         <button type="button" class="step-indicator" data-step="3" id="al-step-ind-3">3. Where you're heading</button>
-                        <button type="button" class="step-indicator" data-step="4" id="al-step-ind-4">4. Pick A Levels</button>
+                        <button type="button" class="step-indicator" data-step="4" id="al-step-ind-4">4. Your A Levels</button>
                         <button type="button" class="step-indicator" data-step="5" id="al-step-ind-5">5. Your results</button>
                     </div>
 
                     <!-- AL Step 1: Import O Level grades -->
                     <div class="wizard-step active" id="al-wizard-step-1">
-                        <h3>Import your O Level results</h3>
+                        <h3>Your O Level results</h3>
                         <p class="step-description">Upload your O Level transcript or enter grades manually. Arrow uses them to see your strengths and your chances at universities.</p>
                         <div class="upload-dropzone" id="al-transcript-dropzone">
                             <i data-lucide="upload-cloud" class="dropzone-icon"></i>
@@ -1370,7 +1375,7 @@
 
                     <!-- AL Step 4: A Level Subject Selection -->
                     <div class="wizard-step" id="al-wizard-step-4">
-                        <h3>Select your A Level subjects</h3>
+                        <h3>The A Levels you plan to take</h3>
                         <p class="step-description">Choose 2–4 A Level subjects. Arrow checks how well they fit, the workload, HSC equivalence and your chances at universities.</p>
                         <div class="subjects-selector-layout">
                             <div class="category-block">
@@ -1394,7 +1399,7 @@
                     <div class="wizard-step" id="al-wizard-step-5">
                 <div class="advisor-results-container" id="al-advisor-results-panel">
                     <div class="section-title">
-                        <h2>A Level selection report</h2>
+                        <h2>Your subject check</h2>
                         <span class="badge badge-success" id="al-score-badge">Fit: --%</span>
                     </div>
                     <div id="al-advisor-share-container" style="margin:-8px 0 16px"></div>
@@ -1435,7 +1440,7 @@
                                 <div class="alerts-list" id="al-prereq-alerts-container"></div>
                             </div>
                             <div class="glass-card">
-                                <h3><i data-lucide="shield-check"></i> HSC and university equivalence</h3>
+                                <h3><i data-lucide="shield-check"></i> Equivalence</h3>
                                 <div class="equivalence-status-block" id="al-equivalence-status-block"></div>
                             </div>
                             <div class="glass-card">
@@ -1454,7 +1459,13 @@
                         </div>
                     </div>
 
-                    <!-- UNIVERSITY GUIDE PANEL -->
+                    <!-- Universities: University Checker's job, once there are A Level grades -->
+                    <div class="glass-card al-uni-next">
+                        <h3><i data-lucide="building-2"></i> Universities</h3>
+                        <p>Universities decide on A Level grades, so Arrow can't judge them from your O Levels. When you have predicted or final A Level grades, University Checker compares them with real entry requirements.</p>
+                    </div>
+
+                    <!-- UNIVERSITY GUIDE PANEL (no longer shown here) -->
                     <div class="glass-card university-guide-panel" id="al-university-guide-panel" style="display:none;">
                         <div class="ai-header">
                             <i data-lucide="map-pin"></i>
@@ -1478,7 +1489,7 @@
                     <div class="glass-card explanation-banner">
                         <div class="ai-header">
                             <i data-lucide="message-square"></i>
-                            <h3>Advisor rationale</h3>
+                            <h3>Why Arrow says this</h3>
                         </div>
                         <p id="al-ai-explanation-text">...</p>
                     </div>
@@ -1703,7 +1714,7 @@
 
                         <div class="form-group" style="margin-top:14px">
                             <label for="notes-subject-input" class="form-label">Subject <span class="form-label__note">optional, helps match the question style</span></label>
-                            <input type="text" id="notes-subject-input" class="styled-select" style="width:100%" placeholder="e.g. Physics 5054 — Electricity">
+                            <select id="notes-subject-input" class="styled-select" style="width:100%"></select>
                         </div>
 
                         <div class="form-group" style="margin-top:14px">
@@ -1722,7 +1733,7 @@
                         <div class="diag-camera-trigger">
                             <button class="btn btn-secondary btn-block" id="notes-camera-btn" type="button">
                                 <i data-lucide="camera"></i>
-                                <span>Use camera</span>
+                                <span>Photograph a page with your camera</span>
                             </button>
                         </div>
 
@@ -2333,13 +2344,13 @@
                         <div class="form-group" style="margin-top:4px">
                         <label for="uc-university" class="form-label">Target university <span class="form-label__note">optional, to check one institution</span></label>
                         <select class="form-select" id="uc-university">
-                            <option value="">Any university in selected country</option>
+                            <option value="">Any university in this country</option>
                         </select>
                     </div>
                         <div class="visa-info-card" id="uc-visa-card" style="margin-top:18px;display:none">
                         <div class="visa-card-header">
                             <i data-lucide="briefcase" style="width:15px;height:15px"></i>
-                            <span id="uc-visa-title">Post-Study Work Visa</span>
+                            <span id="uc-visa-title">Work after you graduate</span>
                         </div>
                         <div id="uc-visa-body" class="visa-card-body"></div>
                     </div>
@@ -2350,13 +2361,13 @@
                     </div>
                     <div class="wizard-step" data-wstep="4">
                         <h3>Your universities</h3>
-                        <p class="step-description">Universities whose entry requirements your grades meet, estimated from published requirements. Check each university's own page before you apply.</p>
+                        <p class="step-description" id="uc-results-intro">How your grades compare with each university's published entry requirements. Check each university's own page before you apply.</p>
                         <div id="uc-results-panel" class="uc-al-results">
                     <div class="glass-card university-guide-panel">
                         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:18px">
                             <h4 class="card-title" style="margin:0">
-                                <i data-lucide="trophy" style="width:18px;height:18px;vertical-align:middle;margin-right:6px"></i>
-                                Your university matches
+                                <i data-lucide="scale" style="width:18px;height:18px;vertical-align:middle;margin-right:6px"></i>
+                                <span id="uc-results-title">How your grades compare</span>
                             </h4>
                             <div class="ucas-total-badge" id="uc-ucas-badge" style="display:none">
                                 <span class="ucas-label">UCAS points</span>
@@ -2374,7 +2385,7 @@
                                 <ul id="uc-weak-list"></ul>
                             </div>
                         </div>
-                        <p class="gap-analysis-text" id="uc-gap-analysis"></p>
+                        <p class="gap-analysis-text uc-summary" id="uc-gap-analysis"></p>
                         <div id="uc-related-scholarships"></div>
                         <div class="uni-recommendations" id="uc-uni-recommendations"></div>
                     </div>
@@ -2757,17 +2768,17 @@
                         <div class="tyourself-mode-grid">
                             <button class="tyourself-mode-card" data-mode="topical">
                                 <i data-lucide="layers"></i>
-                                <h4>Topical questions</h4>
+                                <h3>Topical questions</h3>
                                 <p>Chapter by chapter, one question at a time.</p>
                             </button>
                             <button class="tyourself-mode-card" data-mode="weakness">
                                 <i data-lucide="target"></i>
-                                <h4>Weak-topic test</h4>
+                                <h3>Weak-topic test</h3>
                                 <p>New AI-written questions on the topics you keep losing marks on.</p>
                             </button>
                             <button class="tyourself-mode-card" data-mode="mock">
                                 <i data-lucide="timer"></i>
-                                <h4>Mock papers</h4>
+                                <h3>Mock papers</h3>
                                 <p>Full papers in random order, timed like the real exam.</p>
                             </button>
                         </div>
@@ -2854,7 +2865,7 @@
                 <div class="hidden" id="tyourself-weakness-view">
 
                     <div class="glass-card" id="weakness-setup-panel">
-                        <h3>Weak-topic test</h3>
+                        <h2 class="card-heading">Pick a subject</h2>
                         <p class="section-description">New AI-written questions on the topics you keep getting wrong.</p>
 
                         <div class="form-group" style="margin-top:14px">
@@ -3085,6 +3096,6 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=121"></script>
+    <script src="/js/app.js?v=124"></script>
 </body>
 </html>

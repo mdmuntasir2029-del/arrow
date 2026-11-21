@@ -2891,7 +2891,7 @@ a {
     height: 26px;
     color: var(--accent);
 }
-.tyourself-mode-card h4 {
+.tyourself-mode-card h3 {
     margin: 4px 0 0;
     font-size: 1rem;
     font-weight: 600;
@@ -6126,7 +6126,7 @@ html[data-theme="dark"] :is(.pp-mode.active, .board-pill.active, .board-pill:has
 .tyourself-mode-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 22px; }
 .tyourself-mode-card:hover { border-color: var(--accent-primary); box-shadow: var(--shadow-md); }
 .tyourself-mode-card svg, .tyourself-mode-card i { color: var(--accent-primary); }
-.tyourself-mode-card h4 { font-weight: 500; font-size: 1.0625rem; }
+.tyourself-mode-card h3 { font-weight: 500; font-size: 1.0625rem; }
 
 .pp-next { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .pp-next .btn-small { display: inline-flex; align-items: center; gap: 6px; }
@@ -6600,6 +6600,67 @@ html[data-theme="dark"] .schol-autofill-note { color: var(--text-primary); }
 .uc-explain { margin: 0 0 18px; padding: 12px 14px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 0.9375rem; }
 .uc-explain summary { cursor: pointer; font-weight: 500; color: var(--text-primary); }
 .uc-explain p { margin: 8px 0 0; color: var(--text-secondary); line-height: 1.55; }
+
+/* ── Round 11: calm results everywhere — no red in advice, plain summaries ── */
+.alert-item.warning, .alert-item.compulsory, .alert-item.success {
+    background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-primary);
+}
+.alert-item.warning svg, .alert-item.compulsory svg { color: var(--text-secondary); }
+.alert-item.success svg { color: var(--accent-primary); }
+.equiv-status.eligible, .equiv-status.not-yet, .equiv-status.not-eligible { background: var(--bg-card); border: 1px solid var(--border-color); }
+.equiv-status.eligible svg { color: var(--accent-primary); }
+.equiv-status.not-yet svg, .equiv-status.not-eligible svg { color: var(--text-secondary); }
+.equiv-details strong { color: var(--text-primary); font-weight: 500; }
+.equiv-add { margin: 4px 0 0; font-size: 0.875rem; color: var(--text-secondary); }
+.missing-list li { color: var(--text-primary); }
+.indicator-dot.unlocked { background: var(--accent-primary); }
+.indicator-dot.locked { background: var(--text-muted); }
+.pathway-track li .reason { color: var(--text-secondary); opacity: 1; }
+.req-pill.met { background: var(--accent-tint); color: var(--accent-strong); border-color: transparent; }
+.req-pill.missing { background: var(--tonal); color: var(--text-primary); border-color: transparent; }
+
+.uc-summary { display: grid; gap: 6px; }
+.uc-summary__line { display: block; }
+.uc-summary__next { display: grid; gap: 10px; justify-items: start; margin-top: 6px; padding: 12px 14px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-card); color: var(--text-primary); }
+
+.grade-empty { margin: 10px 0 0; padding: 14px; border: 1px dashed var(--border-color); border-radius: var(--radius-sm); font-size: 0.9375rem; color: var(--text-secondary); }
+.grade-empty[hidden] { display: none; }
+
+#notice-modal .page-help .help-tool__need strong { font-weight: 500; color: var(--text-primary); }
+
+/* Phone: one-line step bar (the current step shows its name) and short names in the icon strip */
+@media (max-width: 600px) {
+    .wizard-steps-header { display: flex; gap: 6px; }
+    .wizard-steps-header .step-indicator { flex: 0 0 36px; }
+    .wizard-steps-header .step-indicator.active { flex: 1 1 auto; }
+    .wizard-steps-header .step-indicator:not(.active) .step-name { display: none; }
+}
+@media (max-width: 768px) {
+    .sidebar .nav-menu .nav-btn[data-short] > span { display: none; }
+    .sidebar .nav-menu .nav-btn[data-short]::before { content: attr(data-short); order: 2; display: block; font-size: 0.6875rem; line-height: 1.15; text-align: center; white-space: nowrap; }
+    .sidebar .nav-menu { scroll-snap-type: x proximity; scroll-padding-inline: 8px; }
+    .sidebar .nav-menu .nav-btn { scroll-snap-align: start; }
+}
+
+/* ── Round 12 ── */
+.uc-bunch { margin: 14px 0 8px; font-size: 0.9375rem; color: var(--text-primary); }
+.al-uni-next h3 { display: flex; align-items: center; gap: 8px; }
+.al-uni-next h3 svg { width: 18px; height: 18px; color: var(--accent-primary); }
+.al-uni-next p { margin: 8px 0 0; color: var(--text-secondary); max-width: 68ch; }
+
+/* ── Round 13 ── */
+.uc-bunch { margin: 14px 0 8px; }
+.uc-bunch p, .uc-uni__fit p { margin: 0; font-size: 0.9375rem; color: var(--text-primary); }
+.uc-bunch ul, .uc-uni__fit ul { margin: 4px 0 0; padding-left: 20px; font-size: 0.9375rem; line-height: 1.55; color: var(--text-primary); }
+.uc-uni__fit { margin-top: 6px; }
+/* A card's own heading at the page's second level, sized like the other card headings */
+.glass-card > h2.card-heading { font-size: 1.25rem; font-weight: 500; margin: 0 0 4px; }
+/* Phone strip: every button as wide as its name, with room to scroll the last one fully into view */
+@media (max-width: 768px) {
+    .sidebar .nav-menu .nav-btn { flex: 0 0 auto; min-width: 64px; width: auto; max-width: none; }
+    .sidebar .nav-menu .nav-btn[data-short]::before { padding: 0 2px; }
+    .sidebar .nav-menu::after { content: ""; flex: 0 0 12px; }
+}
 
 /* ── Notice dialog: a plain message, left-aligned, no icon tile ── */
 #notice-modal .modal-card { text-align: left !important; padding: 28px; }

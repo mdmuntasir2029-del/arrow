@@ -159,14 +159,16 @@ result. Your grades are saved to your profile so you don't have to enter them ag
 
 The same idea, one stage on, from completed O Level results.
 
-1. **Your O Level grades.** Upload your result sheet or enter them by hand.
+1. **Your O Level results.** Upload your result sheet, enter them by hand, or paste a list.
 2. **What you enjoy.**
 3. **Where you're heading:** the career you have in mind and where you want to study.
-4. **Pick A Levels** (2 to 4).
+4. **Your A Levels** (2 to 4).
+5. **Your results** (below). **Check universities** leads on to University Checker.
 
-**You get:** how well the subjects fit you, their **workload**, a **University Pathway Guide** (universities
-that fit your plan, with an estimate of your admission likelihood and their QS ranking where available) and the
-advisor's reasoning.
+**You get:** how well the subjects fit you, their **workload**, any subjects you may also need, what your A Levels
+count as (HSC equivalence in Bangladesh), the degrees they open and the ones that need another A Level, and the
+advisor's reasoning. Universities decide on A Level grades, so the A Level Advisor doesn't judge them from O Levels;
+University Checker does that once you have predicted or final A Level grades.
 
 ### HSC Advisor
 
@@ -343,9 +345,11 @@ Four steps, shown in the bar at the top (click a finished step to go back to it)
 3. **Cambridge:** a **career interest** (Engineering, Medicine, Computer Science, Business, Law or
    General/Undecided) and a **target country** (the United Kingdom to start with); you can also name one
    university. **HSC:** your HSC grades.
-4. **Your universities:** press **Check universities** to see them, grouped as *Safety*, *Match* and *Reach*
-   (and *Missing a subject*). Each says what you'd need in plain words; **Why** shows the detail. **Find
-   scholarships** is the next step.
+4. **Your universities:** press **Check universities** to see them, grouped as *Safety*, *Match*, *Below their
+   grades* and *Missing a subject*. A short summary says how many fall in each group and your UCAS points; when
+   none takes your grades as they stand, it says so and offers **Change country or subject area**. A requirement
+   every university in a group shares is said once above the group; otherwise each card says what you'd need in
+   plain words, and **Why** shows the detail. **Find scholarships** is the next step.
 
 **You get:** matching universities with their entry requirements, an estimate of your **admission likelihood** at
 each, and their QS World University Ranking.

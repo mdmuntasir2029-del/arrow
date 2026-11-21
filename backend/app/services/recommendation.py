@@ -2568,8 +2568,20 @@ def _lookup_qs_rank(db: Session, university_name: str):
     norm_candidates = {_qs_normalize(name), _qs_normalize(stripped)}
 
     rows = db.query(QsUniversity.name, QsUniversity.rank).all()
+
+    def _qs_forms(qs_name: str) -> set:
+        # QS writes "The University of Manchester" and "UCL (University College London)"; try the name with and
+        # without its leading "The", without the bracket, and the bracket's own contents.
+        forms = {qs_name, re.sub(r"\s*\([^)]*\)\s*$", "", qs_name)}
+        inner = re.search(r"\(([^)]*)\)\s*$", qs_name)
+        if inner:
+            forms.add(inner.group(1))
+        forms |= {re.sub(r"^the\s+", "", f, flags=re.I) for f in list(forms)}
+        return {_qs_normalize(f) for f in forms if f.strip()}
+
+    norm_candidates |= {re.sub(r"^the ", "", c) for c in norm_candidates}
     for qs_name, qs_rank in rows:
-        if _qs_normalize(qs_name) in norm_candidates:
+        if _qs_forms(qs_name) & norm_candidates:
             return qs_rank
 
     target_acronym = stripped.replace(" ", "").upper()
@@ -2998,27 +3010,30 @@ def check_equivalence(selected_subjects: List[Subject], request: RecommendationR
 
     # O Level equivalence
     if country.lower() == "bangladesh":
+        # SSC equivalence asks for five O Level passes including English and Mathematics. The science subjects a
+        # career asks for are what the HSC science group and universities want, so they are advice, not part of
+        # the equivalence check.
+        n = len(selected_subjects)
         missing = []
-        if "1123" not in selected_codes: missing.append("English Language (1123)")
-        if "4024" not in selected_codes: missing.append("Mathematics D (4024)")
+        if "1123" not in selected_codes: missing.append("English Language")
+        if "4024" not in selected_codes: missing.append("Mathematics D")
+        if n + len(missing) < 5:
+            more = 5 - n - len(missing)
+            missing.append(f"{more} more subject{'s' if more > 1 else ''}")
         career = request.career_track.lower()
-        if career in ["engineering","medicine","computer science"]:
-            if "5054" not in selected_codes: missing.append("Physics (5054)")
-            if "5070" not in selected_codes: missing.append("Chemistry (5070)")
+        career_needs = []
+        if career in ["engineering", "medicine", "computer science"]:
+            if "5054" not in selected_codes: career_needs.append("Physics")
+            if "5070" not in selected_codes: career_needs.append("Chemistry")
             if "5090" not in selected_codes and "2210" not in selected_codes:
-                missing.append("Biology (5090) or Computer Science (2210)")
-        count_ok = len(selected_subjects) >= 5
-        is_el = len(missing) == 0 and count_ok
-        if is_el:
-            msg = "Your subjects comply with Bangladesh Equivalence Committee SSC-equivalence requirements."
-        elif not count_ok:
-            msg = f"Equivalence warning: at least 5 subjects are required (you currently have {len(selected_subjects)})."
-            if missing:
-                msg += f" Also missing: {', '.join(missing)}."
-        else:
-            msg = f"Equivalence warning: missing subject(s) required for a {request.career_track} track — {', '.join(missing)}."
-        return EquivalenceResult(country="Bangladesh (Equivalence Committee)", is_eligible=is_el,
-            missing_mandatory=missing, mandatory_count_satisfied=len(selected_subjects),
+                career_needs.append("Biology or Computer Science")
+        is_el = not missing
+        msg = ("Five O Level passes including English and Mathematics count as SSC-equivalent in Bangladesh."
+               + ("" if is_el else f" You have chosen {n}."))
+        if career_needs:
+            msg += f" For {request.career_track}, the HSC science group and universities will also ask for: {', '.join(career_needs)}."
+        return EquivalenceResult(country="Bangladesh", is_eligible=is_el,
+            missing_mandatory=missing, mandatory_count_satisfied=n,
             mandatory_count_required=5, message=msg)
 
     else:
@@ -3038,49 +3053,56 @@ def _al_equivalence(selected_subjects, selected_codes, country, request) -> Equi
     career = request.career_track.lower()
 
     if country.lower() == "bangladesh":
-        # Bangladesh recognises Cambridge A Level as equivalent to HSC.
-        # Minimum: 2 A Level passes. Career-stream subjects are mandatory for university entry.
-        missing = []
-        if career in ["engineering","computer science"] and "9709" not in selected_codes:
-            missing.append("Mathematics (9709) required for Engineering/CS")
-        if career == "engineering":
-            if "9702" not in selected_codes: missing.append("Physics (9702)")
-            if "9701" not in selected_codes: missing.append("Chemistry (9701)")
-        if career == "medicine":
-            if "9700" not in selected_codes: missing.append("Biology (9700)")
-            if "9701" not in selected_codes: missing.append("Chemistry (9701)")
-        count_ok = n >= 2
-        is_el = count_ok and len(missing) == 0
+        # Bangladesh treats two or more Cambridge A Level passes as HSC-equivalent. That is all equivalence
+        # decides; the subjects a career asks for are university requirements, so they are advice here, not a
+        # failed equivalence check.
+        career_needs = []
+        if career in ["engineering", "computer science", "medicine"]:
+            needs = {"engineering": [("9709", "Mathematics"), ("9702", "Physics")],
+                     "computer science": [("9709", "Mathematics")],
+                     "medicine": [("9700", "Biology"), ("9701", "Chemistry")]}[career]
+            career_needs = [name for code, name in needs if code not in selected_codes]
+        is_el = n >= 2
         if is_el:
-            msg = "Your A Level combination satisfies Bangladesh HSC-equivalence and university entry requirements."
-        elif not count_ok:
-            msg = f"Select at least 2 A Level subjects (you currently have {n})."
-            if missing:
-                msg += f" Also missing for a {request.career_track} track: {', '.join(missing)}."
+            msg = "Two or more A Level passes count as HSC-equivalent in Bangladesh."
         else:
-            msg = f"Missing subject(s) required for a {request.career_track} track — {', '.join(missing)}."
-        return EquivalenceResult(country="Bangladesh (HSC Equivalence / University Entry)", is_eligible=is_el,
-            missing_mandatory=missing, mandatory_count_satisfied=n, mandatory_count_required=2, message=msg)
+            msg = f"Bangladesh counts two or more A Level passes as HSC-equivalent. You have chosen {n}."
+        if career_needs:
+            msg += f" For {request.career_track}, universities will also ask for: {', '.join(career_needs)}."
+        return EquivalenceResult(country="Bangladesh", is_eligible=is_el,
+            missing_mandatory=[] if is_el else [f"{2 - n} more A Level subject{'s' if 2 - n > 1 else ''}"],
+            mandatory_count_satisfied=n, mandatory_count_required=2, message=msg)
 
     else:
         is_el = n >= 2
-        return EquivalenceResult(country="International University Entry", is_eligible=is_el,
+        return EquivalenceResult(country="International", is_eligible=is_el,
             missing_mandatory=[], mandatory_count_satisfied=n, mandatory_count_required=2,
-            message="Eligible for international university entry." if is_el else "Select at least 2 A Level subjects.")
+            message=("Most universities abroad ask for at least two A Levels; each course sets its own subjects and grades."
+                     if is_el else "Most universities abroad ask for at least two A Levels."))
 
 
 # ── Future pathways ───────────────────────────────────────────────────────────
 # A Level subject code -> (unlocked degree/pathway name, reason shown when locked)
-_AL_PATHWAYS_MAP = [
-    ("9709","University Mathematics / Engineering","Requires A Level Mathematics"),
-    ("9702","Physics / Engineering degrees","Requires A Level Physics"),
-    ("9701","Chemistry / Medicine / Chemical Engineering","Requires A Level Chemistry"),
-    ("9700","Medicine / Biology / Biomedical Sciences","Requires A Level Biology"),
-    ("9618","Computer Science / Software Engineering degrees","Requires A Level Computer Science"),
-    ("9708","Economics / Finance / Business degrees","Requires A Level Economics"),
-    ("9706","Accounting / Finance / Actuarial Science","Requires A Level Accounting"),
-    ("9084","Law degrees (LLB)","Requires A Level Law or strong humanities"),
+# Each degree appears once, with every A Level it usually needs (all of them), so a degree can never be listed
+# as both open and closed. An empty tuple means no particular A Level is needed.
+_AL_DEGREES = [
+    ("Engineering", ("9709", "9702")),
+    ("Mathematics", ("9709",)),
+    ("Physics", ("9702", "9709")),
+    ("Chemistry", ("9701",)),
+    ("Chemical Engineering", ("9701", "9709")),
+    ("Medicine and Dentistry", ("9700", "9701")),
+    ("Biology and Biomedical Sciences", ("9700",)),
+    ("Computer Science", ("9709",)),
+    ("Economics", ("9709",)),
+    ("Accounting and Finance", ("9709",)),
+    ("Business and Management", ()),
+    ("Law", ()),
 ]
+_AL_NAMES = {"9709": "Mathematics", "9702": "Physics", "9701": "Chemistry", "9700": "Biology"}
+# Kept for the pathway prompt's reference table shape: (code, pathway, reason)
+_AL_PATHWAYS_MAP = [(",".join(codes), name, f"Needs A Level {' and '.join(_AL_NAMES[c] for c in codes)}" if codes else "")
+                    for name, codes in _AL_DEGREES]
 
 # O Level subject code -> (A Level it bridges into, reason shown when locked)
 _OL_TO_AL_BRIDGES = [
@@ -3102,12 +3124,13 @@ def _check_future_pathways_fallback(selected_subjects: List[Subject], request: R
     is_al = request.level == "A"
 
     if is_al:
-        unlocked, locked = ["Foundation Year (any discipline)", "International Foundation Programme"], []
-        for code, unlocked_name, locked_reason in _AL_PATHWAYS_MAP:
-            if code in selected_codes:
-                unlocked.append(unlocked_name)
+        unlocked, locked = [], []
+        for name, codes in _AL_DEGREES:
+            lacking = [c for c in codes if c not in selected_codes]
+            if not lacking:
+                unlocked.append(name)
             else:
-                locked.append({"a_level": unlocked_name, "reason": locked_reason})
+                locked.append({"a_level": name, "reason": f"Needs A Level {' and '.join(_AL_NAMES[c] for c in lacking)}"})
 
         career_status = "Eligible"
         if career == "medicine" and ("9700" not in selected_codes or "9701" not in selected_codes):
@@ -3149,6 +3172,12 @@ about sensibly. Respond with ONLY a JSON object: {"unlocked": ["<pathway name>",
 
 
 def check_future_pathways(selected_subjects: List[Subject], request: RecommendationRequest) -> FuturePathwaysMap:
+    # Which degrees or A Levels a set of subjects opens is a table lookup, and the AI version could list one
+    # degree as both open and closed. Use the table.
+    return _check_future_pathways_fallback(selected_subjects, request)
+
+
+def _check_future_pathways_llama(selected_subjects: List[Subject], request: RecommendationRequest) -> FuturePathwaysMap:
     is_al = request.level == "A"
     reference_table = _AL_PATHWAYS_MAP if is_al else _OL_TO_AL_BRIDGES
     baseline_unlocked = (
@@ -3198,11 +3227,13 @@ def get_recommendations_workflow(request: RecommendationRequest, db: Session) ->
     paths   = check_future_pathways(selected_subjects, request)
     compat  = calculate_compatibility_score(selected_subjects, request)
 
-    # University guide only for A Level requests
-    uni_guide = build_university_guide(request, db) if request.level == "A" else None
+    # University guide only when the grades are A Level results (University Checker sends A Level codes). The A Level
+    # Advisor sends O Level grades, which can't stand in for A Levels or UCAS points, so it gets no guide.
+    has_al_grades = any(re.fullmatch(r"9\d{3}", (k or "").strip()) for k in request.middle_school_history)
+    uni_guide = build_university_guide(request, db) if request.level == "A" and has_al_grades else None
 
     names = [s.name for s in selected_subjects]
-    explanation = (f"Your {request.level} Level subjects ({', '.join(names)}) fit your {request.career_track} plan "
+    explanation = (f"The {request.level} Level subjects you chose ({', '.join(names)}) fit your {request.career_track} plan "
                    f"at {compat:.0f}%. ")
     if level_str in ("High", "Critical"):
         explanation += (f"The workload is {stress_val:.1f} out of 10, on the heavy side, so a steady revision plan "
