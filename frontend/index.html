@@ -33,7 +33,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7/css/flag-icons.min.css">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="/css/style.css?v=105">
+    <link rel="stylesheet" href="/css/style.css?v=106">
 </head>
 <body>
     <a class="skip-link" id="skip-to-content" href="#main-content">Skip to content</a>
@@ -1059,7 +1059,7 @@
 
                             <div class="slider-card">
                                 <div class="slider-info">
-                                    <span>Languages & Literature</span>
+                                    <span>Languages and literature</span>
                                     <span class="slider-value" id="val-languages">3</span>
                                 </div>
                                 <input type="range" class="styled-range" id="interest-languages" min="1" max="5" value="3">
@@ -1095,7 +1095,7 @@
                         
                         <div class="form-row-grid">
                             <div class="form-field">
-                                <label for="adv-career">Career you have in mind</label>
+                                <label for="adv-career">Subject area you're aiming for</label>
                                 <select id="adv-career" class="styled-select">
                                     <option value="General">General / Not Decided</option>
                                     <option value="Engineering">Engineering & Physical Sciences</option>
@@ -1107,7 +1107,7 @@
                             </div>
 
                             <div class="form-field">
-                                <label for="adv-country">Where you want to study</label>
+                                <label for="adv-country">Country you want to study in</label>
                                 <select id="adv-country" class="styled-select">
                                     <option value="Bangladesh" selected>Bangladesh (Equivalence Committee / SSC)</option>
                                     <option value="Global">International Universities (UK, US, EU)</option>
@@ -1321,7 +1321,7 @@
                                 <div class="slider-labels"><span>Little writing</span><span>Essay / Research</span></div>
                             </div>
                             <div class="slider-card">
-                                <div class="slider-info"><span>Languages & Literature</span><span class="slider-value" id="al-val-languages">3</span></div>
+                                <div class="slider-info"><span>Languages and literature</span><span class="slider-value" id="al-val-languages">3</span></div>
                                 <input type="range" class="styled-range" id="al-interest-languages" min="1" max="5" value="3">
                                 <div class="slider-labels"><span>A little</span><span>A lot</span></div>
                             </div>
@@ -1343,7 +1343,7 @@
                         <p class="step-description">Your career track decides which A Level subjects are suggested and which degrees are checked.</p>
                         <div class="form-row-grid">
                             <div class="form-field">
-                                <label for="al-adv-career">Career you have in mind</label>
+                                <label for="al-adv-career">Subject area you're aiming for</label>
                                 <select id="al-adv-career" class="styled-select">
                                     <option value="General">General / Not Decided</option>
                                     <option value="Engineering">Engineering & Physical Sciences</option>
@@ -1354,7 +1354,7 @@
                                 </select>
                             </div>
                             <div class="form-field">
-                                <label for="al-adv-country">Where you want to study</label>
+                                <label for="al-adv-country">Country you want to study in</label>
                                 <select id="al-adv-country" class="styled-select">
                                     <option value="Bangladesh" selected>Bangladesh</option>
                                     <option value="UK">United Kingdom</option>
@@ -1379,7 +1379,7 @@
                         <p class="step-description">Choose 2–4 A Level subjects. Arrow checks how well they fit, the workload, HSC equivalence and the degrees they open.</p>
                         <div class="subjects-selector-layout">
                             <div class="category-block">
-                                <h4>Recommended for your career track</h4>
+                                <div class="al-core-head"><h4 id="al-core-heading">Suggested for your career</h4><button type="button" class="btn-text-sm" id="al-clear-picks">Clear all</button></div>
                                 <div class="checkbox-grid" id="al-core-subjects-list"></div>
                             </div>
                             <div class="category-block">
@@ -2290,7 +2290,7 @@
                         <p class="step-description">The subject area and country you're aiming for. Name one university to check it on its own.</p>
                         <div class="two-col-grid">
                         <div class="form-group">
-                            <label for="uc-career" class="form-label">Career interest</label>
+                            <label for="uc-career" class="form-label">Subject area you're aiming for</label>
                             <select class="form-select" id="uc-career" data-remember>
                                 <option value="Engineering">Engineering</option>
                                 <option value="Medicine">Medicine</option>
@@ -2301,7 +2301,7 @@
                             </select>
                         </div>
                         <div class="form-group">
-                            <label for="uc-country" class="form-label">Target country</label>
+                            <label for="uc-country" class="form-label">Country you want to study in</label>
                             <select class="form-select" id="uc-country" data-remember>
                                 <option value="Bangladesh">Bangladesh</option>
                                 <option value="UK" selected>United Kingdom</option>
@@ -2384,7 +2384,7 @@
                     <!-- Scholarships & funding card -->
                     <div class="glass-card" id="uc-scholarship-card" style="display:none;margin-top:18px">
                         <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
-                            <i data-lucide="badge-dollar-sign" style="width:17px;height:17px;color:#f59e0b"></i>
+                            <i data-lucide="badge-dollar-sign" style="width:17px;height:17px;color:var(--accent-primary)"></i>
                             <h5 style="margin:0;font-size:.92rem;font-weight:700">Scholarships &amp; funding opportunities</h5>
                         </div>
                         <div id="uc-scholarship-body" class="scholarship-list"></div>
@@ -2612,7 +2612,7 @@
                             </select>
                         </div>
                         <div class="form-group">
-                            <label class="form-label" for="schol-career">Intended field of study</label>
+                            <label class="form-label" for="schol-career">Subject area you're aiming for</label>
                             <select id="schol-career" class="styled-select" style="width:100%">
                                 <option value="Engineering">Engineering</option>
                                 <option value="Medicine">Medicine</option>
@@ -2623,7 +2623,7 @@
                             </select>
                         </div>
                         <div class="form-group">
-                            <label class="form-label" for="schol-destination">Preferred study destination</label>
+                            <label class="form-label" for="schol-destination">Country you want to study in</label>
                             <select id="schol-destination" class="styled-select" style="width:100%">
                                 <option value="Any">Any / No preference</option>
                                 <option value="Bangladesh">Bangladesh</option>
@@ -3078,6 +3078,6 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=129"></script>
+    <script src="/js/app.js?v=131"></script>
 </body>
 </html>

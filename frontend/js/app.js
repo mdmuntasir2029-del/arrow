@@ -700,10 +700,13 @@ async function _latestResults(force) {
     } catch { _overviewCache = null; }
     return _overviewCache;
 }
+// A saved subject check is the A Level Advisor's when its level is A (older ones also carried a university guide).
+function _recIsAl(rec) { return rec?.payload?.level === 'A' || !!rec?.payload?.university_guide; }
+
 async function reopenRecommendation() {
     const rec = (await _latestResults())?.recommendation;
     if (!rec) { switchTab('advisor'); return; }
-    const isAl = !!rec.payload.university_guide;
+    const isAl = _recIsAl(rec);
     switchTab(isAl ? 'al-advisor' : 'advisor');
     isAl ? renderAlResults(rec.payload) : renderRecommendationResults(rec.payload);
     _advisorSavedBar(isAl ? 'al-advisor' : 'advisor', rec, true);
@@ -720,7 +723,7 @@ async function _advisorSavedBar(tab, rec, shown) {
     let bar = section.querySelector('.saved-bar');
     if (!rec) {
         rec = (await _latestResults())?.recommendation;
-        if (!rec || (!!rec.payload.university_guide) !== (tab === 'al-advisor')) { if (bar) bar.hidden = true; return; }
+        if (!rec || _recIsAl(rec) !== (tab === 'al-advisor')) { if (bar) bar.hidden = true; return; }
     }
     if (!bar) {
         bar = document.createElement('div');
@@ -928,6 +931,9 @@ new MutationObserver(() => {
 
 // On a touch screen there's nothing to drop: upload boxes offer the camera instead.
 if (window.matchMedia('(pointer: coarse)').matches) {
+    document.querySelectorAll('#tab-diagnostics .drop-pane > .section-description, #tab-diagnostics .drop-pane > p').forEach(p => {
+        p.innerHTML = p.innerHTML.replace(/,? or paste one \(Ctrl\+V\)/, '');
+    });
     document.querySelectorAll('.upload-dropzone p, .diag-ms-drop p').forEach(p => {
         p.innerHTML = p.innerHTML.replace(/^Drop a photo or PDF here, or/, 'Take a photo or').replace(/^Drop the mark scheme here, or/, 'Add the mark scheme: take a photo or');
     });
@@ -2771,6 +2777,27 @@ function _fitWords(score, hasNotes) {
 }
 const _hasAlertNotes = alerts => (alerts || []).some(a => a.rule_type !== 'success');
 
+// The answer first: which doors these subjects keep open, and the nearest closed one with what it needs.
+function _advisorVerdict(result, career) {
+    const open = _sortForCareer((result.pathways_map?.unlocked_a_levels || []).map(_levelWords), career)
+        .filter(x => !/General Studies/.test(x));
+    const closed = _sortForCareer(result.pathways_map?.locked_a_levels || [], career, x => _levelWords(x.a_level));
+    const list = a => a.length <= 1 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`;
+    let s = open.length ? `These subjects keep ${list(open.slice(0, 3))} open.` : 'These subjects open few of the usual routes.';
+    if (closed.length) s += ` ${_levelWords(closed[0].a_level)} would need ${_plainCodes(closed[0].reason).replace(/^(Requires|Needs)\s+/i, '').replace(/\.$/, '')}.`;
+    return s;
+}
+function _showVerdict(panelId, text) {
+    const panel = document.getElementById(panelId);
+    let v = panel.querySelector('.adv-verdict');
+    if (!v) {
+        v = document.createElement('div');
+        v.className = 'adv-verdict';
+        panel.querySelector('.section-title').insertAdjacentElement('afterend', v);
+    }
+    v.innerHTML = `<p class="adv-verdict__answer">${_esc(text)}</p><p class="adv-verdict__note">Advice from published requirements, not a guarantee. Check with your school and the universities you're aiming for.</p>`;
+}
+
 // "Open to you" starts with what the chosen career needs, so the first item is the useful one.
 const _CAREER_FIRST = {
     Engineering: ['Mathematics', 'Further Mathematics', 'Physics', 'Chemistry', 'Engineering'],
@@ -2802,6 +2829,7 @@ function renderRecommendationResults(result) {
     document.getElementById('circle-progress').style.stroke = gaugeColor;
     document.getElementById('score-badge').textContent = `Fit: ${score.toFixed(0)}%`;
     const [fitClass, fitText] = _fitWords(score, _hasAlertNotes(result.prerequisite_alerts));
+    _showVerdict('advisor-results-panel', _advisorVerdict(result, document.getElementById('adv-career')?.value));
     document.getElementById('score-badge').className = fitClass;
     document.getElementById('compatibility-description').textContent = fitText;
 
@@ -4022,7 +4050,25 @@ function populateAlAdvisorSubjects() {
         'law':              ['9084','9093','9695','9489'],
         'general':          ['9709','9093','9708','9700'],
     };
-    const coreCodes = new Set(careerCoreMap[career] || careerCoreMap['general']);
+    // With no career chosen, suggest the A Levels that follow the student's A* and A O Levels, nothing else.
+    // With a career, suggest what that career asks for. Either way the heading says where the ticks came from.
+    const O_TO_A = { mathematics: '9709', 'additional mathematics': '9231', physics: '9702', chemistry: '9701', biology: '9700',
+        'computer science': '9618', economics: '9708', accounting: '9706', 'business studies': '9609', business: '9609',
+        'english language': '9093', english: '9093', 'literature in english': '9695', history: '9489', sociology: '9699' };
+    let coreCodes, why;
+    if (career === 'general' || !careerCoreMap[career]) {
+        const strong = [...document.querySelectorAll('#al-history-grades-body tr')]
+            .map(r => [String(r.querySelector('input')?.value || '').trim().toLowerCase().replace(/\s+d$/, ''), r.querySelector('select')?.value])
+            .filter(([n, g]) => n && (g === 'A*' || g === 'A'))
+            .map(([n]) => O_TO_A[n]).filter(Boolean);
+        coreCodes = new Set(strong.slice(0, 4));
+        why = coreCodes.size ? 'Suggested from your O Levels (your A* and A subjects)' : 'Pick the A Levels you plan to take';
+    } else {
+        coreCodes = new Set(careerCoreMap[career]);
+        const careerName = document.getElementById('al-adv-career').selectedOptions[0]?.textContent.trim() || 'your career';
+        why = `Suggested for ${careerName}`;
+    }
+    document.getElementById('al-core-heading').textContent = why;
 
     const alSubjects = appState.subjects.filter(s => s.level === 'A');
     alSubjects.forEach(s => {
@@ -4031,8 +4077,13 @@ function populateAlAdvisorSubjects() {
         label.innerHTML = `<input type="checkbox" value="${s.code}" ${isCore ? 'checked' : ''}><span>${_esc(s.name)} <span class="subject-code">${s.code}</span></span><span class="subject-actions"><button type="button" class="subject-name-link subject-info-btn" data-code="${s.code}" aria-label="About ${_esc(s.name)}" title="About this subject"><i data-lucide="info"></i></button>${_cambridgeLinkHtml(s.code)}</span>`;
         (isCore ? coreContainer : electiveContainer).appendChild(label);
     });
+    coreContainer.closest('.category-block').hidden = !coreCodes.size;
     lucide.createIcons();
 }
+document.getElementById('al-clear-picks')?.addEventListener('click', () => {
+    document.querySelectorAll('#al-core-subjects-list input, #al-elective-subjects-list input').forEach(cb => { cb.checked = false; });
+    _announce('All A Level picks cleared.');
+});
 
 // Update core suggestions when career changes
 document.getElementById('al-adv-career').addEventListener('change', () => {
@@ -4294,6 +4345,7 @@ function renderAlResults(result) {
     document.getElementById('al-circle-progress').style.stroke = alGaugeColor;
     document.getElementById('al-score-badge').textContent = `Fit: ${score.toFixed(0)}%`;
     const [alFitClass, alFitText] = _fitWords(score, _hasAlertNotes(result.prerequisite_alerts));
+    _showVerdict('al-advisor-results-panel', _advisorVerdict(result, document.getElementById('al-adv-career')?.value));
     document.getElementById('al-score-badge').className = alFitClass;
     document.getElementById('al-compatibility-description').textContent = alFitText;
 
@@ -4616,6 +4668,8 @@ document.getElementById('uc-check-btn').addEventListener('click', async () => {
 
 // The grades the student just checked (code -> grade), so the results can list every one of them.
 let _ucLastGrades = {};
+// Where the requirements come from, said on every result.
+const _UC_SOURCE_LINE = "Requirements were checked against each university's own admissions pages in November 2026; they change, so check the university's page before you apply.";
 const _UC_GRADE_ORDER = ['A*', 'A', 'B', 'C', 'D', 'E', 'U'];
 
 // What the universities ask for, gathered from every result so the two columns can't disagree with the list:
@@ -4642,10 +4696,9 @@ function renderUcResults(guide) {
     document.getElementById('uc-related-scholarships').innerHTML = '';
 
     // UCAS score badge
-    if (guide.total_ucas != null) {
-        document.getElementById('uc-ucas-badge').style.display = '';
-        document.getElementById('uc-ucas-total').textContent = guide.total_ucas;
-    }
+    const ucCountry = document.getElementById('uc-country')?.value;
+    document.getElementById('uc-ucas-badge').style.display = guide.total_ucas != null && ucCountry === 'UK' ? '' : 'none';
+    if (guide.total_ucas != null) document.getElementById('uc-ucas-total').textContent = guide.total_ucas;
 
     // Left: every grade the student entered, best first, so none can go missing. Right: what these universities
     // ask for that the student doesn't have yet, built from the results themselves.
@@ -4658,7 +4711,7 @@ function renderUcResults(guide) {
     const more = _ucWhatOpensMore(recsAll);
     const ofN = set => `${set.size} of ${recsAll.length}`;
     const subjItems = Object.entries(more.subjects).sort((a, b) => b[1].size - a[1].size)
-        .map(([s, set]) => `<li><strong>${_esc(s)}</strong>, which you don't take: asked for by ${ofN(set)}</li>`);
+        .map(([s, set]) => `<li><strong>${_esc(s)}</strong>, which you don't take: asked for by ${ofN(set).replace(/ /g, '\u00a0')}</li>`);
     const gradeItems = Object.entries(more.grades).map(([s, g]) => {
         const asks = Object.entries(g.asks).sort((a, b) => _UC_GRADE_ORDER.indexOf(a[0]) - _UC_GRADE_ORDER.indexOf(b[0]))
             .map(([grade, set]) => `${grade} by ${set.size}`).join(', ');
@@ -4671,13 +4724,14 @@ function renderUcResults(guide) {
     // Groups, calmly: a plain heading and count each, no coloured banners. Each card says the one thing that
     // matters (does it fit, and what's missing) and keeps the detail behind "Why".
     const TIERS = {
-        3: { label: 'Safety', sub: 'Your grades are comfortably above what they ask for.', fit: 'Comfortably above the requirements' },
-        2: { label: 'Match', sub: 'Your grades meet what they publish.', fit: 'Meets the requirements' },
+        3: { label: 'Safety', sub: 'Comfortably above the subject grades they name. Most also set an overall offer across all your A Levels; check their page.', fit: 'Comfortably above the requirements' },
+        2: { label: 'Match', sub: 'You meet the subject grades they name. Most also set an overall offer across all your A Levels; check their page.', fit: 'Meets the requirements' },
         1: { label: 'Below their grades', sub: 'You take every subject they ask for, but at least one grade is under their minimum.', fit: 'Under their minimum grade' },
         0: { label: 'Missing a subject', sub: "They ask for a subject you aren't taking. A foundation year or one more A Level can open these.", fit: "Asks for a subject you aren't taking" },
+        '-1': { label: 'No set subjects', sub: "These don't name A Level subjects to compare your grades with. Each one says how it decides.", fit: '' },
     };
 
-    const groups = { 3: [], 2: [], 1: [], 0: [] };
+    const groups = { 3: [], 2: [], 1: [], 0: [], '-1': [] };
     (guide.recommendations || []).forEach(uni => {
         const tl = uni.tier_level ?? uni.likelihood_level ?? 2;
         if (groups[tl]) groups[tl].push(uni);
@@ -4694,7 +4748,7 @@ function renderUcResults(guide) {
 
     // The summary says what the list shows, in short sentences, and when nothing fits, what to try next.
     const n = k => groups[k].length;
-    const parts = [[3, 'comfortably above'], [2, 'a match'], [1, 'below their grades'], [0, 'missing a subject']]
+    const parts = [[3, 'comfortably above'], [2, 'a match'], [1, 'below their grades'], [0, 'missing a subject'], ['-1', 'with no set subjects']]
         .filter(([k]) => n(k)).map(([k, w]) => `${n(k)} ${w}`);
     const fits = n(3) + n(2);
     // The nearest way in: a subject every one of them asks for, or the one requirement that alone stands between
@@ -4712,11 +4766,11 @@ function renderUcResults(guide) {
     }
     document.getElementById('uc-gap-analysis').innerHTML = `
         <span class="uc-summary__line">Arrow checked ${total} ${total === 1 ? 'university' : 'universities'}: ${parts.join(', ')}.</span>
-        ${fits ? '' : `<span class="uc-summary__next">None of these take your grades as they stand.${nearest ? ` ${_esc(nearest)}` : ''} Or try another country or subject area.
+        ${fits ? '' : n('-1') === total ? `<span class="uc-summary__next">None of these set A Level subjects to compare your grades with: each card says how it decides. Or try another country or subject area.` : `<span class="uc-summary__next">None of these take your grades as they stand.${nearest ? ` ${_esc(nearest)}` : ''} Or try another country or subject area.
             <button type="button" class="btn btn-secondary btn-small" data-wiz-go="3">Change country or subject area</button></span>`}`;
     document.getElementById('uc-results-intro').textContent = fits
-        ? `${fits} of these ${total === 1 ? 'takes' : 'take'} your grades as they stand. Check each university's own page before you apply.`
-        : "How your grades compare with each university's published entry requirements. Check each university's own page before you apply.";
+        ? `${fits} of these ${total === 1 ? 'takes' : 'take'} your grades as they stand. ${_UC_SOURCE_LINE}`
+        : `How your grades compare with each university's published entry requirements. ${_UC_SOURCE_LINE}`;
 
     document.getElementById('uc-results-title').textContent = fits ? 'Universities that take your grades' : 'How your grades compare';
 
@@ -4724,7 +4778,7 @@ function renderUcResults(guide) {
         <p><strong>UCAS points</strong> turn A Level grades into one number UK universities use: A* is 56, A 48, B 40, C 32, D 24, E 16.</p>
         <p><strong>Safety</strong>: comfortably above what they ask for. <strong>Match</strong>: you meet it. <strong>Below their grades</strong>: you take every subject they ask for, but a grade is under their minimum. <strong>Missing a subject</strong>: they ask for one you don't take.</p>
     </details>`];
-    [3, 2, 1, 0].forEach(level => {
+    [3, 2, 1, 0, '-1'].forEach(level => {
         const unis = groups[level];
         if (!unis.length) return;
         const t = TIERS[level];
@@ -4746,6 +4800,18 @@ function renderUcResults(guide) {
             <ul class="uc-unis">`);
         bunch.forEach(uni => {
             const missing = shared ? [] : (uni.requirements_missing || []);
+            // "Asks for Mathematics A* (you have A*) · Computer Science A (you don't take it)", read from the met and
+            // missing lines, so each card shows the comparison without opening "Why".
+            const asks = [...(uni.requirements_met || []), ...(uni.requirements_missing || [])].map(r => {
+                const t = String(r);
+                let m = t.match(/^(.+?) at ([A-Z]\*?) \(you don't take it\)/i);
+                if (m) return `${m[1]} ${m[2]} (you don't take it)`;
+                m = t.match(/^(.+?) at ([A-Z]\*?); you have ([A-Z]\*?)/i);
+                if (m) return `${m[1]} ${m[2]} (you have ${m[3]})`;
+                m = t.match(/^(.+?) at ([A-Z]\*?)(?:,|$)/i);
+                if (m) return `${m[1]} ${m[2]} (you meet it)`;
+                return '';
+            }).filter(Boolean);
             const met = uni.requirements_met || [];
             const ucasStudent = uni.ucas_student ?? 0, ucasRequired = uni.ucas_required ?? 0;
             const diff = ucasStudent - ucasRequired;
@@ -4758,11 +4824,14 @@ function renderUcResults(guide) {
                     ${_qsRankBadgeHtml(uni.qs_rank)}
                 </div>
                 <p class="uc-uni__meta">${_esc(uni.program)} · ${_esc(uni.country)}</p>
-                ${missing.length ? `<div class="uc-uni__fit"><p>You'd need:</p><ul>${missing.map(r => `<li>${_esc(r)}</li>`).join('')}</ul></div>` : ''}
+                ${asks.length ? `<p class="uc-uni__asks">Asks for ${asks.map(_esc).join(' · ')}</p>` : ''}
+                ${uni.admission && uni.admission !== 'subjects' && uni.notes ? `<p class="uc-uni__asks">${_esc(uni.notes)}</p>` : ''}
+
                 <details class="uc-uni__why"><summary>Why</summary>
                     ${ucasLine}
                     ${met.length ? `<p>You meet: ${met.map(_esc).join('; ')}</p>` : ''}
-                    ${uni.notes ? `<p>${_esc(uni.notes)}</p>` : ''}
+                    ${uni.notes && (!uni.admission || uni.admission === 'subjects') ? `<p>${_esc(uni.notes)}</p>` : ''}
+                    ${uni.source_url ? `<p><a href="${_esc(uni.source_url)}" target="_blank" rel="noopener noreferrer">The university's admissions page<span class="sr-only"> (opens in a new tab)</span></a>, checked November 2026.</p>` : ''}
                 </details>
             </li>`);
         });
@@ -6468,7 +6537,7 @@ function updateUcCountryExtras(country) {
     const visaCard = document.getElementById('uc-visa-card');
     const visa = UC_VISA_DATA[country];
     if (visa) {
-        document.getElementById('uc-visa-title').textContent = `Work after you graduate in ${country}`;
+        document.getElementById('uc-visa-title').textContent = `Work after you graduate in ${['UK', 'US', 'UAE', 'Netherlands'].includes(country) ? 'the ' : ''}${country}`;
         document.getElementById('uc-visa-body').innerHTML = `
             <div class="visa-item">
                 <div class="visa-item-name">Visa or permit</div>

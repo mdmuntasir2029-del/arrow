@@ -104,6 +104,8 @@ def _run_column_migrations():
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS is_suspended BOOLEAN NOT NULL DEFAULT FALSE",
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS tokens_valid_after INTEGER",
             "ALTER TABLE university_entries ADD COLUMN IF NOT EXISTS website_url VARCHAR(500)",
+            "ALTER TABLE university_entries ADD COLUMN IF NOT EXISTS admission VARCHAR(30) NOT NULL DEFAULT 'subjects'",
+            "ALTER TABLE university_entries ADD COLUMN IF NOT EXISTS source_url VARCHAR(500)",
             "ALTER TABLE scholarships ADD COLUMN IF NOT EXISTS deadline_note TEXT NOT NULL DEFAULT ''",
             "ALTER TABLE scholarships ADD COLUMN IF NOT EXISTS deadline_date TIMESTAMPTZ",
             "ALTER TABLE mock_questions ADD COLUMN IF NOT EXISTS chapter VARCHAR(150) NOT NULL DEFAULT ''",
@@ -120,6 +122,8 @@ def _run_column_migrations():
             "ALTER TABLE users ADD COLUMN is_suspended INTEGER NOT NULL DEFAULT 0",
             "ALTER TABLE users ADD COLUMN tokens_valid_after INTEGER",
             "ALTER TABLE university_entries ADD COLUMN website_url TEXT",
+            "ALTER TABLE university_entries ADD COLUMN admission TEXT NOT NULL DEFAULT 'subjects'",
+            "ALTER TABLE university_entries ADD COLUMN source_url TEXT",
             "ALTER TABLE scholarships ADD COLUMN deadline_note TEXT NOT NULL DEFAULT ''",
             "ALTER TABLE scholarships ADD COLUMN deadline_date TEXT",
             "ALTER TABLE mock_questions ADD COLUMN chapter TEXT NOT NULL DEFAULT ''",
@@ -603,7 +607,9 @@ def get_recommendation(
     try:
         response = get_recommendations_workflow(request, db)
         try:
-            saved = save_result(db, current_user.id, "recommendation", {**response.model_dump(exclude={"saved_result_id"}), "level": getattr(request, "level", None)})
+            # University Checker results are their own kind, so they never replace an advisor's "last subject check".
+            kind = "university_check" if response.university_guide else "recommendation"
+            saved = save_result(db, current_user.id, kind, {**response.model_dump(exclude={"saved_result_id"}), "level": getattr(request, "level", None)})
             response.saved_result_id = saved.id
         except Exception as exc:
             logger.warning(f"Could not save recommendation snapshot: {exc}")

@@ -221,6 +221,14 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
   and J, S, H (Bangladesh: 8th grade, SSC, HSC). Each tool saves its own bucket when the student calculates and
   fills its table from it (`_hydrateBdTable` for the Bangladesh tables). Scholarship Finder's academic strength comes
   from them too (`_tierFromSavedGrades`). Add a new grade tool to `ACADEMIC_PROFILE_LEVELS` in `main.py`.
+- **University data (University Checker):** `backend/app/services/university_data.py` holds every entry, checked
+  against each university's own admissions page in Nov 2026 (`source_url`). `al_req` lists only subjects a course
+  *requires* at a minimum grade (the overall offer is not modelled, so results say "check their page").
+  `admission` is `subjects`, `no_set_subjects` (whole application), `graduate_entry` or `unconfirmed` (nothing
+  published); anything but `subjects` is shown in a "No set subjects" group and never given a Safety/Match verdict.
+  The seed rewrites requirements, programme, notes, admission and source on every start, so **edits made in the
+  admin panel's university editor are replaced by this file on the next restart**. Taken-out entries go in
+  `REMOVED_UNIVERSITY_ENTRIES`, which the seed deletes. Don't add a requirement without an official source.
 - **Fit and workload are advice, not grades:** no red. `_compatibilityColor`, `_fitWords` and `_workloadLabel`
   (Light, Moderate, Demanding, Heavy) word them calmly. The API still returns Low/Medium/High/Critical.
 - **One name per tool:** `TAB_NAMES` / `TAB_SUBTITLES` in `app.js` feed the page header, browser title and profile

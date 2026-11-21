@@ -86,6 +86,10 @@ class UniversityEntry(Base):
     #   ol_strong_json → ["Mathematics","Physics"]
     al_req_json   = Column(Text, nullable=False, default="[]")
     ol_strong_json = Column(Text, nullable=False, default="[]")
+    # How the university decides: "subjects" (al_req), "no_set_subjects", "graduate_entry" or "unconfirmed".
+    admission     = Column(String(30), nullable=False, default="subjects")
+    # The official page the requirement was checked against.
+    source_url    = Column(String(500), nullable=True)
 
 
 class QsUniversity(Base):

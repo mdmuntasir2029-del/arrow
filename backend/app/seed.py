@@ -606,6 +606,13 @@ def _seed_diagnostic_examples(db):
 
 def _seed_universities(db):
     from app.services.recommendation import UNIVERSITY_DB
+    from app.services.university_data import REMOVED_UNIVERSITY_ENTRIES
+
+    # Entries removed after the November 2026 check: drop them from databases seeded before it.
+    for key, name in REMOVED_UNIVERSITY_ENTRIES:
+        career_track, destination = key.split("|")
+        db.query(UniversityEntry).filter_by(career_track=career_track, destination=destination, name=name).delete(synchronize_session=False)
+    db.commit()
 
     # Remove stale grouped entries (names with " / " were split into individual entries)
     deleted = db.query(UniversityEntry).filter(UniversityEntry.name.contains(" / ")).delete(synchronize_session=False)
@@ -624,8 +631,15 @@ def _seed_universities(db):
                 name=u["name"],
             ).first()
             if existing:
+                # The source of truth is UNIVERSITY_DB: requirements, programme and notes are refreshed on every start,
+                # so a corrected requirement reaches databases seeded before the correction.
                 existing.website_url = u.get("website_url") or None
                 existing.notes = u.get("notes", existing.notes)
+                existing.program = u.get("program", existing.program)
+                existing.al_req_json = json.dumps(al_req)
+                existing.ol_strong_json = json.dumps(u.get("ol_strong", []))
+                existing.admission = u.get("admission", "subjects")
+                existing.source_url = u.get("source_url") or None
                 count_updated += 1
             else:
                 db.add(UniversityEntry(
@@ -637,6 +651,8 @@ def _seed_universities(db):
                     al_req_json=json.dumps(al_req),
                     ol_strong_json=json.dumps(u.get("ol_strong", [])),
                     website_url=u.get("website_url") or None,
+                    admission=u.get("admission", "subjects"),
+                    source_url=u.get("source_url") or None,
                 ))
                 count_added += 1
     db.commit()

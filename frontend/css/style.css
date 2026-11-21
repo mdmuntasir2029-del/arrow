@@ -5693,6 +5693,21 @@ html[data-theme="dark"] .schol-autofill-note { color: var(--text-primary); }
 .checkbox-grid label:hover .cambridge-syllabus-link, .checkbox-grid .cambridge-syllabus-link:focus-visible { opacity: 1; }
 @media (hover: none) { .checkbox-grid .cambridge-syllabus-link { opacity: 1; } }
 
+/* ── Round 21 ── */
+/* Advisor results: the answer first, with an honest caveat */
+.adv-verdict { margin: 0 0 20px; padding: 16px 18px; border: 1px solid var(--border-color); border-radius: var(--radius-md, 12px); background: var(--bg-card); }
+.adv-verdict__answer { margin: 0; font-size: 1.0625rem; line-height: 1.5; color: var(--text-primary); max-width: 70ch; }
+.adv-verdict__note { margin: 8px 0 0; font-size: 0.875rem; color: var(--text-secondary); }
+/* A Level step 4: where the ticks came from, and a way to clear them */
+.al-core-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.category-block[hidden] { display: none; }
+/* University Checker: each card says what it asks for, against your grade */
+.uc-uni__asks { margin: 6px 0 0; font-size: 0.9375rem; color: var(--text-primary); line-height: 1.5; }
+/* Small fixes: Past Papers intro at a readable measure; calm remove buttons; no icon tile on the camera dialog */
+#tab-past-papers .glass-card > .section-description { max-width: 66ch; }
+.diag-slot-clear:hover { background: var(--text-primary); color: var(--bg-card); }
+#camera-modal .modal-icon { display: none; }
+
 /* ── Notice dialog: a plain message, left-aligned, no icon tile ── */
 #notice-modal .modal-card { text-align: left !important; padding: 28px; }
 #notice-modal .modal-icon { display: none; }

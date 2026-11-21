@@ -110,6 +110,10 @@ class UniversityOption(BaseModel):
     missing_subjects: List[str] = []
     website_url: Optional[str] = None
     qs_rank: Optional[str] = None  # e.g. "144", "601-610", "1401+", or None if unranked
+    # How the university decides ("subjects", "no_set_subjects", "graduate_entry", "unconfirmed") and the official
+    # page its requirement was checked against.
+    admission: str = "subjects"
+    source_url: Optional[str] = None
 
 class UniversityGuide(BaseModel):
     career_track: str
