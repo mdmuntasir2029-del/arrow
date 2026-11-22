@@ -5723,6 +5723,32 @@ html[data-theme="dark"] .schol-autofill-note { color: var(--text-primary); }
     .sheet-tools__item:hover, .sheet-tools__item:focus-visible { background: rgb(var(--ink-rgb) / 0.06); }
 }
 
+/* ── Round 23 ── */
+/* Advisor fit is a word; the number sits behind "Why" */
+.compatibility-glowing-card .radial-gauge-container { width: auto; height: auto; margin: 4px 0 8px; }
+.compatibility-glowing-card .circular-chart { display: none; }
+.compatibility-glowing-card .gauge-value { position: static; transform: none; font-size: 1.5rem; font-weight: 500; color: var(--text-primary); }
+.fit-why { margin-top: 10px; font-size: 0.875rem; color: var(--text-secondary); }
+.fit-why summary { cursor: pointer; color: var(--text-primary); }
+.fit-why p { margin: 6px 0 0; }
+/* Badges are calm everywhere: teal for done or good, ink for everything else (no green, amber or red) */
+.badge-success { background: var(--accent-tint); color: var(--accent-strong); }
+.badge-warning, .badge-danger { background: var(--chip); color: var(--text-primary); }
+.mark-points--hit svg { color: var(--accent-primary); }
+.mark-points--missed svg { color: var(--text-muted); }
+/* University Checker: a course's own note (selection, tests, language) on the card face */
+.uc-uni__note { margin: 4px 0 0; font-size: 0.875rem; color: var(--text-secondary); }
+/* Phones: only the current step carries a label ("Step 1 of 4: Your exams"); the bar shows the rest */
+@media (max-width: 600px) { .wizard-steps-header .step-indicator:not(.active) .step-num { display: none; } }
+/* Overview start cards say they're actions */
+.home-start__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1280px) { .home-start__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .home-start__grid { grid-template-columns: 1fr; } }
+.home-start__card { grid-template-rows: auto auto 1fr auto; }
+.home-start__go { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 0.875rem; font-weight: 500; color: var(--accent-strong); }
+.home-start__go svg { width: 14px; height: 14px; transition: transform var(--transition-fast); }
+.home-start__card:hover .home-start__go svg, .home-start__card:focus-visible .home-start__go svg { transform: translateX(3px); }
+
 /* ── Notice dialog: a plain message, left-aligned, no icon tile ── */
 #notice-modal .modal-card { text-align: left !important; padding: 28px; }
 #notice-modal .modal-icon { display: none; }

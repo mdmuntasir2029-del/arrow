@@ -120,6 +120,8 @@ class UniversityOption(BaseModel):
     best_grades: Optional[str] = None
     tests: List[str] = []
     offer_note: str = ""
+    # Each subject the course names: {"subject": name, "min": their minimum, "have": the student's grade or None}.
+    asks: List[Dict[str, Optional[str]]] = []
 
 class UniversityGuide(BaseModel):
     career_track: str

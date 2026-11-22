@@ -126,7 +126,7 @@ async function _downloadAdvisorImage(result) {
 
     body.innerHTML = `
         <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px">
-            ${_dlStatBox(Math.round(result.compatibility_score) + '%', 'Fit')}
+            ${_dlStatBox(_fitWord(result.compatibility_score), 'Fit')}
             ${_dlStatBox(_workloadLabel(result.stress_level), 'Workload', '#3c5f7d')}
             ${_dlStatBox(result.stress_index + '/10', 'Workload score', '#3c5f7d')}
         </div>
@@ -305,7 +305,7 @@ function _renderSharedRecommendation(el, p) {
         <h2 style="margin:0 0 4px">Subject Compatibility Report</h2>
         <p style="color:var(--text-secondary);margin:0 0 20px">${_esc(career)}</p>
         <div class="shared-stat-grid">
-            <div class="shared-stat-box"><div class="stat-value">${Math.round(p.compatibility_score)}%</div><div class="stat-label">Compatibility Score</div></div>
+            <div class="shared-stat-box"><div class="stat-value">${_fitWord(p.compatibility_score)}</div><div class="stat-label">How well they fit</div></div>
             <div class="shared-stat-box"><div class="stat-value">${_esc(_workloadLabel(p.stress_level))}</div><div class="stat-label">Workload</div></div>
         </div>
         <div class="shared-chart-wrap"><canvas id="shared-stress-chart"></canvas></div>
@@ -734,7 +734,7 @@ async function _advisorSavedBar(tab, rec, shown) {
     }
     bar.querySelector('.saved-bar__text').textContent = shown
         ? `Showing your last subject check, from ${_shortDate(rec.created_at)}. Go through the steps again to make a new one.`
-        : `Your last subject check, from ${_shortDate(rec.created_at)}: ${Math.round(rec.payload.compatibility_score)}% fit.`;
+        : `Your last subject check, from ${_shortDate(rec.created_at)}: ${_fitWord(rec.payload.compatibility_score).toLowerCase()}.`;
     bar.querySelector('button').hidden = !!shown;
     bar.hidden = false;
 }
@@ -778,7 +778,7 @@ async function loadHomeOverview() {
             document.getElementById('overview-card-recommendation').querySelector('.home-result__label').textContent =
                 (p.level === 'A' || p.university_guide) ? 'A Level subject check' : 'O Level subject check';
             document.getElementById('overview-recommendation-body').innerHTML = `
-                <p class="home-result__value">${Math.round(p.compatibility_score)}% fit</p>
+                <p class="home-result__value">${_fitWord(p.compatibility_score)}</p>
                 <p>${p.career_track ? `For ${_esc(p.career_track)} · ` : ''}Workload: ${_esc(_workloadLabel(p.stress_level))}</p>
                 <p class="home-result__date">${_shortDate(data.recommendation.created_at)}</p>`;
         }
@@ -1806,7 +1806,13 @@ document.addEventListener('click', e => {
     if (!b) return;
     const next = b.dataset.nextTool;
     if (next === 'uc-national') { switchTab('uni-checker'); setTimeout(() => document.getElementById('btn-curric-national').click(), 0); }
-    else if (next === 'hsc') switchTab('ssc-advisor');
+    else if (next === 'hsc') {
+        switchTab('ssc-advisor');
+        // The HSC Advisor starts from the SSC stream the SSC Advisor recommended.
+        const stream = document.querySelector('#jsc-stream-rec .bd-rec__name')?.textContent.trim();
+        const pill = stream && document.querySelector(`#ssc-stream-pills .bd-stream-pill[data-stream="${stream}"]`);
+        if (pill && !pill.classList.contains('active')) setTimeout(() => { pill.click(); _announce(`SSC stream set to ${stream}, as recommended.`); }, 0);
+    }
     else if (next === 'scholarships') switchTab('scholarships');
     else if (next === 'uc') switchTab('uni-checker');
     else if (next === 'al') switchTab('al-advisor');
@@ -2708,14 +2714,14 @@ function calculateRecommendationLocally(payload) {
     }
 
     // Pathways
-    const unlocked = ['A Level English Language'];
-    const locked = [];
-    if (codes.has('4024')) { unlocked.push('A Level Mathematics'); } else { locked.push({ a_level: 'A Level Mathematics', reason: 'Requires O Level Mathematics D (4024).' }); }
-    if (codes.has('4037')) { unlocked.push('A Level Further Mathematics'); } else { locked.push({ a_level: 'A Level Further Mathematics', reason: 'Requires O Level Additional Mathematics (4037).' }); }
-    if (codes.has('5054')) { unlocked.push('A Level Physics'); } else { locked.push({ a_level: 'A Level Physics', reason: 'Requires O Level Physics (5054).' }); }
-    if (codes.has('5070')) { unlocked.push('A Level Chemistry'); } else { locked.push({ a_level: 'A Level Chemistry', reason: 'Requires O Level Chemistry (5070).' }); }
-    if (codes.has('5090')) { unlocked.push('A Level Biology'); } else { locked.push({ a_level: 'A Level Biology', reason: 'Requires O Level Biology (5090).' }); }
-    if (codes.has('2210')) { unlocked.push('A Level Computer Science'); } else { unlocked.push('A Level Computer Science (Conditional)'); }
+    // Cambridge sets no O Level prerequisite for an A Level; these are what most schools ask for first.
+    const unlocked = [], locked = [];
+    [['4024', 'Mathematics', 'Mathematics'], ['4037', 'Further Mathematics', 'Additional Mathematics'], ['5054', 'Physics', 'Physics'],
+     ['5070', 'Chemistry', 'Chemistry'], ['5090', 'Biology', 'Biology']].forEach(([code, al, ol]) => {
+        if (codes.has(code)) unlocked.push(`A Level ${al}`);
+        else locked.push({ a_level: `A Level ${al}`, reason: `Most schools ask for O Level ${ol} first.` });
+    });
+    unlocked.push('A Level English Language', 'A Level Computer Science', 'A Level Economics', 'A Level Accounting');   // open to anyone
 
     let careerStatus = 'Eligible';
     if (career === 'medicine' && (!codes.has('5070') || !codes.has('5090'))) careerStatus = 'Blocked';
@@ -2791,6 +2797,18 @@ function _fitWords(score, hasNotes) {
         ? 'A weaker fit for this path. "Subjects you may also need" lists what would help.'
         : 'A weaker fit for this path. A different mix of subjects may suit it better.'];
 }
+// Fit is a word, not a dial: the score is Arrow's estimate, so its number sits behind "Why".
+const _fitWord = score => score >= 75 ? 'Strong fit' : score >= 50 ? 'Reasonable fit' : 'Weaker fit';
+function _showFitWord(valueId, score) {
+    const el = document.getElementById(valueId);
+    if (!el) return;
+    el.textContent = _fitWord(score);
+    el.style.color = '';
+    const card = el.closest('.glass-card');
+    let why = card.querySelector('.fit-why');
+    if (!why) { why = document.createElement('details'); why.className = 'fit-why'; card.appendChild(why); }
+    why.innerHTML = `<summary>Why</summary><p>Arrow scores the fit ${Math.round(score)} out of 100 from how well your subjects and grades match what this path usually asks for. It's an estimate to guide you, not a measurement.</p>`;
+}
 const _hasAlertNotes = alerts => (alerts || []).some(a => a.rule_type !== 'success');
 
 // The answer first: which doors these subjects keep open, and the nearest closed one with what it needs.
@@ -2800,7 +2818,12 @@ function _advisorVerdict(result, career) {
     const closed = _sortForCareer(result.pathways_map?.locked_a_levels || [], career, x => _levelWords(x.a_level));
     const list = a => a.length <= 1 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`;
     let s = open.length ? `These subjects keep ${list(open.slice(0, 3))} open.` : 'These subjects open few of the usual routes.';
-    if (closed.length) s += ` ${_levelWords(closed[0].a_level)} would need ${_plainCodes(closed[0].reason).replace(/^(Requires|Needs)\s+/i, '').replace(/\.$/, '')}.`;
+    if (closed.length) {
+        const why = _plainCodes(closed[0].reason).replace(/\.$/, '');
+        s += /^Most schools/.test(why)
+            ? ` For ${_levelWords(closed[0].a_level)}, ${why.charAt(0).toLowerCase() + why.slice(1)}.`
+            : ` ${_levelWords(closed[0].a_level)} would need ${why.replace(/^(Requires|Needs)\s+/i, '')}.`;
+    }
     return s;
 }
 function _showVerdict(panelId, text) {
@@ -2839,8 +2862,7 @@ function renderRecommendationResults(result) {
     // Compatibility gauge
     const score = result.compatibility_score;
     const gaugeColor = _compatibilityColor(score);
-    document.getElementById('gauge-score-value').textContent = score.toFixed(0) + '%';
-    document.getElementById('gauge-score-value').style.color = gaugeColor;
+    _showFitWord('gauge-score-value', score);
     document.getElementById('circle-progress').setAttribute('stroke-dasharray', `${score}, 100`);
     document.getElementById('circle-progress').style.stroke = gaugeColor;
     document.getElementById('score-badge').textContent = `Fit: ${score.toFixed(0)}%`;
@@ -4133,6 +4155,11 @@ function nextAlStep(step) {
     lucide.createIcons();
 }
 function prevAlStep(step) { nextAlStep(step); }
+// A student without O Level results yet can still check an A Level choice.
+function _alSkipGrades() {
+    document.getElementById('al-wizard-step-1')?.classList.remove('active');   // the 1 → 2 check only runs from step 1
+    nextAlStep(2);
+}
 
 // ── History rows (AL) ──
 function addAlHistoryRow(subjectName = '', grade = '') {
@@ -4355,8 +4382,7 @@ function renderAlResults(result) {
 
     const score = result.compatibility_score;
     const alGaugeColor = _compatibilityColor(score);
-    document.getElementById('al-gauge-score-value').textContent = score.toFixed(0) + '%';
-    document.getElementById('al-gauge-score-value').style.color = alGaugeColor;
+    _showFitWord('al-gauge-score-value', score);
     document.getElementById('al-circle-progress').setAttribute('stroke-dasharray', `${score}, 100`);
     document.getElementById('al-circle-progress').style.stroke = alGaugeColor;
     document.getElementById('al-score-badge').textContent = `Fit: ${score.toFixed(0)}%`;
@@ -4752,7 +4778,7 @@ function renderUcResults(guide) {
     // Groups, calmly: a plain heading and count each, no coloured banners. Each card says the one thing that
     // matters (does it fit, and what's missing) and keeps the detail behind "Why".
     const TIERS = {
-        3: { label: 'Safety', sub: 'Comfortably above the subject grades and the overall offer they publish (where they publish one).', fit: 'Comfortably above the requirements' },
+        3: { label: 'Safety', sub: 'Comfortably above the subject grades and the overall offer they publish, and no extra test or selection.', fit: 'Comfortably above the requirements' },
         2: { label: 'Match', sub: 'You meet the subject grades and the overall offer they publish (where they publish one).', fit: 'Meets the requirements' },
         1: { label: 'Below their grades', sub: 'You take every subject they ask for, but a subject grade or the overall offer is above your grades.', fit: 'Under their minimum grade' },
         0: { label: 'Missing a subject', sub: "They ask for a subject you aren't taking. A foundation year or one more A Level can open these.", fit: "Asks for a subject you aren't taking" },
@@ -4802,7 +4828,7 @@ function renderUcResults(guide) {
         ? `${fits} of these ${total === 1 ? 'takes' : 'take'} your grades as they stand. ${_UC_SOURCE_LINE}`
         : `How your grades compare with each university's published entry requirements. ${_UC_SOURCE_LINE}`;
 
-    document.getElementById('uc-results-title').textContent = fits ? 'Universities that take your grades' : 'How your grades compare';
+    document.getElementById('uc-results-title').textContent = fits && fits === total ? 'Universities that take your grades' : 'How your grades compare';
 
     const html = [`<details class="uc-explain"><summary>What these groups and UCAS points mean</summary>
         <p><strong>UCAS points</strong> turn A Level grades into one number UK universities use: A* is 56, A 48, B 40, C 32, D 24, E 16.</p>
@@ -4830,18 +4856,21 @@ function renderUcResults(guide) {
             <ul class="uc-unis">`);
         bunch.forEach(uni => {
             const missing = shared ? [] : (uni.requirements_missing || []);
-            // "Asks for Mathematics A* (you have A*) · Computer Science A (you don't take it)", read from the met and
-            // missing lines, so each card shows the comparison without opening "Why".
-            const asks = [...(uni.requirements_met || []), ...(uni.requirements_missing || [])].map(r => {
-                const t = String(r);
-                let m = t.match(/^(.+?) at ([A-Z]\*?) \(you don't take it\)/i);
-                if (m) return `${m[1]} ${m[2]} (you don't take it)`;
-                m = t.match(/^(.+?) at ([A-Z]\*?); you have ([A-Z]\*?)/i);
-                if (m) return `${m[1]} ${m[2]} (you have ${m[3]})`;
-                m = t.match(/^(.+?) at ([A-Z]\*?)(?:,|$)/i);
-                if (m) return `${m[1]} ${m[2]} (you meet it)`;
-                return '';
-            }).filter(Boolean);
+            // "Asks for Mathematics C (you have A*) · Computer Science A (you don't take it)": the course's minimum
+            // from the data, beside the student's grade. Results saved before asks existed read the missing lines
+            // (their met lines carry the student's grade, so those just say the grade).
+            const asks = Array.isArray(uni.asks) && uni.asks.length
+                ? uni.asks.map(a => `${a.subject} ${a.min} (${a.have ? `you have ${a.have}` : "you don't take it"})`)
+                : [...(uni.requirements_met || []), ...(uni.requirements_missing || [])].map(r => {
+                    const t = String(r);
+                    let m = t.match(/^(.+?) at ([A-Z]\*?) \(you don't take it\)/i);
+                    if (m) return `${m[1]} ${m[2]} (you don't take it)`;
+                    m = t.match(/^(.+?) at ([A-Z]\*?); you have ([A-Z]\*?)/i);
+                    if (m) return `${m[1]} ${m[2]} (you have ${m[3]})`;
+                    m = t.match(/^(.+?) at ([A-Z]\*?)(?:,|$)/i);
+                    if (m) return `${m[1]} (you have ${m[2]})`;
+                    return '';
+                }).filter(Boolean);
             const met = uni.requirements_met || [];
             const ucasStudent = uni.ucas_student ?? 0, ucasRequired = uni.ucas_required ?? 0;
             const diff = ucasStudent - ucasRequired;
@@ -4858,12 +4887,13 @@ function renderUcResults(guide) {
                 ${uni.admission && uni.admission !== 'subjects' && uni.notes ? `<p class="uc-uni__asks">${_esc(uni.notes)}</p>` : ''}
                 ${uni.typical_offer ? `<p class="uc-uni__asks">Overall offer ${_esc(uni.typical_offer)}${uni.best_grades ? ` · your best grades ${_esc(uni.best_grades)}` : ''}${uni.offer_met === false ? ' (below it)' : uni.offer_met ? ' (you meet it)' : ''}</p>` : ''}
                 ${(uni.tests || []).length ? `<p class="uc-uni__asks">Also needs the ${uni.tests.map(_esc).join(' or ')} admissions test</p>` : ''}
+                ${uni.offer_note ? `<p class="uc-uni__note">${_esc(uni.offer_note)}</p>` : ''}
 
                 <details class="uc-uni__why"><summary>Why</summary>
                     ${ucasLine}
                     ${met.length ? `<p>You meet: ${met.map(_esc).join('; ')}</p>` : ''}
                     ${uni.notes && (!uni.admission || uni.admission === 'subjects') ? `<p>${_esc(uni.notes)}</p>` : ''}
-                    ${uni.offer_note ? `<p>${_esc(uni.offer_note)}</p>` : ''}
+
                     ${uni.source_url ? `<p><a href="${_esc(uni.source_url)}" target="_blank" rel="noopener noreferrer">The university's admissions page<span class="sr-only"> (opens in a new tab)</span></a>, checked November 2026.</p>` : ''}
                 </details>
             </li>`);
@@ -6288,7 +6318,7 @@ const UC_UNIVERSITIES = {
 
 const UC_VISA_DATA = {
     'Bangladesh':  null,
-    'UK':          { name: 'Graduate Route Visa', duration: '2 years (3 for PhD)', note: 'Work for any employer. No sponsor needed. Pathway to Skilled Worker Visa.', colour: '#4f46e5' },
+    'UK':          { name: 'Graduate Route Visa', duration: '18 months for applications from January 2027 (3 years for PhD)', note: 'Work for any employer. No sponsor needed. Pathway to Skilled Worker Visa. Until the end of 2026 it is 2 years.', colour: '#4f46e5' },
     'US':          { name: 'Optional Practical Training (OPT)', duration: '1 yr (STEM: up to 3 yrs)', note: 'Must be arranged before graduation. STEM OPT extension requires E-Verify employer.', colour: '#0ea5e9' },
     'Canada':      { name: 'Post-Graduation Work Permit (PGWP)', duration: 'Up to 3 years', note: 'Length tied to programme duration. Open work permit — any employer, any location. Pathway to PR.', colour: '#dc2626' },
     'Australia':   { name: 'Temporary Graduate Visa (subclass 485)', duration: '2–4 years', note: 'Regional study may extend duration. Leads to PR pathways via Skilled Migration.', colour: '#059669' },
@@ -6896,6 +6926,7 @@ function openModal(panel) {
         if (loginEmail) document.getElementById('forgot-email').value = loginEmail;
     }
     document.getElementById('auth-modal').style.display = 'flex';
+    document.getElementById('app-container')?.setAttribute('inert', '');
     lucide.createIcons();
     // keyboard and screen reader users start in the form, not on <body> behind it
     const firstField = document.querySelector(`#auth-panel-${panel} input:not([type="hidden"])`);
@@ -6904,6 +6935,7 @@ function openModal(panel) {
 
 function closeModal() {
     document.getElementById('auth-modal').style.display = 'none';
+    document.getElementById('app-container')?.removeAttribute('inert');
     if (_authPanelFromPath(window.location.pathname) && !_routingFromHistory) {
         history.replaceState(null, '', _authReturnPath || TAB_PATHS.home);
     }

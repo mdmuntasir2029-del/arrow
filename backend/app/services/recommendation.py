@@ -230,6 +230,12 @@ def _offer_check(offer: Optional[str], grades: Dict[str, str]):
     return met, best
 
 
+# A course that runs its own selection (a test, numerus fixus, places to the highest grades) is never "Safety":
+# meeting the minimum doesn't make a place likely.
+_SELECTIVE_RE = re.compile(r"numerus|selection|competitive|strongest grades|highest grades|far higher|aptitude|"
+                           r"admission test|entrance test|own exam|very limited|places are limited", re.I)
+
+
 def build_university_guide(request: RecommendationRequest, db: Session) -> UniversityGuide:
     import json as _json
     from app.models import UniversityEntry, Subject as SubjectModel
@@ -345,6 +351,13 @@ def build_university_guide(request: RecommendationRequest, db: Session) -> Unive
             tier_label, tier_level = "Reach", 1
         if offer_met is False:
             missing = list(missing) + [f"Overall offer {offer}; your best grades are {best or 'not enough A Levels yet'}"]
+        tests = _json.loads(getattr(entry, "tests_json", None) or "[]")
+        offer_note = getattr(entry, "offer_note", "") or ""
+        if tier_level == 3 and (tests or _SELECTIVE_RE.search(f"{offer_note} {entry.notes or ''}")):
+            tier_label, tier_level = "Match", 2
+        # What the course names, subject by subject, straight from the data (the met/missing lines are worded
+        # by the model and carry the student's grade, not the minimum).
+        asks = [{"subject": code_to_name.get(c, c), "min": g, "have": al_grade_map.get(c)} for c, g in al_req]
 
         raw_missing_by_uni[entry.name] = list(missing)
 
@@ -375,8 +388,7 @@ def build_university_guide(request: RecommendationRequest, db: Session) -> Unive
             admission="subjects",
             source_url=getattr(entry, "source_url", None),
             typical_offer=offer, offer_met=offer_met, best_grades=best or None,
-            tests=_json.loads(getattr(entry, "tests_json", None) or "[]"),
-            offer_note=getattr(entry, "offer_note", "") or "",
+            tests=tests, offer_note=offer_note, asks=asks,
         ))
 
     # Sort: Safety first, Ineligible last
@@ -588,10 +600,12 @@ def check_prerequisites(selected_subjects: List[Subject], request: Recommendatio
             return is_math_prereq and "math" in k_lower
 
         has_prereq = any(_matches_prereq(k) for k in history)
+        if not has_prereq and prereq_code in selected_codes:
+            continue   # taking it alongside (no earlier grade to check): nothing contradicts the choice
         if not has_prereq:
             alerts.append(PrerequisiteAlert(subject_code=sub_code, subject_name=target_sub.name,
                 rule_type=p["rule_type"],
-                message=f"No {prereq_name} record found. {p['message']}"))
+                message=f"No {prereq_name} grade among your results. {p['message']}" if history else p["message"]))
         else:
             grade = next((v for k, v in history.items() if _matches_prereq(k)), "")
             if GRADE_RANK.get(grade.upper(), 0) < GRADE_RANK.get(p["min_grade"], 3):
@@ -723,16 +737,15 @@ _AL_NAMES = {"9709": "Mathematics", "9702": "Physics", "9701": "Chemistry", "970
 _AL_PATHWAYS_MAP = [(",".join(codes), name, f"Needs A Level {' and '.join(_AL_NAMES[c] for c in codes)}" if codes else "")
                     for name, codes in _AL_DEGREES]
 
-# O Level subject code -> (A Level it bridges into, reason shown when locked)
+# O Level subject code -> (A Level it leads into, what to say when it isn't taken). Cambridge sets no O Level
+# prerequisite for any A Level; these are what most schools ask for before admitting a student to the A Level.
+# Subjects schools commonly start from scratch (Computer Science, Economics, Accounting) aren't listed.
 _OL_TO_AL_BRIDGES = [
-    ("4024","A Level Mathematics","Requires O Level Mathematics D (4024)"),
-    ("4037","A Level Further Mathematics","Requires O Level Additional Mathematics (4037)"),
-    ("5054","A Level Physics","Requires O Level Physics (5054)"),
-    ("5070","A Level Chemistry","Requires O Level Chemistry (5070)"),
-    ("5090","A Level Biology","Requires O Level Biology (5090)"),
-    ("2210","A Level Computer Science","Requires O Level Computer Science (2210)"),
-    ("2281","A Level Economics","Requires O Level Economics (2281)"),
-    ("7707","A Level Accounting","Requires O Level Accounting (7707)"),
+    ("4024","A Level Mathematics","Most schools ask for O Level Mathematics first"),
+    ("4037","A Level Further Mathematics","Most schools ask for O Level Additional Mathematics first"),
+    ("5054","A Level Physics","Most schools ask for O Level Physics first"),
+    ("5070","A Level Chemistry","Most schools ask for O Level Chemistry first"),
+    ("5090","A Level Biology","Most schools ask for O Level Biology first"),
 ]
 
 
@@ -760,13 +773,14 @@ def _check_future_pathways_fallback(selected_subjects: List[Subject], request: R
             career_status = "Blocked"
         return FuturePathwaysMap(unlocked_a_levels=unlocked, locked_a_levels=locked, career_status=career_status)
 
-    unlocked = ["A Level English Language"]
-    locked = []
+    unlocked, locked = [], []
     for ol_code, al_name, reason in _OL_TO_AL_BRIDGES:
         if ol_code in selected_codes:
             unlocked.append(al_name)
         else:
             locked.append({"a_level": al_name, "reason": reason})
+    # Open to anyone, so they come after the ones these subjects open.
+    unlocked += ["A Level English Language", "A Level Computer Science", "A Level Economics", "A Level Accounting"]
 
     career_status = "Eligible"
     if career == "medicine" and ("5070" not in selected_codes or "5090" not in selected_codes):

@@ -33,7 +33,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7/css/flag-icons.min.css">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="/css/style.css?v=107">
+    <link rel="stylesheet" href="/css/style.css?v=108">
 </head>
 <body>
     <a class="skip-link" id="skip-to-content" href="#main-content">Skip to content</a>
@@ -857,7 +857,7 @@
                     </div>
                 </div>
 
-                <!-- Where to start: three first steps, for everyone -->
+                <!-- Where to start: four first steps, for everyone -->
                 <div class="home-start">
                     <h2 class="tool-group__title" id="home-start-title">Where to start</h2>
                     <div class="home-start__grid">
@@ -865,16 +865,25 @@
                             <span class="tool-row__icon"><i data-lucide="file-check-2"></i></span>
                             <span class="home-start__name">Check an exam answer</span>
                             <span class="home-start__line">Photograph a handwritten answer. Scripted shows the marking points it earned and missed.</span>
+                            <span class="home-start__go">Start <i data-lucide="arrow-right"></i></span>
                         </button>
                         <button type="button" class="home-start__card" data-goto-tab="past-papers">
                             <span class="tool-row__icon"><i data-lucide="library"></i></span>
                             <span class="home-start__name">Find a past paper</span>
                             <span class="home-start__line">Type the code from the top of a paper, like <span class="mono">9702/22/M/J/23</span>, for the paper and its mark scheme.</span>
+                            <span class="home-start__go">Start <i data-lucide="arrow-right"></i></span>
                         </button>
                         <button type="button" class="home-start__card" id="home-start-practise" data-goto-tab="mocktests" data-goto-mode="topical">
                             <span class="tool-row__icon"><i data-lucide="brain-circuit"></i></span>
                             <span class="home-start__name">Practise a topic</span>
                             <span class="home-start__line">Past-paper questions one at a time, chapter by chapter, with the answer after each.</span>
+                            <span class="home-start__go">Start <i data-lucide="arrow-right"></i></span>
+                        </button>
+    <button type="button" class="home-start__card" data-goto-tab="new-ssc-advisor">
+                            <span class="tool-row__icon"><i data-lucide="compass"></i></span>
+                            <span class="home-start__name">Choose an SSC or HSC stream</span>
+                            <span class="home-start__line">Enter your class 8 or SSC results. Arrow suggests the stream that fits, then the colleges and universities it opens.</span>
+                            <span class="home-start__go">Start <i data-lucide="arrow-right"></i></span>
                         </button>
                     </div>
                 </div>
@@ -1297,6 +1306,7 @@
                             </div>
                         </div>
                         <div class="wizard-actions">
+                            <button type="button" class="btn btn-secondary" onclick="_alSkipGrades()">Skip: I don't have results yet</button>
                             <button class="btn btn-primary" onclick="nextAlStep(2)">Next <i data-lucide="chevron-right"></i></button>
                         </div>
                     </div>
@@ -3079,6 +3089,6 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=133"></script>
+    <script src="/js/app.js?v=134"></script>
 </body>
 </html>

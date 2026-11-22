@@ -111,8 +111,8 @@ The app's home page.
   and your top scholarship match, each with a next step: open the advisor, **Practise your weak topics**, or see all
   matches. A card with nothing yet offers the first step instead (**Start the O Level Advisor**, **Take a topic
   test**, **Find my scholarships**). Saved Bangladesh grades add a **Your GPA** card (8th grade, SSC, HSC).
-- **Where to start** (**What to do next** once you have results): three first steps, which are checking an exam
-  answer with Scripted, finding a past paper by its code, and practising a topic.
+- **Where to start** (**What to do next** once you have results): four first steps, which are checking an exam
+  answer with Scripted, finding a past paper by its code, practising a topic, and choosing an SSC or HSC stream.
 - **All tools**, folded away: every tool in two groups, *Study and practise* and *Plan subjects, universities and
   funding*, with an **Account** tag where one is needed (hidden once you're signed in).
 
@@ -150,8 +150,10 @@ Builds and checks an O Level subject combination in four steps, with the results
    Cambridge syllabus page.
 5. **Your results** (below). **Plan your A Levels** takes you on to the A Level Advisor.
 
-**You get:** how well the subjects fit you, their **workload** out of 10, alerts for missing
-prerequisites, and the advisor's reasoning, which explains how your grades, interests and career goals shaped the
+**You get:** a one-sentence answer, how well the subjects fit you in a word (*Strong*, *Reasonable* or *Weaker
+fit*; **Why** shows Arrow's score out of 100), their **workload** out of 10, subjects you may also need, the A
+Levels they lead to (where most schools ask for an O Level first, it says so: Cambridge itself sets no O Level
+prerequisite), and the advisor's reasoning, which explains how your grades, interests and career goals shaped the
 result. Your grades are saved to your profile so you don't have to enter them again.
 
 ### A Level Advisor
@@ -160,7 +162,8 @@ result. Your grades are saved to your profile so you don't have to enter them ag
 
 The same idea, one stage on, from completed O Level results.
 
-1. **Your O Level results.** Upload your result sheet, enter them by hand, or paste a list.
+1. **Your O Level results.** Upload your result sheet, enter them by hand, or paste a list. No results yet?
+   **Skip: I don't have results yet** goes straight to step 2.
 2. **What you enjoy.**
 3. **Where you're heading:** the career you have in mind and where you want to study.
 4. **Your A Levels** (2 to 4).
@@ -346,10 +349,12 @@ Four steps, shown in the bar at the top (click a finished step to go back to it)
 3. **Cambridge:** a **career interest** (Engineering, Medicine, Computer Science, Business, Law or
    General/Undecided) and a **target country** (the United Kingdom to start with); you can also name one
    university. **HSC:** your HSC grades.
-4. **Your universities:** press **Check universities** to see them, grouped as *Safety*, *Match*, *Below their
+4. **Your universities:** press **Check universities** to see them, grouped as *Safety* (above every published requirement, with no admissions test or selection of its own), *Match*,
+   *Below their
    grades*, *Missing a subject* and *No set subjects* (universities that don't name A Level subjects: they look at
    the whole application, take graduates only, or publish no requirement; each card says which). Each card shows
-   what the course asks for next to your grade, its usual overall offer next to your best grades (for example
+   each subject the course names at its minimum grade next to yours (for example "Mathematics C (you have A*)"),
+   any note of its own (selection, a language, a test), its usual overall offer next to your best grades (for example
    "Overall offer A*A*A · your best grades A*AA"), and any admissions test it requires; **Why** links to the
    university's admissions page, against
    which every requirement was checked in November 2026. **Your grades** lists every grade you entered; **What would open more** lists
