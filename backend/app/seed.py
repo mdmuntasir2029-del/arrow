@@ -640,6 +640,9 @@ def _seed_universities(db):
                 existing.ol_strong_json = json.dumps(u.get("ol_strong", []))
                 existing.admission = u.get("admission", "subjects")
                 existing.source_url = u.get("source_url") or None
+                existing.typical_offer = u.get("typical_offer") or None
+                existing.tests_json = json.dumps(u.get("tests") or [])
+                existing.offer_note = u.get("offer_note") or ""
                 count_updated += 1
             else:
                 db.add(UniversityEntry(
@@ -653,6 +656,9 @@ def _seed_universities(db):
                     website_url=u.get("website_url") or None,
                     admission=u.get("admission", "subjects"),
                     source_url=u.get("source_url") or None,
+                    typical_offer=u.get("typical_offer") or None,
+                    tests_json=json.dumps(u.get("tests") or []),
+                    offer_note=u.get("offer_note") or "",
                 ))
                 count_added += 1
     db.commit()

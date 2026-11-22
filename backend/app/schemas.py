@@ -114,6 +114,12 @@ class UniversityOption(BaseModel):
     # page its requirement was checked against.
     admission: str = "subjects"
     source_url: Optional[str] = None
+    # The overall offer, whether the student's best grades meet it, the tests the course requires, and a note.
+    typical_offer: Optional[str] = None
+    offer_met: Optional[bool] = None
+    best_grades: Optional[str] = None
+    tests: List[str] = []
+    offer_note: str = ""
 
 class UniversityGuide(BaseModel):
     career_track: str

@@ -139,7 +139,8 @@ global grade distribution.
 
 Builds and checks an O Level subject combination in four steps, with the results as a fifth.
 
-1. **Your grades.** Your school grades so far (class 7 or 8). Upload a photo or PDF of your latest school report and
+1. **Your grades.** Your school grades so far (class 7 or 8). No report? **Skip: I don't have a report** goes
+   straight to step 2. Upload a photo or PDF of your latest school report and
    Arrow reads it for you, add subjects and grades by hand, or paste a list.
 2. **What you enjoy.** Slide each area (theory or hands-on, maths, humanities, languages, business) to how much it
    suits you.
@@ -348,7 +349,9 @@ Four steps, shown in the bar at the top (click a finished step to go back to it)
 4. **Your universities:** press **Check universities** to see them, grouped as *Safety*, *Match*, *Below their
    grades*, *Missing a subject* and *No set subjects* (universities that don't name A Level subjects: they look at
    the whole application, take graduates only, or publish no requirement; each card says which). Each card shows
-   what the course asks for next to your grade, and **Why** links to the university's admissions page, against
+   what the course asks for next to your grade, its usual overall offer next to your best grades (for example
+   "Overall offer A*A*A · your best grades A*AA"), and any admissions test it requires; **Why** links to the
+   university's admissions page, against
    which every requirement was checked in November 2026. **Your grades** lists every grade you entered; **What would open more** lists
    the subjects and grades these universities ask for that you don't have yet, with how many ask for each. A short
    summary says how many fall in each group; when none takes your grades as they stand, it names the nearest way

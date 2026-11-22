@@ -90,6 +90,11 @@ class UniversityEntry(Base):
     admission     = Column(String(30), nullable=False, default="subjects")
     # The official page the requirement was checked against.
     source_url    = Column(String(500), nullable=True)
+    # The standard overall A Level offer, best grades first ("A*A*A"), the admissions tests it requires (JSON list),
+    # and one plain sentence for students.
+    typical_offer = Column(String(12), nullable=True)
+    tests_json    = Column(Text, nullable=False, default="[]")
+    offer_note    = Column(Text, nullable=False, default="")
 
 
 class QsUniversity(Base):

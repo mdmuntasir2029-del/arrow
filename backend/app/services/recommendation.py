@@ -3,7 +3,7 @@ import logging
 import re
 
 from sqlalchemy.orm import Session
-from typing import List, Dict
+from typing import List, Dict, Optional
 from app.models import Subject, SubjectPrerequisite
 from app.schemas import (
     RecommendationRequest, RecommendationResponse, StressBreakdown,
@@ -216,6 +216,20 @@ def _plain_requirement(text: str, code_to_name: Dict[str, str]) -> str:
     return re.sub(r"\b(\d{4})\b", lambda g: name(g.group(1)), s)
 
 
+def _offer_check(offer: Optional[str], grades: Dict[str, str]):
+    """Compare a student's best grades with a course's overall offer ("A*A*A" or "AAB").
+    Returns (met, best) where best is the student's best grades written the same way, or (None, "") with no offer."""
+    if not offer:
+        return None, ""
+    need = re.findall(r"A\*|[A-E]", offer.upper())
+    have = sorted((g.upper() for g in grades.values() if g.upper() in GRADE_RANK), key=lambda g: -GRADE_RANK[g])
+    best = "".join(have[:len(need)])
+    if len(have) < len(need):
+        return False, best
+    met = all(GRADE_RANK[h] >= GRADE_RANK[n] for h, n in zip(have, sorted(need, key=lambda g: -GRADE_RANK[g])))
+    return met, best
+
+
 def build_university_guide(request: RecommendationRequest, db: Session) -> UniversityGuide:
     import json as _json
     from app.models import UniversityEntry, Subject as SubjectModel
@@ -304,6 +318,9 @@ def build_university_guide(request: RecommendationRequest, db: Session) -> Unive
                 missing_subjects=[], website_url=entry.website_url or None,
                 qs_rank=_lookup_qs_rank(db, entry.name),
                 admission=admission, source_url=getattr(entry, "source_url", None),
+                typical_offer=getattr(entry, "typical_offer", None),
+                tests=_json.loads(getattr(entry, "tests_json", None) or "[]"),
+                offer_note=getattr(entry, "offer_note", "") or "",
             ))
             continue
         llama_r = llama_likelihoods.get(entry.name)
@@ -319,6 +336,15 @@ def build_university_guide(request: RecommendationRequest, db: Session) -> Unive
             uni = {"al_req": al_req, "ol_strong": _json.loads(entry.ol_strong_json)}
             tier_label, tier_level, met, missing, hard_missing, ucas_stu, ucas_req = \
                 _compute_likelihood_fallback(uni, al_grade_map)
+
+        # The overall offer: a course whose named subjects are met but whose overall offer isn't is below their
+        # grades, not a match (e.g. A*AAA against Cambridge's A*A*A).
+        offer = getattr(entry, "typical_offer", None)
+        offer_met, best = _offer_check(offer, al_grade_map)
+        if offer_met is False and tier_level >= 2:
+            tier_label, tier_level = "Reach", 1
+        if offer_met is False:
+            missing = list(missing) + [f"Overall offer {offer}; your best grades are {best or 'not enough A Levels yet'}"]
 
         raw_missing_by_uni[entry.name] = list(missing)
 
@@ -348,6 +374,9 @@ def build_university_guide(request: RecommendationRequest, db: Session) -> Unive
             qs_rank=_lookup_qs_rank(db, entry.name),
             admission="subjects",
             source_url=getattr(entry, "source_url", None),
+            typical_offer=offer, offer_met=offer_met, best_grades=best or None,
+            tests=_json.loads(getattr(entry, "tests_json", None) or "[]"),
+            offer_note=getattr(entry, "offer_note", "") or "",
         ))
 
     # Sort: Safety first, Ineligible last
@@ -731,7 +760,7 @@ def _check_future_pathways_fallback(selected_subjects: List[Subject], request: R
             career_status = "Blocked"
         return FuturePathwaysMap(unlocked_a_levels=unlocked, locked_a_levels=locked, career_status=career_status)
 
-    unlocked = ["A Level General Studies", "A Level English Language"]
+    unlocked = ["A Level English Language"]
     locked = []
     for ol_code, al_name, reason in _OL_TO_AL_BRIDGES:
         if ol_code in selected_codes:
@@ -772,7 +801,7 @@ def _check_future_pathways_llama(selected_subjects: List[Subject], request: Reco
     reference_table = _AL_PATHWAYS_MAP if is_al else _OL_TO_AL_BRIDGES
     baseline_unlocked = (
         ["Foundation Year (any discipline)", "International Foundation Programme"] if is_al
-        else ["A Level General Studies", "A Level English Language"]
+        else ["A Level English Language"]
     )
 
     user_prompt = json.dumps({

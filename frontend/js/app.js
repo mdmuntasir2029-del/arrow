@@ -959,6 +959,16 @@ function _sidebarSheet(open) {
     const footer = document.getElementById('sidebar-footer'), btn = document.getElementById('sidebar-more-btn');
     if (!footer || !btn) return;
     if (open === footer.classList.contains('is-open')) return;
+    if (open && !footer.querySelector('.sheet-tools')) {
+        const list = document.createElement('nav');
+        list.className = 'sheet-tools';
+        list.setAttribute('aria-label', 'All tools');
+        list.innerHTML = '<p class="sheet-tools__head">All tools</p>' + [...document.querySelectorAll('.sidebar .nav-menu .nav-btn[data-tab]')]
+            .filter(b => !b.hidden && b.offsetParent !== null || b.dataset.tab !== 'admin')
+            .map(b => `<button type="button" class="sheet-tools__item" data-tab="${b.dataset.tab}">${_esc(TAB_NAMES[b.dataset.tab] || b.getAttribute('aria-label') || '')}</button>`).join('');
+        list.addEventListener('click', e => { const t = e.target.closest('[data-tab]'); if (t) { switchTab(t.dataset.tab); _sidebarSheet(false); } });
+        footer.prepend(list);
+    }
     footer.classList.toggle('is-open', open);
     _sidebarScrim.hidden = !open;
     btn.setAttribute('aria-expanded', String(open));
@@ -1929,6 +1939,12 @@ document.addEventListener('click', e => {
 document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('[data-wizard]').forEach(w => _syncStepButtons(`#${w.closest('.tab-section').id}`)));
 document.addEventListener('DOMContentLoaded', () => { _syncStepButtons('#tab-advisor'); _syncStepButtons('#tab-al-advisor'); });
 
+// A student without a class 7 or 8 report can still check their O Level choice: skip straight to step 2.
+function _olSkipGrades() {
+    appState.wizardStep = 0;   // the step 1 → 2 check only runs when leaving step 1
+    nextWizardStep(2);
+}
+
 function prevWizardStep(step) {
     nextWizardStep(step);
 }
@@ -2692,7 +2708,7 @@ function calculateRecommendationLocally(payload) {
     }
 
     // Pathways
-    const unlocked = ['A Level General Studies', 'A Level English Language'];
+    const unlocked = ['A Level English Language'];
     const locked = [];
     if (codes.has('4024')) { unlocked.push('A Level Mathematics'); } else { locked.push({ a_level: 'A Level Mathematics', reason: 'Requires O Level Mathematics D (4024).' }); }
     if (codes.has('4037')) { unlocked.push('A Level Further Mathematics'); } else { locked.push({ a_level: 'A Level Further Mathematics', reason: 'Requires O Level Additional Mathematics (4037).' }); }
@@ -4717,16 +4733,28 @@ function renderUcResults(guide) {
             .map(([grade, set]) => `${grade} by ${set.size}`).join(', ');
         return `<li><strong>${_esc(s)}</strong> (you have ${_esc(g.have)}): asked at ${asks}</li>`;
     });
+    const comparedCount = recsAll.filter(u => !u.admission || u.admission === 'subjects').length;
+    const gradOnly = recsAll.length && recsAll.every(u => u.admission === 'graduate_entry');
+    // Overall offers above the student's best grades count too, so "Nothing" is never said beside them.
+    const offerGaps = recsAll.filter(u => u.offer_met === false);
+    if (offerGaps.length) {
+        const offers = [...new Set(offerGaps.map(u => u.typical_offer))].slice(0, 3).join(', ');
+        gradeItems.push(`<li><strong>Higher overall grades</strong>: ${offerGaps.length} of ${recsAll.length} set an overall offer (${_esc(offers)}) above your best grades</li>`);
+    }
     document.getElementById('uc-weak-list').innerHTML = (subjItems.length + gradeItems.length)
         ? subjItems.concat(gradeItems).join('')
-        : '<li style="color:var(--text-muted)">Nothing: your grades and subjects meet what these universities ask for.</li>';
+        : gradOnly
+            ? '<li style="color:var(--text-muted)">These courses take students only after a first degree, so A Levels alone don\'t open them.</li>'
+            : comparedCount === recsAll.length
+                ? '<li style="color:var(--text-muted)">Nothing: you have the subjects and grades these universities name.</li>'
+                : `<li style="color:var(--text-muted)">Nothing among the ${comparedCount} ${comparedCount === 1 ? 'university' : 'universities'} that name subjects. The others decide differently; their cards say how.</li>`;
 
     // Groups, calmly: a plain heading and count each, no coloured banners. Each card says the one thing that
     // matters (does it fit, and what's missing) and keeps the detail behind "Why".
     const TIERS = {
-        3: { label: 'Safety', sub: 'Comfortably above the subject grades they name. Most also set an overall offer across all your A Levels; check their page.', fit: 'Comfortably above the requirements' },
-        2: { label: 'Match', sub: 'You meet the subject grades they name. Most also set an overall offer across all your A Levels; check their page.', fit: 'Meets the requirements' },
-        1: { label: 'Below their grades', sub: 'You take every subject they ask for, but at least one grade is under their minimum.', fit: 'Under their minimum grade' },
+        3: { label: 'Safety', sub: 'Comfortably above the subject grades and the overall offer they publish (where they publish one).', fit: 'Comfortably above the requirements' },
+        2: { label: 'Match', sub: 'You meet the subject grades and the overall offer they publish (where they publish one).', fit: 'Meets the requirements' },
+        1: { label: 'Below their grades', sub: 'You take every subject they ask for, but a subject grade or the overall offer is above your grades.', fit: 'Under their minimum grade' },
         0: { label: 'Missing a subject', sub: "They ask for a subject you aren't taking. A foundation year or one more A Level can open these.", fit: "Asks for a subject you aren't taking" },
         '-1': { label: 'No set subjects', sub: "These don't name A Level subjects to compare your grades with. Each one says how it decides.", fit: '' },
     };
@@ -4761,12 +4789,14 @@ function renderUcResults(guide) {
         const single = {};
         recsAll.forEach(u => { const m = u.requirements_missing || []; if (m.length === 1) single[m[0]] = (single[m[0]] || 0) + 1; });
         const best = Object.entries(single).sort((a, b) => b[1] - a[1])[0];
-        if (best) nearest = `Nearest: ${best[1]} ${best[1] === 1 ? 'university asks' : 'universities ask'} only for ${best[0].replace(/;.*$/, '')}${/you have/.test(best[0]) ? ` (you have ${best[0].match(/you have ([A-Z]\*?)/i)?.[1] || ''})` : ''}.`;
+        if (best) nearest = /^Overall offer/.test(best[0])
+            ? `Nearest: ${best[1]} ${best[1] === 1 ? 'university needs' : 'universities need'} only a higher overall grade (${best[0].replace(/^Overall offer\s*/, '').replace(/;.*$/, '')}).`
+            : `Nearest: ${best[1]} ${best[1] === 1 ? 'university asks' : 'universities ask'} only for ${best[0].replace(/;.*$/, '')}${/you have/.test(best[0]) ? ` (you have ${best[0].match(/you have ([A-Z]\*?)/i)?.[1] || ''})` : ''}.`;
         else if (topSubject) nearest = `${ofN(topSubject[1])} ask for A Level ${topSubject[0]}, which you don't take.`;
     }
     document.getElementById('uc-gap-analysis').innerHTML = `
         <span class="uc-summary__line">Arrow checked ${total} ${total === 1 ? 'university' : 'universities'}: ${parts.join(', ')}.</span>
-        ${fits ? '' : n('-1') === total ? `<span class="uc-summary__next">None of these set A Level subjects to compare your grades with: each card says how it decides. Or try another country or subject area.` : `<span class="uc-summary__next">None of these take your grades as they stand.${nearest ? ` ${_esc(nearest)}` : ''} Or try another country or subject area.
+        ${fits ? '' : gradOnly ? `<span class="uc-summary__next">These courses are graduate entry: you'd apply after a first degree. To start straight from A Levels, look at related first degrees (for Medicine, try Life Sciences or Health Sciences).` : n('-1') === total ? `<span class="uc-summary__next">None of these set A Level subjects to compare your grades with: each card says how it decides. Or try another country or subject area.` : `<span class="uc-summary__next">None of these take your grades as they stand.${nearest ? ` ${_esc(nearest)}` : ''} Or try another country or subject area.
             <button type="button" class="btn btn-secondary btn-small" data-wiz-go="3">Change country or subject area</button></span>`}`;
     document.getElementById('uc-results-intro').textContent = fits
         ? `${fits} of these ${total === 1 ? 'takes' : 'take'} your grades as they stand. ${_UC_SOURCE_LINE}`
@@ -4826,11 +4856,14 @@ function renderUcResults(guide) {
                 <p class="uc-uni__meta">${_esc(uni.program)} · ${_esc(uni.country)}</p>
                 ${asks.length ? `<p class="uc-uni__asks">Asks for ${asks.map(_esc).join(' · ')}</p>` : ''}
                 ${uni.admission && uni.admission !== 'subjects' && uni.notes ? `<p class="uc-uni__asks">${_esc(uni.notes)}</p>` : ''}
+                ${uni.typical_offer ? `<p class="uc-uni__asks">Overall offer ${_esc(uni.typical_offer)}${uni.best_grades ? ` · your best grades ${_esc(uni.best_grades)}` : ''}${uni.offer_met === false ? ' (below it)' : uni.offer_met ? ' (you meet it)' : ''}</p>` : ''}
+                ${(uni.tests || []).length ? `<p class="uc-uni__asks">Also needs the ${uni.tests.map(_esc).join(' or ')} admissions test</p>` : ''}
 
                 <details class="uc-uni__why"><summary>Why</summary>
                     ${ucasLine}
                     ${met.length ? `<p>You meet: ${met.map(_esc).join('; ')}</p>` : ''}
                     ${uni.notes && (!uni.admission || uni.admission === 'subjects') ? `<p>${_esc(uni.notes)}</p>` : ''}
+                    ${uni.offer_note ? `<p>${_esc(uni.offer_note)}</p>` : ''}
                     ${uni.source_url ? `<p><a href="${_esc(uni.source_url)}" target="_blank" rel="noopener noreferrer">The university's admissions page<span class="sr-only"> (opens in a new tab)</span></a>, checked November 2026.</p>` : ''}
                 </details>
             </li>`);

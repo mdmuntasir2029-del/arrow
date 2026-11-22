@@ -223,7 +223,10 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
   from them too (`_tierFromSavedGrades`). Add a new grade tool to `ACADEMIC_PROFILE_LEVELS` in `main.py`.
 - **University data (University Checker):** `backend/app/services/university_data.py` holds every entry, checked
   against each university's own admissions page in Nov 2026 (`source_url`). `al_req` lists only subjects a course
-  *requires* at a minimum grade (the overall offer is not modelled, so results say "check their page").
+  *requires* at a minimum grade; `typical_offer` is the standard overall offer ("A*A*A", or a published minimum
+  such as CCC), checked against the student's best grades by `_offer_check()` (a course whose subjects are met but
+  whose offer isn't is "Below their grades"); `tests` are required admissions tests; `offer_note` is one plain
+  sentence for students.
   `admission` is `subjects`, `no_set_subjects` (whole application), `graduate_entry` or `unconfirmed` (nothing
   published); anything but `subjects` is shown in a "No set subjects" group and never given a Safety/Match verdict.
   The seed rewrites requirements, programme, notes, admission and source on every start, so **edits made in the
