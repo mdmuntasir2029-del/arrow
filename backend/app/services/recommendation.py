@@ -240,7 +240,7 @@ def _offer_check(offer: Optional[str], grades: Dict[str, str]):
 # A course that runs its own selection (a test, numerus fixus, places to the highest grades) is never "Safety":
 # meeting the minimum doesn't make a place likely.
 _SELECTIVE_RE = re.compile(r"numerus|selection|competitive|strongest grades|highest grades|far higher|aptitude|"
-                           r"admission test|entrance test|own exam|very limited|places are limited", re.I)
+                           r"admission test|entrance test|own exam|very limited|places are limited|range", re.I)
 
 
 def build_university_guide(request: RecommendationRequest, db: Session) -> UniversityGuide:
@@ -902,6 +902,9 @@ def get_recommendations_workflow(request: RecommendationRequest, db: Session, us
     equiv   = check_equivalence(selected_subjects, request, db)
     paths   = check_future_pathways(selected_subjects, request)
     compat  = calculate_compatibility_score(selected_subjects, request, use_ai=use_ai)
+    # A grade below what the path asks for (an alert names it) can't sit beside a "Strong fit".
+    if any(a.rule_type == "warning" and "grade" in a.message.lower() for a in alerts):
+        compat = min(compat, 60.0)
 
     # University guide only when the grades are A Level results (University Checker sends A Level codes). The A Level
     # Advisor sends O Level grades, which can't stand in for A Levels or UCAS points, so it gets no guide.

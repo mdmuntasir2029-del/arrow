@@ -850,7 +850,7 @@ function _setAuthWall(tabName, show) {
 // Bind sidebar buttons. Each is named by its tool (the label is hidden on phones, where the menu is icons only).
 document.querySelectorAll('.nav-btn, #nav-help-btn').forEach(btn => {
     btn.addEventListener('click', () => { switchTab(btn.dataset.tab); _sidebarSheet(false); _announce(`${TAB_NAMES[btn.dataset.tab] || btn.textContent.trim()} page`); });
-    const name = btn.querySelector('span')?.textContent.trim();
+    const name = btn.querySelector('span:not(.nav-letter)')?.textContent.trim();
     if (name) btn.setAttribute('aria-label', name);
 });
 
@@ -1144,7 +1144,7 @@ document.getElementById('page-help-btn')?.addEventListener('click', () => {
 // More to say on some pages than the Help list carries: the words a student meets in the results.
 const _PAGE_HELP_EXTRA = {
     'uni-checker': '<p><strong>UCAS points</strong> turn A Level grades into one number UK universities use: A* is 56, A 48, B 40, C 32, D 24, E 16. Arrow adds up yours and compares them with the grades a course asks for.</p>'
-        + '<p><strong>Above their typical offer</strong>: your grades are comfortably above what the course asks for (never a guarantee). <strong>Match</strong>: you meet them. <strong>Below their grades</strong>: you take every subject they ask for, but a grade is under their minimum. <strong>Missing a subject</strong>: they ask for a subject you don\'t take.</p>',
+        + '<p><strong>Above their typical offer</strong>: your grades are comfortably above what the course asks for (never a guarantee). <strong>Match</strong>: you meet them. <strong>A little below</strong> or <strong>Well below their grades</strong> (more than two grades short in all): you take every subject they ask for, but a grade is under their minimum. <strong>Missing a subject</strong>: they ask for a subject you don\'t take.</p>',
 };
 
 // ── Keyboard shortcuts (listed on the help page). Ignored while typing, with a modifier held, or while a
@@ -1514,6 +1514,7 @@ async function loadSubjects() {
     }
     updateApiStatus(true);
     appState.subjects = subjects;
+    _refreshUcSubjectOptions();
     populateSubjectDropdown();
     populateAdvisorSubjects();
     _populateAdminSubjectSelects();
@@ -4766,6 +4767,17 @@ async function runQsGlobalSearch(term) {
 // ============================================================
 
 // Rows start empty: a grade that defaulted to "A" quietly shaped the results for anyone who didn't change it.
+function _refreshUcSubjectOptions() {
+    const alSubs = appState.subjects.filter(s => s.level === 'A');
+    if (!alSubs.length) return;
+    document.querySelectorAll('#uc-grades-body .uc-code-sel').forEach(sel => {
+        const v = sel.value;
+        sel.innerHTML = '<option value="">Choose a subject</option>' + alSubs.map(s => `<option value="${s.code}">${_esc(s.name)}</option>`).join('')
+            + (v && !alSubs.some(s => s.code === v) ? `<option value="${_esc(v)}">${_esc(_ppSubject(v)?.name || v)}</option>` : '');
+        sel.value = v;
+    });
+}
+
 function addUcRow(code = '', grade = '') {
     const alSubs = appState.subjects.filter(s => s.level === 'A');
     let subOpts = alSubs.map(s =>
@@ -4782,6 +4794,12 @@ document.getElementById('uc-check-btn').addEventListener('click', async () => {
     const history          = {};  // {code: grade} — used by build_university_guide for UCAS matching
     const selectedSubjects = [];
 
+    const half = [...document.querySelectorAll('#uc-grades-body tr')].find(row => !row.querySelector('.uc-code-sel').value !== !row.querySelector('.uc-grade-sel').value);
+    if (half) {
+        showFieldError('uc-check-btn', 'A row has a subject without a grade, or a grade without a subject. Finish it or remove it first, so no saved grade is lost.');
+        half.querySelector(half.querySelector('.uc-code-sel').value ? '.uc-grade-sel' : '.uc-code-sel').focus();
+        return;
+    }
     document.querySelectorAll('#uc-grades-body tr').forEach(row => {
         const code  = row.querySelector('.uc-code-sel').value;
         const grade = row.querySelector('.uc-grade-sel').value;
@@ -4962,15 +4980,27 @@ function renderUcResults(guide) {
     const TIERS = {
         3: { label: 'Above their typical offer', sub: 'Comfortably above the subject grades and the typical offer they publish, and no extra test or selection.', fit: 'Comfortably above the requirements' },
         2: { label: 'Match', sub: 'You meet the subject grades they name, and their typical offer where Arrow has one (cards without one say so).', fit: 'Meets the requirements' },
-        1: { label: 'Below their grades', sub: 'You take every subject they ask for, but a subject grade or their typical offer is above your grades.', fit: 'Under their minimum grade' },
+        far: { label: 'Well below their grades', sub: 'More than two grades short in all across what they ask for. A foundation year, or another university, is the likelier way in.', fit: 'Well below their grades' },
+        1: { label: 'A little below their grades', sub: 'You take every subject they ask for, but a subject grade or their typical offer is above your grades.', fit: 'Under their minimum grade' },
         0: { label: 'Missing a subject', sub: "They ask for a subject you aren't taking. A foundation year or one more A Level can open these.", fit: "Asks for a subject you aren't taking" },
         '-1': { label: 'No set subjects', sub: "These don't name A Level subjects to compare your grades with. Each one says how it decides.", fit: '' },
     };
 
-    const groups = { 3: [], 2: [], 1: [], 0: [], '-1': [] };
+    // How far below: grade steps short across the subjects named and the typical offer (A* to A is one step).
+    const STEP = { 'A*': 6, A: 5, B: 4, C: 3, D: 2, E: 1 };
+    const gradeGap = u => {
+        let gap = (u.asks || []).reduce((t, a) => t + (a.have ? Math.max(0, (STEP[a.min] || 0) - (STEP[a.have] || 0)) : 0), 0);
+        if (u.offer_met === false && u.typical_offer && u.best_grades) {
+            const need = u.typical_offer.match(/A\*|[A-E]/g) || [], have = u.best_grades.match(/A\*|[A-E]/g) || [];
+            gap = Math.max(gap, need.reduce((t, g, i) => t + Math.max(0, (STEP[g] || 0) - (STEP[have[i]] || 0)), 0));
+        }
+        return gap;
+    };
+    const groups = { 3: [], 2: [], 1: [], far: [], 0: [], '-1': [] };
     (guide.recommendations || []).forEach(uni => {
         const tl = uni.tier_level ?? uni.likelihood_level ?? 2;
-        if (groups[tl]) groups[tl].push(uni);
+        const key = tl === 1 && gradeGap(uni) > 2 ? 'far' : tl;
+        if (groups[key]) groups[key].push(uni);
     });
 
     const recsEl = document.getElementById('uc-uni-recommendations');
@@ -4984,7 +5014,7 @@ function renderUcResults(guide) {
 
     // The summary says what the list shows, in short sentences, and when nothing fits, what to try next.
     const n = k => groups[k].length;
-    const parts = [[3, 'comfortably above'], [2, 'a match'], [1, 'below their grades'], [0, 'missing a subject'], ['-1', 'with no set subjects']]
+    const parts = [[3, 'comfortably above'], [2, 'a match'], [1, 'a little below their grades'], ['far', 'well below their grades'], [0, 'missing a subject'], ['-1', 'with no set subjects']]
         .filter(([k]) => n(k)).map(([k, w]) => `${n(k)} ${w}`);
     const fits = n(3) + n(2);
     // The nearest way in: a subject every one of them asks for, or the one requirement that alone stands between
@@ -5017,9 +5047,9 @@ function renderUcResults(guide) {
 
     const html = [`<details class="uc-explain"><summary>What these groups and UCAS points mean</summary>
         <p><strong>UCAS points</strong> turn A Level grades into one number UK universities use: A* is 56, A 48, B 40, C 32, D 24, E 16.</p>
-        <p><strong>Above their typical offer</strong>: comfortably above what they ask for, with no test or selection of their own. It's never a guarantee. <strong>Match</strong>: you meet it. <strong>Below their grades</strong>: you take every subject they ask for, but a grade is under their minimum. <strong>Missing a subject</strong>: they ask for one you don't take.</p>
+        <p><strong>Above their typical offer</strong>: comfortably above what they ask for, with no test or selection of their own. It's never a guarantee. <strong>Match</strong>: you meet it. <strong>A little below</strong> or <strong>Well below their grades</strong> (more than two grades short in all): you take every subject they ask for, but a grade is under their minimum. <strong>Missing a subject</strong>: they ask for one you don't take.</p>
     </details>`];
-    [3, 2, 1, 0, '-1'].forEach(level => {
+    [3, 2, 1, 'far', 0, '-1'].forEach(level => {
         const unis = groups[level];
         if (!unis.length) return;
         const t = TIERS[level];
@@ -5209,8 +5239,12 @@ function renderScholarshipMatches(result, savedAt) {
     // Each card says the three things that decide whether to open it (who, what it pays, when); the reason and
     // the reminder sit behind "Why it fits". The best five show first, the rest behind one button.
     const SHOW_FIRST = 5;
+    const today = new Date().toISOString().slice(0, 10);
+    const isOpen = m => m.deadline_date && m.deadline_date.slice(0, 10) >= today;
+    const ordered = [...result.matches].sort((a, b) => (isOpen(b) - isOpen(a))
+        || (unranked && isOpen(a) && isOpen(b) ? a.deadline_date.localeCompare(b.deadline_date) : 0));
     const listEl = document.getElementById('scholarships-list');
-    listEl.innerHTML = result.matches.map((m, i) => `
+    listEl.innerHTML = ordered.map((m, i) => `
             <div class="uni-card schol-card"${i >= SHOW_FIRST ? ' hidden data-schol-more' : ''}>
                 <div class="uni-card-header">
                     <a class="uni-card-name uni-card-name-link" href="${_esc(m.official_url)}" target="_blank" rel="noopener noreferrer">${_esc(m.name)}<span class="sr-only"> (opens in a new tab)</span></a>
@@ -5219,7 +5253,7 @@ function renderScholarshipMatches(result, savedAt) {
                 <p class="schol-card__meta">${_esc(m.provider)} · ${_esc(m.country)}</p>
                 <dl class="schol-card__facts">
                     <div><dt>Covers</dt><dd>${_esc(m.coverage)}</dd></div>
-                    <div><dt>Deadline</dt><dd>${_esc(m.deadline_note)}</dd></div>
+                    <div><dt>Deadline</dt><dd>${isOpen(m) ? '' : '<strong>Next round not announced yet.</strong> '}${_esc(m.deadline_note)}</dd></div>
                 </dl>
                 ${(!unranked && m.match_reason) || (m.id && m.deadline_date) ? `<details class="schol-card__why"><summary>${unranked ? 'Reminder' : 'Why it fits'}</summary>
                     ${unranked ? '' : `<p>${_esc(m.match_reason)}</p>`}
@@ -6140,7 +6174,7 @@ function _renderStreamResult(recId, listId, streams, reasons, note) {
 }
 const _STREAM_ORDER = { Science: 0, 'Business Studies': 1, Humanities: 2 };
 // Best score first; on a tie, the group the student already takes, then the one that keeps more doors open.
-const _rankStreams = (list, own) => list.sort((a, b) => (b.score - a.score) || ((b.name === own) - (a.name === own)) || (_STREAM_ORDER[a.name] - _STREAM_ORDER[b.name]));
+const _rankStreams = (list, own) => list.sort((a, b) => ((b.rank ?? b.score) - (a.rank ?? a.score)) || ((b.name === own) - (a.name === own)) || (_STREAM_ORDER[a.name] - _STREAM_ORDER[b.name]));
 // The Bangladesh admission data (colleges, universities), checked against official notices; loaded once.
 let _bdAdmissionsP = null;
 function _bdAdmissions() {
@@ -6199,11 +6233,15 @@ function renderSSCResults(result, subjectGrades) {
         const v = [...fixed.map(n => pts[n]).filter(x => x != null), ...(best != null ? [best] : [])];
         return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0;
     };
+    // Only subjects each group really builds on count (Higher Mathematics is Science's, not Business Studies').
+    // The student's own group comes first while its subjects average B (3.0) or better: other groups are scored
+    // partly on general subjects (Mathematics, English), so they can't fairly outrank a sound record in the
+    // student's own group. Below that, the strongest group leads.
     const streams = _rankStreams([
-        ...(sscStream === 'Science' ? [{ name: 'Science', score: three(['Physics', 'Chemistry'], ['Higher Mathematics', 'Mathematics']), desc: 'Engineering, Medicine, Computer Science' }] : []),
-        { name: 'Business Studies', score: three(['Mathematics', 'English'], ['Accounting', 'Finance and Banking', 'Business Entrepreneurship', 'Economics', 'Higher Mathematics']), desc: 'Business, Accounting, Finance, Economics' },
-        { name: 'Humanities', score: three(['Bangla', 'English'], ['Civics and Citizenship', 'History of Bangladesh and World Civilization', 'Geography and Environment', 'Economics', 'Bangladesh and Global Studies', 'Science', 'Religion and Moral Education']), desc: 'Law, social sciences, History, Political Science' },
-    ].filter(x => x.score > 0), sscStream);
+        ...(sscStream === 'Science' ? [{ name: 'Science', score: three(['Physics', 'Chemistry'], ['Higher Mathematics', 'Biology', 'Mathematics']), desc: 'Engineering, Medicine, Computer Science' }] : []),
+        { name: 'Business Studies', score: three(['Mathematics', 'English'], ['Accounting', 'Finance and Banking', 'Business Entrepreneurship']), desc: 'Business, Accounting, Finance, Economics' },
+        { name: 'Humanities', score: three(['Bangla', 'English'], ['Civics and Citizenship', 'History of Bangladesh and World Civilization', 'Geography and Environment', 'Economics', 'Bangladesh and Global Studies']), desc: 'Law, social sciences, History, Political Science' },
+    ].filter(x => x.score > 0).map(x => ({ ...x, rank: x.score + (x.name !== sscStream ? 0 : x.score >= 3 ? 10 : 0.5) })), sscStream);
     const HSC_REASONS = {
         Science: 'HSC Science builds on your Physics, Chemistry and Mathematics grades. It leads to BUET, the medical colleges, Computer Science and research, and keeps most other degrees open.',
         'Business Studies': 'Your Mathematics, English and business-subject grades suit HSC Business Studies: Accounting, Finance and Business, and the IBA and other business programmes after HSC.',

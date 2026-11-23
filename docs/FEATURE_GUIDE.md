@@ -365,8 +365,7 @@ Four steps, shown in the bar at the top (click a finished step to go back to it)
    the subjects it names, such as BUET's 5.00 in Higher Mathematics, Physics and Chemistry) is checked, linked to its
    admission notice; ones Arrow couldn't confirm this year are listed as *Not confirmed*.
 4. **Your universities:** press **Check universities** to see them, grouped as *Above their typical offer* (above every published requirement, with no admissions test or selection of its own; never a guarantee), *Match*,
-   *Below their
-   grades*, *Missing a subject* and *No set subjects* (universities that don't name A Level subjects: they look at
+   *A little below* or *Well below their grades* (more than two grades short in all), *Missing a subject* and *No set subjects* (universities that don't name A Level subjects: they look at
    the whole application, take graduates only, or publish no requirement; each card says which). Each card shows
    each subject the course names at its minimum grade next to yours (for example "Mathematics C (you have A*)"),
    any note of its own (selection, a language, a test), its usual overall offer next to your best grades (for example

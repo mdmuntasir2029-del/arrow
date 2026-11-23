@@ -670,6 +670,8 @@ def get_recommendation(
     Core recommendations engine matching input vectors to Cambridge paths.
     """
     current_user, use_ai = auth
+    if not request.selected_subjects:
+        raise HTTPException(status_code=400, detail="Choose at least one subject to check.")
     try:
         response = get_recommendations_workflow(request, db, use_ai=use_ai)
         if current_user is None:
@@ -908,7 +910,8 @@ def match_scholarships_endpoint(
     try:
         response = match_scholarships(request, db)
         try:
-            save_result(db, current_user.id, "scholarship_match", response.model_dump())
+            if any(m.fit_score for m in response.matches):   # only a real ranking becomes "your matches"
+                save_result(db, current_user.id, "scholarship_match", response.model_dump())
         except Exception as exc:
             logger.warning(f"Could not save scholarship match snapshot: {exc}")
         return response
