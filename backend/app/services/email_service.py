@@ -24,47 +24,96 @@ class EmailDeliveryError(Exception):
     message; everything else just logs server-side and fails silently to the client."""
 
 
+# ── One look for every Arrow email: the app's teal and ink on its cool off-white, a white card on a hairline ──
+# Email clients ignore stylesheets and web fonts, so everything is inline, laid out with tables, in system fonts.
+_INK, _MUTED, _FAINT, _LINE, _BG, _TEAL, _TEAL_DARK, _TINT = (
+    "#14201f", "#4b5353", "#6b7473", "#e1e7e7", "#f7f9f9", "#3f8f90", "#2b6b6c", "#e8f2f2")
+_FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
+_MONO = "'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace"
+
+
+def _email_html(preview: str, heading: str, body: str, footer: str) -> str:
+    """The shared frame: hidden inbox preview, wordmark, heading, body, small footer."""
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><title>{heading}</title></head>
+<body style="margin:0;padding:0;background:{_BG};">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:{_BG};">{preview}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:{_BG};">
+  <tr><td align="center" style="padding:40px 16px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;">
+      <tr><td style="padding:0 4px 18px;font-family:{_FONT};font-size:20px;font-weight:700;letter-spacing:-0.3px;color:{_INK};">
+        <span style="color:{_TEAL};">&#8599;</span>&nbsp;Arrow</td></tr>
+      <tr><td style="background:#ffffff;border:1px solid {_LINE};border-radius:14px;padding:32px 32px 28px;font-family:{_FONT};color:{_INK};">
+        <h1 style="margin:0 0 10px;font-size:22px;line-height:1.3;font-weight:600;letter-spacing:-0.3px;color:{_INK};">{heading}</h1>
+        {body}
+      </td></tr>
+      <tr><td style="padding:18px 4px 0;font-family:{_FONT};font-size:12px;line-height:1.6;color:{_FAINT};">{footer}</td></tr>
+    </table>
+  </td></tr>
+</table>
+</body></html>"""
+
+
+def _p(text: str, size: int = 15, color: str = None, margin: str = "0 0 16px") -> str:
+    return f'<p style="margin:{margin};font-size:{size}px;line-height:1.6;color:{color or _MUTED};">{text}</p>'
+
+
+def _code_box(code: str) -> str:
+    return (f'<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 20px;"><tr>'
+            f'<td style="background:{_TINT};border-radius:10px;padding:16px 26px;font-family:{_MONO};font-size:32px;'
+            f'font-weight:700;letter-spacing:8px;color:{_INK};">{code}</td></tr></table>')
+
+
+def _button(href: str, label: str) -> str:
+    return (f'<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 20px;"><tr>'
+            f'<td style="background:{_TEAL_DARK};border-radius:8px;">'
+            f'<a href="{href}" style="display:inline-block;padding:12px 22px;font-family:{_FONT};font-size:15px;'
+            f'font-weight:600;color:#ffffff;text-decoration:none;">{label}</a></td></tr></table>')
+
+
+def _code_email(heading: str, intro: str, code: str, minutes: int, footer_note: str) -> str:
+    return _email_html(
+        preview=f"Your code is {code}. It expires in {minutes} minutes.",
+        heading=heading,
+        body=_p(intro) + _code_box(code) + _p(f"The code expires in {minutes} minutes.", 13, _FAINT, "0"),
+        footer=footer_note,
+    )
+
+
 def _build_otp_message(code: str) -> tuple[str, str, str]:
-    subject = "Arrow — your password reset code"
+    subject = "Your Arrow password reset code"
     plain = (
         f"Your Arrow password reset code is: {code}\n\n"
         "This code expires in 15 minutes. "
         "If you didn't request a password reset, you can ignore this email."
     )
-    html = f"""<!DOCTYPE html>
-<html><body style="font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;padding:40px 24px;color:#1e293b">
-  <h2 style="margin:0 0 8px;color:#4f46e5">Reset your Arrow password</h2>
-  <p style="margin:0 0 24px;color:#64748b">Enter the code below to set a new password. It expires in 15 minutes.</p>
-  <div style="font-size:2.2rem;font-weight:700;letter-spacing:.45rem;color:#1e293b;
-              background:#f1f5f9;border-radius:10px;padding:18px;text-align:center">
-    {code}
-  </div>
-  <p style="margin-top:24px;font-size:.82rem;color:#94a3b8">
-    If you didn't request this, no action is needed — your password has not changed.
-  </p>
-</body></html>"""
+    html = _code_email("Reset your password", "Enter this code in Arrow to choose a new password.", code, 15,
+                       "If you didn't ask to reset your password, you can ignore this email. Your password hasn't changed.")
     return subject, plain, html
 
 
 def build_scholarship_reminder_message(scholarship_name: str, deadline_label: str, official_url: str) -> tuple[str, str, str]:
-    subject = f"Arrow — {scholarship_name} deadline is coming up"
+    subject = f"{scholarship_name}: the deadline is {deadline_label}"
     plain = (
-        f"The application deadline for \"{scholarship_name}\" is {deadline_label}.\n\n"
-        f"Apply here: {official_url}\n\n"
+        f"The application deadline for {scholarship_name} is {deadline_label}.\n\n"
+        f"Apply on the official page: {official_url}\n\n"
         "You're getting this because you asked Arrow to remind you about this scholarship."
     )
-    html = f"""<!DOCTYPE html>
-<html><body style="font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;padding:40px 24px;color:#1e293b">
-  <h2 style="margin:0 0 8px;color:#4f46e5">Scholarship deadline coming up</h2>
-  <p style="margin:0 0 20px;color:#64748b">The application deadline for:</p>
-  <p style="font-size:1.2rem;font-weight:700;margin:0 0 8px">{scholarship_name}</p>
-  <p style="margin:0 0 24px;color:#1e293b">is <strong>{deadline_label}</strong>.</p>
-  <a href="{official_url}" style="display:inline-block;background:#4f46e5;color:#fff;text-decoration:none;
-     padding:10px 20px;border-radius:8px;font-weight:600">Apply now</a>
-  <p style="margin-top:28px;font-size:.82rem;color:#94a3b8">
-    You're getting this because you asked Arrow to remind you about this scholarship.
-  </p>
-</body></html>"""
+    detail = (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
+              f'style="margin:4px 0 20px;border:1px solid {_LINE};border-radius:10px;">'
+              f'<tr><td style="padding:16px 18px;font-family:{_FONT};">'
+              f'<div style="font-size:16px;font-weight:600;line-height:1.4;color:{_INK};">{scholarship_name}</div>'
+              f'<div style="margin-top:6px;font-size:14px;color:{_MUTED};">Deadline&nbsp;&nbsp;'
+              f'<strong style="color:{_INK};">{deadline_label}</strong></div></td></tr></table>')
+    html = _email_html(
+        preview=f"{scholarship_name} closes on {deadline_label}.",
+        heading="A scholarship deadline is coming up",
+        body=(_p("You asked Arrow to remind you about this one:") + detail
+              + _button(official_url, "Open the official page")
+              + _p("Check the page for the exact rules and what to send before you apply.", 13, _FAINT, "0")),
+        footer="You're getting this because you asked Arrow to remind you about this scholarship.",
+    )
     return subject, plain, html
 
 
@@ -204,39 +253,24 @@ def send_otp_email(to_email: str, code: str) -> None:
 
 
 def _build_login_otp_message(code: str) -> tuple[str, str, str]:
-    subject = "Arrow — your sign-in verification code"
+    subject = "Your Arrow sign-in code"
     plain = (
         f"Your Arrow sign-in verification code is: {code}\n\n"
         "This code expires in 10 minutes. "
-        "If you didn't just try to sign in, you can safely ignore this email — your account is still secure."
+        "If you didn't just try to sign in, you can safely ignore this email; your account is still secure."
     )
-    html = f"""<!DOCTYPE html>
-<html><body style="font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;padding:40px 24px;color:#1e293b">
-  <h2 style="margin:0 0 8px;color:#4f46e5">Verify it's you</h2>
-  <p style="margin:0 0 24px;color:#64748b">Enter the code below to finish signing in to Arrow. It expires in 10 minutes.</p>
-  <div style="font-size:2.2rem;font-weight:700;letter-spacing:.45rem;color:#1e293b;
-              background:#f1f5f9;border-radius:10px;padding:18px;text-align:center">
-    {code}
-  </div>
-  <p style="margin-top:24px;font-size:.82rem;color:#94a3b8">
-    If you didn't just try to sign in to Arrow, you can safely ignore this email — your account is still secure.
-  </p>
-</body></html>"""
+    html = _code_email("Your sign-in code", "Enter this code in Arrow to finish signing in.", code, 10,
+                       "If you didn't just try to sign in to Arrow, you can ignore this email. Your account is still secure.")
     return subject, plain, html
 
 
 def send_register_otp_email(to_email: str, code: str) -> None:
     """The code that confirms a new account's email address before the account is created."""
-    subject = "Arrow: confirm your email to create your account"
+    subject = "Confirm your email for Arrow"
     plain = (f"Your Arrow sign-up code is: {code}\n\nIt expires in 10 minutes. "
              "If you didn't just create an Arrow account, ignore this email: no account is made without the code.")
-    html = f"""<!DOCTYPE html>
-<html><body style="font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;padding:40px 24px;color:#14201f">
-  <h2 style="margin:0 0 8px;color:#14201f">Confirm your email</h2>
-  <p style="margin:0 0 24px;color:#4b5352">Enter this code to finish creating your Arrow account. It expires in 10 minutes.</p>
-  <div style="font-size:2.2rem;font-weight:700;letter-spacing:.45rem;color:#14201f;background:#eef4f4;border-radius:10px;padding:18px;text-align:center">{code}</div>
-  <p style="margin-top:24px;font-size:.82rem;color:#626a69">If you didn't just create an Arrow account, you can ignore this email: no account is made without the code.</p>
-</body></html>"""
+    html = _code_email("Confirm your email", "Enter this code in Arrow to finish creating your account.", code, 10,
+                       "If you didn't just create an Arrow account, you can ignore this email: no account is made without the code.")
     send_email(to_email, subject, plain, html, log_label="Sign-up OTP")
 
 
