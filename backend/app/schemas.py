@@ -85,6 +85,8 @@ class FuturePathwaysMap(BaseModel):
     unlocked_a_levels: List[str]
     locked_a_levels: List[Dict[str, str]]
     career_status: str
+    # The subjects the chosen career needs that aren't chosen (empty when it stays open).
+    career_missing: List[str] = []
 
 class StressBreakdown(BaseModel):
     practical_workload: float
@@ -346,7 +348,7 @@ class MockQuestionResult(BaseModel):
     explanation: str
     marks: int
     marks_awarded: int
-    verdict: str             # "Correct" | "Partially Correct" | "Incorrect" | "Not Answered"
+    verdict: str             # "Correct" | "Partially Correct" | "Incorrect" | "Not Answered" | "Not marked"
     feedback: str
     topic: str = ""
 

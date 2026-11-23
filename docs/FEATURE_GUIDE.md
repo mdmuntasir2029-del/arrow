@@ -152,7 +152,7 @@ Builds and checks an O Level subject combination in four steps, with the results
    Cambridge syllabus page.
 5. **Your results** (below). **Plan your A Levels** takes you on to the A Level Advisor.
 
-**You get:** a one-sentence answer, how well the subjects fit you in a word (*Strong*, *Reasonable* or *Weaker
+**You get:** a one-sentence answer that starts with your chosen career: whether these subjects keep it open, and what it needs if not (then the fit says *Closes your chosen path*, never a fit), how well the subjects fit you in a word (*Strong*, *Reasonable* or *Weaker
 fit*; **Why** shows Arrow's score out of 100), their **workload** in a word (Light to Heavy; **Why** shows the
 estimate out of 10), subjects you may also need, the A
 Levels they lead to (where most schools ask for an O Level first, it says so: Cambridge itself sets no O Level
@@ -172,7 +172,7 @@ The same idea, one stage on, from completed O Level results.
 4. **Your A Levels** (2 to 4).
 5. **Your results** (below). **Check universities** leads on to University Checker.
 
-**You get:** how well the subjects fit you, their **workload**, any subjects you may also need, what your A Levels
+**You get:** the same career-first answer, how well the subjects fit you, their **workload** (more A Levels than three adds to it), any subjects you may also need (including a low O Level grade under an A Level that builds on it), what your A Levels
 count as (HSC equivalence in Bangladesh), the degrees they open and the ones that need another A Level, and the
 advisor's reasoning. Universities decide on A Level grades, so the A Level Advisor doesn't judge them from O Levels;
 University Checker does that once you have predicted or final A Level grades.
@@ -355,11 +355,13 @@ Four steps, shown in the bar at the top (click a finished step to go back to it)
 2. **Cambridge:** your A Level subjects and grades. **HSC:** your SSC GPA (out of 5.00) and your HSC group.
 3. **Cambridge:** a **career interest** (Engineering, Medicine, Computer Science, Business, Law or
    General/Undecided) and a **target country** (the United Kingdom to start with); you can also name one
-   university (the country list shows only countries with checked entries for that subject area). **HSC:** your HSC
+   university to see it marked in the results (the country list shows only countries with checked entries for that
+   subject area). A **Work after you graduate** card gives the country's post-study work rule for bachelor's
+   graduates, linked to the government's page. **HSC:** your HSC
    grades and your 4th subject. Each university or unit's own minimum (SSC, HSC and combined GPA, and grade points in
    the subjects it names, such as BUET's 5.00 in Higher Mathematics, Physics and Chemistry) is checked, linked to its
    admission notice; ones Arrow couldn't confirm this year are listed as *Not confirmed*.
-4. **Your universities:** press **Check universities** to see them, grouped as *Safety* (above every published requirement, with no admissions test or selection of its own), *Match*,
+4. **Your universities:** press **Check universities** to see them, grouped as *Above their typical offer* (above every published requirement, with no admissions test or selection of its own; never a guarantee), *Match*,
    *Below their
    grades*, *Missing a subject* and *No set subjects* (universities that don't name A Level subjects: they look at
    the whole application, take graduates only, or publish no requirement; each card says which). Each card shows

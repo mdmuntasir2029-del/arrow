@@ -75,6 +75,8 @@ def _fall_back_to_ocr_or_reraise(image_bytes: bytes, filename: str, content_type
     existing error handling/messages are untouched when there's truly nothing
     else to offer. Always raises — never returns normally.
     """
+    from app.services.ai_quota_service import note_ai_fallback
+    note_ai_fallback()   # the vision API failed: this use is given back
     try:
         raw_text = extract_text_with_tesseract(image_bytes, filename, content_type)
     except OcrFallbackUnavailable:

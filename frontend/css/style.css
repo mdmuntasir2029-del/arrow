@@ -5772,6 +5772,18 @@ h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus, h3[tabindex="-1"]:focus, h4[ta
 .bd-fail__head { margin: 0 0 6px; font-weight: 500; color: var(--text-primary); }
 .bd-fail__next { margin: 0; color: var(--text-secondary); }
 .bd-elig-note { color: var(--text-secondary); font-size: 0.875rem; margin: 0 0 12px; }
+/* Past Papers: the code box shows focus like every other field */
+.pp-code-input:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+/* Marking verdicts in tokens (the fixed greens and reds failed contrast, and the palette is calm) */
+.notes-verdict-correct   { background: var(--accent-tint); color: var(--accent-strong); border-color: transparent; }
+.notes-verdict-partial   { background: var(--chip); color: var(--text-primary); border-color: transparent; }
+.notes-verdict-incorrect { background: var(--chip); color: var(--text-primary); border-color: var(--border-color); }
+/* Reduced motion: no smooth scrolling */
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+/* Phones: the show-password button is a full-size target */
+@media (max-width: 768px) { .pw-toggle { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; } }
+.uc-uni__target { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: 999px; background: var(--accent-tint); color: var(--accent-strong); font-size: 0.75rem; font-weight: 500; vertical-align: middle; }
+.visa-source { grid-column: 1 / -1; margin: 6px 0 0; font-size: 0.8125rem; color: var(--text-secondary); }
 /* Help: each tool's name is a full-size target */
 .help-tool__name { min-height: 44px; display: inline-flex; align-items: center; }
 /* Phones: room below the last row so the chat button never sits on a control */

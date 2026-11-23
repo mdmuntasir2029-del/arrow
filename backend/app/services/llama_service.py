@@ -19,6 +19,17 @@ def _get_client() -> Groq:
 
 
 def ask_json(system_prompt: str, user_prompt: str, max_tokens: int = 1024) -> dict:
+    """Like _ask_json; a failure is also noted for the request, so its daily use is given back when the caller
+    falls back to an answer without the AI."""
+    try:
+        return _ask_json(system_prompt, user_prompt, max_tokens)
+    except Exception:
+        from app.services.ai_quota_service import note_ai_fallback
+        note_ai_fallback()
+        raise
+
+
+def _ask_json(system_prompt: str, user_prompt: str, max_tokens: int = 1024) -> dict:
     """
     Calls Llama 3.3 70B (via Groq) in JSON-object mode and returns the parsed dict.
     Groq's JSON mode guarantees syntactically valid JSON but not schema adherence,

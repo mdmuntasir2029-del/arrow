@@ -27,7 +27,7 @@
         for (var i = 0; i < btns.length; i++) {
             var b = btns[i];
             b.setAttribute('aria-pressed', dark ? 'true' : 'false');
-            b.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+            b.setAttribute('aria-label', 'Dark mode');
             b.setAttribute('title', dark ? 'Switch to light mode' : 'Switch to dark mode');
             var label = b.querySelector('[data-theme-label]');
             if (label) label.textContent = dark ? 'Light mode' : 'Dark mode';

@@ -229,7 +229,7 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
   whose offer isn't is "Below their grades"); `tests` are required admissions tests; `offer_note` is one plain
   sentence for students.
   `admission` is `subjects`, `no_set_subjects` (whole application), `graduate_entry` or `unconfirmed` (nothing
-  published); anything but `subjects` is shown in a "No set subjects" group and never given a Safety/Match verdict.
+  published); anything but `subjects` is shown in a "No set subjects" group and never given an "Above their typical offer"/Match verdict (the API still calls tier 3 "Safety").
   The seed rewrites requirements, programme, notes, admission and source on every start, so **edits made in the
   admin panel's university editor are replaced by this file on the next restart**. Taken-out entries go in
   `REMOVED_UNIVERSITY_ENTRIES`, which the seed deletes. Don't add a requirement without an official source.

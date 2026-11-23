@@ -566,6 +566,22 @@ def calculate_compatibility_score(selected_subjects: List[Subject], request: Rec
         return _calculate_compatibility_score_fallback(selected_subjects, request)
 
 
+# What each career needs at this level. One table decides career_status, the alerts and the page's first line,
+# so they can't disagree (Medicine without Chemistry was once a "Reasonable fit" with "nothing else you need").
+_CAREER_NEEDS = {
+    ("medicine", True): [("9700", "A Level Biology"), ("9701", "A Level Chemistry")],
+    ("engineering", True): [("9709", "A Level Mathematics"), ("9702", "A Level Physics")],
+    ("computer science", True): [("9709", "A Level Mathematics")],
+    ("medicine", False): [("5090", "O Level Biology"), ("5070", "O Level Chemistry")],
+    ("engineering", False): [("4024", "O Level Mathematics"), ("5054", "O Level Physics")],
+    ("computer science", False): [("4024", "O Level Mathematics")],
+}
+
+
+def _career_missing(career: str, is_al: bool, selected_codes) -> List[str]:
+    return [name for code, name in _CAREER_NEEDS.get((career.lower(), is_al), []) if code not in selected_codes]
+
+
 # ── Prerequisites ─────────────────────────────────────────────────────────────
 def check_prerequisites(selected_subjects: List[Subject], request: RecommendationRequest, db: Session) -> List[PrerequisiteAlert]:
     alerts = []
@@ -627,12 +643,23 @@ def check_prerequisites(selected_subjects: List[Subject], request: Recommendatio
         if rec[0] not in selected_codes:
             alerts.append(PrerequisiteAlert(subject_code=rec[0], subject_name=rec[1], rule_type="warning",
                 message=f"{rec[1]} is strongly recommended for Engineering pathways at competitive universities."))
-    elif career == "medicine":
-        bio_code = "9700" if is_al else "5090"
-        bio_name = "Biology" if is_al else "Biology (5090)"
-        if bio_code not in selected_codes:
-            alerts.append(PrerequisiteAlert(subject_code=bio_code, subject_name=bio_name, rule_type="warning",
-                message="Biology is required for pre-medical university admission pathways globally."))
+    for code, name in _CAREER_NEEDS.get((career, is_al), []):
+        if code not in selected_codes:
+            why = ("universities ask for it" if is_al
+                   else f"universities ask for {name.replace('O Level', 'A Level')}, which schools start from {name}")
+            alerts.append(PrerequisiteAlert(subject_code=code, subject_name=name, rule_type="warning",
+                message=f"{request.career_track} needs {name}: {why}."))
+    # A Level sciences and Mathematics usually build on a pass at O Level: say so when the O Level grade was low.
+    if is_al:
+        for code, al_name, ol_word in [("9709", "Mathematics", "math"), ("9702", "Physics", "physics"),
+                                       ("9701", "Chemistry", "chemistry"), ("9700", "Biology", "biology")]:
+            if code not in selected_codes:
+                continue
+            ol = next((g for k, g in history.items() if ol_word in k.lower()), None)
+            if ol and GRADE_RANK.get(ol.strip().upper(), 0) < GRADE_RANK["C"]:
+                alerts.append(PrerequisiteAlert(subject_code=code, subject_name=f"A Level {al_name}", rule_type="warning",
+                    message=f"Your O Level {al_name} grade is {ol.strip().upper()}. Most schools ask for a B or better "
+                            f"before A Level {al_name}; talk to your school about it."))
 
     if not alerts:
         alerts.append(PrerequisiteAlert(subject_code="-", subject_name="-", rule_type="success",
@@ -776,14 +803,9 @@ def _check_future_pathways_fallback(selected_subjects: List[Subject], request: R
             else:
                 locked.append({"a_level": name, "reason": f"Needs A Level {' and '.join(_AL_NAMES[c] for c in lacking)}"})
 
-        career_status = "Eligible"
-        if career == "medicine" and ("9700" not in selected_codes or "9701" not in selected_codes):
-            career_status = "Blocked"
-        elif career == "engineering" and ("9709" not in selected_codes or "9702" not in selected_codes):
-            career_status = "Blocked"
-        elif career == "computer science" and "9709" not in selected_codes:
-            career_status = "Blocked"
-        return FuturePathwaysMap(unlocked_a_levels=unlocked, locked_a_levels=locked, career_status=career_status)
+        missing = _career_missing(career, True, selected_codes)
+        return FuturePathwaysMap(unlocked_a_levels=unlocked, locked_a_levels=locked,
+                                 career_status="Blocked" if missing else "Eligible", career_missing=missing)
 
     unlocked, locked = [], []
     for ol_code, al_name, reason in _OL_TO_AL_BRIDGES:
@@ -794,14 +816,9 @@ def _check_future_pathways_fallback(selected_subjects: List[Subject], request: R
     # Open to anyone, so they come after the ones these subjects open.
     unlocked += ["A Level English Language", "A Level Computer Science", "A Level Economics", "A Level Accounting"]
 
-    career_status = "Eligible"
-    if career == "medicine" and ("5070" not in selected_codes or "5090" not in selected_codes):
-        career_status = "Blocked"
-    elif career == "engineering" and ("4024" not in selected_codes or "5054" not in selected_codes):
-        career_status = "Blocked"
-    elif career == "computer science" and "4024" not in selected_codes:
-        career_status = "Blocked"
-    return FuturePathwaysMap(unlocked_a_levels=unlocked, locked_a_levels=locked, career_status=career_status)
+    missing = _career_missing(career, False, selected_codes)
+    return FuturePathwaysMap(unlocked_a_levels=unlocked, locked_a_levels=locked,
+                             career_status="Blocked" if missing else "Eligible", career_missing=missing)
 
 
 _PATHWAYS_SYSTEM_PROMPT = """You are an expert Cambridge O/A Level academic advisor. Given a student's \
@@ -862,6 +879,10 @@ def get_recommendations_workflow(request: RecommendationRequest, db: Session, us
         r = sum(s.reading_writing_load for s in selected_subjects) / len(selected_subjects)
         c = sum(s.content_density for s in selected_subjects) / len(selected_subjects)
         stress_val = (p + r + c) / 3.0
+        # More subjects than usual is more work: each A Level beyond three, or O Level beyond eight, adds to it.
+        usual = 3 if request.level == "A" else 8
+        extra = max(0, len(selected_subjects) - usual)
+        stress_val = min(10.0, stress_val + extra * (1.2 if request.level == "A" else 0.4))
     else:
         p = r = c = stress_val = 0.0
 

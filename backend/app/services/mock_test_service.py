@@ -252,16 +252,18 @@ def submit_mock_test(request: MockSubmitRequest, db: Session) -> MockSubmitRespo
                 feedback = g.get("feedback") or "Compare your answer against the model answer below."
             else:
                 awarded = 0
-                feedback = "Automatic grading was unavailable for this question — compare your answer against the model answer below."
+                feedback = "Arrow couldn't mark this answer just now, so it isn't counted: compare it with the model answer below."
             results.append(MockQuestionResult(
                 id=q.id, question_text=q.question_text, student_answer=ans, correct_answer=q.correct_answer,
                 explanation=q.explanation, marks=q.marks, marks_awarded=awarded,
-                verdict=_verdict_from_marks(awarded, q.marks), feedback=feedback, topic=q.topic or "General",
+                verdict=_verdict_from_marks(awarded, q.marks) if g else "Not marked", feedback=feedback,
+                topic=q.topic or "General",
             ))
 
     results.sort(key=lambda r: r.id)
-    score = sum(r.marks_awarded for r in results)
-    max_score = sum(r.marks for r in results)
+    marked = [r for r in results if r.verdict != "Not marked"]
+    score = sum(r.marks_awarded for r in marked)
+    max_score = sum(r.marks for r in marked)
     percentage = round(100 * score / max_score, 1) if max_score else 0.0
 
     return MockSubmitResponse(
@@ -289,6 +291,8 @@ def get_performance_summary(db: Session, user_id: int, subject_code: Optional[st
         if subject_code and payload.get("subject_code") != subject_code:
             continue
         for r in payload.get("results", []):
+            if r.get("verdict") == "Not marked":   # the AI couldn't mark it: not evidence either way
+                continue
             topic = r.get("topic") or "General"
             stats = by_topic.setdefault(topic, {"attempts": 0, "wrong": 0, "earned": 0, "total": 0, "subject_code": payload.get("subject_code") or ""})
             stats["attempts"] += 1

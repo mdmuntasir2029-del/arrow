@@ -290,6 +290,17 @@ ALLOWED_ORIGINS = [
     "http://localhost:8000",
     "http://127.0.0.1:8000",
 ]
+@app.middleware("http")
+async def _ai_request_state(request: Request, call_next):
+    """Opens the per-request note the AI services use to say a fallback answered (see ai_quota_service)."""
+    from app.services.ai_quota_service import begin_request_state, end_request_state
+    token = begin_request_state()
+    try:
+        return await call_next(request)
+    finally:
+        end_request_state(token)
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
@@ -613,22 +624,44 @@ def _recommend_quota(request: RecommendationRequest, response: FastAPIResponse,
     if current_user is None:
         if is_uc:
             raise HTTPException(status_code=401, detail="Sign in to check universities.")
-        yield None
+        yield (None, False)
         return
-    yield from quota_use("university_check" if is_uc else "advisor", response, current_user)
+    gen = quota_use("university_check" if is_uc else "advisor", response, current_user)
+    try:
+        user = next(gen)
+    except HTTPException as e:
+        if e.status_code == 429 and not is_uc:
+            response.headers["X-AI-Fallback"] = "limit"
+            yield (current_user, False)
+            return
+        raise
+    try:
+        yield (user, True)
+    except Exception as exc:
+        try:
+            gen.throw(exc)
+        except StopIteration:
+            pass
+        raise
+    else:
+        try:
+            next(gen)
+        except StopIteration:
+            pass
 
 
 @app.post("/api/recommend", response_model=RecommendationResponse)
 def get_recommendation(
     request: RecommendationRequest,
     db: Session = Depends(get_db),
-    current_user: Optional[User] = Depends(_recommend_quota),
+    auth: tuple = Depends(_recommend_quota),
 ):
     """
     Core recommendations engine matching input vectors to Cambridge paths.
     """
+    current_user, use_ai = auth
     try:
-        response = get_recommendations_workflow(request, db, use_ai=current_user is not None)
+        response = get_recommendations_workflow(request, db, use_ai=use_ai)
         if current_user is None:
             return response
         try:

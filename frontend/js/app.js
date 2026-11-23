@@ -126,7 +126,7 @@ async function _downloadAdvisorImage(result) {
 
     body.innerHTML = `
         <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px">
-            ${_dlStatBox(_fitWord(result.compatibility_score), 'Fit')}
+            ${_dlStatBox(_fitWordFor(result), 'Fit')}
             ${_dlStatBox(_workloadLabel(result.stress_level), 'Workload', '#3c5f7d')}
             ${_dlStatBox(result.stress_index + '/10', 'Workload score', '#3c5f7d')}
         </div>
@@ -305,7 +305,7 @@ function _renderSharedRecommendation(el, p) {
         <h2 style="margin:0 0 4px">Subject Compatibility Report</h2>
         <p style="color:var(--text-secondary);margin:0 0 20px">${_esc(career)}</p>
         <div class="shared-stat-grid">
-            <div class="shared-stat-box"><div class="stat-value">${_fitWord(p.compatibility_score)}</div><div class="stat-label">How well they fit</div></div>
+            <div class="shared-stat-box"><div class="stat-value">${_fitWordFor(p)}</div><div class="stat-label">How well they fit</div></div>
             <div class="shared-stat-box"><div class="stat-value">${_esc(_workloadLabel(p.stress_level))}</div><div class="stat-label">Workload</div></div>
         </div>
         <div class="shared-chart-wrap"><canvas id="shared-stress-chart"></canvas></div>
@@ -495,7 +495,7 @@ window.addEventListener('popstate', () => {
         if (authPanel) { if (!authLoad()) openModal(authPanel); return; }
         if (_authPageOpen()) document.getElementById('auth-modal').style.display = 'none';
         const tab = _tabFromPath(window.location.pathname);
-        if (tab) enterApp(tab);
+        if (tab) { enterApp(tab); _announce(`${TAB_NAMES[tab] || 'Arrow'} page`); }
         else _exitToLandingImmediate();
     } finally {
         _routingFromHistory = false;
@@ -710,7 +710,7 @@ async function reopenRecommendation() {
     switchTab(isAl ? 'al-advisor' : 'advisor');
     isAl ? renderAlResults(rec.payload) : renderRecommendationResults(rec.payload);
     _advisorSavedBar(isAl ? 'al-advisor' : 'advisor', rec, true);
-    document.getElementById(isAl ? 'al-advisor-results-panel' : 'advisor-results-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById(isAl ? 'al-advisor-results-panel' : 'advisor-results-panel')?.scrollIntoView({ behavior: _smooth(), block: 'start' });
 }
 async function reopenScholarships() {
     switchTab('scholarships');
@@ -734,7 +734,7 @@ async function _advisorSavedBar(tab, rec, shown) {
     }
     bar.querySelector('.saved-bar__text').textContent = shown
         ? `Showing your last subject check, from ${_shortDate(rec.created_at)}. Go through the steps again to make a new one.`
-        : `Your last subject check, from ${_shortDate(rec.created_at)}: ${_fitWord(rec.payload.compatibility_score).toLowerCase()}.`;
+        : `Your last subject check, from ${_shortDate(rec.created_at)}: ${_fitWordFor(rec.payload).toLowerCase()}.`;
     bar.querySelector('button').hidden = !!shown;
     bar.hidden = false;
 }
@@ -778,7 +778,7 @@ async function loadHomeOverview() {
             document.getElementById('overview-card-recommendation').querySelector('.home-result__label').textContent =
                 (p.level === 'A' || p.university_guide) ? 'A Level subject check' : 'O Level subject check';
             document.getElementById('overview-recommendation-body').innerHTML = `
-                <p class="home-result__value">${_fitWord(p.compatibility_score)}</p>
+                <p class="home-result__value">${_fitWordFor(p)}</p>
                 <p>${p.career_track ? `For ${_esc(p.career_track)} · ` : ''}Workload: ${_esc(_workloadLabel(p.stress_level))}</p>
                 <p class="home-result__date">${_shortDate(data.recommendation.created_at)}</p>`;
         }
@@ -1002,6 +1002,9 @@ document.getElementById('help-tour-btn')?.addEventListener('click', () => {
 // ── Search (Ctrl K, or the button in every page header): every tool and help topic, typed or arrowed to ──
 const _SEARCH_EXTRA = [
     { label: 'Find a past paper by its code', hint: 'Past Papers · press /', keys: 'paper code mark scheme', run: () => { switchTab('past-papers'); setTimeout(() => document.getElementById('pp-code')?.focus(), 80); } },
+    { label: 'Work out my SSC GPA', hint: 'HSC Advisor', keys: 'gpa ssc result grade point', run: () => switchTab('ssc-advisor') },
+    { label: 'Work out my Class 8 GPA', hint: 'SSC Advisor', keys: 'gpa class 8 junior result grade point', run: () => switchTab('new-ssc-advisor') },
+    { label: 'Check universities with my HSC GPA', hint: 'University Checker', keys: 'gpa hsc combined university', run: () => { switchTab('uni-checker'); setTimeout(() => document.getElementById('btn-curric-national')?.click(), 0); } },
     { label: 'Keyboard shortcuts', hint: 'Help', keys: 'keys shortcut', run: () => _openHelpAt('help-keys') },
     { label: 'Take the quick tour', hint: 'Help', keys: 'tour walkthrough guide', run: () => document.getElementById('help-tour-btn')?.click() },
     { label: 'How many AI uses do I get?', hint: 'Help · 10 per tool a day', keys: 'limit quota allowance', run: () => _openHelpAt('help-notes') },
@@ -1120,7 +1123,7 @@ function _openHelpAt(id) {
     setTimeout(() => {
         const el = document.getElementById(id);
         if (!el) return;
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.scrollIntoView({ behavior: _smooth(), block: 'center' });
         el.classList.remove('is-pointed'); void el.offsetWidth; el.classList.add('is-pointed');
         const target = el.querySelector('button, h3') || el;
         target.focus?.({ preventScroll: true });
@@ -1141,7 +1144,7 @@ document.getElementById('page-help-btn')?.addEventListener('click', () => {
 // More to say on some pages than the Help list carries: the words a student meets in the results.
 const _PAGE_HELP_EXTRA = {
     'uni-checker': '<p><strong>UCAS points</strong> turn A Level grades into one number UK universities use: A* is 56, A 48, B 40, C 32, D 24, E 16. Arrow adds up yours and compares them with the grades a course asks for.</p>'
-        + '<p><strong>Safety</strong>: your grades are comfortably above what the course asks for. <strong>Match</strong>: you meet them. <strong>Below their grades</strong>: you take every subject they ask for, but a grade is under their minimum. <strong>Missing a subject</strong>: they ask for a subject you don\'t take.</p>',
+        + '<p><strong>Above their typical offer</strong>: your grades are comfortably above what the course asks for (never a guarantee). <strong>Match</strong>: you meet them. <strong>Below their grades</strong>: you take every subject they ask for, but a grade is under their minimum. <strong>Missing a subject</strong>: they ask for a subject you don\'t take.</p>',
 };
 
 // ── Keyboard shortcuts (listed on the help page). Ignored while typing, with a modifier held, or while a
@@ -1846,6 +1849,9 @@ document.querySelectorAll('select[data-remember]').forEach(sel => {
 })();
 
 // After a jump (a shortcut, a hand-off), focus goes to the new page's title so screen readers say where they are.
+// Smooth scrolling only when the student hasn't asked for reduced motion.
+function _smooth() { return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'; }
+
 function _focusPageTitle() {
     const h = document.getElementById('page-title');
     if (!h) return;
@@ -1917,7 +1923,7 @@ function _wizGo(wiz, step, { focus = true } = {}) {
         const h = _wizPanels(wiz).find(p => p.classList.contains('active'))?.querySelector('h3');
         if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
         const top = wiz.getBoundingClientRect().top;
-        if (top < 0 || top > window.innerHeight * 0.5) wiz.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (top < 0 || top > window.innerHeight * 0.5) wiz.scrollIntoView({ behavior: _smooth(), block: 'start' });
     }
 }
 // One polite live region for things that change without a page load (wizard steps, results, undo).
@@ -2901,10 +2907,13 @@ function _fitWords(score, hasNotes) {
 }
 // Fit is a word, not a dial: the score is Arrow's estimate, so its number sits behind "Why".
 const _fitWord = score => score >= 75 ? 'Strong fit' : score >= 50 ? 'Reasonable fit' : 'Weaker fit';
-function _showFitWord(valueId, score) {
+// The career comes first: subjects that close the chosen career are never called a fit for it.
+const _blocksCareer = r => r?.pathways_map?.career_status === 'Blocked';
+const _fitWordFor = r => _blocksCareer(r) ? 'Closes your chosen path' : _fitWord(r?.compatibility_score ?? 0);
+function _showFitWord(valueId, score, result) {
     const el = document.getElementById(valueId);
     if (!el) return;
-    el.textContent = _fitWord(score);
+    el.textContent = _fitWordFor(result || { compatibility_score: score });
     el.style.color = '';
     const card = el.closest('.glass-card');
     let why = card.querySelector('.fit-why');
@@ -2927,7 +2936,12 @@ function _advisorVerdict(result, career) {
         .filter(x => !/General Studies/.test(x));
     const closed = _sortForCareer(result.pathways_map?.locked_a_levels || [], career, x => _levelWords(x.a_level));
     const list = a => a.length <= 1 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`;
-    let s = open.length ? `These subjects keep ${list(open.slice(0, 3))} open.` : 'These subjects open few of the usual routes.';
+    const missing = result.pathways_map?.career_missing || [];
+    const named = career && !/^general/i.test(career);
+    let s = _blocksCareer(result)
+        ? `These subjects close ${named ? career : 'the path you chose'}: it needs ${missing.length ? list(missing) : 'subjects you haven\'t picked'}. `
+        : named ? `These subjects keep ${career} open. ` : '';
+    s += open.length ? `They keep ${list(open.slice(0, 3))} open.` : 'They open few of the usual routes.';
     if (closed.length) {
         const why = _plainCodes(closed[0].reason).replace(/\.$/, '');
         s += /^Most schools/.test(why)
@@ -2972,10 +2986,10 @@ function renderRecommendationResults(result) {
     // Compatibility gauge
     const score = result.compatibility_score;
     const gaugeColor = _compatibilityColor(score);
-    _showFitWord('gauge-score-value', score);
+    _showFitWord('gauge-score-value', score, result);
     document.getElementById('circle-progress').setAttribute('stroke-dasharray', `${score}, 100`);
     document.getElementById('circle-progress').style.stroke = gaugeColor;
-    const [fitClass, fitText] = _fitWords(score, _hasAlertNotes(result.prerequisite_alerts));
+    const [fitClass, fitText] = _blocksCareer(result) ? ['badge', 'These subjects leave out what the path you chose needs: see the first line above.'] : _fitWords(score, _hasAlertNotes(result.prerequisite_alerts));
     _showVerdict('advisor-results-panel', _advisorVerdict(result, document.getElementById('adv-career')?.value));
     document.getElementById('compatibility-description').textContent = fitText;
 
@@ -3034,7 +3048,7 @@ function renderRecommendationResults(result) {
     document.getElementById('ai-explanation-text').textContent = result.ai_explanation;
 
     // Scroll to results
-    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    panel.scrollIntoView({ behavior: _smooth(), block: 'start' });
     lucide.createIcons();
 }
 
@@ -3520,7 +3534,7 @@ document.getElementById('run-diagnostic-btn').addEventListener('click', async ()
         renderMultiDiagnosticResults(results, finishedFiles.map(f => f.name));
     }
     const card = document.getElementById('diagnostic-results-card');
-    if (card.getBoundingClientRect().top > window.innerHeight * 0.6) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (card.getBoundingClientRect().top > window.innerHeight * 0.6) card.scrollIntoView({ behavior: _smooth(), block: 'start' });
     if (partialNote) _aiFailNotice("Some pages weren't marked", partialNote, {
         change: () => { const s = document.querySelector('#tab-diagnostics .diag-slot'); s?.scrollIntoView({ block: 'center' }); s?.focus(); },
         changeLabel: 'Add the missing page',
@@ -4492,10 +4506,10 @@ function renderAlResults(result) {
 
     const score = result.compatibility_score;
     const alGaugeColor = _compatibilityColor(score);
-    _showFitWord('al-gauge-score-value', score);
+    _showFitWord('al-gauge-score-value', score, result);
     document.getElementById('al-circle-progress').setAttribute('stroke-dasharray', `${score}, 100`);
     document.getElementById('al-circle-progress').style.stroke = alGaugeColor;
-    const [alFitClass, alFitText] = _fitWords(score, _hasAlertNotes(result.prerequisite_alerts));
+    const [alFitClass, alFitText] = _blocksCareer(result) ? ['badge', 'These A Levels leave out what the path you chose needs: see the first line above.'] : _fitWords(score, _hasAlertNotes(result.prerequisite_alerts));
     _showVerdict('al-advisor-results-panel', _advisorVerdict(result, document.getElementById('al-adv-career')?.value));
     document.getElementById('al-compatibility-description').textContent = alFitText;
 
@@ -4535,7 +4549,7 @@ function renderAlResults(result) {
 
 
     document.getElementById('al-ai-explanation-text').textContent = result.ai_explanation;
-    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    panel.scrollIntoView({ behavior: _smooth(), block: 'start' });
     lucide.createIcons();
 }
 
@@ -4657,7 +4671,7 @@ document.getElementById('uc-dir-toggle')?.addEventListener('click', e => {
     card.hidden = !open;
     e.currentTarget.setAttribute('aria-expanded', String(open));
     e.currentTarget.lastChild.textContent = open ? ' Hide the university directory' : ' Or browse every ranked university';
-    if (open) { if (!qsDirState.loaded) loadQsCountries(); card.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    if (open) { if (!qsDirState.loaded) loadQsCountries(); card.scrollIntoView({ behavior: _smooth(), block: 'start' }); }
 });
 
 async function selectQsCountry(country) {
@@ -4752,8 +4766,10 @@ async function runQsGlobalSearch(term) {
 
 // Rows start empty: a grade that defaulted to "A" quietly shaped the results for anyone who didn't change it.
 function addUcRow(code = '', grade = '') {
-    const subOpts = appState.subjects.filter(s => s.level === 'A').map(s =>
+    const alSubs = appState.subjects.filter(s => s.level === 'A');
+    let subOpts = alSubs.map(s =>
         `<option value="${s.code}" ${s.code === code ? 'selected' : ''}>${_esc(s.name)}</option>`).join('');
+    if (code && !alSubs.some(s => s.code === code)) subOpts += `<option value="${_esc(code)}" selected>${_esc(_ppSubject(code)?.name || code)}</option>`;
     _appendGradeRow('uc-grades-body',
         `<select class="uc-code-sel" aria-label="Subject"><option value="">Choose a subject</option>${subOpts}</select>`,
         grade, 'uc-grade-sel');
@@ -4910,6 +4926,11 @@ function renderUcResults(guide) {
         ? entered.map(([code, g]) => `<li>${_esc(nameOf(code))} <span class="uc-grade">${_esc(g)}</span></li>`).join('')
         : (guide.strong_subjects || []).map(s => `<li>${_esc(s)}</li>`).join('');
     if (!recsAll.length) { _ucNoData(guide); return; }
+    // The target university the student named: marked on its card and said in the summary.
+    const target = document.getElementById('uc-university')?.value || '';
+    const norm = t => String(t).toLowerCase().replace(/\(.*?\)/g, ' ').replace(/^the\s+|university of\s+|[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const isTarget = u => target && (norm(u.name).includes(norm(target)) || norm(target).includes(norm(u.name)));
+    const targetUni = recsAll.find(isTarget);
     const more = _ucWhatOpensMore(recsAll);
     const ofN = set => `${set.size} of ${recsAll.length}`;
     const subjItems = Object.entries(more.subjects).sort((a, b) => b[1].size - a[1].size)
@@ -4938,7 +4959,7 @@ function renderUcResults(guide) {
     // Groups, calmly: a plain heading and count each, no coloured banners. Each card says the one thing that
     // matters (does it fit, and what's missing) and keeps the detail behind "Why".
     const TIERS = {
-        3: { label: 'Safety', sub: 'Comfortably above the subject grades and the typical offer they publish, and no extra test or selection.', fit: 'Comfortably above the requirements' },
+        3: { label: 'Above their typical offer', sub: 'Comfortably above the subject grades and the typical offer they publish, and no extra test or selection.', fit: 'Comfortably above the requirements' },
         2: { label: 'Match', sub: 'You meet the subject grades they name, and their typical offer where Arrow has one (cards without one say so).', fit: 'Meets the requirements' },
         1: { label: 'Below their grades', sub: 'You take every subject they ask for, but a subject grade or their typical offer is above your grades.', fit: 'Under their minimum grade' },
         0: { label: 'Missing a subject', sub: "They ask for a subject you aren't taking. A foundation year or one more A Level can open these.", fit: "Asks for a subject you aren't taking" },
@@ -4984,6 +5005,9 @@ function renderUcResults(guide) {
         <span class="uc-summary__line">Arrow checked ${total} ${total === 1 ? 'university' : 'universities'}: ${parts.join(', ')}.</span>
         ${fits ? '' : gradOnly ? `<span class="uc-summary__next">These courses are graduate entry: you'd apply after a first degree. ${document.getElementById('uc-career')?.value === 'Medicine' ? 'To start straight from A Levels, look at related first degrees such as Life Sciences or Health Sciences, or Medicine in another country.' : 'To start straight from A Levels, try this subject area in another country, where it is taught as a first degree.'}` : n('-1') === total ? `<span class="uc-summary__next">None of these set A Level subjects to compare your grades with: each card says how it decides. Or try another country or subject area.` : `<span class="uc-summary__next">None of these take your grades as they stand.${nearest ? ` ${_esc(nearest)}` : ''} Or try another country or subject area.
             <button type="button" class="btn btn-secondary btn-small" data-wiz-go="3">Change country or subject area</button></span>`}`;
+    if (target) document.getElementById('uc-gap-analysis').insertAdjacentHTML('beforeend', targetUni
+        ? `<span class="uc-summary__line">Your target, ${_esc(targetUni.name)}, is under "${_esc(TIERS[targetUni.tier_level ?? 2]?.label || '')}" below.</span>`
+        : `<span class="uc-summary__line">Arrow has no checked ${_esc(document.getElementById('uc-career').selectedOptions[0]?.textContent || '')} entry for ${_esc(target)} yet, so it isn't in these results.</span>`);
     document.getElementById('uc-results-intro').textContent = fits
         ? `${fits} of these ${total === 1 ? 'takes' : 'take'} your grades as they stand. ${_UC_SOURCE_LINE}`
         : `How your grades compare with each university's published entry requirements. ${_UC_SOURCE_LINE}`;
@@ -4992,7 +5016,7 @@ function renderUcResults(guide) {
 
     const html = [`<details class="uc-explain"><summary>What these groups and UCAS points mean</summary>
         <p><strong>UCAS points</strong> turn A Level grades into one number UK universities use: A* is 56, A 48, B 40, C 32, D 24, E 16.</p>
-        <p><strong>Safety</strong>: comfortably above what they ask for. <strong>Match</strong>: you meet it. <strong>Below their grades</strong>: you take every subject they ask for, but a grade is under their minimum. <strong>Missing a subject</strong>: they ask for one you don't take.</p>
+        <p><strong>Above their typical offer</strong>: comfortably above what they ask for, with no test or selection of their own. It's never a guarantee. <strong>Match</strong>: you meet it. <strong>Below their grades</strong>: you take every subject they ask for, but a grade is under their minimum. <strong>Missing a subject</strong>: they ask for one you don't take.</p>
     </details>`];
     [3, 2, 1, 0, '-1'].forEach(level => {
         const unis = groups[level];
@@ -5039,7 +5063,7 @@ function renderUcResults(guide) {
             const url = uni.website_url || 'https://www.google.com/search?q=' + encodeURIComponent(uni.name + ' university official website');
             html.push(`<li class="uc-uni">
                 <div class="uc-uni__top">
-                    <a class="uc-uni__name" href="${_esc(url)}" target="_blank" rel="noopener noreferrer">${_esc(uni.name)}<span class="sr-only"> (opens in a new tab)</span></a>
+                    ${isTarget(uni) ? '<span class="uc-uni__target">Your target</span>' : ''}<a class="uc-uni__name" href="${_esc(url)}" target="_blank" rel="noopener noreferrer">${_esc(uni.name)}<span class="sr-only"> (opens in a new tab)</span></a>
                     ${_qsRankBadgeHtml(uni.qs_rank)}
                 </div>
                 <p class="uc-uni__meta">${_esc(uni.program)} · ${_esc(uni.country)}</p>
@@ -5159,7 +5183,7 @@ function renderScholarshipMatches(result, savedAt) {
 
     // Without AI matching the server lists the whole directory unranked: say so once, and claim no fit.
     const unranked = result.matches.length > 0 && result.matches.every(m => !m.fit_score);
-    document.getElementById('scholarships-count-badge').textContent = unranked ? `${result.matches.length} scholarships, unranked` : `${result.matches.length} matches`;
+    document.getElementById('scholarships-count-badge').textContent = unranked ? `${result.matches.length} ${result.matches.length === 1 ? 'scholarship' : 'scholarships'}, unranked` : `${result.matches.length} ${result.matches.length === 1 ? 'match' : 'matches'}`;
     const schIntro = document.querySelector('#tab-scholarships .step-description');
     if (schIntro) schIntro.textContent = unranked
         ? "Real undergraduate scholarships. Automatic matching is unavailable just now, so they aren't ranked. Check each one's official page for the exact rules and deadline."
@@ -5449,7 +5473,7 @@ function _beginTestSession(result, origin, titleSuffix) {
     _showTyourselfTestActive();
 
     _startMockTimer();
-    document.getElementById('mocktests-inprogress-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById('mocktests-inprogress-panel').scrollIntoView({ behavior: _smooth(), block: 'start' });
     lucide.createIcons();
 }
 
@@ -5870,7 +5894,7 @@ async function _submitMockTest() {
     _renderMockResults(result);
     document.getElementById('mocktests-inprogress-panel').classList.add('hidden');
     document.getElementById('mocktests-results-panel').classList.remove('hidden');
-    document.getElementById('mocktests-results-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById('mocktests-results-panel').scrollIntoView({ behavior: _smooth(), block: 'start' });
     activityLog('mock_test_submitted', _mockTestState.subjectName, {
         subject: _mockTestState.subjectName, mode: _mockTestState.mode, score: result.score, max_score: result.max_score,
     });
@@ -5952,9 +5976,9 @@ const SSC_GRADE_POINTS = { 'A+': 5.0, 'A': 4.0, 'A-': 3.5, 'B': 3.0, 'C': 2.0, '
 // school-assessed and not part of the board GPA, so they aren't listed.
 const SSC_SUBJECTS = {
     compulsory: ['Bangla', 'English', 'Mathematics', 'Information and Communication Technology', 'Religion and Moral Education'],
-    Science:            { main: ['Bangladesh and Global Studies', 'Physics', 'Chemistry', 'Biology', 'Higher Mathematics'], extra: ['Agriculture Studies', 'Home Science'] },
-    'Business Studies': { main: ['Science', 'Accounting', 'Finance and Banking', 'Business Entrepreneurship'], extra: ['Agriculture Studies', 'Home Science', 'Higher Mathematics'] },
-    Humanities:         { main: ['Science', 'Geography and Environment', 'Economics', 'Civics and Citizenship', 'History of Bangladesh and World Civilization'], extra: ['Agriculture Studies', 'Home Science'] },
+    Science:            { core: ['Bangladesh and Global Studies'], main: ['Physics', 'Chemistry', 'Biology', 'Higher Mathematics'], extra: ['Agriculture Studies', 'Home Science'] },
+    'Business Studies': { core: ['Science'], main: ['Accounting', 'Finance and Banking', 'Business Entrepreneurship'], extra: ['Agriculture Studies', 'Home Science', 'Higher Mathematics'] },
+    Humanities:         { core: ['Science'], main: ['Geography and Environment', 'Economics', 'Civics and Citizenship', 'History of Bangladesh and World Civilization'], extra: ['Agriculture Studies', 'Home Science'] },
 };
 
 const HSC_SUBJECTS = {
@@ -6000,7 +6024,7 @@ function _bdTableHtml(level, compulsory, group, withFourth = true) {
     const name = `bd-fourth-${level}`;
     const radio = s => withFourth ? `<td class="bd-fourth"><input type="radio" name="${name}" value="${_esc(s)}" aria-label="${_esc(s)} is my 4th subject"${saved === s ? ' checked' : ''}></td>` : '';
     const row = (s, opt) => `<tr><td>${_esc(s)}</td><td>${buildGradeSelect(s, opt)}</td>${withFourth ? (opt === null ? '<td></td>' : radio(s)) : ''}</tr>`;
-    return compulsory.map(s => row(s, null)).join('')
+    return [...compulsory, ...(group?.core || [])].map(s => row(s, null)).join('')
         + (group?.main || []).map(s => row(s, false)).join('')
         + (group?.extra || []).map(s => row(s, true)).join('')
         + (withFourth ? `<tr class="bd-fourth-none"><td colspan="2">No 4th subject</td><td class="bd-fourth"><input type="radio" name="${name}" value="" aria-label="I have no 4th subject"${saved === '' ? ' checked' : ''}></td></tr>` : '');
@@ -6034,12 +6058,6 @@ function _bdFailHtml(failed, exam) {
 
 // HSC university rules come from /api/bd/admissions (backend/app/services/bd_admissions.py), each with its source.
 
-const HSC_INTL_EQUIVALENCE = [
-    { system: 'Cambridge A Level (UK)', mapFn: g => g >= 4.5 ? 'Approx. A–A*' : g >= 4.0 ? 'Approx. A–B' : g >= 3.5 ? 'Approx. B–C' : g >= 3.0 ? 'Approx. C–D' : 'Below C' },
-    { system: 'GPA 4.0 Scale (US)',     mapFn: g => g >= 4.5 ? '3.8–4.0 (A)' : g >= 4.0 ? '3.5–3.8 (A-)' : g >= 3.5 ? '3.0–3.5 (B)' : g >= 3.0 ? '2.5–3.0 (B-)' : '< 2.5' },
-    { system: 'ATAR / WACE (Australia)', mapFn: g => g >= 4.5 ? 'ATAR ~90–99' : g >= 4.0 ? 'ATAR ~75–89' : g >= 3.5 ? 'ATAR ~60–74' : g >= 3.0 ? 'ATAR ~50–59' : 'Below 50' },
-    { system: 'Indian Class 12 %',       mapFn: g => g >= 4.5 ? '~90–95%' : g >= 4.0 ? '~80–89%' : g >= 3.5 ? '~70–79%' : g >= 3.0 ? '~60–69%' : 'Below 60%' },
-];
 
 
 function gradeClass(g) {
@@ -6086,7 +6104,7 @@ function _gradesMissing(tbodyId, btnId) {
     });
     showFieldError(btnId, `Choose a grade for every subject. ${empty.length === 1 ? '1 is' : `${empty.length} are`} still empty, marked in the table.`);
     empty[0].focus();
-    empty[0].scrollIntoView({ block: 'center', behavior: 'smooth' });
+    empty[0].scrollIntoView({ block: 'center', behavior: _smooth() });
     return true;
 }
 
@@ -6168,12 +6186,12 @@ function renderSSCResults(result, subjectGrades) {
     const streams = _rankStreams([
         ...(sscStream === 'Science' ? [{ name: 'Science', score: three(['Physics', 'Chemistry'], ['Higher Mathematics', 'Mathematics']), desc: 'Engineering, Medicine, Computer Science' }] : []),
         { name: 'Business Studies', score: three(['Mathematics', 'English'], ['Accounting', 'Finance and Banking', 'Business Entrepreneurship', 'Economics', 'Higher Mathematics']), desc: 'Business, Accounting, Finance, Economics' },
-        { name: 'Humanities', score: three(['Bangla', 'English'], ['Civics and Citizenship', 'History of Bangladesh and World Civilization', 'Geography and Environment', 'Economics', 'Bangladesh and Global Studies']), desc: 'Law, social sciences, History, Political Science' },
+        { name: 'Humanities', score: three(['Bangla', 'English'], ['Civics and Citizenship', 'History of Bangladesh and World Civilization', 'Geography and Environment', 'Economics', 'Bangladesh and Global Studies', 'Science', 'Religion and Moral Education']), desc: 'Law, social sciences, History, Political Science' },
     ].filter(x => x.score > 0), sscStream);
     const HSC_REASONS = {
-        Science: 'Your Physics, Chemistry and Mathematics grades lead. HSC Science leads to BUET, the medical colleges, Computer Science and research, and keeps most other degrees open.',
+        Science: 'HSC Science builds on your Physics, Chemistry and Mathematics grades. It leads to BUET, the medical colleges, Computer Science and research, and keeps most other degrees open.',
         'Business Studies': 'Your Mathematics, English and business-subject grades suit HSC Business Studies: Accounting, Finance and Business, and the IBA and other business programmes after HSC.',
-        Humanities: 'Your Bangla, English and social-studies grades lead. HSC Humanities leads to Law, the social sciences, History and teaching.',
+        Humanities: 'HSC Humanities builds on your Bangla, English and social-studies grades. It leads to Law, the social sciences, History and teaching.',
     };
     const top = streams[0]?.name;
     const note = sscStream !== 'Science'
@@ -6182,6 +6200,7 @@ function renderSSCResults(result, subjectGrades) {
     if (streams.length) _renderStreamResult('ssc-stream-recommendation', 'ssc-stream-comparison', streams, HSC_REASONS, note);
 
     // Colleges: each one's own published minimum for this SSC group (2026-27 notices), from /api/bd/admissions.
+    _wizGo('#tab-ssc-advisor', 3);
     _renderCollegeList(result, sscStream);
 }
 
@@ -6195,8 +6214,11 @@ async function _renderCollegeList(result, group) {
     const items = data.colleges.map(c => {
         const min = minFor(c);
         const status = min == null ? 'elig-maybe' : gpa >= min ? 'elig-yes' : 'elig-no';
+        const others = group === 'Science' && min != null && gpa < min
+            ? Object.entries(c.groups || {}).filter(([k, v]) => !k.startsWith('Science') && v != null && gpa >= v).map(([k, v]) => `${k} (${v.toFixed(2)})`) : [];
         const label = c.verdict !== 'verified' ? 'Not confirmed for this year'
-            : min === undefined ? `No ${group} places` : min == null ? 'Sets its own minimum' : gpa >= min ? `You meet its ${min.toFixed(2)} minimum` : `Its minimum is ${min.toFixed(2)}`;
+            : min === undefined ? `No ${group} places` : min == null ? 'Sets its own minimum' : gpa >= min ? `You meet its ${min.toFixed(2)} minimum`
+            : `Its ${group} minimum is ${min.toFixed(2)}${others.length ? `; you meet its ${others.join(' and ')} minimum` : ''}`;
         return { name: c.name, note: `${c.note} <a href="${_esc(c.source_url)}" target="_blank" rel="noopener noreferrer">${c.verdict === 'verified' ? `Its ${_esc(c.session || '')} notice` : 'Its page'}<span class="sr-only"> (opens in a new tab)</span></a>`, status, label };
     });
     elig.innerHTML = `<p class="bd-elig-note">${_esc(data.policy.how_selected_short)} <a href="${_esc(data.policy.source_url)}" target="_blank" rel="noopener noreferrer">The Class XI admission policy<span class="sr-only"> (opens in a new tab)</span></a></p>` + items.map(item =>
@@ -6208,8 +6230,6 @@ async function _renderCollegeList(result, group) {
             <span class="bd-elig-status ${item.status}">${item.label}</span>
          </div>`
     ).join('');
-
-    _wizGo('#tab-ssc-advisor', 3);
     lucide.createIcons();
 }
 
@@ -6414,7 +6434,7 @@ document.getElementById('jsc-calculate-btn').addEventListener('click', () => {
 function renderJSCResults(result, subjectGrades) {
     const gpa = result.gpa;
     document.getElementById('jsc-results-panel').style.display = '';
-    document.getElementById('jsc-gpa-value').textContent = gpa == null ? 'Fail' : gpa.toFixed(2);
+    document.getElementById('jsc-gpa-value').textContent = gpa == null ? 'No GPA' : gpa.toFixed(2);
     document.getElementById('jsc-gpa-bar').style.width = gpa == null ? '0%' : ((gpa / 5) * 100) + '%';
     document.getElementById('jsc-gpa-verdict').textContent = gpa == null
         ? `An F in ${result.failed.join(' and ')}: Arrow doesn't work out a GPA with a failed subject. The group suggestion below still uses your other grades.`
@@ -6436,9 +6456,9 @@ function renderJSCResults(result, subjectGrades) {
     // One ranking decides both the recommendation and the comparison below it, so they can't disagree. Each stream
     // is scored on the subjects it leans on most; a tie goes to the stream that keeps more doors open.
     const STREAM_TEXT = {
-        Science: 'Your Mathematics and Science grades are your strongest. SSC Science leads to Engineering, Medicine, Computer Science and research, and is the only SSC group that can go on to HSC Science.',
+        Science: 'SSC Science builds on your Mathematics and Science grades. It leads to Engineering, Medicine, Computer Science and research, and is the only SSC group that can go on to HSC Science.',
         'Business Studies': 'Your Mathematics, English and Global Studies grades suit Business Studies: Accounting, Finance, Business and Economics, and the IBA and other business programmes after HSC.',
-        Humanities: 'Your Bangla, Global Studies and Religious Studies grades are your strongest. Humanities leads to Law, Political Science, History, the social sciences and teaching.',
+        Humanities: 'Humanities builds on your Bangla, Global Studies and Religion grades. It leads to Law, Political Science, History, the social sciences and teaching.',
     };
     const streams = [
         { name: 'Science',     score: sciTotal, desc: 'Engineering, Medicine, Computer Science, research' },
@@ -6522,24 +6542,26 @@ const UC_UNIVERSITIES = {
     'Global':       [],
 };
 
+// Post-study work, for a bachelor's graduate: each checked on the government's own page in November 2026
+// (source_url); unverified ones say so on the card.
 const UC_VISA_DATA = {
     'Bangladesh':  null,
-    'UK':          { name: 'Graduate Route Visa', duration: '18 months for applications from January 2027 (3 years for PhD)', note: 'Work for any employer. No sponsor needed. Pathway to Skilled Worker Visa. Until the end of 2026 it is 2 years.', colour: '#4f46e5' },
-    'US':          { name: 'Optional Practical Training (OPT)', duration: '1 yr (STEM: up to 3 yrs)', note: 'Must be arranged before graduation. STEM OPT extension requires E-Verify employer.', colour: '#0ea5e9' },
-    'Canada':      { name: 'Post-Graduation Work Permit (PGWP)', duration: 'Up to 3 years', note: 'Length tied to programme duration. Open work permit — any employer, any location. Pathway to PR.', colour: '#dc2626' },
-    'Australia':   { name: 'Temporary Graduate Visa (subclass 485)', duration: '2–4 years', note: 'Regional study may extend duration. Leads to PR pathways via Skilled Migration.', colour: '#059669' },
-    'Singapore':   { name: 'Employment Pass / S-Pass', duration: 'Employer-sponsored (2 yrs, renewable)', note: 'No dedicated post-study visa — graduates apply directly for EP. High graduate employment rate (>90% NUS/NTU).', colour: '#d97706' },
-    'Germany':     { name: '18-Month Job Seeker Visa', duration: '18 months', note: 'For EU-degree holders. Converts to Work Visa once employed. No tuition debt for most graduates.', colour: '#7c3aed' },
-    'Japan':       { name: 'Designated Activities Visa (Job Hunting)', duration: '1 year (extendable once)', note: 'Allows full-time job hunting after graduation. Converts to Work Visa on employment. N3+ Japanese recommended.', colour: '#db2777' },
-    'South Korea': { name: 'D-10 Job Seeker Visa', duration: '6 months (extendable)', note: 'Available to graduates of Korean universities. Can convert to E-7 work visa upon employment.', colour: '#0891b2' },
-    'New Zealand': { name: 'Post Study Work Visa', duration: 'Up to 3 years', note: 'Open work rights — any employer. Length depends on study level and location. Pathway to Skilled Migrant Category PR.', colour: '#16a34a' },
-    'Malaysia':    { name: 'Graduate Temporary Resident (GTR) Visa / ESD', duration: '1–2 years', note: 'Malaysia introduced targeted post-study work permits. Graduates can apply for Employment Pass (EP) with a minimum salary of RM5,000/month. Strong demand in tech, engineering and healthcare.', colour: '#16a34a' },
-    'UAE':         { name: 'Green Visa / Employment Visa', duration: '5 years (Green Visa)', note: 'UAE Green Visa allows self-sponsorship for skilled graduates. No employer needed. Also obtainable via Employment Visa once hired. UAE has no income tax — high net take-home salary.', colour: '#d97706' },
-    'Netherlands': { name: 'Orientation Year (Zoekjaar) Permit', duration: '1 year', note: 'Graduates of Dutch or non-Dutch universities (top 200 world ranking) can work freely or job-hunt. Converts to Highly Skilled Migrant (HSM) permit once employed. No minimum salary requirement during search year.', colour: '#7c3aed' },
-    'Ireland':     { name: 'Third Level Graduate Programme (TLGP)', duration: '12–24 months', note: 'For degree and masters graduates. Open work permit — any employer. 24 months for masters/PhD holders. Ireland is EU Big Tech hub (Google, Meta, Apple HQs), making graduate employment exceptionally strong.', colour: '#16a34a' },
-    'Hong Kong':   { name: 'Immigration Arrangements for Non-local Graduates (IANG)', duration: '2 years (extendable)', note: 'Non-local graduates can stay and work in HK without a job offer. Renewable and convertible to dependent/permanent residency after 7 years. Strong finance and tech job market.', colour: '#dc2626' },
-    'Sweden':      { name: 'Post-Study Job Seeker Permit', duration: '6 months', note: 'Graduates can apply for a 6-month job search permit. Once employed, converts to Work Permit. Sweden offers strong employment in tech (Spotify, Ericsson, IKEA) and very high quality of life.', colour: '#0ea5e9' },
-    'China':       { name: 'Work Permit for Foreigners', duration: 'Employer-sponsored (1–5 yrs)', note: 'No dedicated post-study visa — graduates apply for China Work Permit once employed. Scholarship holders may have service bond commitments. Strong opportunities in tech, finance and education sectors.', colour: '#dc2626' },
+    "UK": {"name": "Graduate visa", "duration": "2 years if you apply by 31 Dec 2026; 18 months from 1 Jan 2027 (PhD: 3 years)", "note": "Lets you work in most jobs, look for work or be self-employed in the UK; it cannot be extended, but you may be able to switch to another visa such as Skilled Worker.", "source_url": "https://www.gov.uk/graduate-visa", "verified": true},
+    "US": {"name": "Optional Practical Training (OPT)", "duration": "12 months; STEM degrees can add 24 months", "note": "F-1 students may work in a job related to their field after completing studies, and STEM graduates may apply for a 24-month extension if the employer is enrolled in E-Verify.", "source_url": "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-extension-for-stem-students-stem-opt", "verified": true},
+    "Canada": {"name": "Post-Graduation Work Permit (PGWP)", "duration": "Up to 3 years for a programme of 2 years or more; shorter programmes get up to their length", "note": "It is an open work permit: any occupation anywhere in Canada and employers can be changed, except employers on IRCC's ineligible list.", "source_url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/study-canada/work/after-graduation/about.html", "verified": true},
+    "Australia": {"name": "Temporary Graduate visa (subclass 485)", "duration": "2 years after a bachelor's (research master's and doctorate: 3 years)", "note": "Lets you live, study and work in Australia temporarily after finishing studies; you must find your own employment.", "source_url": "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/temporary-graduate-485/post-higher-education-work", "verified": true},
+    "Singapore": {"name": "Job-seeking Long-Term Visit Pass (no post-study visa)", "duration": "No post-study work visa; a 1-year job-seeking pass for graduates of Singapore institutions", "note": "There is no dedicated post-study work scheme; a graduate seeking work can apply for a Long-Term Visit Pass to stay, and needs a work pass to work.", "source_url": "https://www.ica.gov.sg/reside/LTVP/apply/graduate-from-an-institute-of-higher-learning-seeking-employment-in-singapore", "verified": true},
+    "Germany": {"name": "Residence permit to look for work after study (Section 20)", "duration": "Up to 18 months, after study in Germany", "note": "Lets you stay in Germany to look for a job after finishing a course of study in Germany, provided your subsistence is secured.", "source_url": "https://www.gesetze-im-internet.de/englisch_aufenthg/englisch_aufenthg.html", "verified": true},
+    "Japan": {"name": "Designated Activities (to continue job hunting after graduation)", "duration": "6 months, renewable once (1 year in all)", "note": "A graduate who has not found a job can change from College Student to Designated Activities to continue job hunting for up to a year after graduating.", "source_url": "https://www.jasso.go.jp/en/ryugaku/after_study_j/job/__icsFiles/afieldfile/2026/01/27/guide_2027_39-77_e.pdf", "verified": true},
+    "South Korea": {"name": "D-10 Job Seeker visa", "duration": "6 months, extendable", "note": "A foreigner with at least a bachelor's degree who meets score requirements can stay in Korea to look for a job or prepare a tech start-up.", "source_url": "https://www.immigration.go.kr/bbs/immigration_eng/230/454085/download.do", "verified": false},
+    "New Zealand": {"name": "Post Study Work Visa", "duration": "As long as your New Zealand study for a bachelor's; up to 3 years after a master's or doctorate", "note": "Gives work rights for any job to graduates of qualifying New Zealand study at degree level; it can only be held once.", "source_url": "https://www.immigration.govt.nz/visas/post-study-work-visa", "verified": true},
+    "Malaysia": {"name": "Graduate Pass", "duration": "12 months", "note": "A 12-month social visit pass that lets graduates of the listed nationalities stay and work in permitted job sectors without employer sponsorship. Bangladesh isn't on its list of eligible nationalities.", "source_url": "https://visa.educationmalaysia.gov.my/graduate-pass", "verified": true},
+    "UAE": {"name": "Green Residence (no post-study visa)", "duration": "No post-study work visa; Green Residence (5 years) needs a UAE job contract", "note": "Green Residence lets a skilled worker with a UAE job contract, a bachelor's degree, occupation level 1-3 and AED 15,000/month minimum salary live and work in the UAE without a sponsor.", "source_url": "https://icp.gov.ae/en/services/uae-green-residency/", "verified": true},
+    "Netherlands": {"name": "Orientation year (zoekjaar)", "duration": "1 year, once, after a master's or doctorate (a bachelor's alone doesn't qualify)", "note": "Graduates can stay up to a year to look for work (any job, no separate work permit) and then switch to a highly skilled migrant permit.", "source_url": "https://ind.nl/en/forms/3086.pdf", "verified": true},
+    "Ireland": {"name": "Third Level Graduate Programme (Stamp 1G)", "duration": "12 months after a bachelor's; up to 24 months after a master's or PhD", "note": "Non-EEA graduates of an Irish Level 8 or 9 award may stay to seek graduate-level employment and apply for an employment permit.", "source_url": "https://www.irishimmigration.ie/my-situation-has-changed-since-i-arrived-in-ireland/third-level-graduate-programme/", "verified": true},
+    "Hong Kong": {"name": "Immigration Arrangements for Non-local Graduates", "duration": "24 months; recent graduates need no job offer", "note": "Non-local graduates of a full-time locally accredited bachelor's, master's or doctoral programme may stay and work; recent graduates need no job offer when applying.", "source_url": "https://www.immd.gov.hk/eng/services/visas/IANG.html", "verified": true},
+    "Sweden": {"name": "Permit to look for work after studies", "duration": "Up to 1 year after a bachelor's or master's in Sweden", "note": "Graduates with a Swedish higher-education permit can get a permit to look for work or explore a business after completing their programme; taking a job needs a separate work permit.", "source_url": "https://www.migrationsverket.se/en/you-want-to-extend/study/look-for-work-after-completing-your-studies-in-sweden.html", "verified": true},
+    "China": {"name": "Work permit (no post-study visa)", "duration": "No post-study visa; an employer-sponsored work permit (1 year at first)", "note": "There is no post-study job-search visa; a graduate needs an employer and a work permit, and the national notice allows some graduates to be employed subject to conditions and quotas.", "source_url": "https://english.beijing.gov.cn/latest/lawsandpolicies/202005/t20200514_1897759.html", "verified": false},
     'Global':      null,
 };
 
@@ -6810,16 +6832,17 @@ function updateUcCountryExtras(country) {
         document.getElementById('uc-visa-body').innerHTML = `
             <div class="visa-item">
                 <div class="visa-item-name">Visa or permit</div>
-                <div class="visa-item-val">${visa.name}</div>
+                <div class="visa-item-val">${_esc(visa.name)}</div>
             </div>
             <div class="visa-item">
                 <div class="visa-item-name">Duration</div>
-                <div class="visa-item-val">${visa.duration}</div>
+                <div class="visa-item-val">${_esc(visa.duration)}</div>
             </div>
             <div class="visa-item" style="grid-column:1/-1">
-                <div class="visa-item-name">Key details</div>
-                <div class="visa-item-note">${visa.note}</div>
-            </div>`;
+                <div class="visa-item-name">What it allows</div>
+                <div class="visa-item-note">${_esc(visa.note)}</div>
+            </div>
+            <p class="visa-source"><a href="${_esc(visa.source_url)}" target="_blank" rel="noopener noreferrer">The government's page<span class="sr-only"> (opens in a new tab)</span></a>, ${visa.verified ? 'checked November 2026' : 'not fully confirmed: check it before you rely on this'}. Rules change; this is a summary for bachelor's graduates.</p>`;
         visaCard.style.display = '';
     } else {
         visaCard.style.display = 'none';
@@ -8768,6 +8791,12 @@ function findPastPaperByCode() {
         codeBox.addEventListener('input', () => { codeBox.removeAttribute('aria-invalid'); errEl.textContent = ''; }, { once: true });
         const res = document.getElementById('pp-results');
         res.innerHTML = ''; res.style.display = 'none';
+        return;
+    }
+    if (!_ppSubject(parsed.code) && !/^0\d{3}$/.test(parsed.code)) {
+        errEl.textContent = `Arrow doesn't list a subject with code ${parsed.code}. Check the four-digit code at the top of the paper.`;
+        codeBox.setAttribute('aria-invalid', 'true');
+        codeBox.addEventListener('input', () => { codeBox.removeAttribute('aria-invalid'); errEl.textContent = ''; }, { once: true });
         return;
     }
     errEl.textContent = '';

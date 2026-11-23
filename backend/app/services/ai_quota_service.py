@@ -13,6 +13,7 @@ so the frontend can warn as the allowance runs low. Once it's used up, the endpo
 Counts are kept in memory (Arrow runs as a single process), so they reset on every deploy or
 restart.
 """
+import contextvars
 import threading
 import time
 from typing import Dict, List, Tuple
@@ -55,6 +56,25 @@ def _format_wait(seconds: float) -> str:
     return f"{minutes} min"
 
 
+# Per-request note of whether an AI call failed and a fallback answered instead. A middleware (main.py) opens it
+# for each request; the AI services mark it; quota_use gives the use back at the end of a request that fell back.
+_ai_state: contextvars.ContextVar = contextvars.ContextVar("ai_state", default=None)
+
+
+def begin_request_state():
+    return _ai_state.set({"fallback": False})
+
+
+def end_request_state(token) -> None:
+    _ai_state.reset(token)
+
+
+def note_ai_fallback() -> None:
+    state = _ai_state.get()
+    if state is not None:
+        state["fallback"] = True
+
+
 def _refund(user_id: int, feature: str) -> None:
     """Gives back the use a failed call took, so an outage or a rejected upload doesn't use up the day."""
     with _lock:
@@ -93,3 +113,7 @@ def quota_use(feature: str, response: Response, current_user: User):
     except Exception:
         _refund(current_user.id, feature)
         raise
+    else:
+        state = _ai_state.get()
+        if state and state.get("fallback"):
+            _refund(current_user.id, feature)

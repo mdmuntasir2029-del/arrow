@@ -23,6 +23,8 @@ def _fall_back_to_ocr_or_reraise(images: List[Tuple[bytes, str, str]], original_
     runs across every uploaded page and joins the extracted text. Always
     raises — either OcrFallbackTriggered (fallback text) or original_exc
     unchanged (Tesseract also unavailable)."""
+    from app.services.ai_quota_service import note_ai_fallback
+    note_ai_fallback()   # the vision API failed: this use is given back
     texts = []
     for file_bytes, filename, content_type in images:
         try:
