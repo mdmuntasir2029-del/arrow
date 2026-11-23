@@ -161,6 +161,9 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
 - **Past papers are linked, never hosted.** PDFs come from PapaCambridge
   (`https://pastpapers.papacambridge.com/directories/CAIE/CAIE-pastpapers/upload/<file>`). Don't download or
   re-serve them (copyright), and don't proxy PDFs through Arrow.
+  - **Viewing in the app:** PapaCambridge's Cloudflare refuses to be framed (a 403 challenge with
+    `X-Frame-Options: SAMEORIGIN`), so the viewer loads `docs.google.com/gview?embedded=true&url=<pdf>` (owner's
+    choice, Nov 2026) with an "Open it in a new tab" fallback; phones open the PDF directly.
   - **Mirrors:** don't use caiefinder.com or gceguide.com. In Oct 2026 they served or redirected to a
     gambling-spam site.
   - **Missing files:** PapaCambridge 302s a missing file to its homepage, so files are HEAD-checked

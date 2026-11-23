@@ -33,7 +33,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7/css/flag-icons.min.css">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="/css/style.css?v=111">
+    <link rel="stylesheet" href="/css/style.css?v=112">
 </head>
 <body>
     <a class="skip-link" id="skip-to-content" href="#main-content">Skip to content</a>
@@ -354,11 +354,11 @@
                     <span>Subject Analytics</span>
                 </button>
                 <button class="nav-btn" data-tab="advisor">
-                    <i data-lucide="compass"></i>
+                    <span class="nav-letter" aria-hidden="true">O</span>
                     <span>O Level Advisor</span>
                 </button>
                 <button class="nav-btn" data-tab="al-advisor">
-                    <i data-lucide="graduation-cap"></i>
+                    <span class="nav-letter" aria-hidden="true">A</span>
                     <span>A Level Advisor</span>
                 </button>
                 <button class="nav-btn" data-tab="diagnostics">
@@ -380,11 +380,11 @@
 
                 <div class="nav-group-label">Bangladesh (SSC / HSC)</div>
                 <button class="nav-btn" data-tab="new-ssc-advisor">
-                    <i data-lucide="book-open"></i>
+                    <span class="nav-letter" aria-hidden="true">S</span>
                     <span>SSC Advisor</span>
                 </button>
                 <button class="nav-btn" data-tab="ssc-advisor">
-                    <i data-lucide="award"></i>
+                    <span class="nav-letter" aria-hidden="true">H</span>
                     <span>HSC Advisor</span>
                 </button>
 
@@ -394,7 +394,7 @@
                     <span>University Checker</span>
                 </button>
                 <button class="nav-btn nav-btn--uni" data-tab="scholarships">
-                    <i data-lucide="hand-coins"></i>
+                    <i data-lucide="graduation-cap"></i>
                     <span>Scholarship Finder</span>
                 </button>
 
@@ -880,7 +880,7 @@
                             <span class="home-start__go">Start <i data-lucide="arrow-right"></i></span>
                         </button>
     <button type="button" class="home-start__card" data-goto-tab="new-ssc-advisor">
-                            <span class="tool-row__icon"><i data-lucide="compass"></i></span>
+                            <span class="tool-row__icon"><span class="nav-letter" aria-hidden="true">S</span></span>
                             <span class="home-start__name">Choose an SSC or HSC stream</span>
                             <span class="home-start__line">Enter your class 8 or SSC results. Arrow suggests the stream that fits, then the colleges and universities it opens.</span>
                             <span class="home-start__go">Start <i data-lucide="arrow-right"></i></span>
@@ -904,12 +904,12 @@
                     <div class="tool-group">
                         <h2 class="tool-group__title">Plan subjects, universities and funding</h2>
                         <ul class="tool-list">
-                        <li><button type="button" class="tool-row" data-goto-tab="advisor"><span class="tool-row__icon"><i data-lucide="compass"></i></span><span class="tool-row__text"><span class="tool-row__name">O Level Advisor</span><span class="tool-row__line">Check a subject choice against the degree you want.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
-                        <li><button type="button" class="tool-row" data-goto-tab="al-advisor"><span class="tool-row__icon"><i data-lucide="graduation-cap"></i></span><span class="tool-row__text"><span class="tool-row__name">A Level Advisor</span><span class="tool-row__line">From your O Level results to A Levels and universities.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
-                        <li><button type="button" class="tool-row" data-goto-tab="new-ssc-advisor"><span class="tool-row__icon"><i data-lucide="book-open"></i></span><span class="tool-row__text"><span class="tool-row__name">SSC Advisor</span><span class="tool-row__line">Your 8th grade results and the SSC stream that fits them.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
-                        <li><button type="button" class="tool-row" data-goto-tab="ssc-advisor"><span class="tool-row__icon"><i data-lucide="award"></i></span><span class="tool-row__text"><span class="tool-row__name">HSC Advisor</span><span class="tool-row__line">Your SSC GPA and the HSC streams and colleges it opens.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
+                        <li><button type="button" class="tool-row" data-goto-tab="advisor"><span class="tool-row__icon"><span class="nav-letter" aria-hidden="true">O</span></span><span class="tool-row__text"><span class="tool-row__name">O Level Advisor</span><span class="tool-row__line">Check a subject choice against the degree you want.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
+                        <li><button type="button" class="tool-row" data-goto-tab="al-advisor"><span class="tool-row__icon"><span class="nav-letter" aria-hidden="true">A</span></span><span class="tool-row__text"><span class="tool-row__name">A Level Advisor</span><span class="tool-row__line">From your O Level results to A Levels and universities.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
+                        <li><button type="button" class="tool-row" data-goto-tab="new-ssc-advisor"><span class="tool-row__icon"><span class="nav-letter" aria-hidden="true">S</span></span><span class="tool-row__text"><span class="tool-row__name">SSC Advisor</span><span class="tool-row__line">Your 8th grade results and the SSC stream that fits them.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
+                        <li><button type="button" class="tool-row" data-goto-tab="ssc-advisor"><span class="tool-row__icon"><span class="nav-letter" aria-hidden="true">H</span></span><span class="tool-row__text"><span class="tool-row__name">HSC Advisor</span><span class="tool-row__line">Your SSC GPA and the HSC streams and colleges it opens.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
                         <li><button type="button" class="tool-row" data-goto-tab="uni-checker"><span class="tool-row__icon"><i data-lucide="building-2"></i></span><span class="tool-row__text"><span class="tool-row__name">University Checker<span class="tool-row__tag">Account</span></span><span class="tool-row__line">Your grades against universities ranked by QS.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
-                        <li><button type="button" class="tool-row" data-goto-tab="scholarships"><span class="tool-row__icon"><i data-lucide="hand-coins"></i></span><span class="tool-row__text"><span class="tool-row__name">Scholarship Finder<span class="tool-row__tag">Account</span></span><span class="tool-row__line">Real scholarships ranked by fit, with deadline reminders.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
+                        <li><button type="button" class="tool-row" data-goto-tab="scholarships"><span class="tool-row__icon"><i data-lucide="graduation-cap"></i></span><span class="tool-row__text"><span class="tool-row__name">Scholarship Finder<span class="tool-row__tag">Account</span></span><span class="tool-row__line">Real scholarships ranked by fit, with deadline reminders.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
                         </ul>
                     </div>
                 </div>
@@ -2708,7 +2708,7 @@
                         <p class="step-description">Real undergraduate scholarships, ranked by how well you fit. Check each one's official page for the exact rules and deadline.</p>
                         <div class="glass-card evaluation-pane" id="scholarships-results-card">
                         <div class="pane-placeholder" id="scholarships-placeholder">
-                            <i data-lucide="hand-coins"></i>
+                            <i data-lucide="graduation-cap"></i>
                             <p>Fill in your details to see scholarships that fit you</p>
                         </div>
                         <div class="evaluation-content hidden" id="scholarships-content">
@@ -3046,6 +3046,7 @@
                 <button type="button" class="pp-viewer-close" id="pp-viewer-close" aria-label="Close viewer"><i data-lucide="x"></i></button>
             </div>
             <iframe id="pp-viewer-frame" title="Past paper PDF" referrerpolicy="no-referrer"></iframe>
+            <p class="pp-viewer-hint">Shown through Google's document viewer. Blank or not loading? <a id="pp-viewer-fallback" target="_blank" rel="noopener noreferrer">Open it in a new tab<span class="sr-only"> (opens in a new tab)</span></a>.</p>
         </div>
     </div>
 
@@ -3086,6 +3087,6 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=137"></script>
+    <script src="/js/app.js?v=138"></script>
 </body>
 </html>

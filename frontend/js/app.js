@@ -8571,7 +8571,11 @@ const PP_SESSION_LABELS = { s: 'May/June', w: 'Oct/Nov', m: 'Feb/March' };
 const PP_SESSION_CODES = { s: 'M/J', w: 'O/N', m: 'F/M' };
 const PP_SESSION_RANK = { w: 0, s: 1, m: 2 };  // newest first within a year
 // Phone browsers (Android Chrome, iOS Safari) can't show a multi-page PDF inside an iframe
-const _ppCanEmbed = navigator.pdfViewerEnabled !== false && !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+// PapaCambridge's Cloudflare refuses to be framed (a 403 with X-Frame-Options), so the in-app viewer shows the PDF
+// through Google's document viewer, which fetches it from PapaCambridge itself (Arrow never hosts or relays it).
+// Phones open the PDF directly, where the screen is too small for the viewer.
+const _ppCanEmbed = !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const _ppViewerUrl = url => `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(url)}`;
 let _ppInitialised = false;
 
 function _ppSubject(code) {
@@ -9047,8 +9051,9 @@ function _ppOpenViewer(title, docs, activeKey) {
 
 function _ppShowInViewer(key, file) {
     const url = `${PP_BASE_URL}/${file}`;
-    document.getElementById('pp-viewer-frame').src = url;
+    document.getElementById('pp-viewer-frame').src = _ppViewerUrl(url);
     document.getElementById('pp-viewer-newtab').href = url;
+    document.getElementById('pp-viewer-fallback').href = url;
     document.querySelectorAll('.pp-viewer-doc').forEach(b => b.classList.toggle('active', b.dataset.key === key));
 }
 

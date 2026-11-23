@@ -264,8 +264,10 @@ between that paper's question paper, mark scheme, insert, examiner report and gr
 PDF on its own, and Esc closes the viewer. On phones, papers open in a new tab, because mobile browsers can't show
 a multi-page PDF inside a page.
 
-Papers are provided by PapaCambridge, a third-party archive. Arrow links to and displays their copies, and doesn't
-host any papers itself.
+Papers are provided by PapaCambridge, a third-party archive. Arrow links to their copies and doesn't host any
+papers itself. PapaCambridge doesn't allow its files to be shown inside other sites, so the viewer shows them
+through Google's document viewer; if a paper doesn't load there, **Open it in a new tab** below it opens the PDF
+directly.
 
 ### Test Yourself
 
