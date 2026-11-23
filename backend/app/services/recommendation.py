@@ -274,12 +274,17 @@ def build_university_guide(request: RecommendationRequest, db: Session) -> Unive
     def _q(ct: str, dest: str):
         return db.query(UniversityEntry).filter_by(career_track=ct, destination=dest).all()
 
-    entries = (
-        _q(career, destination)
-        or _q(career, "Global")
-        or _q("General", destination)
-        or _q("General", "Bangladesh")
-    )
+    # Only this subject area in this country (or entries marked Global). Never another country's list: a
+    # fallback to Bangladesh's once showed Dhaka universities labelled "US".
+    entries = _q(career, destination) or _q(career, "Global")
+    nearby: List[Dict[str, object]] = []
+    if not entries:
+        from sqlalchemy import func
+        pairs = db.query(UniversityEntry.career_track, UniversityEntry.destination, func.count(UniversityEntry.id)) \
+            .group_by(UniversityEntry.career_track, UniversityEntry.destination).all()
+        same_country = sorted((p for p in pairs if p[1] == destination), key=lambda p: -p[2])[:4]
+        same_area = sorted((p for p in pairs if p[0] == career and p[1] != destination), key=lambda p: -p[2])[:4]
+        nearby = [{"career_track": c, "destination": d, "count": n} for c, d, n in same_country + same_area]
 
     # Judge admission likelihood for every candidate university in a single batched
     # Llama call (falls back to the deterministic classifier per-university if the
@@ -429,7 +434,7 @@ def build_university_guide(request: RecommendationRequest, db: Session) -> Unive
         gap += f"Consider improving {', '.join(weak[:2])}. "
 
     if not recommendations:
-        gap += f"No university data for {career} in {destination}. Try a different filter or add entries via the Admin panel."
+        gap += f"Arrow doesn't have checked {career} requirements for {destination} yet."
     elif recommendations[0].tier_level == 3:
         gap += f"{recommendations[0].name} is a strong Safety option for your profile."
     elif recommendations[0].tier_level == 0:
@@ -458,6 +463,7 @@ def build_university_guide(request: RecommendationRequest, db: Session) -> Unive
         weak_subjects=weak,
         recommendations=recommendations,
         gap_analysis=gap,
+        nearby=nearby,
         total_ucas=total_ucas,
         related_scholarships=related_scholarships,
     )
@@ -868,11 +874,11 @@ def get_recommendations_workflow(request: RecommendationRequest, db: Session) ->
     names = [s.name for s in selected_subjects]
     plan = ("a general plan, with no particular degree chosen," if request.career_track.lower().startswith("general")
             else f"your {request.career_track} plan")
-    explanation = (f"The {request.level} Level subjects you chose ({', '.join(names)}) fit {plan} "
-                   f"at {compat:.0f}%. ")
+    # Fit and workload in words: the numbers are Arrow's estimates, shown only behind "Why".
+    how = "strongly" if compat >= 75 else "reasonably well" if compat >= 50 else "less well"
+    explanation = f"The {request.level} Level subjects you chose ({', '.join(names)}) fit {plan} {how}. "
     if level_str in ("High", "Critical"):
-        explanation += (f"The workload is {stress_val:.1f} out of 10, on the heavy side, so a steady revision plan "
-                        f"will help.")
+        explanation += 'The workload is on the heavy side, so a steady revision plan will help.'
     else:
         explanation += "Your workload has a healthy balance of practical and written components."
     if not equiv.is_eligible:

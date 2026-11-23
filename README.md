@@ -64,7 +64,7 @@ A step-by-step guide to every page is in **[`docs/FEATURE_GUIDE.md`](docs/FEATUR
 | **A Level Advisor** | The same flow from O Level results: fit, workload, HSC equivalence and the degrees your A Levels open. Universities are University Checker's job. |
 | **Subject Analytics** | Official Cambridge grade distributions and entry trends for every subject, with a detail page per subject. |
 | **HSC Advisor** | For Bangladesh's national curriculum: enter SSC results, or upload the result sheet, to get a GPA, an HSC stream recommendation and college eligibility. |
-| **SSC Advisor** | Enter 8th grade / JSC results, or upload the result sheet, to find the best-fitting SSC stream. |
+| **SSC Advisor** | Enter Class 8 final results, or upload the result sheet, to find the best-fitting SSC stream. |
 
 ### Practise
 
@@ -305,7 +305,8 @@ Things to know about the allowance:
   - Finishing a Topical Training deck quietly submits answers to `/api/mocktests/submit`, which uses one
     `mock_marking`.
   - Notes → Questions counts each short-answer check.
-  - The O Level Advisor, A Level Advisor and University Checker share the `advisor` allowance.
+  - The O Level and A Level Advisors share the `advisor` allowance; University Checker has its own
+    (`university_check`), chosen in `_recommend_quota` by whether A Level grades were sent.
   - Transcript uploads share `transcript` across every page that offers them.
 - **Grades Overview counts page views.** It counts every time the Overview tab loads, even though it only calls
   Claude when the grades have changed since last time.

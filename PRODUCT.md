@@ -31,8 +31,9 @@ subjects, and the SSC/HSC GPA rules. It marks against the mark scheme rather tha
 
 ## Capabilities and Constraints
 - Free account; each AI tool can be used 10 times per 24 hours.
-- Some tools work signed out (Past Papers, Subject Analytics, SSC and HSC Advisors); Scripted, Notes → Questions,
-  Test Yourself, University Checker and Scholarship Finder need an account.
+- Some tools work signed out (Past Papers, Subject Analytics, and the O Level, A Level, SSC and HSC Advisors);
+  Scripted, Notes → Questions, Test Yourself, University Checker and Scholarship Finder need an account
+  (`PROTECTED_TABS` in `app.js`; the sign-in page and Help say the same).
 - Plain HTML/CSS/JS single-page app with no build step (`frontend/index.html`, `css/style.css`, `js/app.js`);
   FastAPI backend. Behaviour, routes and copy are working product and must survive any restyle.
 - Email is only sent for sign-in codes, password-reset codes and scholarship deadline reminders.

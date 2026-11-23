@@ -131,6 +131,9 @@ class UniversityGuide(BaseModel):
     gap_analysis: str
     total_ucas: int = 0
     related_scholarships: List[RelatedScholarship] = []
+    # When Arrow has no checked entries for this subject area and country: the nearest pairs it does have,
+    # [{"career_track": ..., "destination": ..., "count": n}], same country first, then the same subject area.
+    nearby: List[Dict[str, object]] = []
 
 class RecommendationResponse(BaseModel):
     compatibility_score: float

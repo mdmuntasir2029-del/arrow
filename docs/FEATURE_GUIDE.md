@@ -139,19 +139,22 @@ global grade distribution.
 
 Builds and checks an O Level subject combination in four steps, with the results as a fifth.
 
-1. **Your grades.** Your school grades so far (class 7 or 8). No report? **Skip: I don't have a report** goes
+1. **Your grades.** Your school grades so far (Year 7 or 8, or class 7 or 8). No report? **Skip: I don't have a report** goes
    straight to step 2. Upload a photo or PDF of your latest school report and
    Arrow reads it for you, add subjects and grades by hand, or paste a list.
 2. **What you enjoy.** Slide each area (theory or hands-on, maths, humanities, languages, business) to how much it
    suits you.
-3. **Where you're heading.** Choose the career you have in mind and where you want to study.
-4. **Your O Levels.** Tick at least 3. Subjects from step 1 start ticked. The ticked ones and a few more show first;
+3. **Where you're heading.** Choose the career you have in mind and where you want to study: *Another country*
+   (the default) or *Bangladesh*, where O Levels are counted as SSC.
+4. **Your O Levels.** Tick at least 3. English and Mathematics start ticked, Bengali too if you're heading for
+   Bangladesh, and any subjects from step 1. The ticked ones and a few more show first;
    **Find a subject** or **Show all** reaches the rest. Each subject has an *About* button and a link to its
    Cambridge syllabus page.
 5. **Your results** (below). **Plan your A Levels** takes you on to the A Level Advisor.
 
 **You get:** a one-sentence answer, how well the subjects fit you in a word (*Strong*, *Reasonable* or *Weaker
-fit*; **Why** shows Arrow's score out of 100), their **workload** out of 10, subjects you may also need, the A
+fit*; **Why** shows Arrow's score out of 100), their **workload** in a word (Light to Heavy; **Why** shows the
+estimate out of 10), subjects you may also need, the A
 Levels they lead to (where most schools ask for an O Level first, it says so: Cambridge itself sets no O Level
 prerequisite), and the advisor's reasoning, which explains how your grades, interests and career goals shaped the
 result. Your grades are saved to your profile so you don't have to enter them again.
@@ -194,9 +197,9 @@ Three steps, shown in the bar at the top (click a finished step to go back to it
 
 `/ssc-advisor`
 
-One stage earlier: from 8th grade / JSC results to the SSC stream that suits you best, in two steps.
+One stage earlier: from Class 8 final results to the SSC stream that suits you best, in two steps.
 
-1. **Your 8th grade grades:** choose them, or upload a photo or PDF of your JSC result sheet to fill them in
+1. **Your Class 8 grades:** choose them, or upload a photo or PDF of your result sheet to fill them in
    (signed in). Grades are kept as printed (A+, A, A- …), and Arrow says how many subjects it filled.
 2. **Your SSC stream:** press **Find my SSC stream** for your GPA, the stream your grades suit best and how the
    other streams compare (one ranking decides both). **Look ahead: the HSC Advisor** is the next step.
@@ -357,7 +360,8 @@ Four steps, shown in the bar at the top (click a finished step to go back to it)
    any note of its own (selection, a language, a test), its usual overall offer next to your best grades (for example
    "Overall offer A*A*A · your best grades A*AA"), and any admissions test it requires; **Why** links to the
    university's admissions page, against
-   which every requirement was checked in November 2026. **Your grades** lists every grade you entered; **What would open more** lists
+   which every requirement was checked in November 2026. Where Arrow has no checked requirements for a subject area
+   in a country yet, it says so and offers the nearest pairs it has as one-click checks with the same grades. **Your grades** lists every grade you entered; **What would open more** lists
    the subjects and grades these universities ask for that you don't have yet, with how many ask for each. A short
    summary says how many fall in each group; when none takes your grades as they stand, it names the nearest way
    in (for example "All 6 ask for A Level Computer Science… Taking it, or a foundation year, would open them") and

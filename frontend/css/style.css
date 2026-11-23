@@ -5749,6 +5749,25 @@ html[data-theme="dark"] .schol-autofill-note { color: var(--text-primary); }
 .home-start__go svg { width: 14px; height: 14px; transition: transform var(--transition-fast); }
 .home-start__card:hover .home-start__go svg, .home-start__card:focus-visible .home-start__go svg { transform: translateX(3px); }
 
+/* ── Round 24 ── */
+/* Workload is a word like fit; the hidden badge leaves no gap */
+.stress-metric h2 { font-size: 1.5rem; font-weight: 500; }
+/* A shared University Checker requirement and its universities read as one group */
+.uc-bunch-group { border-left: 2px solid var(--border-color); padding-left: 14px; margin: 0 0 18px; }
+/* Logo teal as small text is 3.4:1 on white: the stronger teal for text, both themes */
+.visa-card-header, .visa-card-header *, .mcq-ask-btn, .topical-tree-leaf.active, .shared-view-footer a, .shared-stat-box .stat-value { color: var(--accent-strong); }
+/* Interest sliders say their value in words; the word may wrap under the title */
+.slider-info { flex-wrap: wrap; gap: 2px 12px; }
+.slider-card .slider-value { font-size: 0.875rem; font-weight: 500; color: var(--accent-strong); text-align: right; }
+/* Headings that take focus when a step or page changes don't show a ring: they aren't controls */
+h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus, h3[tabindex="-1"]:focus, h4[tabindex="-1"]:focus { outline: none; }
+/* Help: each tool's name is a full-size target */
+.help-tool__name { min-height: 44px; display: inline-flex; align-items: center; }
+/* Phones: room below the last row so the chat button never sits on a control */
+@media (max-width: 768px) { .main-content { padding-bottom: 104px; } }
+/* University Checker with no checked data: the nearest pairs as buttons */
+.uc-pairs { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+
 /* ── Notice dialog: a plain message, left-aligned, no icon tile ── */
 #notice-modal .modal-card { text-align: left !important; padding: 28px; }
 #notice-modal .modal-icon { display: none; }

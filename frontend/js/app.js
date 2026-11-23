@@ -1153,6 +1153,7 @@ document.addEventListener('keydown', e => {
         e.preventDefault();
         if (_SHORTCUT_TABS[e.key.toLowerCase()] === 'profile' && !authLoad()) return;
         switchTab(_SHORTCUT_TABS[e.key.toLowerCase()]);
+        _focusPageTitle();
         return;
     }
     _shortcutG = 0;
@@ -1224,6 +1225,9 @@ function _closeNoticeModal(restore = true) {
 document.getElementById('notice-modal-close')?.addEventListener('click', () => _closeNoticeModal());
 document.getElementById('notice-modal-ok-btn')?.addEventListener('click', () => _closeNoticeModal());
 document.addEventListener('keydown', e => { if (e.key === 'Escape') _closeNoticeModal(); });
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && _authPageOpen() && !document.querySelector('.modal-backdrop.open:not(#auth-modal)')) closeModal();
+});
 
 // ── Tab lists (Past Papers modes, admin audience): Left/Right/Home/End move between tabs, as screen
 // reader users expect; only the selected tab is in the Tab order. ──
@@ -1398,7 +1402,10 @@ function _showAccountStatusModal(message) {
     showNoticeModal(message, 'Account restricted');
 }
 
+// True when the last apiFetch already told the student why it failed (account restricted, daily limit).
+let _apiFailureShown = false;
 async function apiFetch(endpoint, options = {}) {
+    _apiFailureShown = false;
     try {
         const auth = authLoad();
         const authHeader = auth?.token ? { 'Authorization': `Bearer ${auth.token}` } : {};
@@ -1409,9 +1416,10 @@ async function apiFetch(endpoint, options = {}) {
         if (res.status === 403) {
             const data = await res.json().catch(() => ({}));
             _showAccountStatusModal(data.detail || 'Access denied. Please contact the admin.');
+            _apiFailureShown = true;
             return null;
         }
-        if (res.status === 429) { await _showAiLimitReached(res); return null; }
+        if (res.status === 429) { await _showAiLimitReached(res); _apiFailureShown = true; return null; }
         if (!res.ok) throw new Error(`API error: ${res.status}`);
         _aiQuotaWarn(res);
         return await res.json();
@@ -1446,9 +1454,10 @@ async function apiUpload(endpoint, file, extraFields = {}, withAuth = false, sig
         if (res.status === 403) {
             const data = await res.json().catch(() => ({}));
             _showAccountStatusModal(data.detail || 'Access denied. Please contact the admin.');
+            _apiFailureShown = true;
             return null;
         }
-        if (res.status === 429) { await _showAiLimitReached(res); return null; }
+        if (res.status === 429) { await _showAiLimitReached(res); _apiFailureShown = true; return null; }
         if (!res.ok) {
             const data = await res.json().catch(() => ({}));
             _lastUploadErrorDetail = data.detail || '';
@@ -1761,10 +1770,30 @@ function nextWizardStep(step) {
     });
 
     appState.wizardStep = step;
-    if (step === 4) { _tickSubjectsFromGrades(); _compactElectives(); }
+    if (step === 4) { _tickSubjectsFromGrades(); _bengaliForCountry(); _compactElectives(); }
     _syncStepButtons('#tab-advisor');
+    _focusStep(document.getElementById(`wizard-step-${step}`), '#tab-advisor');
     lucide.createIcons();
 }
+// Moving to a step puts focus on its heading and says where you are, as the shared wizards do.
+function _focusStep(panel, scope) {
+    if (!panel || !panel.closest('.tab-content.active, section.active') && panel.offsetParent === null) return;
+    const h = panel.querySelector('h2, h3, h4');
+    const total = document.querySelectorAll(`${scope} .step-indicator`).length;
+    const n = document.querySelector(`${scope} .step-indicator.active`)?.dataset.step;
+    if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+    if (h && n) _announce(`Step ${n} of ${total}: ${h.textContent.trim()}`);
+}
+// Bengali is a core O Level only for students heading for Bangladesh; a student's own tick or untick stands.
+function _bengaliForCountry() {
+    const bn = document.querySelector('#core-subjects-list input[value="3204"]');
+    if (bn && !bn.dataset.touched) bn.checked = document.getElementById('adv-country')?.value === 'Bangladesh';
+    const desc = document.getElementById('adv-step4-desc');
+    if (desc) desc.textContent = 'Tick at least 3. ' + (_hasValidGradeRow('history-grades-body')
+        ? 'Subjects from your school grades are ticked, with English and Mathematics, which most students take; change any you like.'
+        : `English${bn?.checked ? ', Mathematics and Bengali are' : ' and Mathematics are'} ticked because most students take them; change any you like.`) + ' Arrow checks them against your grades, interests and goal.';
+}
+document.addEventListener('change', e => { if (e.target.matches?.('#core-subjects-list input[value="3204"]')) e.target.dataset.touched = '1'; });
 
 // The step bar says where you are (aria-current), ticks the steps you've done and lets you click back to them.
 function _syncStepButtons(scope) {
@@ -1800,6 +1829,14 @@ document.querySelectorAll('select[data-remember]').forEach(sel => {
     document.querySelectorAll('input[name="board_system"]').forEach(r => r.addEventListener('change', () => { try { localStorage.setItem(key, r.value); } catch (e) {} }));
 })();
 
+// After a jump (a shortcut, a hand-off), focus goes to the new page's title so screen readers say where they are.
+function _focusPageTitle() {
+    const h = document.getElementById('page-title');
+    if (!h) return;
+    h.tabIndex = -1;
+    setTimeout(() => { h.focus({ preventScroll: true }); _announce(`${h.textContent.trim()} page`); }, 0);
+}
+
 // ── Each tool's result leads to the next one in a student's path ──
 document.addEventListener('click', e => {
     const b = e.target.closest('[data-next-tool]');
@@ -1808,6 +1845,7 @@ document.addEventListener('click', e => {
     if (next === 'uc-national') { switchTab('uni-checker'); setTimeout(() => document.getElementById('btn-curric-national').click(), 0); }
     else if (next === 'hsc') {
         switchTab('ssc-advisor');
+        _focusPageTitle();
         // The HSC Advisor starts from the SSC stream the SSC Advisor recommended.
         const stream = document.querySelector('#jsc-stream-rec .bd-rec__name')?.textContent.trim();
         const pill = stream && document.querySelector(`#ssc-stream-pills .bd-stream-pill[data-stream="${stream}"]`);
@@ -2518,6 +2556,22 @@ function populateAdvisorSubjects() {
 // ============================================================
 // Advisor: Interest Slider Binding
 // ============================================================
+// Each interest slider is named by its card title and says its value in words ("Leaning to essays and debate"),
+// on screen and to screen readers, instead of a bare 1 to 5.
+function _sliderWords(el) {
+    const card = el.closest('.slider-card');
+    if (!card) return;
+    const title = card.querySelector('.slider-info span');
+    const [lo, hi] = [...card.querySelectorAll('.slider-labels span')].map(x => x.textContent.trim());
+    const v = Number(el.value);
+    const word = v <= 1 ? lo : v >= 5 ? hi : v === 3 ? 'In between' : `Leaning to ${(v < 3 ? lo : hi).charAt(0).toLowerCase()}${(v < 3 ? lo : hi).slice(1)}`;
+    if (title) { if (!title.id) title.id = el.id + '-name'; el.setAttribute('aria-labelledby', title.id); }
+    el.setAttribute('aria-valuetext', `${v} of 5: ${word}`);
+    const out = card.querySelector('.slider-value');
+    if (out) { out.textContent = word; out.setAttribute('aria-hidden', 'true'); }
+}
+document.querySelectorAll('.slider-card .styled-range').forEach(_sliderWords);
+
 const sliderMap = [
     { slider: 'interest-theo-prac', display: 'val-theo-prac' },
     { slider: 'interest-math', display: 'val-math' },
@@ -2530,7 +2584,7 @@ sliderMap.forEach(({ slider, display }) => {
     const el = document.getElementById(slider);
     const valEl = document.getElementById(display);
     if (el && valEl) {
-        el.addEventListener('input', () => { valEl.textContent = el.value; });
+        el.addEventListener('input', () => _sliderWords(el));
     }
 });
 
@@ -2591,7 +2645,13 @@ document.getElementById('generate-recommendation-btn').addEventListener('click',
         body: JSON.stringify(payload),
     });
 
-    // Fallback calculation if API fails
+    // Fallback calculation if API fails (not after the daily limit: that message stands on its own)
+    if (!result && _apiFailureShown) {
+        btn.innerHTML = '<span>Check my subjects</span>';
+        btn.disabled = false;
+        lucide.createIcons();
+        return;
+    }
     if (!result) {
         result = calculateRecommendationLocally(payload);
     }
@@ -2728,9 +2788,10 @@ function calculateRecommendationLocally(payload) {
     if (career === 'engineering' && (!codes.has('4024') || !codes.has('5054'))) careerStatus = 'Blocked';
 
     const subNames = selectedSubs.map(s => s.name).join(', ');
-    let explanation = `From your grades and interests, ${subNames} fit${selectedSubs.length === 1 ? 's' : ''} a path in ${payload.career_track} at ${compat}%. `;
+    const plan = /^general/i.test(payload.career_track || '') ? 'a general plan, with no particular degree chosen' : `your ${payload.career_track} plan`;
+    let explanation = `From your grades and interests, ${subNames} fit${selectedSubs.length === 1 ? 's' : ''} ${plan} ${compat >= 75 ? 'strongly' : compat >= 50 ? 'reasonably well' : 'less well'}. `;
     if (stressLevel === 'High' || stressLevel === 'Critical') {
-        explanation += `The workload is ${stressVal.toFixed(1)} out of 10, on the heavy side, so a steady revision plan will help.`;
+        explanation += 'The workload is on the heavy side, so a steady revision plan will help.';
     } else {
         explanation += 'The workload is balanced, with a healthy mix of practical and written subjects.';
     }
@@ -2809,6 +2870,14 @@ function _showFitWord(valueId, score) {
     if (!why) { why = document.createElement('details'); why.className = 'fit-why'; card.appendChild(why); }
     why.innerHTML = `<summary>Why</summary><p>Arrow scores the fit ${Math.round(score)} out of 100 from how well your subjects and grades match what this path usually asks for. It's an estimate to guide you, not a measurement.</p>`;
 }
+// Workload: the word is the answer; the estimate out of 10 sits behind "Why", like the fit's score.
+function _showWorkloadWhy(valueId, stress) {
+    const card = document.getElementById(valueId)?.closest('.glass-card');
+    if (!card) return;
+    let why = card.querySelector('.fit-why');
+    if (!why) { why = document.createElement('details'); why.className = 'fit-why'; card.appendChild(why); }
+    why.innerHTML = `<summary>Why</summary><p>Arrow estimates the workload at ${Number(stress).toFixed(1)} out of 10 from how much practical work, reading and content these subjects carry. The bars show each part.</p>`;
+}
 const _hasAlertNotes = alerts => (alerts || []).some(a => a.rule_type !== 'success');
 
 // The answer first: which doors these subjects keep open, and the nearest closed one with what it needs.
@@ -2865,21 +2934,19 @@ function renderRecommendationResults(result) {
     _showFitWord('gauge-score-value', score);
     document.getElementById('circle-progress').setAttribute('stroke-dasharray', `${score}, 100`);
     document.getElementById('circle-progress').style.stroke = gaugeColor;
-    document.getElementById('score-badge').textContent = `Fit: ${score.toFixed(0)}%`;
     const [fitClass, fitText] = _fitWords(score, _hasAlertNotes(result.prerequisite_alerts));
     _showVerdict('advisor-results-panel', _advisorVerdict(result, document.getElementById('adv-career')?.value));
-    document.getElementById('score-badge').className = fitClass;
     document.getElementById('compatibility-description').textContent = fitText;
 
     // Stress index
     const stress = result.stress_index;
     const stressLevel = result.stress_level.toLowerCase();
-    document.getElementById('stress-index-value').innerHTML = `${stress}<span>/10</span>`;
+    document.getElementById('stress-index-value').textContent = _workloadLabel(result.stress_level);
     document.getElementById('stress-bar-fill').style.width = `${(stress / 10) * 100}%`;
     
     const stressBadge = document.getElementById('stress-level-label');
-    stressBadge.textContent = _workloadLabel(result.stress_level);
-    stressBadge.className = `stress-badge ${stressLevel}`;
+    stressBadge.style.display = 'none';   // the word is now the card's value
+    _showWorkloadWhy('stress-index-value', stress);
 
     // Breakdown bars
     const bd = result.stress_breakdown;
@@ -4152,6 +4219,7 @@ function nextAlStep(step) {
     });
     if (step === 4) populateAlAdvisorSubjects();
     _syncStepButtons('#tab-al-advisor');
+    _focusStep(document.getElementById(`al-wizard-step-${step}`), '#tab-al-advisor');
     lucide.createIcons();
 }
 function prevAlStep(step) { nextAlStep(step); }
@@ -4207,7 +4275,7 @@ async function handleAlTranscriptFile(file) {
  ['al-interest-business','al-val-business']].forEach(([sid, vid]) => {
     const el = document.getElementById(sid);
     const ve = document.getElementById(vid);
-    if (el && ve) el.addEventListener('input', () => { ve.textContent = el.value; });
+    if (el && ve) el.addEventListener('input', () => _sliderWords(el));
 });
 
 // ── Generate AL recommendation ──
@@ -4253,6 +4321,7 @@ document.getElementById('al-generate-btn').addEventListener('click', async () =>
     };
 
     let result = await apiFetch('/api/recommend', { method: 'POST', body: JSON.stringify(payload) });
+    if (!result && _apiFailureShown) { btn.innerHTML = '<span>Check my A Levels</span>'; btn.disabled = false; return; }
     if (!result) result = calculateAlRecommendationLocally(payload);
 
     _overviewCache = null;
@@ -4385,18 +4454,16 @@ function renderAlResults(result) {
     _showFitWord('al-gauge-score-value', score);
     document.getElementById('al-circle-progress').setAttribute('stroke-dasharray', `${score}, 100`);
     document.getElementById('al-circle-progress').style.stroke = alGaugeColor;
-    document.getElementById('al-score-badge').textContent = `Fit: ${score.toFixed(0)}%`;
     const [alFitClass, alFitText] = _fitWords(score, _hasAlertNotes(result.prerequisite_alerts));
     _showVerdict('al-advisor-results-panel', _advisorVerdict(result, document.getElementById('al-adv-career')?.value));
-    document.getElementById('al-score-badge').className = alFitClass;
     document.getElementById('al-compatibility-description').textContent = alFitText;
 
     const stress = result.stress_index;
-    document.getElementById('al-stress-index-value').innerHTML = `${stress}<span>/10</span>`;
+    document.getElementById('al-stress-index-value').textContent = _workloadLabel(result.stress_level);
     document.getElementById('al-stress-bar-fill').style.width = `${(stress/10)*100}%`;
     const sb = document.getElementById('al-stress-level-label');
-    sb.textContent = _workloadLabel(result.stress_level);
-    sb.className = `stress-badge ${result.stress_level.toLowerCase()}`;
+    sb.style.display = 'none';
+    _showWorkloadWhy('al-stress-index-value', stress);
     const bd = result.stress_breakdown;
     document.getElementById('al-breakdown-practical').style.width = `${(bd.practical_workload/10)*100}%`;
     document.getElementById('al-breakdown-reading').style.width   = `${(bd.reading_writing_load/10)*100}%`;
@@ -4700,7 +4767,7 @@ document.getElementById('uc-check-btn').addEventListener('click', async () => {
         });
     } else {
         document.getElementById('uc-results-panel').style.display = 'none';
-        showNoticeModal("Arrow couldn't load the results. Check your connection and try again.", "Couldn't load results");
+        if (!_apiFailureShown) showNoticeModal("Arrow couldn't load the results. Check your connection and try again.", "Couldn't load results");
     }
 
     btn.innerHTML = 'Check universities <i data-lucide="chevron-right"></i>';
@@ -4731,6 +4798,36 @@ function _ucWhatOpensMore(recs) {
     return { subjects, grades };
 }
 
+// No checked entries for this subject area in this country: say so plainly, and offer the nearest pairs Arrow
+// does have as one-click checks with the same grades.
+function _ucNoData(guide) {
+    const optText = (id, v) => [...document.getElementById(id).options].find(o => o.value === v)?.textContent || v;
+    const place = v => { const t = optText('uc-country', v); return /^(United|Netherlands)/.test(t) ? `the ${t}` : t; };
+    const career = document.getElementById('uc-career').value, country = document.getElementById('uc-country').value;
+    const area = career === 'General' ? 'general (undecided)' : optText('uc-career', career);
+    document.getElementById('uc-results-title').textContent = 'No checked requirements here yet';
+    document.getElementById('uc-results-intro').textContent = _UC_SOURCE_LINE;
+    document.getElementById('uc-weak-list').innerHTML = '<li style="color:var(--text-muted)">Nothing to compare with yet.</li>';
+    const btns = (guide.nearby || []).map(p => `<button type="button" class="btn btn-secondary btn-small" data-uc-pair="${_esc(p.career_track)}|${_esc(p.destination)}">${_esc(optText('uc-career', p.career_track))} in ${_esc(place(p.destination))} (${p.count})</button>`).join('');
+    document.getElementById('uc-gap-analysis').innerHTML = `
+        <span class="uc-summary__line">Arrow doesn't have checked ${_esc(area)} requirements for ${_esc(place(country))} yet, so there's nothing to compare your grades with.</span>
+        <span class="uc-summary__next">${btns ? 'Check the same grades against one of these instead:' : 'Try another country or subject area.'}</span>
+        ${btns ? `<span class="uc-pairs">${btns}</span>` : ''}
+        <button type="button" class="btn btn-secondary btn-small" data-wiz-go="3">Change country or subject area</button>`;
+    document.getElementById('uc-uni-recommendations').innerHTML = '';
+    document.getElementById('uc-nationality-card').style.display = 'none';
+    document.getElementById('uc-scholarship-card').style.display = 'none';
+    lucide.createIcons();
+}
+document.addEventListener('click', e => {
+    const b = e.target.closest('[data-uc-pair]');
+    if (!b) return;
+    const [career, country] = b.dataset.ucPair.split('|');
+    document.getElementById('uc-career').value = career;
+    document.getElementById('uc-country').value = country;
+    document.getElementById('uc-check-btn').click();
+});
+
 function renderUcResults(guide) {
     const panel = document.getElementById('uc-results-panel');
     panel.style.display = '';
@@ -4750,6 +4847,7 @@ function renderUcResults(guide) {
     document.getElementById('uc-strong-list').innerHTML = entered.length
         ? entered.map(([code, g]) => `<li>${_esc(nameOf(code))} <span class="uc-grade">${_esc(g)}</span></li>`).join('')
         : (guide.strong_subjects || []).map(s => `<li>${_esc(s)}</li>`).join('');
+    if (!recsAll.length) { _ucNoData(guide); return; }
     const more = _ucWhatOpensMore(recsAll);
     const ofN = set => `${set.size} of ${recsAll.length}`;
     const subjItems = Object.entries(more.subjects).sort((a, b) => b[1].size - a[1].size)
@@ -4852,7 +4950,7 @@ function renderUcResults(guide) {
             <p class="uc-tier__sub">${t.sub}</p>`);
         bunches.forEach(({ key, unis: bunch }) => {
         const shared = bunch.length > 1 && key ? key : '';
-        html.push(`${shared ? `<div class="uc-bunch"><p>${bunch.length === unis.length ? 'All of them' : `These ${bunch.length}`} ask for:</p><ul>${bunch[0].requirements_missing.map(r => `<li>${_esc(r)}</li>`).join('')}</ul></div>` : ''}
+        html.push(`${shared ? `<div class="uc-bunch-group"><div class="uc-bunch"><p>${bunch.length === unis.length ? 'All of them' : `These ${bunch.length}`} ask for:</p><ul>${bunch[0].requirements_missing.map(r => `<li>${_esc(r)}</li>`).join('')}</ul></div>` : ''}
             <ul class="uc-unis">`);
         bunch.forEach(uni => {
             const missing = shared ? [] : (uni.requirements_missing || []);
@@ -4886,7 +4984,7 @@ function renderUcResults(guide) {
                 ${asks.length ? `<p class="uc-uni__asks">Asks for ${asks.map(_esc).join(' · ')}</p>` : ''}
                 ${uni.admission && uni.admission !== 'subjects' && uni.notes ? `<p class="uc-uni__asks">${_esc(uni.notes)}</p>` : ''}
                 ${uni.typical_offer ? `<p class="uc-uni__asks">Overall offer ${_esc(uni.typical_offer)}${uni.best_grades ? ` · your best grades ${_esc(uni.best_grades)}` : ''}${uni.offer_met === false ? ' (below it)' : uni.offer_met ? ' (you meet it)' : ''}</p>` : ''}
-                ${(uni.tests || []).length ? `<p class="uc-uni__asks">Also needs the ${uni.tests.map(_esc).join(' or ')} admissions test</p>` : ''}
+                ${(uni.tests || []).length ? `<p class="uc-uni__asks">Also needs the ${uni.tests.map(t => _esc(String(t).replace(/\s*admissions? test$/i, ''))).join(' or ')} admissions test</p>` : ''}
                 ${uni.offer_note ? `<p class="uc-uni__note">${_esc(uni.offer_note)}</p>` : ''}
 
                 <details class="uc-uni__why"><summary>Why</summary>
@@ -4898,7 +4996,7 @@ function renderUcResults(guide) {
                 </details>
             </li>`);
         });
-        html.push('</ul>');
+        html.push(shared ? '</ul></div>' : '</ul>');
         });
         html.push('</section>');
     });
@@ -5877,7 +5975,7 @@ function _renderStreamResult(recId, listId, streams, reasons, note) {
         `<div class="bd-uni-item">
             <div class="bd-uni-header">
                 <span class="bd-uni-name">${s.name}</span>
-                <span class="bd-uni-badge ${i === 0 ? 'bd-uni-eligible' : 'bd-uni-maybe'}">${i === 0 ? 'Best fit' : i === 1 ? 'Also a good fit' : 'Possible'}</span>
+                <span class="bd-uni-badge ${i === 0 || s.score === streams[0].score ? 'bd-uni-eligible' : 'bd-uni-maybe'}">${i === 0 ? 'Best fit' : s.score === streams[0].score ? 'Equally good fit' : s.score >= streams[0].score - 0.5 ? 'Also a good fit' : 'Possible'}</span>
             </div>
             <div class="bd-uni-note">${s.desc} · your related grades average ${s.score.toFixed(1)} out of 5</div>
          </div>`).join('');
@@ -5929,7 +6027,7 @@ function renderSSCResults(gpa, subjectGrades) {
     document.getElementById('ssc-gpa-value').textContent = gpa.toFixed(2);
     document.getElementById('ssc-gpa-bar').style.width = ((gpa / 5) * 100) + '%';
 
-    const verdict = gpa >= 5.0 ? 'Golden GPA — outstanding result. Top college admission secured.' :
+    const verdict = gpa >= 5.0 ? 'GPA 5.00, the highest possible. It meets every college\'s GPA minimum; each college still makes its own selection.' :
                     gpa >= 4.5 ? 'Excellent result. Eligible for the best government colleges.' :
                     gpa >= 4.0 ? 'Very good result. Good college options available.' :
                     gpa >= 3.5 ? 'Good result. Standard government college admission likely.' :
@@ -5968,7 +6066,7 @@ function renderSSCResults(gpa, subjectGrades) {
     // College eligibility
     const elig = document.getElementById('ssc-eligibility-list');
     const items = [
-        { icon: '', name: 'Dhaka College / Rajshahi College (Top Govt.)', note: 'Requires GPA 5.0 in SSC. Highly competitive — limited seats.', status: gpa >= 5.0 ? 'elig-yes' : 'elig-no', label: gpa >= 5.0 ? 'Eligible' : 'Usually needs GPA 5.00' },
+        { icon: '', name: 'Dhaka College / Rajshahi College (Top Govt.)', note: 'Requires GPA 5.0 in SSC. Highly competitive — limited seats.', status: gpa >= 5.0 ? 'elig-yes' : 'elig-no', label: gpa >= 5.0 ? 'You meet the GPA' : 'Usually needs GPA 5.00' },
         { icon: '', name: 'Notre Dame / Viqarunnisa / Govt. City College', note: 'Requires GPA 4.5–5.0. Apply early — very competitive intake.', status: gpa >= 4.5 ? 'elig-yes' : gpa >= 4.0 ? 'elig-maybe' : 'elig-no', label: gpa >= 4.5 ? 'Eligible' : gpa >= 4.0 ? 'Within reach' : 'Usually needs GPA 4.50' },
         { icon: '', name: 'Government Colleges (District Level)', note: 'Generally requires GPA 3.5–4.5 depending on college and district.', status: gpa >= 3.5 ? 'elig-yes' : 'elig-maybe', label: gpa >= 3.5 ? 'Eligible' : 'Check local requirements' },
         { name: 'Private Colleges (HSC)', note: 'Most private colleges accept GPA 2.0 and above. Various scholarship options available.', status: gpa >= 2.0 ? 'elig-yes' : 'elig-maybe', label: 'Open to most students' },
@@ -6156,7 +6254,7 @@ function renderHSCResults(sscGpa, hscGpa, subjectGrades) {
 // ── New SSC Advisor (JSC / 8th grade → SSC stream) ───────────
 const JSC_SUBJECTS = [
     'Bangla', 'English', 'Mathematics', 'Science',
-    'Bangladesh & World Digital Technology', 'Bangladesh & Global Studies',
+    'Information & Communication Technology', 'Bangladesh & Global Studies',
     'Religious Studies', 'Arts & Crafts / Physical Education',
 ];
 
@@ -6927,6 +7025,7 @@ function openModal(panel) {
     }
     document.getElementById('auth-modal').style.display = 'flex';
     document.getElementById('app-container')?.setAttribute('inert', '');
+    document.getElementById('chat-fab')?.setAttribute('inert', '');
     lucide.createIcons();
     // keyboard and screen reader users start in the form, not on <body> behind it
     const firstField = document.querySelector(`#auth-panel-${panel} input:not([type="hidden"])`);
@@ -6936,6 +7035,7 @@ function openModal(panel) {
 function closeModal() {
     document.getElementById('auth-modal').style.display = 'none';
     document.getElementById('app-container')?.removeAttribute('inert');
+    document.getElementById('chat-fab')?.removeAttribute('inert');
     if (_authPanelFromPath(window.location.pathname) && !_routingFromHistory) {
         history.replaceState(null, '', _authReturnPath || TAB_PATHS.home);
     }
@@ -7453,7 +7553,7 @@ document.getElementById('profile-quizzes-list').addEventListener('click', e => {
 // actually change (see backend grades_overview_service.py), downloadable
 // as an image.
 // ============================================================
-const _GRADE_BUCKET_LABELS = { M: 'Middle school', O: 'O Level results', A: 'A Level results', J: '8th grade (JSC / JDC)', S: 'SSC results', H: 'HSC results' };
+const _GRADE_BUCKET_LABELS = { M: 'Middle school', O: 'O Level results', A: 'A Level results', J: 'Class 8', S: 'SSC results', H: 'HSC results' };
 // Top grades in teal, every other grade in plain ink: a grade is information, not a warning, so no amber or red.
 const _GRADE_COLORS = { 'A*': '#2a6f70', 'A+': '#2a6f70', 'A': '#2a6f70' };
 let _gradesOverviewData = null;

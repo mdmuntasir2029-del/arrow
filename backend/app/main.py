@@ -8,6 +8,7 @@ import secrets
 import time
 from datetime import datetime, timedelta, timezone
 import httpx
+from fastapi import Response as FastAPIResponse
 from fastapi import FastAPI, Depends, File, Form, Request, UploadFile, HTTPException, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -601,11 +602,19 @@ def submit_mock(request: MockSubmitRequest, db: Session = Depends(get_db), curre
         raise HTTPException(status_code=500, detail="Arrow couldn't mark this mock paper just now. Your answers are still here; try again in a minute.")
 
 
+def _recommend_quota(request: RecommendationRequest, response: FastAPIResponse,
+                     current_user: User = Depends(get_current_user)) -> User:
+    """University Checker (A Level grades in) has its own allowance, so checking universities never uses up the
+    O and A Level Advisors' uses, or the other way round."""
+    is_uc = request.level == "A" and any(re.fullmatch(r"9\d{3}", (k or "").strip()) for k in request.middle_school_history)
+    return ai_quota("university_check" if is_uc else "advisor")(response, current_user)
+
+
 @app.post("/api/recommend", response_model=RecommendationResponse)
 def get_recommendation(
     request: RecommendationRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(ai_quota("advisor")),
+    current_user: User = Depends(_recommend_quota),
 ):
     """
     Core recommendations engine matching input vectors to Cambridge paths.
