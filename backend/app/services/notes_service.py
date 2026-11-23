@@ -153,12 +153,12 @@ def generate_questions_from_notes(
     photographed or scanned/PDF pages of notes.
     Returns {"topic_summary": str, "questions": [...]}.
     """
+    if images and all(_is_blank_image(fb, fn, ct) for fb, fn, ct in images):
+        raise NoHandwritingDetectedError("These pages appear to be blank.")
+
     client = _get_client()
     if client is None:
         _fall_back_to_ocr_or_reraise(images, RuntimeError("ANTHROPIC_API_KEY is not configured — cannot generate questions."))
-
-    if images and all(_is_blank_image(fb, fn, ct) for fb, fn, ct in images):
-        raise NoHandwritingDetectedError("These pages appear to be blank.")
 
     count = max(3, min(int(count or 8), 15))
 

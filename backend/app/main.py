@@ -51,7 +51,7 @@ from app.services.chat_service import chat_with_llm
 from app.services.scholarship_service import match_scholarships
 from app.services.mock_test_service import list_mock_subjects, list_mock_bank_subjects, start_mock_test, submit_mock_test, get_performance_summary, get_topical_flashcards, generate_weakness_test
 from app.services.auth_service import end_all_sessions, hash_password, verify_password, create_token, get_current_user, get_optional_user, get_current_token, revoke_token
-from app.services.ai_quota_service import ai_quota
+from app.services.ai_quota_service import ai_quota, quota_use
 from app.services.email_service import send_otp_email, send_login_otp_email, send_email, build_scholarship_reminder_message, EmailDeliveryError
 from app.services.results_service import save_result, get_latest_result, list_results
 from app.services.grades_overview_service import get_grades_overview
@@ -587,6 +587,8 @@ def start_mock(request: MockStartRequest, db: Session = Depends(get_db), _: User
 
 @app.post("/api/mocktests/submit", response_model=MockSubmitResponse)
 def submit_mock(request: MockSubmitRequest, db: Session = Depends(get_db), current_user: User = Depends(ai_quota("mock_marking"))):
+    if not any((a or "").strip() for a in request.answers.values()):
+        raise HTTPException(status_code=400, detail="Answer at least one question before handing in.")
     try:
         response = submit_mock_test(request, db)
         try:
@@ -603,24 +605,32 @@ def submit_mock(request: MockSubmitRequest, db: Session = Depends(get_db), curre
 
 
 def _recommend_quota(request: RecommendationRequest, response: FastAPIResponse,
-                     current_user: User = Depends(get_current_user)) -> User:
+                     current_user: Optional[User] = Depends(get_optional_user)):
     """University Checker (A Level grades in) has its own allowance, so checking universities never uses up the
-    O and A Level Advisors' uses, or the other way round."""
+    O and A Level Advisors' uses, or the other way round. University Checker needs an account; the advisors work
+    signed out, on the same rules without the AI (so a signed-out student gets the same kind of answer)."""
     is_uc = request.level == "A" and any(re.fullmatch(r"9\d{3}", (k or "").strip()) for k in request.middle_school_history)
-    return ai_quota("university_check" if is_uc else "advisor")(response, current_user)
+    if current_user is None:
+        if is_uc:
+            raise HTTPException(status_code=401, detail="Sign in to check universities.")
+        yield None
+        return
+    yield from quota_use("university_check" if is_uc else "advisor", response, current_user)
 
 
 @app.post("/api/recommend", response_model=RecommendationResponse)
 def get_recommendation(
     request: RecommendationRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(_recommend_quota),
+    current_user: Optional[User] = Depends(_recommend_quota),
 ):
     """
     Core recommendations engine matching input vectors to Cambridge paths.
     """
     try:
-        response = get_recommendations_workflow(request, db)
+        response = get_recommendations_workflow(request, db, use_ai=current_user is not None)
+        if current_user is None:
+            return response
         try:
             # University Checker results are their own kind, so they never replace an advisor's "last subject check".
             kind = "university_check" if response.university_guide else "recommendation"
@@ -637,6 +647,23 @@ def get_recommendation(
 
 
 # ── QS World University Rankings directory ─────────────────────────────────────
+@app.get("/api/bd/admissions")
+def bd_admissions():
+    """Bangladesh Class XI colleges and HSC university rules, each with its official source."""
+    from app.services.bd_admissions import CLASS_XI_POLICY, COLLEGES, HSC_UNIVERSITIES
+    return {"policy": CLASS_XI_POLICY, "colleges": COLLEGES, "universities": HSC_UNIVERSITIES}
+
+
+@app.get("/api/universities/pairs")
+def university_pairs(db: Session = Depends(get_db)):
+    """Which countries University Checker has checked entries for, by subject area, so the page offers only those."""
+    from app.models import UniversityEntry
+    pairs: Dict[str, List[str]] = {}
+    for career, dest in db.query(UniversityEntry.career_track, UniversityEntry.destination).distinct().all():
+        pairs.setdefault(career, []).append(dest)
+    return {k: sorted(v) for k, v in pairs.items()}
+
+
 @app.get("/api/universities/qs", response_model=QsUniversityListResponse)
 def list_qs_universities(
     search: str = "",

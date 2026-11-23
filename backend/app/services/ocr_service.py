@@ -869,14 +869,15 @@ def diagnose_handwritten_script_with_llm(
     client = _get_client()
     board = board_system if board_system in _BOARD_SYSTEM_PROMPTS else "cambridge_ol"
 
+    # A blank page is said to be blank whether or not the vision API is up.
+    if _is_blank_image(image_bytes, filename, content_type):
+        raise NoHandwritingDetectedError("This page appears to be blank.")
+
     if client is None:
         _fall_back_to_ocr_or_reraise(
             image_bytes, filename, content_type,
             RuntimeError("ANTHROPIC_API_KEY is not configured — cannot analyse script."),
         )
-
-    if _is_blank_image(image_bytes, filename, content_type):
-        raise NoHandwritingDetectedError("This page appears to be blank.")
 
     try:
         content_block = _file_to_content_block(image_bytes, filename, content_type)

@@ -355,10 +355,10 @@ def build_university_guide(request: RecommendationRequest, db: Session) -> Unive
         if offer_met is False and tier_level >= 2:
             tier_label, tier_level = "Reach", 1
         if offer_met is False:
-            missing = list(missing) + [f"Overall offer {offer}; your best grades are {best or 'not enough A Levels yet'}"]
+            missing = list(missing) + [f"Typical offer {offer}; your best grades are {best or 'not enough A Levels yet'}"]
         tests = _json.loads(getattr(entry, "tests_json", None) or "[]")
         offer_note = getattr(entry, "offer_note", "") or ""
-        if tier_level == 3 and (tests or _SELECTIVE_RE.search(f"{offer_note} {entry.notes or ''}")):
+        if tier_level == 3 and (tests or not offer or _SELECTIVE_RE.search(f"{offer_note} {entry.notes or ''}")):
             tier_label, tier_level = "Match", 2
         # What the course names, subject by subject, straight from the data (the met/missing lines are worded
         # by the model and carry the student's grade, not the minimum).
@@ -535,9 +535,11 @@ interest or is missing subjects core to the career track should score noticeably
 fits well. Respond with ONLY a JSON object: {"score": <number 0-100>, "reasoning": "<one sentence>"}."""
 
 
-def calculate_compatibility_score(selected_subjects: List[Subject], request: RecommendationRequest) -> float:
+def calculate_compatibility_score(selected_subjects: List[Subject], request: RecommendationRequest, use_ai: bool = True) -> float:
     if not selected_subjects:
         return 0.0
+    if not use_ai:
+        return _calculate_compatibility_score_fallback(selected_subjects, request)
 
     subjects_payload = [
         {
@@ -679,11 +681,15 @@ def check_equivalence(selected_subjects: List[Subject], request: RecommendationR
         missing = []
         if "1123" not in selected_codes: missing.append("English Language")
         if "4024" not in selected_codes: missing.append("Mathematics D")
-        is_el = len(missing) == 0 and len(selected_subjects) >= 5
+        n = len(selected_subjects)
+        if n + len(missing) < 5:
+            more = 5 - n - len(missing)
+            missing.append(f"{more} more subject{'s' if more > 1 else ''}")
+        is_el = len(missing) == 0 and n >= 5
         return EquivalenceResult(country="Global Standard", is_eligible=is_el,
-            missing_mandatory=missing, mandatory_count_satisfied=len(selected_subjects),
+            missing_mandatory=missing, mandatory_count_satisfied=n,
             mandatory_count_required=5,
-            message="Eligible for international secondary equivalence." if is_el else f"Missing: {', '.join(missing)}")
+            message="Eligible for international secondary equivalence." if is_el else f"Still needed: {', '.join(missing)}.")
 
 
 def _al_equivalence(selected_subjects, selected_codes, country, request) -> EquivalenceResult:
@@ -848,7 +854,7 @@ def _check_future_pathways_llama(selected_subjects: List[Subject], request: Reco
 
 
 # ── Main workflow ─────────────────────────────────────────────────────────────
-def get_recommendations_workflow(request: RecommendationRequest, db: Session) -> RecommendationResponse:
+def get_recommendations_workflow(request: RecommendationRequest, db: Session, use_ai: bool = True) -> RecommendationResponse:
     selected_subjects = db.query(Subject).filter(Subject.code.in_(request.selected_subjects)).all()
 
     if selected_subjects:
@@ -864,7 +870,7 @@ def get_recommendations_workflow(request: RecommendationRequest, db: Session) ->
     alerts  = check_prerequisites(selected_subjects, request, db)
     equiv   = check_equivalence(selected_subjects, request, db)
     paths   = check_future_pathways(selected_subjects, request)
-    compat  = calculate_compatibility_score(selected_subjects, request)
+    compat  = calculate_compatibility_score(selected_subjects, request, use_ai=use_ai)
 
     # University guide only when the grades are A Level results (University Checker sends A Level codes). The A Level
     # Advisor sends O Level grades, which can't stand in for A Levels or UCAS points, so it gets no guide.

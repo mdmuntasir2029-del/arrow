@@ -2,7 +2,8 @@
 Daily allowance for the AI features, per account and per feature.
 
 Each AI endpoint takes `Depends(ai_quota("<feature>"))` in place of `Depends(get_current_user)`.
-A use is counted when the request is accepted, before the AI is called. The window is fixed:
+A use is counted when the request is accepted, before the AI is called, and given back if the call then fails
+(an AI error, a blank page, bad input). The window is fixed:
 it opens at an account's first use of a feature and lasts 24 hours.
 
 Every accepted response carries X-AI-Limit, X-AI-Remaining and X-AI-Reset (a Unix timestamp)
@@ -54,23 +55,41 @@ def _format_wait(seconds: float) -> str:
     return f"{minutes} min"
 
 
+def _refund(user_id: int, feature: str) -> None:
+    """Gives back the use a failed call took, so an outage or a rejected upload doesn't use up the day."""
+    with _lock:
+        window = _windows.get((user_id, feature))
+        if window and window[1] > 0:
+            window[1] -= 1
+
+
 def ai_quota(feature: str):
     """A dependency that signs the user in (like get_current_user) and counts one use of `feature`."""
-    def dependency(response: Response, current_user: User = Depends(get_current_user)) -> User:
-        now = time.time()
-        allowed, remaining, reset_at = _consume(current_user.id, feature, now)
-        headers = {
-            "X-AI-Limit": str(AI_DAILY_LIMIT),
-            "X-AI-Remaining": str(remaining),
-            "X-AI-Reset": str(int(reset_at)),
-        }
-        if not allowed:
-            raise HTTPException(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail=(f"You've used all {AI_DAILY_LIMIT} of today's uses of this feature. "
-                        f"It resets in {_format_wait(reset_at - now)}."),
-                headers={**headers, "Retry-After": str(max(1, int(reset_at - now)))},
-            )
-        response.headers.update(headers)
-        return current_user
+    def dependency(response: Response, current_user: User = Depends(get_current_user)):
+        yield from quota_use(feature, response, current_user)
     return dependency
+
+
+def quota_use(feature: str, response: Response, current_user: User):
+    """Counts one use of `feature` (429 once none are left) and yields the user. If the endpoint then fails
+    (an AI error, a blank page, bad input), the use is given back."""
+    now = time.time()
+    allowed, remaining, reset_at = _consume(current_user.id, feature, now)
+    headers = {
+        "X-AI-Limit": str(AI_DAILY_LIMIT),
+        "X-AI-Remaining": str(remaining),
+        "X-AI-Reset": str(int(reset_at)),
+    }
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=(f"You've used all {AI_DAILY_LIMIT} of today's uses of this feature. "
+                    f"It resets in {_format_wait(reset_at - now)}."),
+            headers={**headers, "Retry-After": str(max(1, int(reset_at - now)))},
+        )
+    response.headers.update(headers)
+    try:
+        yield current_user
+    except Exception:
+        _refund(current_user.id, feature)
+        raise

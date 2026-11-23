@@ -32,20 +32,33 @@ object: {"matches": [{"name": "<exact scholarship name>", "fit_score": <0-100>, 
 "worth prioritizing>"}."""
 
 
-def _fallback_response(scholarships) -> ScholarshipMatchResponse:
+_COUNTRY_NAMES = {"UK": "United Kingdom", "US": "United States", "UAE": "United Arab Emirates"}
+
+
+def _for_destination(scholarships, destination: str):
+    """The scholarships for the country the student chose ("Any" keeps them all). Returns (list, matched): when
+    none is for that country, every scholarship comes back with matched=False so the page can say so."""
+    if not destination or destination.lower().startswith("any"):
+        return list(scholarships), True
+    want = _COUNTRY_NAMES.get(destination, destination).lower()
+    picked = [s for s in scholarships if (s.country or "").lower() == want]
+    return (picked, True) if picked else (list(scholarships), False)
+
+
+def _fallback_response(scholarships, note: str = "") -> ScholarshipMatchResponse:
     return ScholarshipMatchResponse(
         matches=[
             ScholarshipMatch(
                 id=s.id, name=s.name, country=s.country, provider=s.provider, coverage=s.coverage,
                 deadline_note=s.deadline_note, deadline_date=s.deadline_date.isoformat() if s.deadline_date else None,
                 official_url=s.official_url, fit_score=0,
-                match_reason="Automatic matching is temporarily unavailable — showing the full scholarship "
-                              "directory unranked. Please check eligibility on the official page.",
+                match_reason="Automatic matching is unavailable just now, so this isn't ranked. Check eligibility "
+                              "on the official page.",
             )
             for s in scholarships
         ],
-        summary="Automatic matching is temporarily unavailable, so every scholarship in the directory is shown "
-                "unranked below.",
+        summary=(note + " " if note else "") + "Automatic matching is unavailable just now, so these are shown "
+                "unranked.",
     )
 
 
@@ -53,6 +66,9 @@ def match_scholarships(request: ScholarshipMatchRequest, db: Session) -> Scholar
     scholarships = db.query(Scholarship).all()
     if not scholarships:
         return ScholarshipMatchResponse(matches=[], summary="No scholarships are in the directory yet.")
+    scholarships, matched = _for_destination(scholarships, request.destination_country)
+    dest_note = "" if matched else (f"Arrow has no scholarships for {_COUNTRY_NAMES.get(request.destination_country, request.destination_country)} "
+                                    "yet, so these are for other countries.")
 
     by_name = {s.name: s for s in scholarships}
     user_prompt = json.dumps({
@@ -101,7 +117,7 @@ def match_scholarships(request: ScholarshipMatchRequest, db: Session) -> Scholar
         if not matches_by_name:
             raise ValueError("Llama response contained no usable scholarship matches")
         matches = sorted(matches_by_name.values(), key=lambda m: m.fit_score, reverse=True)
-        return ScholarshipMatchResponse(matches=matches, summary=result.get("summary", ""))
+        return ScholarshipMatchResponse(matches=matches, summary=(dest_note + " " if dest_note else "") + result.get("summary", ""))
     except Exception:
         logger.warning("Llama scholarship matching failed, returning unranked directory", exc_info=True)
-        return _fallback_response(scholarships)
+        return _fallback_response(scholarships, dest_note)

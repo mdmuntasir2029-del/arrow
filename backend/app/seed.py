@@ -678,9 +678,7 @@ SCHOLARSHIPS = [
                     "via the Japanese embassy in your country (embassy recommendation) or directly through a Japanese "
                     "university (university recommendation).",
         "tags": ["merit", "any-field", "any-nationality", "government", "language-course-included"],
-        "deadline_note": "Embassy-track deadline is typically in May each year for the following April intake "
-                    "(exact date set by your country's Japanese embassy); university-recommended track deadlines "
-                    "vary by institution.",
+        "deadline_note": "Applications for the embassy route usually open in April and close in May for study starting in Japan the following April; in Bangladesh you apply through the Ministry of Education, and the 2027 round closed on 12 May 2026.",
         "official_url": "https://www.studyinjapan.go.jp/en/planning/scholarships/mext-scholarships/",
     },
     {
@@ -691,9 +689,8 @@ SCHOLARSHIPS = [
                     "complete) secondary education and are generally required to be under 25. Apply through a Korean "
                     "embassy or a designated Korean university.",
         "tags": ["merit", "any-field", "any-nationality", "government", "language-course-included"],
-        "deadline_note": "Applications typically open mid-September and close by late October/early November "
-                    "(embassy track); results are announced the following January. Exact dates are set annually by NIIED.",
-        "official_url": "https://www.studyinkorea.go.kr/en/sub/gks/allnew_invite.do",
+        "deadline_note": "The embassy route usually opens in mid-September and closes at the end of September (the 2027 round ran 15 to 30 September 2026); university-route deadlines are set by each university, and results come out the following year.",
+        "official_url": "https://www.studyinkorea.go.kr/",
     },
     {
         "name": "Türkiye Scholarships", "country": "Turkey", "provider": "Government of Turkey",
@@ -703,8 +700,7 @@ SCHOLARSHIPS = [
                     "GPA (varies by programme) and no age limit set for undergraduate applicants beyond general "
                     "secondary-completion requirements. Applications are submitted online.",
         "tags": ["merit", "any-field", "any-nationality", "government", "language-course-included"],
-        "deadline_note": "Applications typically open in mid-January and close in mid-to-late February each year "
-                    "(exact dates announced annually on the official portal).",
+        "deadline_note": "Applications open every year from 10 January to 20 February; the 2027 call hasn't been announced yet, but it is expected to follow the same dates.",
         "official_url": "https://www.turkiyeburslari.gov.tr/",
     },
     {
@@ -715,10 +711,8 @@ SCHOLARSHIPS = [
         "eligibility_summary": "Open to any nationality (non-Chinese citizens). Must not hold another Chinese "
                     "government scholarship. Apply via the CSC online portal or a participating Chinese university.",
         "tags": ["merit", "any-field", "any-nationality", "government", "language-course-included"],
-        "deadline_note": "Type A (embassy-track) applications are generally accepted from December through "
-                    "February/March, though the official window can extend to April — many embassies close well "
-                    "before the final date, so apply as early as possible.",
-        "official_url": "https://studyinchina.csc.edu.cn/",
+        "deadline_note": "Applications are usually accepted from early January to early April, through the Chinese university you choose or, for the bilateral route, through Bangladesh's Ministry of Education and the Chinese Embassy, which often close earlier.",
+        "official_url": "https://www.campuschina.org/",
     },
     {
         "name": "Lester B. Pearson International Scholarship", "country": "Canada",
@@ -730,24 +724,19 @@ SCHOLARSHIPS = [
                     "their high school (only a limited number of nominations per school). No separate application "
                     "form beyond the standard U of T admission application plus school nomination.",
         "tags": ["merit", "any-field", "leadership", "extracurriculars-weighted", "extremely-competitive"],
-        "deadline_note": "The school-nomination and scholarship application are typically due in early November "
-                    "each year, ahead of U of T's own international application deadline (mid-January).",
-        "deadline_date": "2026-11-06",
+        "deadline_note": "The deadlines fall each autumn, a year before you would start: your school nominates you in early October, you apply to U of T by mid-October, and the scholarship application is due in early November (for 2027 entry: 9 October, 16 October and 6 November 2026).",
         "official_url": "https://future.utoronto.ca/pearson-scholarships",
     },
     {
         "name": "International Major Entrance Scholarship (IMES)", "country": "Canada",
         "provider": "University of British Columbia",
-        "coverage": "CAD $20,000 per year, renewable for up to 4 years (CAD $80,000 total) for high-achieving "
-                    "international undergraduate entrants.",
+        "coverage": "CAD $10,000 to $25,000 a year, renewable for up to three more years with good grades.",
         "eligibility_summary": "Automatically considered for all international first-year applicants to UBC based on "
                     "admission average — no separate application required. Number awarded varies by year/budget.",
         "tags": ["merit", "any-field", "automatic-consideration"],
-        "deadline_note": "Automatically considered from UBC's regular undergraduate application, typically due "
-                    "mid-to-late January each year; applying by UBC's earlier scholarship-priority deadline "
-                    "(around late November) gives the strongest shot at being considered.",
-        "deadline_date": "2026-11-15",
-        "official_url": "https://you.ubc.ca/financial-planning/scholarships-awards-international-students/international-scholars/",
+        "deadline_note": "There's no separate application: apply to UBC by 15 January 2027 for September 2027 entry and you are considered automatically.",
+        "deadline_date": "2027-01-15",
+        "official_url": "https://you.ubc.ca/financial-planning/scholarships-awards-international-students/international-entrance-scholarships/",
     },
     {
         "name": "Reach Oxford Scholarship", "country": "United Kingdom", "provider": "University of Oxford",
@@ -758,9 +747,8 @@ SCHOLARSHIPS = [
                     "year — extremely competitive. Not available for Medicine. Requires an Oxford admission offer "
                     "first; the scholarship application follows separately.",
         "tags": ["need-based", "developing-country-nationals-only", "extremely-competitive", "excludes-medicine"],
-        "deadline_note": "Requires an Oxford UCAS application by mid-October first; the separate scholarship form "
-                    "typically opens mid-January and is due in early February, only for applicants who received an offer.",
-        "deadline_date": "2026-10-15",
+        "deadline_note": "Once you hold an Oxford offer, the scholarship application for 2027 entry is due by 12 noon UK time on 26 January 2027; you have to apply to Oxford through UCAS by mid-October first.",
+        "deadline_date": "2027-01-26",
         "official_url": "https://www.ox.ac.uk/admissions/undergraduate/fees-and-funding/oxford-bursaries-and-scholarships/reach-oxford",
     },
     {
@@ -771,10 +759,9 @@ SCHOLARSHIPS = [
                     "graduation (standard for Singapore government-subsidised places) — worth confirming current bond "
                     "terms on the official page.",
         "tags": ["merit", "any-field", "service-bond-may-apply"],
-        "deadline_note": "Tied to NTU's single annual intake (no January intake for undergraduates) — the "
-                    "application window typically opens in October and closes between January and March for the "
-                    "following August intake.",
-        "official_url": "https://www.ntu.edu.sg/admissions/undergraduate/scholarships/scholarship/Nanyang_Merit_Scholarship",
+        "deadline_note": "Apply for the scholarship inside your NTU application, which for August 2027 entry opened on 15 October 2026 and closes on 20 January 2027 for Bangladesh HSC holders and on 19 March 2027 for Cambridge A Level holders.",
+        "deadline_date": "2027-01-20",
+        "official_url": "https://www.ntu.edu.sg/admissions/undergraduate/scholarships-and-awards/scholarship-opportunities/detail/college-scholarship",
     },
     {
         "name": "Holland Scholarship (NL Scholarship)", "country": "Netherlands", "provider": "Dutch Ministry of Education / Nuffic",
@@ -783,8 +770,7 @@ SCHOLARSHIPS = [
         "eligibility_summary": "For non-EEA nationals starting a first Bachelor's or Master's degree at a "
                     "participating Dutch institution. Awarded once, not renewable.",
         "tags": ["merit", "any-field", "partial-award", "non-EEA-nationals"],
-        "deadline_note": "No single national deadline — each participating Dutch institution sets its own, "
-                    "typically 1 February or 1 May each year. Confirm the exact date with your chosen university.",
+        "deadline_note": "There's no single deadline: each Dutch university sets its own for the 2027-2028 NL Scholarship, often 1 February or 1 May, so check the university you are applying to.",
         "official_url": "https://www.studyinnl.org/finances/nl-scholarship",
     },
     {
@@ -795,8 +781,7 @@ SCHOLARSHIPS = [
         "eligibility_summary": "Automatically considered for international undergraduate applicants to the University "
                     "of Melbourne based on academic merit — no separate application required.",
         "tags": ["merit", "any-field", "partial-award", "automatic-consideration"],
-        "deadline_note": "Tied to Melbourne's Semester 1 (February) intake application, typically due by the end "
-                    "of November the year before; a smaller Semester 2 (July) mid-year intake closes around end of May.",
+        "deadline_note": "There's no separate application: apply to the University of Melbourne by 30 November 2026 for the February/March 2027 intake (or by 31 May 2027 for July 2027) and you are considered automatically.",
         "deadline_date": "2026-11-30",
         "official_url": "https://scholarships.unimelb.edu.au/awards/melbourne-international-undergraduate-scholarship",
     },
@@ -808,23 +793,8 @@ SCHOLARSHIPS = [
                     "Trinity College Dublin. Not available for Medicine, Dentistry, Engineering, Acting, Natural "
                     "Sciences, or Computer Science & Statistics. Assessed on a rolling basis by academic merit.",
         "tags": ["merit", "partial-award", "excludes-medicine-engineering-cs"],
-        "deadline_note": "Assessed on a rolling basis alongside Trinity's non-EU undergraduate application — no "
-                    "fixed scholarship deadline, but earlier strong applications are considered first, so apply as "
-                    "early as possible.",
-        "official_url": "https://www.tcd.ie/study/international/scholarships/undergraduate/index.php",
-    },
-    {
-        "name": "Global Scholars Program Scholarship", "country": "United States", "provider": "Clark University",
-        "coverage": "Approximately $15,000-$25,000 per year for four years (renewable subject to maintaining academic "
-                    "standards); additional need-based aid may be available on top if demonstrated need exceeds the award.",
-        "eligibility_summary": "For international first-year applicants (non-US citizens/permanent residents who "
-                    "completed secondary school outside the US) who are strong students actively engaged in their "
-                    "school or local community. A separate essay is required alongside the standard application.",
-        "tags": ["merit", "any-field", "leadership", "community-engagement-valued"],
-        "deadline_note": "Tied to Clark's Regular Decision deadline of January 15 each year (notification "
-                    "mid-to-late March); an earlier non-binding Early Action round with January notification is also available.",
-        "deadline_date": "2027-01-15",
-        "official_url": "https://www.clarku.edu/financial-aid/prospective-students/international-students/first-year-scholarships/",
+        "deadline_note": "Trinity assesses applications as they arrive, but each region has its own deadline; for 2026/27 entry, students from South Asia applied by 15 June 2026, and the 2027/28 dates aren't published yet.",
+        "official_url": "https://www.tcd.ie/study/international/scholarships/undergraduate/geug.php",
     },
 ]
 
@@ -848,23 +818,35 @@ def _seed_scholarships(db):
     print(f"Seeded {len(SCHOLARSHIPS)} scholarships.")
 
 
+# Scholarships taken out of the list (the official pages no longer offer them); the seed deletes them.
+REMOVED_SCHOLARSHIPS = ["Global Scholars Program Scholarship"]
+
+
 def _backfill_scholarship_deadlines(db):
-    """One-time backfill for the scholarships table seeded before deadline_note/deadline_date existed."""
+    """Keeps every scholarship's deadline, note, link and coverage in step with SCHOLARSHIPS on each start (checked
+    against the official pages in November 2026), so a past deadline never lingers, and deletes removed ones.
+    Edits made elsewhere to these fields are replaced, as with university entries."""
     by_name = {s["name"]: s for s in SCHOLARSHIPS}
     changed = False
     for row in db.query(Scholarship).all():
+        if row.name in REMOVED_SCHOLARSHIPS:
+            db.delete(row)
+            changed = True
+            continue
         s = by_name.get(row.name)
         if not s:
             continue
-        if not row.deadline_note:
-            row.deadline_note = s["deadline_note"]
-            changed = True
-        if not row.deadline_date and s.get("deadline_date"):
-            row.deadline_date = _parse_deadline_date(s)
-            changed = True
+        new = dict(deadline_note=s["deadline_note"], deadline_date=_parse_deadline_date(s),
+                   official_url=s["official_url"], coverage=s["coverage"])
+        for k, v in new.items():
+            cur = getattr(row, k)
+            same = (cur.replace(tzinfo=None) == v.replace(tzinfo=None)) if (k == "deadline_date" and cur and v) else cur == v
+            if not same:
+                setattr(row, k, v)
+                changed = True
     if changed:
         db.commit()
-        print("Backfilled deadline_note/deadline_date for existing scholarships.")
+        print("Refreshed scholarship deadlines and links.")
 
 
 # Real Cambridge O Level past-paper questions, supplied by the site owner (not

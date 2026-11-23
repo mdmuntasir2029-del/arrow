@@ -151,6 +151,7 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
   answers 429.
 - **Frontend:** `_aiQuotaWarn` and `_showAiLimitReached` in `app.js` read those headers. They're called from
   `apiFetch`, `apiUpload`, and the raw fetches in chat and Notes → Questions.
+- **Failures:** a call that raises (an AI error, a blank page, bad input) gives its use back (`quota_use`).
 - **Storage:** counts are in memory, so they reset on every deploy or restart.
 - **Other limits:** slowapi (`@limiter.limit`) is used only for the per-IP auth and past-paper limits.
 - The README's "Limits and quotas" section lists every limit.
@@ -232,6 +233,11 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
   The seed rewrites requirements, programme, notes, admission and source on every start, so **edits made in the
   admin panel's university editor are replaced by this file on the next restart**. Taken-out entries go in
   `REMOVED_UNIVERSITY_ENTRIES`, which the seed deletes. Don't add a requirement without an official source.
+- **Bangladesh admissions (HSC Advisor colleges, University Checker's HSC mode):** `backend/app/services/bd_admissions.py`,
+  served at `/api/bd/admissions`, checked against each college's or university's official 2026-27 notice in Nov 2026
+  (`source_url`, `session`, `verdict`; unverified ones show without a verdict). GPA follows the boards' rule in
+  `_bdResult` (`app.js`): an F in a counted subject is a fail with no GPA, the 4th subject adds its points above 2.
+  Groups are Science, Business Studies, Humanities (no "Commerce", no "General").
 - **Fit and workload are advice, not grades:** no red. `_compatibilityColor`, `_fitWords` and `_workloadLabel`
   (Light, Moderate, Demanding, Heavy) word them calmly. The API still returns Low/Medium/High/Critical.
 - **One name per tool:** `TAB_NAMES` / `TAB_SUBTITLES` in `app.js` feed the page header, browser title and profile

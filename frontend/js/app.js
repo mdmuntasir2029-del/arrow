@@ -805,10 +805,15 @@ async function loadHomeOverview() {
             const matches = data.scholarship_match.payload.matches || [];
             if (matches.length) {
                 const top = matches[0];
-                document.getElementById('overview-scholarship-body').innerHTML = `
+                const ranked = matches.some(m => m.fit_score);
+                const label = document.getElementById('overview-scholarship-body').closest('.home-result')?.querySelector('.home-result__label');
+                if (label) label.textContent = ranked ? 'Top scholarship match' : 'Your scholarship list';
+                document.getElementById('overview-scholarship-body').innerHTML = ranked ? `
                     <p class="home-result__value home-result__value--name">${_esc(top.name)}</p>
-                    <p>${_esc(top.country)} · ${top.fit_score ? `${top.fit_score}% fit` : 'shown unranked: open to see the list'}</p>
-                    <p class="home-result__date">${_shortDate(data.scholarship_match.created_at)}</p>`;
+                    <p>${_esc(top.country)} · ${top.fit_score}% fit</p>` : `
+                    <p class="home-result__value home-result__value--name">${matches.length} to look at</p>
+                    <p>Not ranked: automatic matching was unavailable.</p>`;
+                document.getElementById('overview-scholarship-body').insertAdjacentHTML('beforeend', `<p class="home-result__date">${_shortDate(data.scholarship_match.created_at)}</p>`);
             }
         }
     } catch { section.style.display = 'none'; }
@@ -818,7 +823,7 @@ function _renderOverviewGpa() {
     const card = document.getElementById('overview-card-gpa');
     if (!card) return;
     const rec = appState.academicProfile || [];
-    const gpa = lv => { const g = rec.filter(r => r.level === lv).map(r => r.grade); return g.length ? calculateGPA(g).toFixed(2) : null; };
+    const gpa = lv => { const r = _bdSavedResult(lv); return r === undefined ? null : r.gpa != null ? r.gpa.toFixed(2) : 'Fail'; };
     const rows = [['J', '8th grade'], ['S', 'SSC'], ['H', 'HSC']].map(([lv, name]) => [name, gpa(lv)]).filter(([, v]) => v);
     card.hidden = !rows.length;
     if (!rows.length) return;
@@ -839,11 +844,12 @@ function _setAuthWall(tabName, show) {
     const wall = document.getElementById(`${tabName}-auth-wall`);
     if (!wall) return;
     wall.classList.toggle('visible', show);
+    [...wall.parentElement.children].forEach(el => { if (el !== wall) el.toggleAttribute('inert', show); });
 }
 
 // Bind sidebar buttons. Each is named by its tool (the label is hidden on phones, where the menu is icons only).
 document.querySelectorAll('.nav-btn, #nav-help-btn').forEach(btn => {
-    btn.addEventListener('click', () => { switchTab(btn.dataset.tab); _sidebarSheet(false); });
+    btn.addEventListener('click', () => { switchTab(btn.dataset.tab); _sidebarSheet(false); _announce(`${TAB_NAMES[btn.dataset.tab] || btn.textContent.trim()} page`); });
     const name = btn.querySelector('span')?.textContent.trim();
     if (name) btn.setAttribute('aria-label', name);
 });
@@ -1158,7 +1164,7 @@ document.addEventListener('keydown', e => {
     }
     _shortcutG = 0;
     if (e.key === 'g') { _shortcutG = Date.now(); return; }
-    if (e.key === '?') { e.preventDefault(); switchTab('help'); return; }
+    if (e.key === '?') { e.preventDefault(); switchTab('help'); _focusPageTitle(); return; }
     if (e.key === '/') {
         e.preventDefault();
         if (appState.currentTab !== 'past-papers') switchTab('past-papers');
@@ -1226,6 +1232,16 @@ document.getElementById('notice-modal-close')?.addEventListener('click', () => _
 document.getElementById('notice-modal-ok-btn')?.addEventListener('click', () => _closeNoticeModal());
 document.addEventListener('keydown', e => { if (e.key === 'Escape') _closeNoticeModal(); });
 document.addEventListener('keydown', e => {
+    const modal = document.getElementById('notice-modal');
+    if (e.key !== 'Tab' || !modal || modal.style.display === 'none') return;
+    const f = [...modal.querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled && x.offsetParent !== null);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (!modal.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+    else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
+document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && _authPageOpen() && !document.querySelector('.modal-backdrop.open:not(#auth-modal)')) closeModal();
 });
 
@@ -1287,7 +1303,7 @@ function _makeKeyboardButtons(root = document) {
         el.dataset.kbd = '1';
         el.tabIndex = 0;
         el.setAttribute('role', 'button');
-        if (el.classList.contains('diag-slot')) el.setAttribute('aria-label', `Page ${Number(el.dataset.slot) + 1}: add a photo or PDF`);
+        if (el.classList.contains('diag-slot')) el.setAttribute('aria-label', `Page ${Number(el.dataset.slot ?? el.dataset.notesSlot) + 1}: add a photo or PDF`);
         el.addEventListener('keydown', e => {
             if (e.target !== el || (e.key !== 'Enter' && e.key !== ' ')) return;
             e.preventDefault();
@@ -2012,9 +2028,20 @@ function _appendGradeRow(tbodyId, subjectCell, grade, gradeClass = '') {
         <td><select class="${gradeClass}" aria-label="Grade">${_gradeOptionsHtml(grade)}</select></td>
         <td><button type="button" class="remove-row-btn" aria-label="Remove this subject" title="Remove this subject" onclick="this.closest('tr').remove()"><i data-lucide="trash-2"></i></button></td>`;
     document.getElementById(tbodyId).appendChild(tr);
+    _nameGradeSelect(tr);
     lucide.createIcons();
     return tr;
 }
+// Each row's grade is named for its subject ("Grade for Physics"), so screen readers can tell the rows apart.
+function _nameGradeSelect(tr) {
+    const sel = tr.querySelector('td:nth-child(2) select');
+    const subj = tr.querySelector('td:first-child input, td:first-child select');
+    if (!sel || !subj) return;
+    const name = subj.tagName === 'SELECT' ? subj.selectedOptions[0]?.textContent.trim() : subj.value.trim();
+    sel.setAttribute('aria-label', name && !/^choose/i.test(name) ? `Grade for ${name}` : 'Grade');
+}
+document.addEventListener('change', e => { const tr = e.target.closest?.('.grade-table tr'); if (tr && e.target.closest('td:first-child')) _nameGradeSelect(tr); });
+document.addEventListener('input', e => { const tr = e.target.closest?.('.grade-table tr'); if (tr && e.target.closest('td:first-child')) _nameGradeSelect(tr); });
 function _subjectInputHtml(name, listId) {
     return `<input type="text" list="${listId}" placeholder="Type or choose a subject" aria-label="Subject" value="${_esc(name)}">`;
 }
@@ -2045,16 +2072,23 @@ async function loadAcademicProfileFromServer() {
         appState.academicProfile = [];
     }
     _hydrateAllBdTables();
+    hydrateHistoryTable('uc-grades-body', 'A');
+    hydrateHistoryTable('history-grades-body', 'M');
+    hydrateHistoryTable('al-history-grades-body', 'O');
     _prefillScholarshipsFromProfile();
     _renderOverviewGpa();
 }
 
 function hydrateHistoryTable(tbodyId, level) {
     const tbody = document.getElementById(tbodyId);
-    if (!tbody || tbody.children.length > 0) return;   // don't clobber in-progress edits
+    if (!tbody) return;
+    // Don't clobber in-progress edits; rows nobody has filled in yet (the starting empty rows) can go.
+    const untouched = [...tbody.querySelectorAll('tr')].every(tr => [...tr.querySelectorAll('input, select')].every(x => !x.value));
+    if (tbody.children.length > 0 && !untouched) return;
     if (!appState.academicProfile || !appState.academicProfile.length) return;
     const rows = appState.academicProfile.filter(r => r.level === level);
     if (!rows.length) return;
+    tbody.innerHTML = '';
     if (tbodyId === 'uc-grades-body') {
         rows.forEach(r => { if (r.subject_code) addUcRow(r.subject_code, r.grade); });
     } else if (tbodyId === 'history-grades-body') {
@@ -2072,15 +2106,16 @@ function _hydrateBdTable(level) {
     const tbody = document.getElementById(_BD_TABLES[level]);
     const saved = (appState.academicProfile || []).filter(r => r.level === level);
     if (!tbody || !saved.length) return;
-    const byName = Object.fromEntries(saved.map(r => [r.subject_name.trim().toLowerCase(), r.grade]));
+    const byName = Object.fromEntries(saved.map(r => [_bdName(r.subject_name), r.grade]));
     tbody.querySelectorAll('tr').forEach(row => {
         const sel = row.querySelector('select');
-        const grade = byName[(row.cells[0]?.textContent || '').trim().toLowerCase()];
-        if (sel && !sel.value && grade && [...sel.options].some(o => o.value === grade)) sel.value = grade;
+        const grade = byName[_bdName(row.cells[0]?.textContent || '')];
+        if (sel && (!sel.value || sel.value === '-') && grade && [...sel.options].some(o => o.value === grade)) sel.value = grade;
     });
     if (level === 'S') {   // the HSC tool also asks for the SSC GPA: work it out from the saved SSC grades
         const gpaInput = document.getElementById('uc-hsc-ssc-gpa');
-        if (gpaInput && !gpaInput.value) gpaInput.value = calculateGPA(saved.map(r => r.grade)).toFixed(2);
+        const r = _bdSavedResult('S');
+        if (gpaInput && !gpaInput.value && r?.gpa) gpaInput.value = r.gpa.toFixed(2);
     }
 }
 function _hydrateAllBdTables() { ['J', 'S', 'H'].forEach(_hydrateBdTable); }
@@ -2089,8 +2124,10 @@ function _saveBdTable(level) {
     document.querySelectorAll(`#${_BD_TABLES[level]} tr`).forEach(row => {
         const sel = row.querySelector('select');
         const name = (row.cells[0]?.textContent || '').trim();
-        if (sel && sel.value && name) records.push({ level, subject_name: name, grade: sel.value });
+        if (sel && sel.value && sel.value !== '-' && name) records.push({ level, subject_name: name, grade: sel.value });
     });
+    const fourth = document.querySelector(`#${_BD_TABLES[level]} .bd-fourth input:checked`);
+    try { if (fourth) localStorage.setItem(_BD_FOURTH_KEY(level), fourth.value); } catch (e) {}
     if (records.length) persistAcademicProfile(level, records);
 }
 
@@ -2104,7 +2141,11 @@ const _BD_SUBJECT_ALIASES = {
     'religion': 'religious studies', 'islam and moral education': 'religious studies',
     'bgs': 'bangladesh and global studies', 'english language': 'english', 'bangla language': 'bangla',
     'information and communication technology': 'ict', 'physical education and health': 'physical education',
-    'civics': 'political science', 'fine arts': 'arts and crafts',
+    'civics': 'political science', 'fine arts': 'arts and crafts', 'civics and citizenship': 'political science',
+    'civics and good governance': 'political science', 'religious studies': 'religious studies',
+    'islamic studies': 'religious studies', 'hindu religion studies': 'religious studies',
+    'finance banking and insurance': 'finance and banking', 'business organisation and management': 'business organisation and management',
+    'commerce': 'business studies',
 };
 function _bdName(n) {
     const k = String(n).toLowerCase().replace(/&/g, ' and ').replace(/\(.*?\)/g, ' ').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -2713,7 +2754,7 @@ function calculateRecommendationLocally(payload) {
             alerts.push({
                 subject_code: '4037', subject_name: 'Additional Mathematics',
                 rule_type: 'warning',
-                message: `Your Math grade (${mathGrade || 'unspecified'}) is below the recommended B for Additional Mathematics.`
+                message: mathGrade ? `Your Mathematics grade (${mathGrade}) is below the B most schools ask for before Additional Mathematics.` : 'Most schools ask for a B or better in Mathematics before Additional Mathematics.'
             });
         }
     }
@@ -2769,7 +2810,7 @@ function calculateRecommendationLocally(payload) {
             missing_mandatory: missing,
             mandatory_count_satisfied: selectedSubs.length,
             mandatory_count_required: 5,
-            message: missing.length === 0 ? 'Eligible for standard international equivalence.' : `Missing: ${missing.join(', ')}`,
+            message: missing.length === 0 ? 'Eligible for standard international equivalence.' : `Still needed: ${missing.join(', ')}.`,
         };
     }
 
@@ -4798,6 +4839,27 @@ function _ucWhatOpensMore(recs) {
     return { subjects, grades };
 }
 
+// Only countries with checked entries for the chosen subject area are offered (from /api/universities/pairs).
+let _ucPairs = null;
+async function _ucLoadPairs() {
+    try { _ucPairs = await (await fetch(`${API_BASE}/api/universities/pairs`)).json(); } catch { _ucPairs = null; }
+    _ucFilterCountries();
+}
+function _ucFilterCountries() {
+    const career = document.getElementById('uc-career'), country = document.getElementById('uc-country');
+    if (!_ucPairs || !career || !country) return;
+    const have = new Set(_ucPairs[career.value] || []);
+    if (!have.size) return;   // unknown subject area: leave the list alone
+    [...country.options].forEach(o => { o.hidden = o.disabled = !have.has(o.value); });
+    if (!have.has(country.value)) {
+        const prev = country.selectedOptions[0]?.textContent;
+        country.value = have.has('UK') ? 'UK' : [...country.options].find(o => !o.disabled)?.value;
+        if (prev) _announce(`Arrow has no ${career.selectedOptions[0]?.textContent} universities for ${prev} yet, so the country is now ${country.selectedOptions[0]?.textContent}.`);
+    }
+}
+document.getElementById('uc-career')?.addEventListener('change', _ucFilterCountries);
+_ucLoadPairs();
+
 // No checked entries for this subject area in this country: say so plainly, and offer the nearest pairs Arrow
 // does have as one-click checks with the same grades.
 function _ucNoData(guide) {
@@ -4863,7 +4925,7 @@ function renderUcResults(guide) {
     const offerGaps = recsAll.filter(u => u.offer_met === false);
     if (offerGaps.length) {
         const offers = [...new Set(offerGaps.map(u => u.typical_offer))].slice(0, 3).join(', ');
-        gradeItems.push(`<li><strong>Higher overall grades</strong>: ${offerGaps.length} of ${recsAll.length} set an overall offer (${_esc(offers)}) above your best grades</li>`);
+        gradeItems.push(`<li><strong>Higher overall grades</strong>: ${offerGaps.length} of ${recsAll.length} make a typical offer (${_esc(offers)}) above your best grades</li>`);
     }
     document.getElementById('uc-weak-list').innerHTML = (subjItems.length + gradeItems.length)
         ? subjItems.concat(gradeItems).join('')
@@ -4876,9 +4938,9 @@ function renderUcResults(guide) {
     // Groups, calmly: a plain heading and count each, no coloured banners. Each card says the one thing that
     // matters (does it fit, and what's missing) and keeps the detail behind "Why".
     const TIERS = {
-        3: { label: 'Safety', sub: 'Comfortably above the subject grades and the overall offer they publish, and no extra test or selection.', fit: 'Comfortably above the requirements' },
-        2: { label: 'Match', sub: 'You meet the subject grades and the overall offer they publish (where they publish one).', fit: 'Meets the requirements' },
-        1: { label: 'Below their grades', sub: 'You take every subject they ask for, but a subject grade or the overall offer is above your grades.', fit: 'Under their minimum grade' },
+        3: { label: 'Safety', sub: 'Comfortably above the subject grades and the typical offer they publish, and no extra test or selection.', fit: 'Comfortably above the requirements' },
+        2: { label: 'Match', sub: 'You meet the subject grades they name, and their typical offer where Arrow has one (cards without one say so).', fit: 'Meets the requirements' },
+        1: { label: 'Below their grades', sub: 'You take every subject they ask for, but a subject grade or their typical offer is above your grades.', fit: 'Under their minimum grade' },
         0: { label: 'Missing a subject', sub: "They ask for a subject you aren't taking. A foundation year or one more A Level can open these.", fit: "Asks for a subject you aren't taking" },
         '-1': { label: 'No set subjects', sub: "These don't name A Level subjects to compare your grades with. Each one says how it decides.", fit: '' },
     };
@@ -4913,14 +4975,14 @@ function renderUcResults(guide) {
         const single = {};
         recsAll.forEach(u => { const m = u.requirements_missing || []; if (m.length === 1) single[m[0]] = (single[m[0]] || 0) + 1; });
         const best = Object.entries(single).sort((a, b) => b[1] - a[1])[0];
-        if (best) nearest = /^Overall offer/.test(best[0])
-            ? `Nearest: ${best[1]} ${best[1] === 1 ? 'university needs' : 'universities need'} only a higher overall grade (${best[0].replace(/^Overall offer\s*/, '').replace(/;.*$/, '')}).`
+        if (best) nearest = /^(Overall|Typical) offer/.test(best[0])
+            ? `Nearest: ${best[1]} ${best[1] === 1 ? 'university needs' : 'universities need'} only higher overall grades (${best[0].replace(/^(Overall|Typical) offer\s*/, '').replace(/;.*$/, '')}).`
             : `Nearest: ${best[1]} ${best[1] === 1 ? 'university asks' : 'universities ask'} only for ${best[0].replace(/;.*$/, '')}${/you have/.test(best[0]) ? ` (you have ${best[0].match(/you have ([A-Z]\*?)/i)?.[1] || ''})` : ''}.`;
         else if (topSubject) nearest = `${ofN(topSubject[1])} ask for A Level ${topSubject[0]}, which you don't take.`;
     }
     document.getElementById('uc-gap-analysis').innerHTML = `
         <span class="uc-summary__line">Arrow checked ${total} ${total === 1 ? 'university' : 'universities'}: ${parts.join(', ')}.</span>
-        ${fits ? '' : gradOnly ? `<span class="uc-summary__next">These courses are graduate entry: you'd apply after a first degree. To start straight from A Levels, look at related first degrees (for Medicine, try Life Sciences or Health Sciences).` : n('-1') === total ? `<span class="uc-summary__next">None of these set A Level subjects to compare your grades with: each card says how it decides. Or try another country or subject area.` : `<span class="uc-summary__next">None of these take your grades as they stand.${nearest ? ` ${_esc(nearest)}` : ''} Or try another country or subject area.
+        ${fits ? '' : gradOnly ? `<span class="uc-summary__next">These courses are graduate entry: you'd apply after a first degree. ${document.getElementById('uc-career')?.value === 'Medicine' ? 'To start straight from A Levels, look at related first degrees such as Life Sciences or Health Sciences, or Medicine in another country.' : 'To start straight from A Levels, try this subject area in another country, where it is taught as a first degree.'}` : n('-1') === total ? `<span class="uc-summary__next">None of these set A Level subjects to compare your grades with: each card says how it decides. Or try another country or subject area.` : `<span class="uc-summary__next">None of these take your grades as they stand.${nearest ? ` ${_esc(nearest)}` : ''} Or try another country or subject area.
             <button type="button" class="btn btn-secondary btn-small" data-wiz-go="3">Change country or subject area</button></span>`}`;
     document.getElementById('uc-results-intro').textContent = fits
         ? `${fits} of these ${total === 1 ? 'takes' : 'take'} your grades as they stand. ${_UC_SOURCE_LINE}`
@@ -4983,7 +5045,8 @@ function renderUcResults(guide) {
                 <p class="uc-uni__meta">${_esc(uni.program)} · ${_esc(uni.country)}</p>
                 ${asks.length ? `<p class="uc-uni__asks">Asks for ${asks.map(_esc).join(' · ')}</p>` : ''}
                 ${uni.admission && uni.admission !== 'subjects' && uni.notes ? `<p class="uc-uni__asks">${_esc(uni.notes)}</p>` : ''}
-                ${uni.typical_offer ? `<p class="uc-uni__asks">Overall offer ${_esc(uni.typical_offer)}${uni.best_grades ? ` · your best grades ${_esc(uni.best_grades)}` : ''}${uni.offer_met === false ? ' (below it)' : uni.offer_met ? ' (you meet it)' : ''}</p>` : ''}
+                ${uni.typical_offer ? `<p class="uc-uni__asks">Typical offer ${_esc(uni.typical_offer)}${uni.best_grades ? ` · your best grades ${_esc(uni.best_grades)}` : ''}${uni.offer_met === false ? ' (below it)' : uni.offer_met ? ' (you meet it)' : ''}</p>` : ''}
+                ${!uni.typical_offer && (!uni.admission || uni.admission === 'subjects') && (uni.tier_level ?? 0) >= 2 ? `<p class="uc-uni__note">Arrow has no typical overall offer on file for this course: check their page for the grades they usually ask for.</p>` : ''}
                 ${(uni.tests || []).length ? `<p class="uc-uni__asks">Also needs the ${uni.tests.map(t => _esc(String(t).replace(/\s*admissions? test$/i, ''))).join(' or ')} admissions test</p>` : ''}
                 ${uni.offer_note ? `<p class="uc-uni__note">${_esc(uni.offer_note)}</p>` : ''}
 
@@ -5054,7 +5117,8 @@ function _tierFromSavedGrades() {
     for (const [lv, label] of [['H', 'HSC'], ['S', 'SSC'], ['J', '8th grade']]) {
         const rows = of(lv);
         if (!rows.length) continue;
-        const gpa = calculateGPA(rows.map(r => r.grade));
+        const gpa = _bdSavedResult(lv)?.gpa;
+        if (gpa == null) continue;
         const tier = gpa >= 5 ? 'Exceptional (A*/A across the board)' : gpa >= 4.5 ? 'Strong (mostly A/B)'
             : gpa >= 3.5 ? 'Solid (mostly B/C)' : 'Developing (C and below)';
         return { tier, phrase: `saved ${label} grades (GPA ${gpa.toFixed(2)})` };
@@ -5096,6 +5160,10 @@ function renderScholarshipMatches(result, savedAt) {
     // Without AI matching the server lists the whole directory unranked: say so once, and claim no fit.
     const unranked = result.matches.length > 0 && result.matches.every(m => !m.fit_score);
     document.getElementById('scholarships-count-badge').textContent = unranked ? `${result.matches.length} scholarships, unranked` : `${result.matches.length} matches`;
+    const schIntro = document.querySelector('#tab-scholarships .step-description');
+    if (schIntro) schIntro.textContent = unranked
+        ? "Real undergraduate scholarships. Automatic matching is unavailable just now, so they aren't ranked. Check each one's official page for the exact rules and deadline."
+        : "Real undergraduate scholarships, ranked by how well you fit. Check each one's official page for the exact rules and deadline.";
     document.getElementById('scholarships-summary').textContent = result.summary || '—';
 
     // Each card says the three things that decide whether to open it (who, what it pays, when); the reason and
@@ -5460,7 +5528,7 @@ function _renderTopicalTree(subject) {
         return `
         <div class="topical-tree-chapter">
             <button class="topical-tree-chapter-header" type="button">
-                <span><strong>${_esc(chapter)}</strong><span class="topical-tree-meta">${topics.length} topic${topics.length === 1 ? '' : 's'} · ${chapterCount} question${chapterCount === 1 ? '' : 's'}</span></span>
+                <span><strong>${_esc(chapter)}</strong><span class="topical-tree-meta">${topics.length > 1 ? `${topics.length} topics · ` : ''}${chapterCount} question${chapterCount === 1 ? '' : 's'}</span></span>
                 <i data-lucide="chevron-down"></i>
             </button>
             <div class="topical-tree-topics hidden">
@@ -5879,34 +5947,92 @@ document.getElementById('mock-retry-btn').addEventListener('click', () => {
 
 const SSC_GRADE_POINTS = { 'A+': 5.0, 'A': 4.0, 'A-': 3.5, 'B': 3.0, 'C': 2.0, 'D': 1.0, 'F': 0.0 };
 
+// Subject names as NCTB lists them (2026). Each group: subjects most of that group take (a grade needed) and
+// others a student may have taken (start as "Didn't take"). Physical Education and Career Education are
+// school-assessed and not part of the board GPA, so they aren't listed.
 const SSC_SUBJECTS = {
-    compulsory: ['Bangla', 'English', 'General Mathematics', 'Religion & Moral Education', 'Bangladesh & Global Studies (BGS)', 'ICT', 'Physical Education & Health'],
-    Science:    ['Physics', 'Chemistry', 'Higher Mathematics', 'Biology'],
-    Commerce:   ['Accounting', 'Business Organisation & Management', 'Finance & Banking'],
-    Humanities: ['Economics', 'Political Science / Civics', 'History / Geography'],
-    General:    ['Home Economics / Agriculture'],
+    compulsory: ['Bangla', 'English', 'Mathematics', 'Information and Communication Technology', 'Religion and Moral Education'],
+    Science:            { main: ['Bangladesh and Global Studies', 'Physics', 'Chemistry', 'Biology', 'Higher Mathematics'], extra: ['Agriculture Studies', 'Home Science'] },
+    'Business Studies': { main: ['Science', 'Accounting', 'Finance and Banking', 'Business Entrepreneurship'], extra: ['Agriculture Studies', 'Home Science', 'Higher Mathematics'] },
+    Humanities:         { main: ['Science', 'Geography and Environment', 'Economics', 'Civics and Citizenship', 'History of Bangladesh and World Civilization'], extra: ['Agriculture Studies', 'Home Science'] },
 };
 
 const HSC_SUBJECTS = {
-    compulsory: ['Bangla', 'English', 'ICT'],
-    Science:    ['Physics', 'Chemistry', 'Mathematics', 'Biology'],
-    Commerce:   ['Accounting', 'Business Organisation & Management', 'Finance & Banking', 'Economics'],
-    Humanities: ['Economics', 'Political Science / Civics', 'History / Sociology', 'Geography'],
+    compulsory: ['Bangla', 'English', 'Information and Communication Technology'],
+    Science:            { main: ['Physics', 'Chemistry', 'Higher Mathematics', 'Biology'], extra: ['Statistics', 'Psychology', 'Geography'] },
+    'Business Studies': { main: ['Accounting', 'Business Organisation and Management', 'Finance, Banking and Insurance', 'Production Management and Marketing'], extra: ['Economics', 'Statistics', 'Geography'] },
+    Humanities:         { main: [], extra: ['Economics', 'Civics and Good Governance', 'History', 'Islamic History and Culture', 'Geography', 'Logic', 'Sociology', 'Social Work', 'Psychology'] },
 };
 
-const HSC_BD_UNIVERSITIES = [
-    { name: 'BUET', tier: 'elite',   combined_min: 9.0, stream: 'Science',    subjects: ['Physics','Chemistry','Mathematics'], badge: 'Engineering', note: 'SSC+HSC combined ≥ 9.0 (no optional). Physics, Chemistry, Mathematics required. Highly competitive admission test (~1,100 seats).', eligible_label: 'Can sit the admission test' },
-    { name: 'Dhaka Medical (MBBS)', tier: 'elite',   combined_min: 9.0, stream: 'Science',    subjects: ['Biology','Chemistry'],             badge: 'Medicine',    note: 'Biology + Chemistry required. Combined GPA ≥ 9.0. Medical admission test. ~5,600 public MBBS seats nationally. Very competitive.', eligible_label: 'Can sit the medical test' },
-    { name: 'CUET / RUET / KUET',  tier: 'strong',  combined_min: 8.0, stream: 'Science',    subjects: ['Physics','Chemistry','Mathematics'], badge: 'Engineering', note: 'Public engineering universities in Chittagong, Rajshahi, Khulna. Combined ≥ 8.0 typical. Less competitive than BUET.', eligible_label: 'Can sit the admission test' },
-    { name: 'University of Dhaka (Science)', tier: 'strong', combined_min: 8.5, stream: 'Science', subjects: ['Physics','Chemistry'], badge: 'Science / CS', note: 'Faculty of Science and engineering departments. Individual dept cutoffs vary. Combined ≥ 8.5 typical.', eligible_label: 'Likely eligible' },
-    { name: 'University of Dhaka (Commerce)', tier: 'strong', combined_min: 8.0, stream: null, subjects: [], badge: 'Business / IBA', note: 'IBA entrance test — all streams eligible. Very competitive. Faculty of Business Studies generally needs combined ≥ 8.0.', eligible_label: 'Likely eligible' },
-    { name: 'University of Dhaka (Arts)', tier: 'strong', combined_min: 7.5, stream: 'Humanities', subjects: [], badge: 'Arts / Law', note: 'Faculty of Arts, Social Sciences, Law. Humanities stream preferred. Combined ≥ 7.5 typical.', eligible_label: 'Likely eligible' },
-    { name: 'Chittagong / Rajshahi / Jahangirnagar University', tier: 'good', combined_min: 7.0, stream: null, subjects: [], badge: 'Public University', note: 'Reputed public universities with competitive admission tests. Combined ≥ 7.0 typically required.', eligible_label: 'Likely eligible' },
-    { name: 'Private Medical Colleges (MBBS)', tier: 'good', combined_min: 8.0, stream: 'Science', subjects: ['Biology','Chemistry'], badge: 'Medicine', note: 'Biology + Chemistry required. Private MBBS colleges (e.g. Enam, Popular, Delta). Combined ≥ 8.0 typical. Higher tuition (~BDT 22–35 lakh total).', eligible_label: 'Eligible' },
-    { name: 'North South / BRAC / IUB', tier: 'private', combined_min: 6.0, stream: null, subjects: [], badge: 'Private University', note: 'Top private universities accept all streams. Own admission tests. NSU/BRAC/IUB are most selective (~combined ≥ 6.0). Merit scholarships available.', eligible_label: 'Eligible' },
-    { name: 'AIUB / UIU / EWU / DIU', tier: 'private', combined_min: 5.0, stream: null, subjects: [], badge: 'Private University', note: 'Strong private universities with technology and business focus. Open to all streams. Scholarship opportunities for GPA 5.0 holders.', eligible_label: 'Eligible' },
-    { name: 'MIST (Military Institute)', tier: 'strong', combined_min: 9.0, stream: 'Science', subjects: ['Physics','Chemistry','Mathematics'], badge: 'Engineering', note: 'Highly competitive engineering institution affiliated with Bangladesh Army. Science stream only. Combined ≥ 9.0 strongly preferred.', eligible_label: 'Check its own requirements' },
-];
+// ── Bangladesh results, by the education boards' rules ──
+// Grade points A+ 5, A 4, A- 3.5, B 3, C 2, D 1, F 0. An F in any subject that counts is a fail, with no GPA.
+// The 4th (optional) subject adds only its points above 2; the GPA is the total over the other subjects, at most 5.00.
+const _BD_FOURTH_KEY = level => `arrow_bd_fourth_${level}`;
+function _bdResult(rows, fourth) {
+    const counted = rows.filter(r => r.grade && r.grade !== '-');
+    const main = counted.filter(r => r.subj !== fourth);
+    const opt = fourth ? counted.find(r => r.subj === fourth) : null;
+    const failed = main.filter(r => r.grade === 'F').map(r => r.subj);
+    if (!main.length || failed.length) return { failed, gpa: null };
+    const total = main.reduce((s, r) => s + (SSC_GRADE_POINTS[r.grade] || 0), 0) + Math.max(0, (opt ? SSC_GRADE_POINTS[opt.grade] || 0 : 0) - 2);
+    return { failed, gpa: Math.min(5, Math.floor(total / main.length * 100) / 100) };
+}
+// A saved level's result (8th grade J, SSC S, HSC H), with the 4th subject the student marked; undefined if none saved.
+function _bdSavedResult(level) {
+    const rec = (appState.academicProfile || []).filter(r => r.level === level && r.grade && r.grade !== '-');
+    if (!rec.length) return undefined;
+    let fourth = null;
+    try { fourth = localStorage.getItem(_BD_FOURTH_KEY(level)); } catch (e) {}
+    return _bdResult(rec.map(r => ({ subj: r.subject_name, grade: r.grade })), fourth);
+}
+// The rows of a Bangladesh grade table and the 4th subject ticked in it.
+function _bdTableRows(tbodyId) {
+    const rows = [...document.querySelectorAll(`#${tbodyId} tr`)].filter(tr => tr.querySelector('select'))
+        .map(tr => ({ subj: tr.cells[0].textContent.trim(), grade: tr.querySelector('select').value }));
+    const fourth = document.querySelector(`#${tbodyId} input[type="radio"]:checked`)?.value || null;
+    return { rows, fourth };
+}
+// Table rows: compulsory subjects, the group's main subjects, then others (starting as "Didn't take"); for SSC and
+// HSC a last column marks the 4th subject.
+function _bdTableHtml(level, compulsory, group, withFourth = true) {
+    let saved = null;
+    try { saved = localStorage.getItem(_BD_FOURTH_KEY(level)); } catch (e) {}
+    const name = `bd-fourth-${level}`;
+    const radio = s => withFourth ? `<td class="bd-fourth"><input type="radio" name="${name}" value="${_esc(s)}" aria-label="${_esc(s)} is my 4th subject"${saved === s ? ' checked' : ''}></td>` : '';
+    const row = (s, opt) => `<tr><td>${_esc(s)}</td><td>${buildGradeSelect(s, opt)}</td>${withFourth ? (opt === null ? '<td></td>' : radio(s)) : ''}</tr>`;
+    return compulsory.map(s => row(s, null)).join('')
+        + (group?.main || []).map(s => row(s, false)).join('')
+        + (group?.extra || []).map(s => row(s, true)).join('')
+        + (withFourth ? `<tr class="bd-fourth-none"><td colspan="2">No 4th subject</td><td class="bd-fourth"><input type="radio" name="${name}" value="" aria-label="I have no 4th subject"${saved === '' ? ' checked' : ''}></td></tr>` : '');
+}
+// Before working out a result: every grade chosen, three or more group subjects, and the 4th subject marked.
+function _bdTableProblem(tbodyId, btnId, { groupMin = 3, needFourth = true } = {}) {
+    if (_gradesMissing(tbodyId, btnId)) return true;
+    const groupRows = [...document.querySelectorAll(`#${tbodyId} tr`)].filter(tr => tr.querySelector('.bd-fourth input'));
+    const taken = groupRows.filter(tr => { const v = tr.querySelector('select')?.value; return v && v !== '-'; });
+    if (groupRows.length && taken.length < groupMin) {
+        showFieldError(btnId, `Choose grades for your group subjects: Arrow needs at least ${groupMin}. Mark the others "Didn't take".`);
+        return true;
+    }
+    if (needFourth && groupRows.length && !document.querySelector(`#${tbodyId} .bd-fourth input:checked`)) {
+        showFieldError(btnId, 'Mark your 4th (optional) subject in the last column, or "No 4th subject".');
+        document.querySelector(`#${tbodyId} .bd-fourth input`)?.focus();
+        return true;
+    }
+    const fourth = document.querySelector(`#${tbodyId} .bd-fourth input:checked`)?.value;
+    if (fourth && [...document.querySelectorAll(`#${tbodyId} tr`)].some(tr => tr.cells[0]?.textContent.trim() === fourth && tr.querySelector('select')?.value === '-')) {
+        showFieldError(btnId, `You marked ${fourth} as your 4th subject but chose "Didn't take" for it.`);
+        return true;
+    }
+    return false;
+}
+// What a fail means, and what to do next.
+function _bdFailHtml(failed, exam) {
+    return `<p class="bd-fail__head">An F in ${_esc(failed.join(' and '))} means the board gives no ${exam} GPA: the result is a fail.</p>
+        <p class="bd-fail__next">You can apply for your script to be re-checked when results come out, or sit ${exam} again the next year. A pass is needed for ${exam === 'SSC' ? 'Class XI admission' : 'university admission'}.</p>`;
+}
+
+// HSC university rules come from /api/bd/admissions (backend/app/services/bd_admissions.py), each with its source.
 
 const HSC_INTL_EQUIVALENCE = [
     { system: 'Cambridge A Level (UK)', mapFn: g => g >= 4.5 ? 'Approx. A–A*' : g >= 4.0 ? 'Approx. A–B' : g >= 3.5 ? 'Approx. B–C' : g >= 3.0 ? 'Approx. C–D' : 'Below C' },
@@ -5915,20 +6041,18 @@ const HSC_INTL_EQUIVALENCE = [
     { system: 'Indian Class 12 %',       mapFn: g => g >= 4.5 ? '~90–95%' : g >= 4.0 ? '~80–89%' : g >= 3.5 ? '~70–79%' : g >= 3.0 ? '~60–69%' : 'Below 60%' },
 ];
 
-function calculateGPA(grades) {
-    if (!grades.length) return 0;
-    const total = grades.reduce((s, g) => s + (SSC_GRADE_POINTS[g] || 0), 0);
-    return +(total / grades.length).toFixed(2);
-}
 
 function gradeClass(g) {
     return { 'A+':'aplus','A':'a','A-':'aminus','B':'b','C':'c','D':'d','F':'f' }[g] || 'f';
 }
 
 // Grades start empty: a table that defaulted to A+ gave a perfect GPA to anyone who pressed Calculate.
-function buildGradeSelect(name) {
+// optional: null for a compulsory subject, false for a group subject (may be "Didn't take"), true for one that
+// starts as "Didn't take".
+function buildGradeSelect(name, optional = null) {
     const opts = ['A+','A','A-','B','C','D','F'].map(g => `<option value="${g}">${g}</option>`).join('');
-    return `<select name="${_esc(name)}" aria-label="Grade for ${_esc(name)}"><option value="">Choose</option>${opts}</select>`;
+    const skip = optional === null ? '' : `<option value="-"${optional ? ' selected' : ''}>Didn't take</option>`;
+    return `<select name="${_esc(name)}" aria-label="Grade for ${_esc(name)}"><option value="">Choose</option>${opts}${skip}</select>`;
 }
 
 // A running count under each Bangladesh grade table ("8 of 11 chosen"), so a gap shows before the button is pressed.
@@ -5980,8 +6104,14 @@ function _renderStreamResult(recId, listId, streams, reasons, note) {
             <div class="bd-uni-note">${s.desc} · your related grades average ${s.score.toFixed(1)} out of 5</div>
          </div>`).join('');
 }
-const _STREAM_ORDER = { Science: 0, Commerce: 1, Humanities: 2 };
-const _rankStreams = list => list.sort((a, b) => (b.score - a.score) || (_STREAM_ORDER[a.name] - _STREAM_ORDER[b.name]));
+const _STREAM_ORDER = { Science: 0, 'Business Studies': 1, Humanities: 2 };
+// Best score first; on a tie, the group the student already takes, then the one that keeps more doors open.
+const _rankStreams = (list, own) => list.sort((a, b) => (b.score - a.score) || ((b.name === own) - (a.name === own)) || (_STREAM_ORDER[a.name] - _STREAM_ORDER[b.name]));
+// The Bangladesh admission data (colleges, universities), checked against official notices; loaded once.
+let _bdAdmissionsP = null;
+function _bdAdmissions() {
+    return (_bdAdmissionsP ||= fetch(`${API_BASE}/api/bd/admissions`).then(r => r.ok ? r.json() : null).catch(() => { _bdAdmissionsP = null; return null; }));
+}
 
 // ── SSC Stream pills ──────────────────────────────────────────
 let sscStream = 'Science';
@@ -5996,44 +6126,25 @@ document.querySelectorAll('#ssc-stream-pills .bd-stream-pill').forEach(btn => {
 
 function buildSSCTable() {
     const tbody = document.getElementById('ssc-grade-body');
-    const subjects = [...SSC_SUBJECTS.compulsory, ...(SSC_SUBJECTS[sscStream] || [])];
-    tbody.innerHTML = subjects.map(s => `
-        <tr>
-            <td>${s}</td>
-            <td>${buildGradeSelect(s)}</td>
-        </tr>`).join('');
+    tbody.innerHTML = _bdTableHtml('S', SSC_SUBJECTS.compulsory, SSC_SUBJECTS[sscStream]);
     _hydrateBdTable('S');
 }
 
 document.getElementById('ssc-calculate-btn').addEventListener('click', () => {
-    if (_gradesMissing('ssc-grade-body', 'ssc-calculate-btn')) return;
-    const rows = document.querySelectorAll('#ssc-grade-body tr');
-    const grades = [];
-    const subjectGrades = [];
-    rows.forEach(row => {
-        const subj = row.cells[0].textContent.trim();
-        const grade = row.querySelector('select').value;
-        grades.push(grade);
-        subjectGrades.push({ subj, grade });
-    });
-
-    const gpa = calculateGPA(grades);
+    if (_bdTableProblem('ssc-grade-body', 'ssc-calculate-btn')) return;
+    const { rows, fourth } = _bdTableRows('ssc-grade-body');
+    const result = _bdResult(rows, fourth);
     _saveBdTable('S');
-    renderSSCResults(gpa, subjectGrades);
+    renderSSCResults(result, rows.filter(r => r.grade !== '-'));
 });
 
-function renderSSCResults(gpa, subjectGrades) {
+function renderSSCResults(result, subjectGrades) {
+    const gpa = result.gpa;
     document.getElementById('ssc-results-panel').style.display = '';
-    document.getElementById('ssc-gpa-value').textContent = gpa.toFixed(2);
-    document.getElementById('ssc-gpa-bar').style.width = ((gpa / 5) * 100) + '%';
-
-    const verdict = gpa >= 5.0 ? 'GPA 5.00, the highest possible. It meets every college\'s GPA minimum; each college still makes its own selection.' :
-                    gpa >= 4.5 ? 'Excellent result. Eligible for the best government colleges.' :
-                    gpa >= 4.0 ? 'Very good result. Good college options available.' :
-                    gpa >= 3.5 ? 'Good result. Standard government college admission likely.' :
-                    gpa >= 3.0 ? 'Average result. Consider reviewing weaker subjects for HSC.' :
-                                 'Below average. Focus on improvement before HSC.';
-    document.getElementById('ssc-gpa-verdict').textContent = verdict;
+    document.getElementById('ssc-gpa-value').textContent = gpa == null ? 'Fail' : gpa.toFixed(2);
+    document.getElementById('ssc-gpa-bar').style.width = gpa == null ? '0%' : ((gpa / 5) * 100) + '%';
+    document.getElementById('ssc-gpa-verdict').innerHTML = gpa == null ? _bdFailHtml(result.failed, 'SSC')
+        : `${gpa >= 5 ? 'The highest GPA possible. ' : ''}Class XI places are given by SSC GPA through the national online admission, with no test. Each college publishes its own minimum: see below.`;
 
     // Your grades, best first (folded away: the student just typed them)
     const breakdown = document.getElementById('ssc-subject-breakdown');
@@ -6044,34 +6155,51 @@ function renderSSCResults(gpa, subjectGrades) {
          </div>`
     ).join('');
 
-    // HSC stream: every stream scored on the SSC subjects it builds on, ranked the same way as the SSC Advisor's
+    // HSC group: each scored on three SSC subjects it builds on (two set ones and the best related one), so no group
+    // is judged on fewer subjects than another. Under the Class XI policy, only SSC Science students may take HSC
+    // Science; Humanities and Business Studies students choose between those two.
     const pts = {};
-    subjectGrades.forEach(({ subj, grade }) => { pts[subj] = SSC_GRADE_POINTS[grade] || 0; });
-    const avg = names => { const v = names.map(n => pts[n]).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; };
-    const math = ['Higher Mathematics', 'General Mathematics'];
+    subjectGrades.forEach(({ subj, grade }) => { pts[subj] = SSC_GRADE_POINTS[grade] ?? null; });
+    const three = (fixed, related) => {
+        const best = related.map(n => pts[n]).filter(x => x != null).sort((a, b) => b - a)[0];
+        const v = [...fixed.map(n => pts[n]).filter(x => x != null), ...(best != null ? [best] : [])];
+        return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0;
+    };
     const streams = _rankStreams([
-        { name: 'Science', score: avg(['Physics', 'Chemistry', 'Biology', ...math]), desc: 'Engineering, Medicine, Computer Science' },
-        { name: 'Commerce', score: avg(['General Mathematics', 'English', 'Accounting', 'Finance & Banking', 'Business Organisation & Management']), desc: 'Business, Accounting, Finance, Economics' },
-        { name: 'Humanities', score: avg(['Bangla', 'English', 'Bangladesh & Global Studies (BGS)', 'Religion & Moral Education', 'Economics', 'Political Science / Civics', 'History / Geography']), desc: 'Law, social sciences, History, Political Science' },
-    ].filter(x => x.score > 0));
+        ...(sscStream === 'Science' ? [{ name: 'Science', score: three(['Physics', 'Chemistry'], ['Higher Mathematics', 'Mathematics']), desc: 'Engineering, Medicine, Computer Science' }] : []),
+        { name: 'Business Studies', score: three(['Mathematics', 'English'], ['Accounting', 'Finance and Banking', 'Business Entrepreneurship', 'Economics', 'Higher Mathematics']), desc: 'Business, Accounting, Finance, Economics' },
+        { name: 'Humanities', score: three(['Bangla', 'English'], ['Civics and Citizenship', 'History of Bangladesh and World Civilization', 'Geography and Environment', 'Economics', 'Bangladesh and Global Studies']), desc: 'Law, social sciences, History, Political Science' },
+    ].filter(x => x.score > 0), sscStream);
     const HSC_REASONS = {
-        Science: 'Your Physics, Chemistry and Mathematics grades are your strongest. HSC Science leads to BUET, the medical colleges, Computer Science and research, and keeps most other degrees open.',
-        Commerce: 'Your Mathematics, English and business-subject grades suit HSC Commerce: Accounting, Finance and Business, and the IBA and other business programmes after HSC.',
-        Humanities: 'Your Bangla, English and social-studies grades are your strongest. HSC Humanities leads to Law, the social sciences, History and teaching.',
+        Science: 'Your Physics, Chemistry and Mathematics grades lead. HSC Science leads to BUET, the medical colleges, Computer Science and research, and keeps most other degrees open.',
+        'Business Studies': 'Your Mathematics, English and business-subject grades suit HSC Business Studies: Accounting, Finance and Business, and the IBA and other business programmes after HSC.',
+        Humanities: 'Your Bangla, English and social-studies grades lead. HSC Humanities leads to Law, the social sciences, History and teaching.',
     };
     const top = streams[0]?.name;
-    const note = top && top !== sscStream ? `You took ${sscStream} for SSC. Changing stream for HSC is allowed, though some colleges limit seats for students who switch.` : top ? `It's the stream you took for SSC, so the subjects carry straight on.` : '';
+    const note = sscStream !== 'Science'
+        ? `You took ${sscStream} for SSC, so you can choose Humanities or Business Studies for HSC; the Class XI admission policy keeps HSC Science for SSC Science students.`
+        : top && top !== sscStream ? 'You took Science for SSC, so you can choose any HSC group.' : top ? `It's the group you took for SSC, so the subjects carry straight on.` : '';
     if (streams.length) _renderStreamResult('ssc-stream-recommendation', 'ssc-stream-comparison', streams, HSC_REASONS, note);
 
-    // College eligibility
+    // Colleges: each one's own published minimum for this SSC group (2026-27 notices), from /api/bd/admissions.
+    _renderCollegeList(result, sscStream);
+}
+
+async function _renderCollegeList(result, group) {
     const elig = document.getElementById('ssc-eligibility-list');
-    const items = [
-        { icon: '', name: 'Dhaka College / Rajshahi College (Top Govt.)', note: 'Requires GPA 5.0 in SSC. Highly competitive — limited seats.', status: gpa >= 5.0 ? 'elig-yes' : 'elig-no', label: gpa >= 5.0 ? 'You meet the GPA' : 'Usually needs GPA 5.00' },
-        { icon: '', name: 'Notre Dame / Viqarunnisa / Govt. City College', note: 'Requires GPA 4.5–5.0. Apply early — very competitive intake.', status: gpa >= 4.5 ? 'elig-yes' : gpa >= 4.0 ? 'elig-maybe' : 'elig-no', label: gpa >= 4.5 ? 'Eligible' : gpa >= 4.0 ? 'Within reach' : 'Usually needs GPA 4.50' },
-        { icon: '', name: 'Government Colleges (District Level)', note: 'Generally requires GPA 3.5–4.5 depending on college and district.', status: gpa >= 3.5 ? 'elig-yes' : 'elig-maybe', label: gpa >= 3.5 ? 'Eligible' : 'Check local requirements' },
-        { name: 'Private Colleges (HSC)', note: 'Most private colleges accept GPA 2.0 and above. Various scholarship options available.', status: gpa >= 2.0 ? 'elig-yes' : 'elig-maybe', label: 'Open to most students' },
-    ];
-    elig.innerHTML = items.map(item =>
+    const gpa = result.gpa;
+    if (gpa == null) { elig.innerHTML = '<p class="bd-elig-note">Class XI admission needs an SSC pass, so no college minimum applies yet.</p>'; return; }
+    const data = await _bdAdmissions();
+    if (!data) { elig.innerHTML = '<p class="bd-elig-note">The college list couldn\'t load. Check your connection and try again.</p>'; return; }
+    const minFor = c => { const k = Object.keys(c.groups || {}).find(k => k.startsWith(group)); return k ? c.groups[k] : undefined; };
+    const items = data.colleges.map(c => {
+        const min = minFor(c);
+        const status = min == null ? 'elig-maybe' : gpa >= min ? 'elig-yes' : 'elig-no';
+        const label = c.verdict !== 'verified' ? 'Not confirmed for this year'
+            : min === undefined ? `No ${group} places` : min == null ? 'Sets its own minimum' : gpa >= min ? `You meet its ${min.toFixed(2)} minimum` : `Its minimum is ${min.toFixed(2)}`;
+        return { name: c.name, note: `${c.note} <a href="${_esc(c.source_url)}" target="_blank" rel="noopener noreferrer">${c.verdict === 'verified' ? `Its ${_esc(c.session || '')} notice` : 'Its page'}<span class="sr-only"> (opens in a new tab)</span></a>`, status, label };
+    });
+    elig.innerHTML = `<p class="bd-elig-note">${_esc(data.policy.how_selected_short)} <a href="${_esc(data.policy.source_url)}" target="_blank" rel="noopener noreferrer">The Class XI admission policy<span class="sr-only"> (opens in a new tab)</span></a></p>` + items.map(item =>
         `<div class="bd-eligibility-item">
             <div class="bd-elig-info">
                 <div class="bd-elig-name">${item.name}</div>
@@ -6143,12 +6271,7 @@ document.querySelectorAll('#uc-hsc-stream-pills .bd-stream-pill').forEach(btn =>
 
 function buildUcHSCTable() {
     const tbody = document.getElementById('uc-hsc-grade-body');
-    const subjects = [...HSC_SUBJECTS.compulsory, ...(HSC_SUBJECTS[hscStream] || [])];
-    tbody.innerHTML = subjects.map(s => `
-        <tr>
-            <td>${s}</td>
-            <td>${buildGradeSelect(s)}</td>
-        </tr>`).join('');
+    tbody.innerHTML = _bdTableHtml('H', HSC_SUBJECTS.compulsory, HSC_SUBJECTS[hscStream]);
     _hydrateBdTable('H');
     // The SSC GPA: from saved SSC grades, or the HSC Advisor's result this visit, so it isn't typed twice.
     _hydrateBdTable('S');
@@ -6164,98 +6287,98 @@ document.getElementById('uc-hsc-calculate-btn').addEventListener('click', () => 
         return;
     }
 
-    if (_gradesMissing('uc-hsc-grade-body', 'uc-hsc-calculate-btn')) return;
-    const rows = document.querySelectorAll('#uc-hsc-grade-body tr');
-    const grades = [];
-    const subjectGrades = [];
-    rows.forEach(row => {
-        const subj = row.cells[0].textContent.trim();
-        const grade = row.querySelector('select').value;
-        grades.push(grade);
-        subjectGrades.push({ subj, grade });
-    });
-
-    const hscGpa = calculateGPA(grades);
+    if (_bdTableProblem('uc-hsc-grade-body', 'uc-hsc-calculate-btn')) return;
+    const { rows, fourth } = _bdTableRows('uc-hsc-grade-body');
+    const result = _bdResult(rows, fourth);
     _saveBdTable('H');
-    renderHSCResults(sscGpa, hscGpa, subjectGrades);
+    renderHSCResults(sscGpa, result, rows.filter(r => r.grade !== '-'));
 });
 
-function renderHSCResults(sscGpa, hscGpa, subjectGrades) {
+async function renderHSCResults(sscGpa, result, subjectGrades) {
     document.getElementById('uc-hsc-results-panel').style.display = '';
-    const combined = +(sscGpa + hscGpa).toFixed(2);
-
-    document.getElementById('uc-hsc-gpa-value').textContent = hscGpa.toFixed(2);
+    const hscGpa = result.gpa;
+    const failed = hscGpa == null;
+    const combined = failed ? null : Math.min(10, +(sscGpa + hscGpa).toFixed(2));
+    document.getElementById('uc-hsc-gpa-value').textContent = failed ? 'Fail' : hscGpa.toFixed(2);
     document.getElementById('uc-hsc-ssc-display').textContent = sscGpa.toFixed(2);
-    document.getElementById('uc-hsc-combined-value').textContent = combined.toFixed(2);
-    document.getElementById('uc-hsc-combined-bar').style.width = ((combined / 10) * 100) + '%';
+    document.getElementById('uc-hsc-combined-value').textContent = failed ? '—' : combined.toFixed(2);
+    document.getElementById('uc-hsc-combined-bar').style.width = failed ? '0%' : ((combined / 10) * 100) + '%';
+    document.getElementById('uc-hsc-gpa-verdict').innerHTML = failed ? _bdFailHtml(result.failed, 'HSC')
+        : 'Universities set a minimum SSC and HSC GPA (with the 4th subject), often a combined one, and some set grade points in particular subjects. Each card below says what it asks for and where Arrow checked it.';
+    const out = document.getElementById('uc-hsc-uni-eligibility');
+    const noteEl = document.getElementById('uc-hsc-advisor-note');
+    _wizGo('#tab-uni-checker', 4);
+    if (failed) { out.innerHTML = ''; noteEl.textContent = 'University admission needs an HSC pass. Once you have one, come back and check again.'; return; }
 
-    const verdict = combined >= 10.0 ? 'Perfect combined GPA — eligible for every institution in Bangladesh and internationally competitive.' :
-                    combined >= 9.5  ? 'Exceptional result. BUET, medical colleges and top public universities well within reach.' :
-                    combined >= 9.0  ? 'Excellent combined GPA. Eligible for most public university admission tests.' :
-                    combined >= 8.0  ? 'Good combined GPA. Public universities and strong private options available.' :
-                    combined >= 7.0  ? 'Average combined GPA. Private universities and some public options accessible.' :
-                                       'Below average combined GPA. Scholarship opportunities at private universities; consider additional study.';
-    document.getElementById('uc-hsc-gpa-verdict').textContent = verdict;
-
-    // University eligibility
-    const gradeMap = {};
-    subjectGrades.forEach(({ subj, grade }) => { gradeMap[subj] = grade; });
-    const hasSubject = (req) => req.every(sub => Object.keys(gradeMap).some(k => k.toLowerCase().includes(sub.toLowerCase())));
-
-    // Grouped like the Cambridge results: what you meet, what's close, what asks for more. Each says why in plain words.
-    const groups = { meet: [], close: [], more: [] };
-    HSC_BD_UNIVERSITIES.forEach(uni => {
-        const streamOk = !uni.stream || hscStream === uni.stream;
-        const subjOk   = !uni.subjects.length || hasSubject(uni.subjects);
-        const gap      = +(uni.combined_min - combined).toFixed(2);
-        let group, line;
-        if (streamOk && subjOk && gap <= 0) { group = 'meet'; line = uni.eligible_label; }
-        else if (streamOk && subjOk && gap <= 0.5) { group = 'close'; line = `Usually needs ${uni.combined_min.toFixed(1)} combined, ${gap.toFixed(2)} above yours`; }
-        else if (!streamOk) { group = 'more'; line = `For ${uni.stream} students`; }
-        else if (!subjOk) { group = 'more'; line = `Asks for ${uni.subjects.join(', ')}`; }
-        else { group = 'more'; line = `Usually needs ${uni.combined_min.toFixed(1)} combined`; }
-        groups[group].push({ uni, line });
+    const data = await _bdAdmissions();
+    if (!data) { out.innerHTML = '<p class="uc-empty">The university list couldn\'t load. Check your connection and try again.</p>'; return; }
+    const pt = {};
+    subjectGrades.forEach(({ subj, grade }) => { pt[subj] = SSC_GRADE_POINTS[grade]; });
+    const f2 = x => Number(x).toFixed(2);
+    // What stands between the student and each university, in its own words; [] when nothing does.
+    const shortfalls = u => {
+        const why = [];
+        if (u.ssc_min != null && sscGpa < u.ssc_min) why.push(`SSC GPA ${f2(u.ssc_min)} (yours ${f2(sscGpa)})`);
+        if (u.hsc_min != null && hscGpa < u.hsc_min) why.push(`HSC GPA ${f2(u.hsc_min)} (yours ${f2(hscGpa)})`);
+        if (u.combined_min != null && combined < u.combined_min) why.push(`${f2(u.combined_min)} combined (yours ${f2(combined)})`);
+        (u.checks || []).forEach(c => {
+            if (c.each) c.each.forEach(n => {
+                if (pt[n] == null) why.push(`${n} at HSC (you don't take it)`);
+                else if (pt[n] < c.min) why.push(`${n} at grade point ${f2(c.min)} (yours ${f2(pt[n])})`);
+            });
+            if (c.total) {
+                const missing = c.total.filter(n => pt[n] == null);
+                const sum = c.total.reduce((a, n) => a + (pt[n] || 0), 0);
+                if (missing.length) why.push(`${missing.join(' and ')} at HSC (you don't take ${missing.length === 1 ? 'it' : 'them'})`);
+                else if (sum < c.min) why.push(`${f2(c.min)} grade points across ${c.total.join(', ')} (yours ${f2(sum)})`);
+            }
+        });
+        return why;
+    };
+    const groups = { meet: [], close: [], more: [], unconfirmed: [] };
+    data.universities.forEach(u => {
+        if (u.groups && !u.groups.includes(hscStream)) return;   // another group's entry for the same university
+        if (u.verdict !== 'verified') { groups.unconfirmed.push({ u, line: 'Not confirmed for this year' }); return; }
+        const why = shortfalls(u);
+        const gpaOnly = why.length && why.every(w => /GPA|combined/.test(w));
+        const gap = Math.max(0, (u.combined_min ?? 0) - combined, (u.hsc_min ?? 0) - hscGpa, (u.ssc_min ?? 0) - sscGpa);
+        if (!why.length) groups.meet.push({ u, line: 'You meet its minimum' });
+        else if (gpaOnly && gap <= 0.5) groups.close.push({ u, line: `Asks for ${why.join(' and ')}` });
+        else groups.more.push({ u, line: `Asks for ${why.join(' and ')}` });
     });
     const GROUPS = [
-        ['meet', 'You meet the GPA rule', 'You can apply; for public universities the admission test decides the place.'],
-        ['close', 'Within reach', 'A little above your combined GPA now. A stronger HSC result would open these.'],
-        ['more', 'Ask for more', 'A higher GPA, another stream or a subject you are not taking.'],
+        ['meet', 'You meet the minimum', 'You can apply. At public universities the admission test then decides the place.'],
+        ['close', 'Within reach', 'A GPA a little under their minimum.'],
+        ['more', 'Ask for more', 'A higher GPA, or grade points in subjects they name.'],
+        ['unconfirmed', 'Not confirmed', "Arrow couldn't confirm these from an official page this year. Check their own admission notice."],
     ];
-    document.getElementById('uc-hsc-uni-eligibility').innerHTML = GROUPS.filter(([k]) => groups[k].length).map(([k, title, sub]) => `
+    out.innerHTML = GROUPS.filter(([k]) => groups[k].length).map(([k, title, sub]) => `
         <section class="uc-tier">
             <h5 class="uc-tier__head">${title} <span class="uc-tier__count">${groups[k].length}</span></h5>
             <p class="uc-tier__sub">${sub}</p>
-            <ul class="uc-unis">${groups[k].map(({ uni, line }) => `
+            <ul class="uc-unis">${groups[k].map(({ u, line }) => `
                 <li class="uc-uni">
-                    <div class="uc-uni__top"><span class="uc-uni__name uc-uni__name--plain">${uni.name}</span><span class="qs-rank-mini">${uni.badge}</span></div>
-                    <p class="uc-uni__fit">${line}</p>
-                    <details class="uc-uni__why"><summary>Why</summary><p>${uni.note}</p></details>
+                    <div class="uc-uni__top"><span class="uc-uni__name uc-uni__name--plain">${_esc(u.name)}</span><span class="qs-rank-mini">${_esc(u.badge)}</span></div>
+                    ${u.unit ? `<p class="uc-uni__meta">${_esc(u.unit)}</p>` : ''}
+                    <p class="uc-uni__fit">${_esc(line)}</p>
+                    <details class="uc-uni__why"><summary>Why</summary><p>${_esc(u.note)}</p>${u.test ? `<p>${_esc(u.test)}</p>` : ''}
+                        ${u.source_url ? `<p><a href="${_esc(u.source_url)}" target="_blank" rel="noopener noreferrer">${u.verdict === 'verified' ? `Its ${_esc(u.session || '')} admission notice` : 'Its admission page'}<span class="sr-only"> (opens in a new tab)</span></a></p>` : ''}</details>
                 </li>`).join('')}
             </ul>
         </section>`).join('');
-
-    // Advisor note
-    const noteEl = document.getElementById('uc-hsc-advisor-note');
-    const publicUnis = HSC_BD_UNIVERSITIES.filter(u => {
-        const streamOk = !u.stream || hscStream === u.stream;
-        const subjOk   = !u.subjects.length || hasSubject(u.subjects);
-        return streamOk && subjOk && combined >= u.combined_min && u.tier !== 'private';
-    });
-    if (publicUnis.length > 0) {
-        noteEl.textContent = `With a combined GPA of ${combined.toFixed(2)} you can sit ${publicUnis.length === 1 ? 'the admission test of 1 public university' : `the admission tests of ${publicUnis.length} public universities`} above. The test decides the place, so prepare for the written exam. Universities abroad accept HSC, and most also ask for IELTS or TOEFL.`;
-    } else {
-        noteEl.textContent = `With a combined GPA of ${combined.toFixed(2)}, the private universities above are open to you, and many give merit scholarships. A stronger HSC result would add public universities.`;
-    }
-
-    _wizGo('#tab-uni-checker', 4);
+    const publicMeet = groups.meet.filter(({ u }) => u.badge !== 'Private University').length;
+    noteEl.textContent = publicMeet
+        ? `You meet the minimum of ${publicMeet} public ${publicMeet === 1 ? 'university or unit' : 'universities or units'} above; their admission tests decide the places, so prepare for the written exam. Universities abroad accept HSC, and most also ask for IELTS or TOEFL.`
+        : groups.meet.length ? 'The private universities above are open to you, and many give merit scholarships.' : 'None of these minimums is met yet. A stronger HSC result, or a private university with a lower minimum, would open more.';
     lucide.createIcons();
 }
 
 // ── New SSC Advisor (JSC / 8th grade → SSC stream) ───────────
+// Class 8 subjects as NCTB lists them (2026); JSC/JDC exams no longer run.
 const JSC_SUBJECTS = [
-    'Bangla', 'English', 'Mathematics', 'Science',
-    'Information & Communication Technology', 'Bangladesh & Global Studies',
-    'Religious Studies', 'Arts & Crafts / Physical Education',
+    'Bangla', 'English', 'Mathematics', 'Science', 'Bangladesh and Global Studies',
+    'Information and Communication Technology', 'Religion', 'Work and Life Oriented Education',
+    'Agriculture Studies or Home Science', 'Arts and Crafts', 'Physical Education and Health',
 ];
 
 // Stream pills pick one of several: say which one is on to screen readers as well as by colour.
@@ -6274,11 +6397,7 @@ _wireBdSheetUpload('hsc', 'ssc-grade-body');
 function buildJSCTable() {
     const tbody = document.getElementById('jsc-grade-body');
     if (!tbody) return;
-    tbody.innerHTML = JSC_SUBJECTS.map(s => `
-        <tr>
-            <td>${s}</td>
-            <td>${buildGradeSelect(s)}</td>
-        </tr>`).join('');
+    tbody.innerHTML = _bdTableHtml('J', JSC_SUBJECTS, null, false);
     _hydrateBdTable('J');
 }
 
@@ -6286,31 +6405,20 @@ document.getElementById('jsc-calculate-btn').addEventListener('click', () => {
     const rows = document.querySelectorAll('#jsc-grade-body tr');
     if (!rows.length) { showFieldError('jsc-calculate-btn', 'Load the grade table first.'); return; }
     if (_gradesMissing('jsc-grade-body', 'jsc-calculate-btn')) return;
-    const grades = [];
-    const subjectGrades = [];
-    rows.forEach(row => {
-        const subj = row.cells[0].textContent.trim();
-        const grade = row.querySelector('select').value;
-        grades.push(grade);
-        subjectGrades.push({ subj, grade });
-    });
-    const gpa = calculateGPA(grades);
+    const { rows: subjectGrades } = _bdTableRows('jsc-grade-body');
+    const result = _bdResult(subjectGrades, null);
     _saveBdTable('J');
-    renderJSCResults(gpa, subjectGrades);
+    renderJSCResults(result, subjectGrades);
 });
 
-function renderJSCResults(gpa, subjectGrades) {
+function renderJSCResults(result, subjectGrades) {
+    const gpa = result.gpa;
     document.getElementById('jsc-results-panel').style.display = '';
-    document.getElementById('jsc-gpa-value').textContent = gpa.toFixed(2);
-    document.getElementById('jsc-gpa-bar').style.width = ((gpa / 5) * 100) + '%';
-
-    const verdict = gpa >= 5.0 ? 'Golden GPA — all SSC streams are well within reach.' :
-                    gpa >= 4.5 ? 'Excellent result. Science stream is a strong option.' :
-                    gpa >= 4.0 ? 'Very good result. Good options across all streams.' :
-                    gpa >= 3.5 ? 'Good result. Commerce or Humanities will suit you well.' :
-                    gpa >= 3.0 ? 'Average result. Consider your interests carefully.' :
-                                 'Below average. Humanities is the most accessible path.';
-    document.getElementById('jsc-gpa-verdict').textContent = verdict;
+    document.getElementById('jsc-gpa-value').textContent = gpa == null ? 'Fail' : gpa.toFixed(2);
+    document.getElementById('jsc-gpa-bar').style.width = gpa == null ? '0%' : ((gpa / 5) * 100) + '%';
+    document.getElementById('jsc-gpa-verdict').textContent = gpa == null
+        ? `An F in ${result.failed.join(' and ')}: Arrow doesn't work out a GPA with a failed subject. The group suggestion below still uses your other grades.`
+        : 'Worked out the way the boards do it (A+ 5, A 4, A- 3.5, B 3, C 2, D 1). The group suggestion below looks at the subjects each SSC group builds on.';
 
     const gmap = {};
     subjectGrades.forEach(({ subj, grade }) => { gmap[subj] = SSC_GRADE_POINTS[grade] || 0; });
@@ -6318,8 +6426,8 @@ function renderJSCResults(gpa, subjectGrades) {
     const sciPt   = gmap['Science'] || 0;
     const engPt   = gmap['English'] || 0;
     const banglaPt = gmap['Bangla'] || 0;
-    const studiesPt = gmap['Bangladesh & Global Studies'] || 0;
-    const relPt   = gmap['Religious Studies'] || 0;
+    const studiesPt = gmap['Bangladesh and Global Studies'] || 0;
+    const relPt   = gmap['Religion'] || 0;
 
     const sciTotal = (mathPt + sciPt + engPt) / 3;
     const comTotal = (mathPt + engPt + studiesPt) / 3;
@@ -6328,13 +6436,13 @@ function renderJSCResults(gpa, subjectGrades) {
     // One ranking decides both the recommendation and the comparison below it, so they can't disagree. Each stream
     // is scored on the subjects it leans on most; a tie goes to the stream that keeps more doors open.
     const STREAM_TEXT = {
-        Science: 'Your Mathematics and Science grades are your strongest. Science leads to Engineering, Medicine, Computer Science and research, and keeps Commerce and Humanities degrees open later.',
-        Commerce: 'Your Mathematics, English and Global Studies grades suit Commerce: Accounting, Finance, Business and Economics, and the IBA and other top business programmes after HSC.',
+        Science: 'Your Mathematics and Science grades are your strongest. SSC Science leads to Engineering, Medicine, Computer Science and research, and is the only SSC group that can go on to HSC Science.',
+        'Business Studies': 'Your Mathematics, English and Global Studies grades suit Business Studies: Accounting, Finance, Business and Economics, and the IBA and other business programmes after HSC.',
         Humanities: 'Your Bangla, Global Studies and Religious Studies grades are your strongest. Humanities leads to Law, Political Science, History, the social sciences and teaching.',
     };
     const streams = [
         { name: 'Science',     score: sciTotal, desc: 'Engineering, Medicine, Computer Science, research' },
-        { name: 'Commerce',    score: comTotal, desc: 'Business, Accounting, Finance, Economics' },
+        { name: 'Business Studies', score: comTotal, desc: 'Business, Accounting, Finance, Economics' },
         { name: 'Humanities',  score: humTotal, desc: 'Law, social sciences, History, Political Science' },
     ];
     _rankStreams(streams);
@@ -8680,7 +8788,7 @@ function findPastPaper() {
 async function _ppShowPaper({ code, yy, session, component }) {
     if (!code) return;
     const { paper, variant } = _ppComponent(component);
-    const name = _ppSubject(code)?.name || `Subject ${code}`;
+    const name = _ppSubject(code)?.name || (/^0\d{3}$/.test(code) ? `Cambridge IGCSE ${code}` : `Subject ${code}`);
     const prefix = `${code}_${session}${yy}`;
     // Per-paper docs: "_22", then "_2", then "_02" — older papers and many language/humanities
     // subjects never had variants, and some are zero-padded.

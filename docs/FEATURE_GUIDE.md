@@ -185,11 +185,15 @@ For students on Bangladesh's national curriculum moving from SSC to HSC.
 
 Three steps, shown in the bar at the top (click a finished step to go back to it):
 
-1. **Your stream:** **Science, Commerce, Humanities** or **General**.
-2. **Your SSC grades:** choose your grade for each subject, or upload a photo or PDF of your SSC result sheet to fill
-   them in (signed in). Arrow says how many subjects it filled; choose the rest yourself. If any are still empty,
-   **Check my HSC options** says how many and marks them in the table.
-3. **Your HSC options:** your SSC GPA, a recommended HSC stream and which colleges you're eligible for. **Check
+1. **Your group:** **Science, Business Studies** or **Humanities**.
+2. **Your SSC grades:** choose your grade for each subject (subjects you didn't take: *Didn't take*), mark your
+   **4th subject** in the last column (or *No 4th subject*), or upload a photo or PDF of your SSC result sheet to fill
+   them in (signed in). If any are still empty, **Check my HSC options** says how many and marks them in the table.
+3. **Your HSC options:** your SSC GPA, worked out the way the boards do it (an F in any subject is a fail with no
+   GPA; the 4th subject adds only its points above 2), the HSC group that suits you (Humanities and Business Studies
+   students choose between those two: the Class XI policy keeps HSC Science for SSC Science students), and each
+   listed college's own published minimum for your group, linked to its 2026-27 admission notice. A fail says so
+   and what to do next. **Check
    universities with this GPA** opens University Checker's HSC mode with your SSC GPA filled in; **Change my
    grades** goes back a step.
 
@@ -348,10 +352,13 @@ Four steps, shown in the bar at the top (click a finished step to go back to it)
 
 1. **Your exams:** **Cambridge A Levels** or **Bangladesh HSC**. *Back* on the next step, or *Check other exams* at
    the end, returns here.
-2. **Cambridge:** your A Level subjects and grades. **HSC:** your SSC GPA (out of 5.00) and your HSC stream.
+2. **Cambridge:** your A Level subjects and grades. **HSC:** your SSC GPA (out of 5.00) and your HSC group.
 3. **Cambridge:** a **career interest** (Engineering, Medicine, Computer Science, Business, Law or
    General/Undecided) and a **target country** (the United Kingdom to start with); you can also name one
-   university. **HSC:** your HSC grades.
+   university (the country list shows only countries with checked entries for that subject area). **HSC:** your HSC
+   grades and your 4th subject. Each university or unit's own minimum (SSC, HSC and combined GPA, and grade points in
+   the subjects it names, such as BUET's 5.00 in Higher Mathematics, Physics and Chemistry) is checked, linked to its
+   admission notice; ones Arrow couldn't confirm this year are listed as *Not confirmed*.
 4. **Your universities:** press **Check universities** to see them, grouped as *Safety* (above every published requirement, with no admissions test or selection of its own), *Match*,
    *Below their
    grades*, *Missing a subject* and *No set subjects* (universities that don't name A Level subjects: they look at

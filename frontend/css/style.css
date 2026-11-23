@@ -5678,7 +5678,7 @@ html[data-theme="dark"] .schol-autofill-note { color: var(--text-primary); }
 }
 /* Scripted: a short example fills the results panel until there's a result, and Mark stays in reach */
 #diagnostic-placeholder { min-height: 0; padding: 28px 8px 8px; }
-.diag-example { width: 100%; margin-top: 20px; text-align: left; opacity: .85; }
+.diag-example { width: 100%; margin-top: 20px; text-align: left; }
 .diag-example__label { font-size: 0.8125rem; color: var(--text-muted); margin: 0 0 8px; }
 /* The optional mark-scheme box is compact, so the Mark button sits on the first screen at 1440x900 */
 #diag-mark-scheme-dropzone { min-height: 0; padding: 14px 16px; flex-direction: row; gap: 10px; justify-content: center; }
@@ -5761,6 +5761,17 @@ html[data-theme="dark"] .schol-autofill-note { color: var(--text-primary); }
 .slider-card .slider-value { font-size: 0.875rem; font-weight: 500; color: var(--accent-strong); text-align: right; }
 /* Headings that take focus when a step or page changes don't show a ring: they aren't controls */
 h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus, h3[tabindex="-1"]:focus, h4[tabindex="-1"]:focus { outline: none; }
+/* Overview: a result's word is a headline, not a shout */
+.home-result__value { font-size: 1.375rem; }
+/* Phones: small buttons and admin actions are still full-size targets */
+@media (max-width: 768px) { .btn-small, .admin-act-btn, .step-indicator, .remove-row-btn { min-height: 44px; } }
+/* Bangladesh grade tables: the 4th-subject column, and a fail said plainly (ink, not red) */
+.bd-fourth { text-align: center; width: 1%; white-space: nowrap; }
+.bd-fourth input { width: 18px; height: 18px; accent-color: var(--accent-primary); }
+.bd-fourth-none td { color: var(--text-secondary); font-size: 0.875rem; }
+.bd-fail__head { margin: 0 0 6px; font-weight: 500; color: var(--text-primary); }
+.bd-fail__next { margin: 0; color: var(--text-secondary); }
+.bd-elig-note { color: var(--text-secondary); font-size: 0.875rem; margin: 0 0 12px; }
 /* Help: each tool's name is a full-size target */
 .help-tool__name { min-height: 44px; display: inline-flex; align-items: center; }
 /* Phones: room below the last row so the chat button never sits on a control */

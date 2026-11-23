@@ -298,8 +298,8 @@ How it works:
 Things to know about the allowance:
 - **Counts are in memory.** Every deploy or restart gives everyone a fresh allowance. Making them strict would
   mean storing them in Postgres or Redis.
-- **Failed calls still count.** A use is counted when the request is accepted, before the AI runs. A blank page
-  or an AI error still uses one.
+- **Failed calls don't count.** A use is counted when the request is accepted and given back if the call fails
+  (an AI error, a blank page, bad input).
 - **Some features use more than one at a time:**
   - Scripted counts each page of a multi-page upload.
   - Finishing a Topical Training deck quietly submits answers to `/api/mocktests/submit`, which uses one
