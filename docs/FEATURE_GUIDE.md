@@ -81,7 +81,8 @@ light so they print well.
 
 **Accounts.** Signing in and creating an account have their own pages, `/sign-in` and `/create-account`. **Back**
 (or the browser's Back button) returns you to the page you were on, and signing in takes you back there too.
-- **Creating an account** takes a name, email and password, and signs you straight in.
+- **Creating an account** takes a name, email and password, then emails a 6-digit code to confirm the address.
+  Enter it to create the account and sign in; *Send again* sends a new one.
 - **Signing in** is protected by two-factor authentication. After your email and password, Arrow emails a
   6-digit code that is valid for 10 minutes. Enter it to finish signing in; *Resend code* sends a new one.
 - **Forgot password** emails a reset code (valid for 15 minutes) that lets you choose a new password.
@@ -152,7 +153,7 @@ Builds and checks an O Level subject combination in four steps, with the results
    Cambridge syllabus page.
 5. **Your results** (below). **Plan your A Levels** takes you on to the A Level Advisor.
 
-**You get:** a one-sentence answer that starts with your chosen career: whether these subjects keep it open, and what it needs if not (then the fit says *Closes your chosen path*, never a fit), how well the subjects fit you in a word (*Strong*, *Reasonable* or *Weaker
+**You get:** a one-sentence answer that starts with your chosen career: whether these subjects keep it open, and what it needs if not (then the fit says *Misses what your path needs*, never a fit), how well the subjects fit you in a word (*Strong*, *Reasonable* or *Weaker
 fit*; **Why** shows Arrow's score out of 100), their **workload** in a word (Light to Heavy; **Why** shows the
 estimate out of 10), subjects you may also need, the A
 Levels they lead to (where most schools ask for an O Level first, it says so: Cambridge itself sets no O Level
@@ -474,6 +475,7 @@ Arrow sends email in exactly three situations:
 
 | When | What |
 |---|---|
+| Creating an account | A 6-digit code to confirm your email (valid for 10 minutes); the account is made when you enter it |
 | Every sign-in | A 6-digit verification code (valid for 10 minutes) |
 | *Forgot password* | A 6-digit reset code (valid for 15 minutes), sent only if the email has an account |
 | A scholarship reminder is due | A heads-up when a scholarship you're tracking closes in 14 days or less |

@@ -37,7 +37,8 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
   Run both before every push.
 - **Backend:** test with `fastapi.testclient.TestClient(app)`. Create users with
   `User(name=..., email=..., password_hash=hash_password(...))` and tokens with `create_token(user.id)`
-  (`app.services.auth_service`).
+  (`app.services.auth_service`). An admin test user also needs `email_verified=True`: admin rights need an
+  address proved by an emailed code (`_is_admin` in `main.py`), and emails are stored lower-case.
 - **Frontend:** Playwright isn't installed and pip has failed with SSL errors here. Drive headless Edge
   (`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe --headless=new --remote-debugging-port=N`)
   over the DevTools protocol using the `websockets` package that's already in the venv. Headless Edge can't render
@@ -245,7 +246,9 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
   (Light, Moderate, Demanding, Heavy) word them calmly. The API still returns Low/Medium/High/Critical.
 - **One name per tool:** `TAB_NAMES` / `TAB_SUBTITLES` in `app.js` feed the page header, browser title and profile
   log. Rename a tool there and in the sidebar.
-- **Email** is sent in only three cases: the sign-in 2FA code, the password-reset code, and scholarship deadline
+- **Email** is sent in only four cases: the sign-up code (owner-approved, Nov 2026: an account is created, and a
+  token issued, only once the code is entered, so nobody can claim an address they can't read), the sign-in 2FA code,
+  the password-reset code, and scholarship deadline
   reminders (a daily check, 14 days before the deadline). Don't add others without asking.
 
 ## Deployment (Railway)

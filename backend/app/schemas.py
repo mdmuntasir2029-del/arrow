@@ -445,9 +445,15 @@ class MockCategoryRenameResult(BaseModel):
     updated: int
 
 # ── Auth ──────────────────────────────────────────────────────────────────────
+# Emails are stored and compared lower-case, so ZED@x.com and zed@x.com are one account.
+def _lower_email(v):
+    return v.strip().lower() if isinstance(v, str) else v
+
+
 class RegisterRequest(BaseModel):
     name: str = Field(..., min_length=2, max_length=120)
     email: EmailStr
+    _email = field_validator("email", mode="before")(_lower_email)
     password: str = Field(..., min_length=8, max_length=128)
     country: str = ""
     city: str = ""
@@ -466,6 +472,7 @@ class UpdateProfileRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str
+    _email = field_validator("email", mode="before")(_lower_email)
 
 class LoginOtpRequiredResponse(BaseModel):
     otp_required: bool = True
@@ -474,6 +481,7 @@ class LoginOtpRequiredResponse(BaseModel):
 class LoginVerifyRequest(BaseModel):
     email: EmailStr
     code: str = Field(..., min_length=6, max_length=6)
+    _email = field_validator("email", mode="before")(_lower_email)
 
 class AuthResponse(BaseModel):
     token: str
@@ -483,10 +491,12 @@ class AuthResponse(BaseModel):
 
 class ForgotPasswordRequest(BaseModel):
     email: EmailStr
+    _email = field_validator("email", mode="before")(_lower_email)
 
 class ResetPasswordRequest(BaseModel):
     email: EmailStr
     code: str = Field(..., min_length=6, max_length=6)
+    _email = field_validator("email", mode="before")(_lower_email)
     new_password: str = Field(..., min_length=8, max_length=128)
 
     _check_password = field_validator("new_password")(_validate_password_strength)

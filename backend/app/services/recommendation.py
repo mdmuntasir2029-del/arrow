@@ -35,7 +35,8 @@ _BRIDGES = {
 
 # ── University requirements database ─────────────────────────────────────────
 # Requirements keyed by (career_track, destination_country).
-# al_req: list of (code, min_grade) pairs needed at A Level.
+# al_req: list of (code, min_grade) pairs needed at A Level. A code can name alternatives, "9700|9702|9709": any one
+# of them at that grade meets it (a course asking for "Biology, Physics or Mathematics").
 # ol_req: list of (name_fragment, min_grade) pairs matched against history.
 # University entry data lives in its own module, checked against each university's admissions page.
 from app.services.university_data import UNIVERSITY_DB  # noqa: E402
@@ -54,6 +55,12 @@ def _grade_strength(history: Dict[str, str]) -> tuple:
     return strong, weak
 
 
+def _best_of(code: str, grades: Dict[str, str]) -> Optional[str]:
+    """The student's best grade among a requirement's alternatives ("9702|9701"), or None if they take none."""
+    taken = [grades[c] for c in str(code).split("|") if c in grades]
+    return max(taken, key=lambda g: GRADE_RANK.get(g.upper(), 0)) if taken else None
+
+
 def _compute_likelihood_fallback(uni: Dict, al_grade_map: Dict[str, str]) -> tuple:
     """
     Deterministic 4-tier UCAS-based eligibility classifier, used only if the
@@ -69,7 +76,7 @@ def _compute_likelihood_fallback(uni: Dict, al_grade_map: Dict[str, str]) -> tup
     met:          List[str] = []
 
     for code, min_grade in al_req:
-        actual = al_grade_map.get(code)
+        actual = _best_of(code, al_grade_map)
         if actual is None:
             hard_missing.append(f"A Level {code} not taken (minimum required: {min_grade})")
         elif GRADE_RANK.get(actual.upper(), 0) < GRADE_RANK.get(min_grade.upper(), 0):
@@ -91,7 +98,7 @@ def _compute_likelihood_fallback(uni: Dict, al_grade_map: Dict[str, str]) -> tup
     # All requirements satisfied — classify by comfort margin
     if al_req:
         avg_surplus = sum(
-            GRADE_RANK.get(al_grade_map.get(c, "U").upper(), 0) - GRADE_RANK.get(mg.upper(), 0)
+            GRADE_RANK.get((_best_of(c, al_grade_map) or "U").upper(), 0) - GRADE_RANK.get(mg.upper(), 0)
             for c, mg in al_req
         ) / len(al_req)
         tier = ("Safety", 3) if avg_surplus >= 1.5 else ("Match", 2)
@@ -193,27 +200,27 @@ def _plain_requirement(text: str, code_to_name: Dict[str, str]) -> str:
     student reads at a glance ("Mathematics at A; you have C, two grades under"),
     and swap any other bare subject code for the subject's name."""
     s = (text or "").strip()
-    name = lambda c: code_to_name.get(c, c)
+    name = lambda c: " or ".join(code_to_name.get(x, x) for x in str(c).split("|"))
 
-    m = re.match(r"^(\d{4}):\s*you achieved\s*([A-Z]\*?),\s*minimum is\s*([A-Z]\*?)\.?$", s, re.I)
+    m = re.match(r"^([\d|]+):\s*you achieved\s*([A-Z]\*?),\s*minimum is\s*([A-Z]\*?)\.?$", s, re.I)
     if m:
         code, have, need = m.group(1), m.group(2).upper(), m.group(3).upper()
         gap = GRADE_RANK.get(need, 0) - GRADE_RANK.get(have, 0)
         under = f", {_GRADE_WORDS.get(gap, f'{gap} grades')} under" if gap > 0 else ""
         return f"{name(code)} at {need}; you have {have}{under}"
 
-    m = re.match(r"^A Level (\d{4}) not taken \(minimum required:\s*([A-Z]\*?)\)\.?$", s, re.I)
+    m = re.match(r"^A Level ([\d|]+) not taken \(minimum required:\s*([A-Z]\*?)\)\.?$", s, re.I)
     if m:
         return f"{name(m.group(1))} at {m.group(2).upper()} (you don't take it)"
 
-    m = re.match(r"^(\d{4}):\s*([A-Z]\*?)\s*✓\s*(?:\((.*)\))?$", s)
+    m = re.match(r"^([\d|]+):\s*([A-Z]\*?)\s*✓\s*(?:\((.*)\))?$", s)
     if m:
         detail = (m.group(3) or "").replace("exactly meets minimum", "exactly their minimum")
         detail = re.sub(r"\+(\d+) grade bands? above minimum",
                         lambda g: f"{_GRADE_WORDS.get(int(g.group(1)), g.group(1) + ' grades')} above their minimum", detail)
         return f"{name(m.group(1))} at {m.group(2)}" + (f", {detail}" if detail else "")
 
-    return re.sub(r"\b(\d{4})\b", lambda g: name(g.group(1)), s)
+    return re.sub(r"\b(\d{4}(?:\|\d{4})*)\b", lambda g: name(g.group(1)), s)
 
 
 def _offer_check(offer: Optional[str], grades: Dict[str, str]):
@@ -252,7 +259,7 @@ def build_university_guide(request: RecommendationRequest, db: Session) -> Unive
     # subject a candidate university asks for, so no bare code reaches the page)
     codes = list(al_grade_map.keys())
     for _entry in db.query(UniversityEntry).filter_by(career_track=career).all():
-        codes.extend(str(r[0]) for r in _json.loads(_entry.al_req_json or "[]"))
+        codes.extend(c for r in _json.loads(_entry.al_req_json or "[]") for c in str(r[0]).split("|"))
     subj_rows = db.query(SubjectModel).filter(SubjectModel.code.in_(codes)).all()
     code_to_name = {s.code: s.name for s in subj_rows}
 
@@ -294,7 +301,9 @@ def build_university_guide(request: RecommendationRequest, db: Session) -> Unive
     }
     llama_likelihoods: Dict[str, dict] = {}
     # Only courses with named subject requirements are judged; the others get their own group below.
-    subject_entries = [e for e in entries if (getattr(e, "admission", None) or "subjects") == "subjects"]
+    # Courses with "any of" requirements are judged by the rules alone (the model can't be relied on to read them).
+    subject_entries = [e for e in entries if (getattr(e, "admission", None) or "subjects") == "subjects"
+                       and not any("|" in str(c) for c, _ in entry_al_req[e.name])]
     if subject_entries:
         try:
             llama_likelihoods = _llama_university_likelihoods(
@@ -362,7 +371,8 @@ def build_university_guide(request: RecommendationRequest, db: Session) -> Unive
             tier_label, tier_level = "Match", 2
         # What the course names, subject by subject, straight from the data (the met/missing lines are worded
         # by the model and carry the student's grade, not the minimum).
-        asks = [{"subject": code_to_name.get(c, c), "min": g, "have": al_grade_map.get(c)} for c, g in al_req]
+        asks = [{"subject": " or ".join(code_to_name.get(x, x) for x in str(c).split("|")), "min": g,
+                 "have": _best_of(c, al_grade_map)} for c, g in al_req]
 
         raw_missing_by_uni[entry.name] = list(missing)
 
@@ -903,7 +913,13 @@ def get_recommendations_workflow(request: RecommendationRequest, db: Session, us
             else f"your {request.career_track} plan")
     # Fit and workload in words: the numbers are Arrow's estimates, shown only behind "Why".
     how = "strongly" if compat >= 75 else "reasonably well" if compat >= 50 else "less well"
-    explanation = f"The {request.level} Level subjects you chose ({', '.join(names)}) fit {plan} {how}. "
+    if paths.career_status == "Blocked":
+        # Say the same as the page's first line: these subjects leave out what the chosen career asks for.
+        explanation = (f"The {request.level} Level subjects you chose ({', '.join(names)}) leave out what "
+                       f"{request.career_track} asks for: {' and '.join(paths.career_missing)}. Adding "
+                       f"{'it' if len(paths.career_missing) == 1 else 'them'} keeps that path open. ")
+    else:
+        explanation = f"The {request.level} Level subjects you chose ({', '.join(names)}) fit {plan} {how}. "
     if level_str in ("High", "Critical"):
         explanation += 'The workload is on the heavy side, so a steady revision plan will help.'
     else:

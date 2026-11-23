@@ -2082,6 +2082,7 @@ async function loadAcademicProfileFromServer() {
     hydrateHistoryTable('history-grades-body', 'M');
     hydrateHistoryTable('al-history-grades-body', 'O');
     _prefillScholarshipsFromProfile();
+    _scholarshipCountries();
     _renderOverviewGpa();
 }
 
@@ -2909,7 +2910,7 @@ function _fitWords(score, hasNotes) {
 const _fitWord = score => score >= 75 ? 'Strong fit' : score >= 50 ? 'Reasonable fit' : 'Weaker fit';
 // The career comes first: subjects that close the chosen career are never called a fit for it.
 const _blocksCareer = r => r?.pathways_map?.career_status === 'Blocked';
-const _fitWordFor = r => _blocksCareer(r) ? 'Closes your chosen path' : _fitWord(r?.compatibility_score ?? 0);
+const _fitWordFor = r => _blocksCareer(r) ? 'Misses what your path needs' : _fitWord(r?.compatibility_score ?? 0);
 function _showFitWord(valueId, score, result) {
     const el = document.getElementById(valueId);
     if (!el) return;
@@ -2939,7 +2940,7 @@ function _advisorVerdict(result, career) {
     const missing = result.pathways_map?.career_missing || [];
     const named = career && !/^general/i.test(career);
     let s = _blocksCareer(result)
-        ? `These subjects close ${named ? career : 'the path you chose'}: it needs ${missing.length ? list(missing) : 'subjects you haven\'t picked'}. `
+        ? `These subjects leave out what ${named ? career : 'the path you chose'} asks for: ${missing.length ? list(missing) : 'subjects you haven\'t picked'}. Adding ${missing.length > 1 ? 'them' : 'it'} keeps it open. `
         : named ? `These subjects keep ${career} open. ` : '';
     s += open.length ? `They keep ${list(open.slice(0, 3))} open.` : 'They open few of the usual routes.';
     if (closed.length) {
@@ -4156,7 +4157,7 @@ document.getElementById('notes-quiz-block').addEventListener('click', async e =>
         } else {
             checkBtn.disabled = false;
             checkBtn.innerHTML = originalHtml;
-            showNoticeModal("Arrow couldn't check your answer. Try again in a minute.", "Couldn't check that");
+            if (!_apiFailureShown) showNoticeModal("Arrow couldn't check your answer. Try again in a minute.", "Couldn't check that");
         }
         lucide.createIcons();
         return;
@@ -5059,7 +5060,7 @@ function renderUcResults(guide) {
             const ucasStudent = uni.ucas_student ?? 0, ucasRequired = uni.ucas_required ?? 0;
             const diff = ucasStudent - ucasRequired;
             const ucasLine = ucasRequired > 0
-                ? `<p>UCAS points (A* 56, A 48, B 40, C 32): yours ${ucasStudent}, their minimum ${ucasRequired} (${diff >= 0 ? `${diff} above` : `${-diff} below`}).</p>` : '';
+                ? `<p>UCAS points (A* 56, A 48, B 40, C 32): yours ${ucasStudent}; the subject grades they name add up to ${ucasRequired} (${diff >= 0 ? `${diff} above` : `${-diff} below`}).</p>` : '';
             const url = uni.website_url || 'https://www.google.com/search?q=' + encodeURIComponent(uni.name + ' university official website');
             html.push(`<li class="uc-uni">
                 <div class="uc-uni__top">
@@ -5148,6 +5149,21 @@ function _tierFromSavedGrades() {
         return { tier, phrase: `saved ${label} grades (GPA ${gpa.toFixed(2)})` };
     }
     return null;
+}
+
+// Scholarship Finder's country list: "Any" and the countries Arrow has scholarships for (from /api/scholarships).
+async function _scholarshipCountries() {
+    const sel = document.getElementById('schol-destination');
+    const auth = authLoad();
+    if (!sel || !auth?.token) return;
+    try {
+        const res = await fetch(`${API_BASE}/api/scholarships`, { headers: { Authorization: `Bearer ${auth.token}` } });
+        if (!res.ok) return;
+        const names = new Set((await res.json()).map(s => s.country));
+        const NAME = { UK: 'United Kingdom', US: 'United States', UAE: 'United Arab Emirates' };
+        [...sel.options].forEach(o => { if (o.value !== 'Any') o.hidden = o.disabled = !names.has(NAME[o.value] || o.value); });
+        if (sel.selectedOptions[0]?.disabled) sel.value = 'Any';
+    } catch (e) {}
 }
 
 function _prefillScholarshipsFromProfile() {
@@ -5269,7 +5285,7 @@ document.getElementById('find-scholarships-btn').addEventListener('click', async
     btn.innerHTML = originalHtml;
     lucide.createIcons();
 
-    if (!result) { showNoticeModal("Arrow couldn't match scholarships this time. Try again in a minute.", "Couldn't find matches"); return; }
+    if (!result) { if (!_apiFailureShown) showNoticeModal("Arrow couldn't match scholarships this time. Try again in a minute.", "Couldn't find matches"); return; }
 
     _overviewCache = null;
     renderScholarshipMatches(result);
@@ -5495,7 +5511,7 @@ document.getElementById('mock-start-btn').addEventListener('click', async () => 
     btn.innerHTML = originalHtml;
     lucide.createIcons();
 
-    if (!result) { showNoticeModal("Arrow couldn't start the mock test. Try again in a minute.", "Couldn't start the test"); return; }
+    if (!result) { if (!_apiFailureShown) showNoticeModal("Arrow couldn't start the mock test. Try again in a minute.", "Couldn't start the test"); return; }
     _beginTestSession(result, 'mock', 'Mock paper');
 });
 
@@ -5606,7 +5622,7 @@ function _resetTopicalFlashcardPanel() {
 async function _loadTopicalFlashcards(subjectCode, topic, questionType) {
     const deck = await apiFetch(`/api/mocktests/topical/flashcards?subject_code=${encodeURIComponent(subjectCode)}&topic=${encodeURIComponent(topic)}&question_type=${encodeURIComponent(questionType)}`);
     if (!deck || deck.length === 0) {
-        showNoticeModal("Arrow couldn't load questions for this topic. Try again in a minute.", "Couldn't load questions");
+        if (!_apiFailureShown) showNoticeModal("Arrow couldn't load questions for this topic. Try again in a minute.", "Couldn't load questions");
         return;
     }
     _topicalState.subjectCode = subjectCode;
@@ -5803,7 +5819,7 @@ document.getElementById('weakness-generate-btn').addEventListener('click', async
     btn.innerHTML = originalHtml;
     lucide.createIcons();
 
-    if (!result) { showNoticeModal("Arrow couldn't build a weak-topic test. Try again in a minute.", "Couldn't build the test"); return; }
+    if (!result) { if (!_apiFailureShown) showNoticeModal("Arrow couldn't build a weak-topic test. Try again in a minute.", "Couldn't build the test"); return; }
     _beginTestSession(result, 'weakness', 'Weak-topic test');
 });
 
@@ -5889,7 +5905,7 @@ async function _submitMockTest() {
     btn.disabled = false;
     btn.innerHTML = '<i data-lucide="send"></i><span>Submit Test</span>';
 
-    if (!result) { showNoticeModal("Arrow couldn't mark the test. Your answers are still here; try submitting again.", "Couldn't mark the test"); lucide.createIcons(); return; }
+    if (!result) { if (!_apiFailureShown) showNoticeModal("Arrow couldn't mark the test. Your answers are still here; try submitting again.", "Couldn't mark the test"); lucide.createIcons(); return; }
 
     _renderMockResults(result);
     document.getElementById('mocktests-inprogress-panel').classList.add('hidden');
@@ -6368,7 +6384,7 @@ async function renderHSCResults(sscGpa, result, subjectGrades) {
     });
     const GROUPS = [
         ['meet', 'You meet the minimum', 'You can apply. At public universities the admission test then decides the place.'],
-        ['close', 'Within reach', 'A GPA a little under their minimum.'],
+        ['close', 'Just under their minimum', 'These minimums are firm: a GPA under one means you can\'t apply this year. A stronger HSC result would open them.'],
         ['more', 'Ask for more', 'A higher GPA, or grade points in subjects they name.'],
         ['unconfirmed', 'Not confirmed', "Arrow couldn't confirm these from an official page this year. Check their own admission notice."],
     ];
@@ -7357,10 +7373,18 @@ async function _submitLoginCredentials(email, password) {
     return await authFetch('/api/auth/login', { email, password });
 }
 
-function _showLoginOtpPanel(email) {
+// The code panel serves both sign-in and sign-up: _otpMode says which, and _pendingRegister keeps the sign-up
+// details so "Send again" can ask for a fresh code.
+let _otpMode = 'login', _pendingRegister = null;
+function _showLoginOtpPanel(email, mode = 'login') {
+    _otpMode = mode;
     document.getElementById('auth-panel-login').style.display = 'none';
+    document.getElementById('auth-panel-register').style.display = 'none';
     document.getElementById('auth-panel-login-otp').style.display = '';
     document.getElementById('login-otp-email-display').textContent = email;
+    document.getElementById('login-otp-verify-btn').textContent = mode === 'register' ? 'Verify and create account' : 'Verify and sign in';
+    document.getElementById('login-otp-back-btn').textContent = mode === 'register' ? 'Back to create account' : 'Back to sign in';
+    setTimeout(() => document.getElementById('login-otp-code').focus(), 0);
     document.getElementById('login-otp-code').value = '';
     const errEl = document.getElementById('login-otp-error');
     errEl.style.display = 'none';
@@ -7409,10 +7433,11 @@ document.getElementById('login-otp-form').addEventListener('submit', async e => 
     errEl.style.display = 'none';
     errEl.classList.remove('auth-success');
     try {
-        const data = await authFetch('/api/auth/login/verify', {
+        const data = await authFetch(_otpMode === 'register' ? '/api/auth/register/verify' : '/api/auth/login/verify', {
             email: document.getElementById('login-otp-email-display').textContent,
             code: document.getElementById('login-otp-code').value.trim(),
         });
+        _pendingRegister = null;
         authSave(data);
         authUpdateUI();
         closeModal();
@@ -7420,7 +7445,7 @@ document.getElementById('login-otp-form').addEventListener('submit', async e => 
         errEl.textContent = err.message;
         errEl.style.display = '';
     } finally {
-        btn.textContent = 'Verify and sign in'; btn.disabled = false;
+        btn.textContent = _otpMode === 'register' ? 'Verify and create account' : 'Verify and sign in'; btn.disabled = false;
     }
 });
 
@@ -7433,7 +7458,8 @@ document.getElementById('login-otp-resend-btn').addEventListener('click', async 
     const original = btn.textContent;
     btn.textContent = 'Sending…';
     try {
-        await _submitLoginCredentials(email, password);
+        if (_otpMode === 'register' && _pendingRegister) await authFetch('/api/auth/register', _pendingRegister);
+        else await _submitLoginCredentials(email, password);
         errEl.textContent = 'A new code has been sent.';
         errEl.classList.add('auth-success');
         errEl.style.display = '';
@@ -7447,7 +7473,7 @@ document.getElementById('login-otp-resend-btn').addEventListener('click', async 
     }
 });
 
-document.getElementById('login-otp-back-btn').addEventListener('click', () => openModal('login'));
+document.getElementById('login-otp-back-btn').addEventListener('click', () => openModal(_otpMode === 'register' ? 'register' : 'login'));
 
 // Register form — toggle city/district based on country
 document.getElementById('reg-country').addEventListener('change', function () {
@@ -7477,16 +7503,16 @@ document.getElementById('register-form').addEventListener('submit', async e => {
         const city = isBD
             ? document.getElementById('reg-district').value
             : document.getElementById('reg-city').value.trim();
-        const data = await authFetch('/api/auth/register', {
+        _pendingRegister = {
             name:     document.getElementById('reg-name').value.trim(),
-            email:    document.getElementById('reg-email').value.trim(),
+            email:    document.getElementById('reg-email').value.trim().toLowerCase(),
             password,
             country,
             city,
-        });
-        authSave(data);
-        authUpdateUI();
-        closeModal();
+        };
+        // Step 1 emails a code; the account is created when it's entered (step 2, in the code panel).
+        const data = await authFetch('/api/auth/register', _pendingRegister);
+        _showLoginOtpPanel(data.email || _pendingRegister.email, 'register');
     } catch (err) {
         errEl.textContent = err.message;
         errEl.style.display = '';

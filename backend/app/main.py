@@ -52,7 +52,7 @@ from app.services.scholarship_service import match_scholarships
 from app.services.mock_test_service import list_mock_subjects, list_mock_bank_subjects, start_mock_test, submit_mock_test, get_performance_summary, get_topical_flashcards, generate_weakness_test
 from app.services.auth_service import end_all_sessions, hash_password, verify_password, create_token, get_current_user, get_optional_user, get_current_token, revoke_token
 from app.services.ai_quota_service import ai_quota, quota_use
-from app.services.email_service import send_otp_email, send_login_otp_email, send_email, build_scholarship_reminder_message, EmailDeliveryError
+from app.services.email_service import send_otp_email, send_login_otp_email, send_register_otp_email, send_email, build_scholarship_reminder_message, EmailDeliveryError
 from app.services.results_service import save_result, get_latest_result, list_results
 from app.services.grades_overview_service import get_grades_overview
 from app.services.mock_question_import_service import parse_mock_questions_from_file
@@ -64,6 +64,8 @@ OTP_MAX_ATTEMPTS = 5
 # Separate store for sign-in 2FA codes (kept apart from the password-reset
 # store above so the two flows can never collide if a user triggers both).
 _login_otp_store: dict = {}
+# Sign-ups waiting for their emailed code: nothing is created (and no address taken) until it's entered.
+_register_otp_store: dict = {}
 LOGIN_OTP_TTL_SECONDS = 600  # 10 minutes
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
@@ -71,8 +73,14 @@ UPLOAD_TOO_LARGE_DETAIL = "File must be no higher than 10 MB."
 
 ADMIN_EMAILS = frozenset({"auraboy161@gmail.com", "mdmuntasir.2029@gmail.com"})
 
+
+def _is_admin(user: User) -> bool:
+    """An admin address the owner has proved with an emailed code: registering an admin address isn't enough."""
+    return bool(user) and (user.email or "").lower() in ADMIN_EMAILS and bool(getattr(user, "email_verified", False))
+
+
 def verify_admin_user(current_user: User = Depends(get_current_user)) -> User:
-    if current_user.email not in ADMIN_EMAILS:
+    if not _is_admin(current_user):
         raise HTTPException(status_code=403, detail="Admin access denied.")
     return current_user
 
@@ -103,6 +111,7 @@ def _run_column_migrations():
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS city VARCHAR(100)",
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS is_banned BOOLEAN NOT NULL DEFAULT FALSE",
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS is_suspended BOOLEAN NOT NULL DEFAULT FALSE",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT FALSE",
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS tokens_valid_after INTEGER",
             "ALTER TABLE university_entries ADD COLUMN IF NOT EXISTS website_url VARCHAR(500)",
             "ALTER TABLE university_entries ADD COLUMN IF NOT EXISTS admission VARCHAR(30) NOT NULL DEFAULT 'subjects'",
@@ -124,6 +133,7 @@ def _run_column_migrations():
             "ALTER TABLE users ADD COLUMN city TEXT",
             "ALTER TABLE users ADD COLUMN is_banned INTEGER NOT NULL DEFAULT 0",
             "ALTER TABLE users ADD COLUMN is_suspended INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0",
             "ALTER TABLE users ADD COLUMN tokens_valid_after INTEGER",
             "ALTER TABLE university_entries ADD COLUMN website_url TEXT",
             "ALTER TABLE university_entries ADD COLUMN admission TEXT NOT NULL DEFAULT 'subjects'",
@@ -882,7 +892,9 @@ async def browse_past_papers(request: Request, level: str, code: str, years: str
 @app.get("/api/scholarships", response_model=List[ScholarshipSchema])
 def list_scholarships(db: Session = Depends(get_db), _: User = Depends(get_current_user)):
     """Full directory of the real, named undergraduate scholarships used as grounding data for matching."""
-    return db.query(Scholarship).order_by(Scholarship.name.asc()).all()
+    rows = db.query(Scholarship).order_by(Scholarship.name.asc()).all()
+    return [ScholarshipSchema(**{**{c.name: getattr(s, c.name) for c in Scholarship.__table__.columns},
+                                 "deadline_date": s.deadline_date.date().isoformat() if s.deadline_date else None}) for s in rows]
 
 
 @app.post("/api/scholarships/match", response_model=ScholarshipMatchResponse)
@@ -959,22 +971,58 @@ def list_scholarship_reminders(db: Session = Depends(get_db), current_user: User
 
 
 # ── Auth ──────────────────────────────────────────────────────────────────────
-@app.post("/api/auth/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
+def _user_by_email(db: Session, email: str):
+    """Case-insensitive, so accounts created before emails were lower-cased are still found."""
+    from sqlalchemy import func
+    return db.query(User).filter(func.lower(User.email) == (email or "").strip().lower()).first()
+
+
+@app.post("/api/auth/register", response_model=LoginOtpRequiredResponse)
 @limiter.limit("5/hour")
 def register(request: Request, body: RegisterRequest, db: Session = Depends(get_db)):
-    if db.query(User).filter(User.email == body.email).first():
+    """Step 1 of creating an account: email a 6-digit code to the address. The account is created, and a token
+    issued, only by /api/auth/register/verify, so nobody can take an address they can't read."""
+    if _user_by_email(db, body.email):
         raise HTTPException(status_code=409, detail="An account with this email already exists.")
-    user = User(
-        name=body.name,
-        email=body.email,
-        password_hash=hash_password(body.password),
-        country=body.country or None,
-        city=body.city or None,
-    )
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    _register_otp_store[body.email] = {
+        "code": code, "expires_at": time.time() + LOGIN_OTP_TTL_SECONDS, "attempts_left": OTP_MAX_ATTEMPTS,
+        "name": body.name, "password_hash": hash_password(body.password),
+        "country": body.country or None, "city": body.city or None,
+    }
+    try:
+        send_register_otp_email(body.email, code)
+    except EmailDeliveryError as exc:
+        logger.error(f"Sign-up OTP email network failure: {exc}")
+        raise HTTPException(status_code=503, detail="We couldn't reach the email server due to a network issue. Please try again in a few minutes.")
+    except Exception as exc:
+        logger.warning(f"Sign-up OTP email send failed: {exc}")
+    return LoginOtpRequiredResponse(email=body.email)
+
+
+@app.post("/api/auth/register/verify", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
+@limiter.limit("10/minute")
+def register_verify(request: Request, body: LoginVerifyRequest, db: Session = Depends(get_db)):
+    """Step 2 of creating an account: the emailed code. Only this creates the account and issues a token."""
+    entry = _register_otp_store.get(body.email)
+    if not entry or time.time() > entry["expires_at"]:
+        raise HTTPException(status_code=400, detail="Invalid or expired code. Please create your account again to get a new code.")
+    if entry["code"] != body.code:
+        entry["attempts_left"] -= 1
+        if entry["attempts_left"] <= 0:
+            _register_otp_store.pop(body.email, None)
+            raise HTTPException(status_code=400, detail="Too many incorrect attempts. Please create your account again to get a new code.")
+        raise HTTPException(status_code=400, detail="Incorrect code. Please try again.")
+    if _user_by_email(db, body.email):
+        _register_otp_store.pop(body.email, None)
+        raise HTTPException(status_code=409, detail="An account with this email already exists.")
+    user = User(name=entry["name"], email=body.email, password_hash=entry["password_hash"],
+                country=entry["country"], city=entry["city"], email_verified=True)
     db.add(user)
     db.commit()
     db.refresh(user)
-    return AuthResponse(token=create_token(user.id), name=user.name, email=user.email, is_admin=user.email in ADMIN_EMAILS)
+    _register_otp_store.pop(body.email, None)
+    return AuthResponse(token=create_token(user.id), name=user.name, email=user.email, is_admin=_is_admin(user))
 
 
 @app.post("/api/auth/login", response_model=LoginOtpRequiredResponse)
@@ -986,7 +1034,7 @@ def login(request: Request, body: LoginRequest, db: Session = Depends(get_db)):
     (see /api/auth/login/verify). Re-submitting here (e.g. a "resend code"
     click) generates and emails a fresh code, overwriting any pending one.
     """
-    user = db.query(User).filter(User.email == body.email).first()
+    user = _user_by_email(db, body.email)
     if not user or not verify_password(body.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Incorrect email or password.")
     if user.is_banned:
@@ -1027,7 +1075,7 @@ def login_verify(request: Request, body: LoginVerifyRequest, db: Session = Depen
             raise HTTPException(status_code=400, detail="Too many incorrect attempts. Please sign in again to get a new code.")
         raise HTTPException(status_code=400, detail="Incorrect code. Please try again.")
 
-    user = db.query(User).filter(User.email == body.email).first()
+    user = _user_by_email(db, body.email)
     if not user:
         raise HTTPException(status_code=404, detail="User not found.")
     # Re-check ban/suspend in case status changed between step 1 and step 2.
@@ -1037,12 +1085,15 @@ def login_verify(request: Request, body: LoginVerifyRequest, db: Session = Depen
         raise HTTPException(status_code=403, detail="Your account has been suspended. Please contact support.")
 
     _login_otp_store.pop(body.email, None)
-    return AuthResponse(token=create_token(user.id), name=user.name, email=user.email, is_admin=user.email in ADMIN_EMAILS)
+    if not user.email_verified:   # the code proves the address
+        user.email_verified = True
+        db.commit()
+    return AuthResponse(token=create_token(user.id), name=user.name, email=user.email, is_admin=_is_admin(user))
 
 
 @app.get("/api/auth/me", response_model=AuthResponse)
 def me(current_user: User = Depends(get_current_user)):
-    return AuthResponse(token="", name=current_user.name, email=current_user.email, is_admin=current_user.email in ADMIN_EMAILS)
+    return AuthResponse(token="", name=current_user.name, email=current_user.email, is_admin=_is_admin(current_user))
 
 
 @app.post("/api/auth/logout")
@@ -1175,7 +1226,7 @@ def shared_result_page(slug: str):
 @app.post("/api/auth/forgot-password")
 @limiter.limit("5/hour")
 def forgot_password(request: Request, body: ForgotPasswordRequest, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == body.email).first()
+    user = _user_by_email(db, body.email)
     if user:
         code = f"{secrets.randbelow(1_000_000):06d}"
         _otp_store[body.email] = {
@@ -1209,10 +1260,11 @@ def reset_password(request: Request, body: ResetPasswordRequest, db: Session = D
             _otp_store.pop(body.email, None)
             raise HTTPException(status_code=400, detail="Too many incorrect attempts. Please request a new code.")
         raise HTTPException(status_code=400, detail="Invalid or expired code. Please request a new one.")
-    user = db.query(User).filter(User.email == body.email).first()
+    user = _user_by_email(db, body.email)
     if not user:
         raise HTTPException(status_code=404, detail="User not found.")
     user.password_hash = hash_password(body.new_password)
+    user.email_verified = True   # the reset code proves the address
     end_all_sessions(user)  # whoever knew the old password shouldn't stay signed in
     db.commit()
     _otp_store.pop(body.email, None)
@@ -1233,7 +1285,7 @@ def list_users(db: Session = Depends(get_db), _: None = Depends(verify_admin_use
             "city": u.city or "",
             "is_banned": bool(u.is_banned),
             "is_suspended": bool(u.is_suspended),
-            "is_admin": u.email in ADMIN_EMAILS,
+            "is_admin": _is_admin(u),
             "created_at": u.created_at.isoformat() if u.created_at else None,
         }
         for u in users
@@ -1242,7 +1294,7 @@ def list_users(db: Session = Depends(get_db), _: None = Depends(verify_admin_use
 
 def _refuse_for_admin_account(user: User, action: str):
     """Stops an admin locking themselves or the other admin out of the panel."""
-    if user.email in ADMIN_EMAILS:
+    if (user.email or "").lower() in ADMIN_EMAILS:
         raise HTTPException(status_code=400, detail=f"Admin accounts can't be {action} from the admin panel.")
 
 

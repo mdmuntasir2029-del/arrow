@@ -19,10 +19,12 @@
     <link rel="preload" href="/fonts/dm-serif-display-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
     
     <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lucide@1.78.0/dist/umd/lucide.min.js"></script>
+    <!-- If the icon script can't load, the app still works (no icons) instead of failing at startup. -->
+    <script>window.lucide = window.lucide || { createIcons: function () {} };</script>
     
     <!-- Chart.js for rich data visualization -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js"></script>
 
     <!-- html2canvas — renders a DOM element to a downloadable PNG, used for
          "Download as image" on advisor/mock results and the Grades Overview -->
@@ -215,7 +217,7 @@
                 <div id="auth-panel-register" style="display:none">
                     <div class="modal-header">
                         <h1 class="modal-title">Create your account</h1>
-                        <p class="modal-sub">You're signed in straight away. After that, each sign-in asks for a 6-digit code we email you.</p>
+                        <p class="modal-sub">We'll email you a 6-digit code to confirm your address, then you're signed in. Each later sign-in asks for a new code.</p>
                     </div>
                     <form id="register-form" novalidate autocomplete="on">
                         <div class="form-group">
@@ -3087,6 +3089,6 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=138"></script>
+    <script src="/js/app.js?v=140"></script>
 </body>
 </html>

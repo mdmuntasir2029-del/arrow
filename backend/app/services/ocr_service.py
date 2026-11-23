@@ -176,8 +176,16 @@ def _is_blank_image(file_bytes: bytes, filename: str = "", content_type: str = "
         from io import BytesIO
         from PIL import Image, ImageStat
         with Image.open(BytesIO(file_bytes)) as img:
-            stat = ImageStat.Stat(img.convert("L"))
-            return stat.stddev[0] < _BLANK_IMAGE_STDDEV_THRESHOLD
+            grey = img.convert("L")
+            stat = ImageStat.Stat(grey)
+            if stat.stddev[0] >= _BLANK_IMAGE_STDDEV_THRESHOLD:
+                return False
+            # Low contrast overall, but a few lines of small text are still well darker than the page: not blank.
+            # (Measured against the page's own brightness, so a dark lens-cap photo still counts as blank.)
+            hist = grey.histogram()
+            cut = max(0, int(stat.mean[0]) - 60)
+            dark = sum(hist[:cut]) / max(1, sum(hist))
+            return dark < 0.0003
     except Exception as e:
         logger.warning(f"Blank-image pre-check could not process {filename}: {e}")
         return False

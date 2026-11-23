@@ -169,6 +169,8 @@ PapaCambridge's listing pages and caches them.
 ## Security and privacy
 
 - **Two-factor sign-in:** every sign-in requires a 6-digit code sent by email, valid for 10 minutes with 5 attempts.
+- **Confirmed sign-up:** creating an account emails a 6-digit code first; the account exists (and is signed in) only once
+  it's entered, so nobody can claim an address they can't read. Admin rights also need a confirmed address.
 - **Password reset** codes expire after 15 minutes, and the reset form never reveals whether an email is registered.
 - **Rate limits** on sign-in, registration, password reset and the past-paper endpoints, and a daily allowance on
   every AI feature so no single account can run up the AI bill. See [Limits and quotas](#limits-and-quotas).

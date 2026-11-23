@@ -225,6 +225,21 @@ def _build_login_otp_message(code: str) -> tuple[str, str, str]:
     return subject, plain, html
 
 
+def send_register_otp_email(to_email: str, code: str) -> None:
+    """The code that confirms a new account's email address before the account is created."""
+    subject = "Arrow: confirm your email to create your account"
+    plain = (f"Your Arrow sign-up code is: {code}\n\nIt expires in 10 minutes. "
+             "If you didn't just create an Arrow account, ignore this email: no account is made without the code.")
+    html = f"""<!DOCTYPE html>
+<html><body style="font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;padding:40px 24px;color:#14201f">
+  <h2 style="margin:0 0 8px;color:#14201f">Confirm your email</h2>
+  <p style="margin:0 0 24px;color:#4b5352">Enter this code to finish creating your Arrow account. It expires in 10 minutes.</p>
+  <div style="font-size:2.2rem;font-weight:700;letter-spacing:.45rem;color:#14201f;background:#eef4f4;border-radius:10px;padding:18px;text-align:center">{code}</div>
+  <p style="margin-top:24px;font-size:.82rem;color:#626a69">If you didn't just create an Arrow account, you can ignore this email: no account is made without the code.</p>
+</body></html>"""
+    send_email(to_email, subject, plain, html, log_label="Sign-up OTP")
+
+
 def send_login_otp_email(to_email: str, code: str) -> None:
     """Send a sign-in (2FA) verification code — distinct copy from the
     password-reset OTP so a user doesn't confuse the two flows."""
