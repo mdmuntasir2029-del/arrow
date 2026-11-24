@@ -210,7 +210,7 @@ without most of them:
 | Variable | Used for | If it's missing |
 |---|---|---|
 | `DATABASE_URL` | PostgreSQL connection | Falls back to a local SQLite file |
-| `SECRET_KEY` | Signing sign-in tokens | Uses an insecure default. **Always set it in production.** |
+| `SECRET_KEY` | Signing sign-in tokens | A random key per start (everyone is signed out on each restart). **Always set it in production.** |
 | `ANTHROPIC_API_KEY` | Claude features (image/document reading, chat, grades overview) | Those features return an error; OCR falls back to Tesseract where it can |
 | `GROQ_API_KEY` | Llama features (scoring, matching, marking, question generation) | Rule-based fallbacks are used where they exist |
 | `BREVO_API_KEY` / `SENDGRID_API_KEY` / `SMTP_*` / `FROM_EMAIL` | Sign-in codes, password resets and scholarship reminders | Emails are printed to the server log instead of being sent |
@@ -456,7 +456,8 @@ Other figures:
 - **IP-based limits on Railway:** these probably share one bucket for everyone. Uvicorn runs without
   `--forwarded-allow-ips`, so behind Railway's proxy it may see every request as coming from the proxy. A burst of
   sign-ins could then rate-limit unrelated users. (Not yet confirmed in production.)
-- **`SECRET_KEY`:** without it, the app signs tokens with a hard-coded default. It must always be set in Railway.
+- **`SECRET_KEY`:** without it, the app makes a random key at each start, so sign-ins end on every deploy. It must always be set in Railway.
+- **`ENABLE_API_DOCS`:** set it to serve the interactive API docs at `/docs`; they're off otherwise.
 - **Deploys:** Railway deploys are sometimes slow or don't start, especially on staging. Check that the site serves
   the new `app.js?v=N`; if it doesn't, use *Deployments → Deploy latest commit* in the dashboard.
 - **Testing:** there's no test suite. CI only runs `compileall` on the backend and `node --check` on `app.js`.

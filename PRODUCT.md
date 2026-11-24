@@ -15,7 +15,7 @@ later, so phones must keep working but are not the focus.
 ## Product Purpose
 One place for the study and planning tools these students otherwise find scattered across many sites and AI
 chatbots: marking a handwritten answer against the mark scheme (Scripted), turning notes into quizzes, timed and
-topical practice from past-paper questions, past papers by code, subject and university advisors, and a scholarship
+topical practice with Cambridge-style practice questions, past papers by code, subject and university advisors, and a scholarship
 finder. Success is a student coming back to revise with it, not a one-off visit.
 
 ## Positioning

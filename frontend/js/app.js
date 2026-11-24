@@ -798,7 +798,7 @@ async function loadHomeOverview() {
                 card.querySelector('.home-start__name').textContent = `Practise ${_ppSubject(p.subject_code)?.name || subjectName}`;
                 card.querySelector('.home-start__line').textContent = topics.size >= 2
                     ? 'New questions on the topics your last test lost marks on.'
-                    : 'Past-paper questions from that subject, one at a time.';
+                    : 'Practice questions from that subject, one at a time.';
             }
         }
         if (data.scholarship_match) {
@@ -2084,6 +2084,7 @@ async function loadAcademicProfileFromServer() {
     hydrateHistoryTable('al-history-grades-body', 'O');
     _prefillScholarshipsFromProfile();
     _scholarshipCountries();
+    _loadQuestionAvailability();
     _renderOverviewGpa();
 }
 
@@ -4892,7 +4893,7 @@ function _ucFilterCountries() {
         if (prev) _announce(`Arrow has no ${career.selectedOptions[0]?.textContent} universities for ${prev} yet, so the country is now ${country.selectedOptions[0]?.textContent}.`);
     }
 }
-document.getElementById('uc-career')?.addEventListener('change', _ucFilterCountries);
+document.getElementById('uc-career')?.addEventListener('change', () => { _ucFilterCountries(); updateUcCountryExtras(document.getElementById('uc-country').value); });
 _ucLoadPairs();
 
 // No checked entries for this subject area in this country: say so plainly, and offer the nearest pairs Arrow
@@ -4947,8 +4948,7 @@ function renderUcResults(guide) {
     if (!recsAll.length) { _ucNoData(guide); return; }
     // The target university the student named: marked on its card and said in the summary.
     const target = document.getElementById('uc-university')?.value || '';
-    const norm = t => String(t).toLowerCase().replace(/\(.*?\)/g, ' ').replace(/^the\s+|university of\s+|[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
-    const isTarget = u => target && (norm(u.name).includes(norm(target)) || norm(target).includes(norm(u.name)));
+    const isTarget = u => target && u.name === target;
     const targetUni = recsAll.find(isTarget);
     const more = _ucWhatOpensMore(recsAll);
     const ofN = set => `${set.size} of ${recsAll.length}`;
@@ -5196,6 +5196,17 @@ async function _scholarshipCountries() {
     } catch (e) {}
 }
 
+// Which subjects have practice questions, and whether any mock paper exists: links and modes appear only then.
+let _topicalCodes = null;
+async function _loadQuestionAvailability() {
+    if (!authLoad()?.token) return;
+    const [topical, bank] = await Promise.all([apiFetch('/api/mocktests/subjects'), apiFetch('/api/mocktests/bank-subjects')]);
+    _topicalCodes = new Set((topical || []).map(s => s.subject_code));
+    const mockCard = document.querySelector('.tyourself-mode-card[data-mode="mock"]');
+    if (mockCard) mockCard.hidden = !(bank || []).length;
+    document.querySelectorAll('.scripted-practise-btn').forEach(b => { b.hidden = !_topicalCodes.size; });
+}
+
 function _prefillScholarshipsFromProfile() {
     const profile = loadAcademicProfile() || _tierFromSavedGrades();
     const note = document.getElementById('schol-autofill-note');
@@ -5405,7 +5416,7 @@ function _showTyourselfHub() {
 }
 
 const TY_MODE_LINES = {
-    topical: 'Past-paper questions chapter by chapter, with the answer after each',
+    topical: 'Practice questions chapter by chapter, with the answer after each',
     weakness: 'New questions on the topics you keep losing marks on',
     mock: 'A full paper, timed like the real exam',
 };
@@ -6049,7 +6060,7 @@ function _bdResult(rows, fourth) {
     const failed = main.filter(r => r.grade === 'F').map(r => r.subj);
     if (!main.length || failed.length) return { failed, gpa: null };
     const total = main.reduce((s, r) => s + (SSC_GRADE_POINTS[r.grade] || 0), 0) + Math.max(0, (opt ? SSC_GRADE_POINTS[opt.grade] || 0 : 0) - 2);
-    return { failed, gpa: Math.min(5, Math.floor(total / main.length * 100) / 100) };
+    return { failed, gpa: Math.min(5, Math.floor(Math.round(total / main.length * 1e6) / 1e4) / 100) };
 }
 // A saved level's result (8th grade J, SSC S, HSC H), with the 4th subject the student marked; undefined if none saved.
 function _bdSavedResult(level) {
@@ -6435,7 +6446,9 @@ async function renderHSCResults(sscGpa, result, subjectGrades) {
                     <div class="uc-uni__top"><span class="uc-uni__name uc-uni__name--plain">${_esc(u.name)}</span><span class="qs-rank-mini">${_esc(u.badge)}</span></div>
                     ${u.unit ? `<p class="uc-uni__meta">${_esc(u.unit)}</p>` : ''}
                     <p class="uc-uni__fit">${_esc(line)}</p>
-                    <details class="uc-uni__why"><summary>Why</summary><p>${_esc(u.note)}</p>${u.test ? `<p>${_esc(u.test)}</p>` : ''}
+                    ${u.note ? `<p class="uc-uni__note">${_esc(u.note)}</p>` : ''}
+                    ${u.verdict === 'verified' && u.session ? `<p class="uc-uni__note">From its ${_esc(u.session)} admission notice${u.session.startsWith('2025') ? ': the 2026-27 one isn\'t out yet, so check the years and figures again when it is' : ''}.</p>` : ''}
+                    <details class="uc-uni__why"><summary>Why</summary>${u.test ? `<p>${_esc(u.test)}</p>` : ''}
                         ${u.source_url ? `<p><a href="${_esc(u.source_url)}" target="_blank" rel="noopener noreferrer">${u.verdict === 'verified' ? `Its ${_esc(u.session || '')} admission notice` : 'Its admission page'}<span class="sr-only"> (opens in a new tab)</span></a></p>` : ''}</details>
                 </li>`).join('')}
             </ul>
@@ -6870,13 +6883,18 @@ function renderQsNationalityCard(qsCountryName) {
 
 function updateUcCountryExtras(country) {
     // ── University dropdown ───────────────────────────────────────────────
+    // Only universities Arrow has checked entries for in this subject area and country, so a target is never
+    // matched to the wrong one.
     const uniSel = document.getElementById('uc-university');
     uniSel.innerHTML = '<option value="">Any university in this country</option>';
-    (UC_UNIVERSITIES[country] || []).forEach(u => {
-        const opt = document.createElement('option');
-        opt.value = u; opt.textContent = u;
-        uniSel.appendChild(opt);
-    });
+    const career = document.getElementById('uc-career')?.value;
+    fetch(`${API_BASE}/api/universities/names?career=${encodeURIComponent(career || '')}&country=${encodeURIComponent(country)}`)
+        .then(r => r.ok ? r.json() : []).catch(() => [])
+        .then(names => names.forEach(u => {
+            const opt = document.createElement('option');
+            opt.value = u; opt.textContent = u;
+            uniSel.appendChild(opt);
+        }));
 
     // ── Post-grad visa card ───────────────────────────────────────────────
     const visaCard = document.getElementById('uc-visa-card');
@@ -7321,9 +7339,15 @@ document.getElementById('forgot-resend-btn').addEventListener('click', async () 
 
 // Password policy: 8+ characters, at least 5 distinct characters — checked live
 // as the user types, and re-checked on submit before hitting the API.
+// The same rules as the server (_validate_password_strength in schemas.py).
+const _COMMON_PASSWORDS = new Set(['password', 'password1', 'password123', 'passw0rd', '12345678', '123456789', '1234567890',
+    'qwerty123', 'qwertyuiop', 'iloveyou', '11111111', 'abc12345', 'abcd1234', 'letmein1', 'welcome1', 'admin123', 'football',
+    'baseball', 'sunshine', 'princess', 'dragon123', 'monkey123', 'bangladesh', 'cambridge']);
 function _passwordPolicyIssue(pw) {
     if (pw.length < 8) return `Use at least 8 characters (${pw.length} so far).`;
     if (new Set(pw).size < 5) return 'Use at least 5 different characters.';
+    if (_COMMON_PASSWORDS.has(pw.toLowerCase())) return "That's one of the most common passwords. Choose something less guessable.";
+    if (!/[a-z]/i.test(pw) || !/[^a-z]/i.test(pw)) return 'Use letters and at least one number or symbol.';
     return null;
 }
 function _wirePasswordHint(inputId, hintId) {
@@ -8952,7 +8976,7 @@ async function _ppShowPaper({ code, yy, session, component }) {
         ${hint ? `<p class="section-description pp-hint">${hint}</p>` : ''}
         <div class="pp-next">
             <button type="button" class="btn btn-small" data-pp-mark="${code}"><i data-lucide="file-check-2"></i>Mark my answer to this paper</button>
-            <button type="button" class="btn btn-small" data-pp-practise="${code}"><i data-lucide="list-checks"></i>Practise topical questions</button>
+            ${_topicalCodes?.has(code) ? `<button type="button" class="btn btn-small" data-pp-practise="${code}"><i data-lucide="list-checks"></i>Practise topical questions</button>` : ''}
         </div>
     `;
     lucide.createIcons();

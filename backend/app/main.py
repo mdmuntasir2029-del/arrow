@@ -84,12 +84,27 @@ def verify_admin_user(current_user: User = Depends(get_current_user)) -> User:
         raise HTTPException(status_code=403, detail="Admin access denied.")
     return current_user
 
-limiter = Limiter(key_func=get_remote_address)
+def _client_ip(request: Request) -> str:
+    """The visitor's address for rate limits. Behind Railway's proxy every request comes from the proxy, which
+    appends the real address to X-Forwarded-For; the last entry is the one the proxy added (earlier ones can be
+    typed by the client), so that's the one used."""
+    fwd = request.headers.get("x-forwarded-for", "")
+    if fwd:
+        return fwd.split(",")[-1].strip() or get_remote_address(request)
+    return get_remote_address(request)
 
+
+limiter = Limiter(key_func=_client_ip)
+
+# The interactive API docs are off unless ENABLE_API_DOCS is set (they listed every endpoint publicly).
+_docs = bool(os.getenv("ENABLE_API_DOCS"))
 app = FastAPI(
     title="Cambridge Advisor API",
     description="Backend API powering the Cambridge O/A Level Advisor",
-    version="1.0.0"
+    version="1.0.0",
+    docs_url="/docs" if _docs else None,
+    redoc_url="/redoc" if _docs else None,
+    openapi_url="/openapi.json" if _docs else None,
 )
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
@@ -300,6 +315,19 @@ ALLOWED_ORIGINS = [
     "http://localhost:8000",
     "http://127.0.0.1:8000",
 ]
+@app.middleware("http")
+async def _security_headers(request: Request, call_next):
+    """Standard protective headers on every response. Arrow's pages may frame only themselves."""
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(self), microphone=(), geolocation=()")
+    if request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https":
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
+    return response
+
+
 @app.middleware("http")
 async def _ai_request_state(request: Request, call_next):
     """Opens the per-request note the AI services use to say a fallback answered (see ai_quota_service)."""
@@ -697,6 +725,14 @@ def bd_admissions():
     """Bangladesh Class XI colleges and HSC university rules, each with its official source."""
     from app.services.bd_admissions import CLASS_XI_POLICY, COLLEGES, HSC_UNIVERSITIES
     return {"policy": CLASS_XI_POLICY, "colleges": COLLEGES, "universities": HSC_UNIVERSITIES}
+
+
+@app.get("/api/universities/names")
+def university_names(career: str, country: str, db: Session = Depends(get_db)):
+    """The universities University Checker has entries for in one subject area and country (its target list)."""
+    from app.models import UniversityEntry
+    rows = db.query(UniversityEntry.name).filter_by(career_track=career, destination=country).distinct().all()
+    return sorted({r[0] for r in rows})
 
 
 @app.get("/api/universities/pairs")

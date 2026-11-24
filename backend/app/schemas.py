@@ -1,12 +1,24 @@
 from pydantic import BaseModel, Field, EmailStr, field_validator
 from typing import List, Dict, Optional
 
+# Passwords people pick first, refused whatever their length (kept in step with _COMMON_PASSWORDS in app.js).
+_COMMON_PASSWORDS = {
+    "password", "password1", "password123", "passw0rd", "12345678", "123456789", "1234567890", "qwerty123",
+    "qwertyuiop", "iloveyou", "11111111", "abc12345", "abcd1234", "letmein1", "welcome1", "admin123",
+    "football", "baseball", "sunshine", "princess", "dragon123", "monkey123", "bangladesh", "cambridge",
+}
+
+
 def _validate_password_strength(v: str) -> str:
-    """Shared policy: 8+ characters and at least 5 distinct characters (blocks '11111111'-style passwords)."""
+    """Shared policy: 8+ characters, at least 5 distinct, not a common password, and letters with a digit or symbol."""
     if len(v) < 8:
         raise ValueError("Password must be at least 8 characters long.")
     if len(set(v)) < 5:
         raise ValueError("Password must include at least 5 different characters.")
+    if v.lower() in _COMMON_PASSWORDS:
+        raise ValueError("That password is one of the most common ones. Choose something less guessable.")
+    if not (any(c.isalpha() for c in v) and any(not c.isalpha() for c in v)):
+        raise ValueError("Use letters and at least one number or symbol.")
     return v
 
 # ── Subject stats ─────────────────────────────────────────────────────────────

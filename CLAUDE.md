@@ -152,6 +152,8 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
   answers 429.
 - **Frontend:** `_aiQuotaWarn` and `_showAiLimitReached` in `app.js` read those headers. They're called from
   `apiFetch`, `apiUpload`, and the raw fetches in chat and Notes → Questions.
+- **Security:** sign-in tokens never use a default secret (a random one if `SECRET_KEY` is unset: set it on Railway);
+  rate limits key on the last `X-Forwarded-For` entry (Railway's proxy); API docs only with `ENABLE_API_DOCS`.
 - **Failures:** a call that raises (an AI error, a blank page, bad input) gives its use back (`quota_use`).
 - **Storage:** counts are in memory, so they reset on every deploy or restart.
 - **Other limits:** slowapi (`@limiter.limit`) is used only for the per-IP auth and past-paper limits.

@@ -747,7 +747,7 @@ SCHOLARSHIPS = [
                     "year — extremely competitive. Not available for Medicine. Requires an Oxford admission offer "
                     "first; the scholarship application follows separately.",
         "tags": ["need-based", "developing-country-nationals-only", "extremely-competitive", "excludes-medicine"],
-        "deadline_note": "Once you hold an Oxford offer, the scholarship application for 2027 entry is due by 12 noon UK time on 26 January 2027; you have to apply to Oxford through UCAS by mid-October first.",
+        "deadline_note": "Only if you applied to Oxford through UCAS by 15 October 2026: the scholarship application for 2027 entry is then due by 12 noon UK time on 26 January 2027. Otherwise, the next round is for 2028 entry.",
         "deadline_date": "2027-01-26",
         "official_url": "https://www.ox.ac.uk/admissions/undergraduate/fees-and-funding/oxford-bursaries-and-scholarships/reach-oxford",
     },

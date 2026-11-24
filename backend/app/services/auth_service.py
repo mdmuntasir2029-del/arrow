@@ -11,7 +11,15 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.models import User, RevokedToken
 
-SECRET_KEY = os.getenv("SECRET_KEY", "arrow-secret-key-change-in-production")
+# Never a default written in the code (anyone who read it could sign tokens, admin included). Without SECRET_KEY the
+# app makes a random key at start: tokens can't be forged, but everyone is signed out on each restart, so set it.
+SECRET_KEY = os.getenv("SECRET_KEY") or ""
+if not SECRET_KEY:
+    import logging as _logging
+    import secrets as _secrets
+    SECRET_KEY = _secrets.token_urlsafe(48)
+    _logging.getLogger(__name__).warning("SECRET_KEY is not set: using a random key, so sign-ins end on every restart. "
+                                         "Set SECRET_KEY in the environment.")
 ALGORITHM  = "HS256"
 TOKEN_TTL_DAYS = 30
 
