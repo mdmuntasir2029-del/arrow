@@ -370,7 +370,16 @@ const appState = {
 // ============================================================
 // Tab Navigation
 // ============================================================
+// The advice tools are being redesigned: on the live site (html[data-verdict="off"], set by the server) they're
+// hidden, and their addresses lead to Overview with a note.
+const _VERDICT_TABS = new Set(['advisor', 'al-advisor', 'new-ssc-advisor', 'ssc-advisor', 'uni-checker', 'scholarships']);
+const _verdictOff = () => document.documentElement.dataset.verdict === 'off';
 function switchTab(tabName) {
+    if (_verdictOff() && _VERDICT_TABS.has(tabName)) {
+        showNoticeModal("This tool is being redesigned and will be back soon. Past Papers, Scripted, Notes → Questions, Test Yourself and Subject Analytics all work as usual.", 'Coming back soon');
+        tabName = 'home';
+        try { history.replaceState(null, '', TAB_PATHS.home); } catch (e) {}
+    }
     if (tabName === 'profile' && !authLoad()) { openModal('login'); return; }
     // A mock test is actively running — don't silently abandon it (this also
     // covers _resetMockTestPanels() wiping mid-test state on tab re-entry).
@@ -970,7 +979,7 @@ function _sidebarSheet(open) {
         list.className = 'sheet-tools';
         list.setAttribute('aria-label', 'All tools');
         list.innerHTML = '<p class="sheet-tools__head">All tools</p>' + [...document.querySelectorAll('.sidebar .nav-menu .nav-btn[data-tab]')]
-            .filter(b => !b.hidden && b.offsetParent !== null || b.dataset.tab !== 'admin')
+            .filter(b => (!b.hidden && b.offsetParent !== null || b.dataset.tab !== 'admin') && !(_verdictOff() && _VERDICT_TABS.has(b.dataset.tab)))
             .map(b => `<button type="button" class="sheet-tools__item" data-tab="${b.dataset.tab}">${_esc(TAB_NAMES[b.dataset.tab] || b.getAttribute('aria-label') || '')}</button>`).join('');
         list.addEventListener('click', e => { const t = e.target.closest('[data-tab]'); if (t) { switchTab(t.dataset.tab); _sidebarSheet(false); } });
         footer.prepend(list);
@@ -1064,7 +1073,7 @@ function _searchQueryItems(q) {
 }
 function _searchItems() {
     const signedIn = !!authLoad(), admin = !!authLoad()?.is_admin;
-    const tools = Object.keys(TAB_NAMES).filter(t => (t !== 'admin' || admin) && (t !== 'profile' || signedIn))
+    const tools = Object.keys(TAB_NAMES).filter(t => (t !== 'admin' || admin) && (t !== 'profile' || signedIn) && !(_verdictOff() && _VERDICT_TABS.has(t)))
         .map(t => ({ label: TAB_NAMES[t], hint: `${TAB_SUBTITLES[t] || ''}${_TAB_SHORTCUT[t] ? ` · g then ${_TAB_SHORTCUT[t]}` : ''}`, keys: t, run: () => switchTab(t) }));
     return [...tools, ..._SEARCH_EXTRA];
 }
@@ -1161,6 +1170,7 @@ document.addEventListener('keydown', e => {
         _shortcutG = 0;
         e.preventDefault();
         if (_SHORTCUT_TABS[e.key.toLowerCase()] === 'profile' && !authLoad()) return;
+        if (_verdictOff() && _VERDICT_TABS.has(_SHORTCUT_TABS[e.key.toLowerCase()])) return;
         switchTab(_SHORTCUT_TABS[e.key.toLowerCase()]);
         _focusPageTitle();
         return;
@@ -1864,6 +1874,7 @@ function _focusPageTitle() {
 document.addEventListener('click', e => {
     const b = e.target.closest('[data-next-tool]');
     if (!b) return;
+    if (_verdictOff()) { switchTab('uni-checker'); return; }   // shows the "coming back soon" note
     const next = b.dataset.nextTool;
     if (next === 'uc-national') { switchTab('uni-checker'); setTimeout(() => document.getElementById('btn-curric-national').click(), 0); }
     else if (next === 'hsc') {
@@ -7052,6 +7063,10 @@ const TOUR_STEPS = [
     ['scholarships', 'Scholarship Finder', 'Real scholarships ranked by how well you fit, with an email 14 days before each deadline.'],
     ['profile', 'Your profile', 'Your saved grades, files and activity. That is the whole tour: pick any tool in the sidebar to start.'],
 ];
+// On the live site the tour skips the advice tools while they're being redesigned.
+if (document.documentElement.dataset.verdict === 'off') {
+    for (let k = TOUR_STEPS.length - 1; k >= 0; k--) if (['advisor', 'al-advisor', 'new-ssc-advisor', 'ssc-advisor', 'uni-checker', 'scholarships'].includes(TOUR_STEPS[k][0])) TOUR_STEPS.splice(k, 1);
+}
 const _tour = { i: 0, el: null };
 
 function _tourGo(tab) {
@@ -9181,10 +9196,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     const openedAdminPage = window.location.pathname.replace(/\/+$/, '') === TAB_PATHS.admin;
     const authPanelOnLoad = _authPanelFromPath(window.location.pathname);
     const initialTab = _tabFromPath(window.location.pathname) || 'home';
+    const landedTab = _verdictOff() && _VERDICT_TABS.has(initialTab) ? 'home' : initialTab;   // hidden tools land on Overview
     _routingFromHistory = true;
     enterApp(initialTab);
     _routingFromHistory = false;
-    history.replaceState(null, '', (initialTab === 'mocktests' && _tyModeFromPath()) ? window.location.pathname : TAB_PATHS[initialTab]);
+    history.replaceState(null, '', (initialTab === 'mocktests' && _tyModeFromPath()) ? window.location.pathname : TAB_PATHS[landedTab]);
     // /sign-in and /create-account are pages of their own, drawn over Overview
     if (authPanelOnLoad) {
         if (authLoad()) history.replaceState(null, '', TAB_PATHS.home);

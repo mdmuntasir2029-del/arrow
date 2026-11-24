@@ -9,6 +9,7 @@ import time
 from datetime import datetime, timedelta, timezone
 import httpx
 from fastapi import Response as FastAPIResponse
+from fastapi.responses import HTMLResponse
 from fastapi import FastAPI, Depends, File, Form, Request, UploadFile, HTTPException, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -2031,32 +2032,51 @@ def get_visit_analytics(db: Session = Depends(get_db), _: User = Depends(verify_
 _NO_CACHE = {"Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "no-cache"}
 
 
-def _serve_app_shell():
+# The advice tools (O Level, A Level, SSC and HSC Advisors, University Checker, Scholarship Finder) are being
+# redesigned (owner, Nov 2026): they stay on staging and local runs, and are hidden on the live site. VERDICT_TOOLS
+# ("on"/"off") overrides; otherwise they're on only for a staging or local address.
+def _verdict_tools_on(request: Request) -> bool:
+    setting = (os.getenv("VERDICT_TOOLS") or "").strip().lower()
+    if setting in ("on", "off"):
+        return setting == "on"
+    host = (request.headers.get("x-forwarded-host") or request.headers.get("host") or "").lower()
+    return "staging" in host or host.startswith(("localhost", "127.0.0.1", "testserver"))
+
+
+def _serve_page(path, request: Request):
+    """Sends an HTML page with <html data-verdict="off"> when the advice tools are hidden here."""
+    html = path.read_text(encoding="utf-8")
+    if not _verdict_tools_on(request):
+        html = html.replace("<html", '<html data-verdict="off"', 1)
+    return HTMLResponse(html, headers=_NO_CACHE)
+
+
+def _serve_app_shell(request: Request):
     index_path = FRONTEND_DIR / "index.html"
     if index_path.exists():
-        return FileResponse(str(index_path), headers=_NO_CACHE)
+        return _serve_page(index_path, request)
     return {"status": "healthy", "service": "Cambridge O Level Advisor API"}
 
 
 @app.get("/")
-def read_root():
+def read_root(request: Request):
     # The homepage (what Arrow is) is its own file; every tool lives in the app shell (index.html)
     # under its own path, and its sign-in pages are /sign-in and /create-account.
     landing_path = FRONTEND_DIR / "landing.html"
     if landing_path.exists():
-        return FileResponse(str(landing_path), headers=_NO_CACHE)
-    return _serve_app_shell()
+        return _serve_page(landing_path, request)
+    return _serve_app_shell(request)
 
 
 @app.get("/features")
 @app.get("/features/")
-def read_features():
+def read_features(request: Request):
     # Every tool shown working, one section each (features.html); "Sign in to go on a quick tour" starts
     # the app's guided tour after sign-in.
     features_path = FRONTEND_DIR / "features.html"
     if features_path.exists():
-        return FileResponse(str(features_path), headers=_NO_CACHE)
-    return _serve_app_shell()
+        return _serve_page(features_path, request)
+    return _serve_app_shell(request)
 
 # Every page of the single-page app has its own URL (/past-papers, /o-level-advisor, …),
 # so opening, refreshing or sharing one of those paths must return the SPA shell —
@@ -2073,8 +2093,8 @@ APP_PAGE_PATHS = (
 )
 
 
-def serve_app_page():
-    return _serve_app_shell()
+def serve_app_page(request: Request):
+    return _serve_app_shell(request)
 
 
 for _page_path in APP_PAGE_PATHS:

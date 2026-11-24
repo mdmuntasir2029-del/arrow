@@ -161,6 +161,13 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
 
 ## Decisions already made (don't undo without asking)
 
+- **Advice tools hidden on the live site (owner, Nov 2026):** the O Level, A Level, SSC and HSC Advisors, University
+  Checker and Scholarship Finder are being redesigned from verdicts into comparisons. They stay on staging and local
+  runs and are hidden on the live site: the server adds `data-verdict="off"` to `<html>` on index, landing and
+  features pages (`_verdict_tools_on` in `main.py`: on for a staging or local address, or set `VERDICT_TOOLS=on/off`),
+  CSS hides every `[data-verdict-tool]`, and `_VERDICT_TABS` in `app.js` keeps search, shortcuts, the tour and direct
+  addresses away from them. Mark any new entry point to these tools with `data-verdict-tool`.
+
 - **Past papers are linked, never hosted.** PDFs come from PapaCambridge
   (`https://pastpapers.papacambridge.com/directories/CAIE/CAIE-pastpapers/upload/<file>`). Don't download or
   re-serve them (copyright), and don't proxy PDFs through Arrow.

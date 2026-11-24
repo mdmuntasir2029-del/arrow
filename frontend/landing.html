@@ -130,6 +130,9 @@ footer.closing.footer--dark .closing__links { gap: 48px; }
 main > section#start { height: auto; min-height: 0; padding: 136px 0 128px; }
 main > section#start > .wrap { height: auto; }
 @media (max-width: 639px) { main > section#start { padding: 88px 0 80px; } }
+
+/* The advice tools are hidden on the live site while they are redesigned (data-verdict="off" from the server) */
+html[data-verdict="off"] [data-verdict-tool] { display: none !important; }
 </style>
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
@@ -196,7 +199,7 @@ main > section#start > .wrap { height: auto; }
 
   <section class="section jobs" id="jobs" aria-labelledby="jobs-h">
     <div class="wrap">
-      <div class="section-head"><h2 id="jobs-h">Revise, practise and plan in one place</h2><p>Thirteen tools on one free account, from the first past paper to the scholarship form.</p></div>
+      <div class="section-head"><h2 id="jobs-h">Revise, practise and plan in one place</h2><p>One free account, from the first past paper to the last revision session.</p></div>
       <div class="grid">
         <a class="card card--open span-4" href="/features#past-papers">
           <div class="dm" data-loop="3.8"><div class="dw"><div class="dw__bar"><span class="dw__dots" aria-hidden="true"><i></i><i></i><i></i></span><span aria-hidden="true"><b>Past Papers</b></span></div><div class="dw__body" role="img" aria-label="Past Papers finding a paper by its code"><span class="dw-field dw-mono"><span data-type data-at=".3" data-dur="1">9702/22/M/J/23</span></span>
@@ -210,7 +213,7 @@ main > section#start > .wrap { height: auto; }
           <h3>See where the marks went</h3>
           <p>Scripted marks a photo of your handwritten answer against the mark scheme and lists each marking point you earned and missed.</p>
         </a>
-        <a class="card card--open span-4" href="/features#o-level">
+        <a data-verdict-tool class="card card--open span-4" href="/features#o-level">
           <div class="dm" data-loop="3.6"><div class="dw"><div class="dw__bar"><span class="dw__dots" aria-hidden="true"><i></i><i></i><i></i></span><span aria-hidden="true"><b>O Level Advisor</b></span></div><div class="dw__body" role="img" aria-label="The O Level Advisor showing how well a set of subjects fits Engineering"><div class="dw-row dw-row--between"><span>Fit for Engineering</span><b class="dw-num" data-count="82" data-at=".3" data-suffix="%">82%</b></div>
 <div class="dw-bar" data-at=".3"><i style="--v:.82"></i></div>
 <div class="dw-faint" data-at="1.4">Add Additional Mathematics 4037</div></div></div></div>
@@ -258,7 +261,7 @@ main > section#start > .wrap { height: auto; }
         </div>
         <div class="span-2 footer__col"><h3>Arrow</h3><ul><li><a href="/">What Arrow is</a></li><li><a href="/features">Every tool</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Study</h3><ul><li><a href="/features#scripted">Scripted</a></li><li><a href="/features#past-papers">Past Papers</a></li><li><a href="/features#topical">Test Yourself</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Plan</h3><ul><li><a href="/features#o-level">Advisors</a></li><li><a href="/features#universities">University Checker</a></li><li><a href="/features#scholarships">Scholarship Finder</a></li></ul></div>
+        <div data-verdict-tool class="span-2 footer__col"><h3>Plan</h3><ul><li><a href="/features#o-level">Advisors</a></li><li><a href="/features#universities">University Checker</a></li><li><a href="/features#scholarships">Scholarship Finder</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Account</h3><ul><li><a href="/sign-in">Sign in</a></li><li><a href="/create-account">Create an account</a></li></ul></div>
       </div>
       <div class="footer__legal"><span>&copy; 2026 Arrow</span><div class="socials"></div></div>

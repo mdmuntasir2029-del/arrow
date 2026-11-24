@@ -5792,6 +5792,8 @@ h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus, h3[tabindex="-1"]:focus, h4[ta
 @media (max-width: 768px) { .sidebar .nav-menu .nav-btn .nav-letter, .sidebar .nav-menu .nav-btn[data-short] > .nav-letter { display: inline-flex; width: 20px; height: 20px; max-width: none; font-size: 0.75rem; } }
 /* Past Papers viewer: what to do if Google's viewer doesn't load */
 .pp-viewer-hint { margin: 0; padding: 8px 16px; font-size: 0.8125rem; color: var(--text-secondary); background: var(--bg-card); border-top: 1px solid var(--border-color); }
+/* The advice tools are hidden where the server marks the page data-verdict="off" (the live site, Nov 2026) */
+html[data-verdict="off"] [data-verdict-tool] { display: none !important; }
 /* Help: each tool's name is a full-size target */
 .help-tool__name { min-height: 44px; display: inline-flex; align-items: center; }
 /* Phones: room below the last row so the chat button never sits on a control */
