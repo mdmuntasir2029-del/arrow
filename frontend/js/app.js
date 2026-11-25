@@ -9382,7 +9382,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         authNote.style.display  = loggedIn ? 'none' : '';
         inputRow.style.display  = loggedIn ? '' : 'none';
         if (!loggedIn && messages.children.length === 0) {
-            _appendMsg('assistant', 'Hello! Sign in to start chatting with Arrow AI about universities, subjects, and study abroad.');
+            _appendMsg('assistant', _verdictOff()
+                ? 'Hello! Sign in to ask Arrow AI about past papers, topics and revision.'
+                : 'Hello! Sign in to start chatting with Arrow AI about universities, subjects, and study abroad.');
         }
     }
 
