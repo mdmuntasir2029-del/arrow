@@ -290,8 +290,8 @@ not taken from past papers; the subjects with questions are listed on the page (
 
 **Weak-topic test.** Practice aimed at your real gaps.
 1. Choose a subject. Arrow lists **your weakest topics right now**, which are topics you've answered wrong at least twice in mock tests.
-   If you haven't answered any questions in that subject yet, the button reads **Practise a topic first** and opens
-   topical questions.
+   A topic counts as weak once you've answered at least 5 questions on it and scored under 70% of its marks. Until a
+   topic qualifies, the button reads **Practise a topic first** and opens topical questions.
 2. Start the test. The AI writes **fresh questions** (three topics, three questions each) aimed at exactly those
    weaknesses, so you're not just repeating questions you've seen.
 

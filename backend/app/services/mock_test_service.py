@@ -332,6 +332,10 @@ _WEAKNESS_SYSTEM_PROMPT = (
 _WEAKNESS_TOPICS_PER_TEST = 3
 _WEAKNESS_QUESTIONS_PER_TOPIC = 3
 _WEAKNESS_REPEAT_MISTAKE_THRESHOLD = 2   # a topic counts as a "repeated mistake" once wrong at least this many times
+# A topic is weak only on enough evidence: at least this many answers, and under this share of its marks.
+# (app.js uses the same two numbers, _WEAK_MIN_ANSWERS and _WEAK_BELOW_PCT.)
+WEAK_MIN_ANSWERS = 5
+WEAK_BELOW_PCT = 70
 
 
 def generate_weakness_test(db: Session, user_id: int, subject_code: str) -> MockStartResponse:
@@ -346,11 +350,13 @@ def generate_weakness_test(db: Session, user_id: int, subject_code: str) -> Mock
     if not performance.topics:
         raise ValueError("Take a few mock or topical tests first so Arrow can learn your weak spots.")
 
-    # Prefer topics with repeated mistakes; if none qualify yet (e.g. only one
-    # attempt per topic so far), fall back to the lowest-accuracy topics —
-    # performance.topics is already sorted weakest-first.
-    repeat_offenders = [t for t in performance.topics if t.wrong_count >= _WEAKNESS_REPEAT_MISTAKE_THRESHOLD]
-    weak_topics = (repeat_offenders or performance.topics)[:_WEAKNESS_TOPICS_PER_TEST]
+    # Only topics with enough answers and under the bar count as weak (performance.topics is sorted weakest-first);
+    # one wrong answer, or 25 of 27 right, isn't a weakness.
+    weak_topics = [t for t in performance.topics
+                   if t.attempts >= WEAK_MIN_ANSWERS and t.accuracy_pct < WEAK_BELOW_PCT][:_WEAKNESS_TOPICS_PER_TEST]
+    if not weak_topics:
+        raise ValueError(f"No weak topics yet: Arrow needs at least {WEAK_MIN_ANSWERS} answers on a topic, "
+                         f"and picks the ones under {WEAK_BELOW_PCT}% of the marks.")
 
     subject = db.query(Subject).filter(Subject.code == subject_code).first()
     subject_name = subject.name if subject else subject_code

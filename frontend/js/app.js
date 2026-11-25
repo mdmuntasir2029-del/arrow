@@ -5874,6 +5874,7 @@ document.getElementById('weakness-subject-select').addEventListener('change', _l
 // button stays clickable either way; with no data it explains why instead of
 // spending an AI allowance on a request the server would refuse.
 let _weaknessHasData = false;
+const _WEAK_MIN_ANSWERS = 5, _WEAK_BELOW_PCT = 70;
 function _weaknessButtonFor(hasData) {
     const span = document.querySelector('#weakness-generate-btn span');
     if (span) span.textContent = hasData ? 'Make my weak-topic test' : 'Practise a topic first';
@@ -5886,13 +5887,19 @@ async function _loadWeaknessTopics() {
 
     emptyState.hidden = true;
     const result = await apiFetch(`/api/mocktests/performance?subject_code=${encodeURIComponent(subjectCode)}`);
-    if (!result || !result.topics || result.topics.length === 0) {
+    // Weak means enough answers and under the bar (the server uses the same rule, WEAK_MIN_ANSWERS / WEAK_BELOW_PCT).
+    const weak = (result?.topics || []).filter(t => t.attempts >= _WEAK_MIN_ANSWERS && t.accuracy_pct < _WEAK_BELOW_PCT);
+    if (!weak.length) {
         _weaknessHasData = false;
         _weaknessButtonFor(false);
+        document.getElementById('weakness-empty-text').textContent = (result?.topics || []).length
+            ? `No weak topics yet. Arrow needs at least ${_WEAK_MIN_ANSWERS} answers on a topic, and picks the ones where you're under ${_WEAK_BELOW_PCT}% of the marks.`
+            : 'No answers yet in this subject. Practise a topic, and Arrow finds where you lose marks.';
         emptyState.hidden = false;
         topicsWrap.style.display = 'none';
         return;
     }
+    result.topics = weak;
     _weaknessHasData = true;
     _weaknessButtonFor(true);
     topicsWrap.style.display = '';
@@ -9512,7 +9519,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!messages.children.length) {
         setTimeout(() => {
             if (authLoad() && !messages.children.length) {
-                _appendMsg('assistant', 'Ask me about a paper or a topic, why an answer lost marks, which subjects to take, or universities and scholarships.');
+                _appendMsg('assistant', _verdictOff()
+                ? 'Ask me about a paper or a topic, why an answer lost marks, or how to revise for a subject.'
+                : 'Ask me about a paper or a topic, why an answer lost marks, which subjects to take, or universities and scholarships.');
             }
         }, 100);
     }

@@ -2179,6 +2179,20 @@ def read_root(request: Request):
     return _serve_app_shell(request)
 
 
+# The page files by their own names would come straight from the static mount, without the live site's
+# data-verdict="off" (so the hidden tools would show): send them to their real addresses instead.
+_PAGE_FILE_ADDRESSES = {"/index.html": "/overview", "/landing.html": "/", "/features.html": "/features"}
+
+
+def _page_file_redirect(request: Request):
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse(_PAGE_FILE_ADDRESSES[request.url.path], status_code=301)
+
+
+for _file_path in _PAGE_FILE_ADDRESSES:
+    app.add_api_route(_file_path, _page_file_redirect, methods=["GET", "HEAD"], include_in_schema=False)
+
+
 @app.api_route("/features", methods=["GET", "HEAD"])
 @app.api_route("/features/", methods=["GET", "HEAD"])
 def read_features(request: Request):

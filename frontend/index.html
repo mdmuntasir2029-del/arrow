@@ -842,8 +842,8 @@
                             <button type="button" class="btn btn-small" data-goto-tab="advisor" data-empty-action hidden>Start the O Level Advisor</button>
                         </div>
                         <div class="glass-card home-result" id="overview-card-mock">
-                            <h3 class="home-result__label">Latest test</h3>
-                            <div class="home-result__body" id="overview-mock-body">No tests taken yet.</div>
+                            <h3 class="home-result__label">Latest practice</h3>
+                            <div class="home-result__body" id="overview-mock-body">Nothing practised yet.</div>
                             <button type="button" class="btn btn-small" data-goto-tab="mocktests" data-goto-mode="weakness">Practise your weak topics</button>
                             <button type="button" class="btn btn-small" data-goto-tab="mocktests" data-goto-mode="topical" data-empty-action hidden>Take a topic test</button>
                         </div>
@@ -2874,7 +2874,7 @@
                         </div>
 
                         <div id="weakness-empty-state" role="status" hidden>
-                            <p style="color:var(--text-secondary);padding:20px 0 0">No tests taken; <a href="/test-yourself/topical" id="weakness-take-test-link">take a test</a> to find your weaknesses.</p>
+                            <p style="color:var(--text-secondary);padding:20px 0 0"><span id="weakness-empty-text">No answers yet in this subject.</span> <a href="/test-yourself/topical" id="weakness-take-test-link">Practise a topic</a></p>
                         </div>
 
                         <div id="weakness-topics-wrap" style="display:none;margin-top:16px">
@@ -3097,6 +3097,6 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=145"></script>
+    <script src="/js/app.js?v=146"></script>
 </body>
 </html>
