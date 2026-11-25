@@ -19,8 +19,21 @@ advisors, past papers, practice tests, script and notes analysis, university mat
   Keep `main` a fast-forward of `staging` (`git push origin staging:main`). Don't cherry-pick, so the branches
   never diverge.
 - **Ask before committing or pushing** unless the request already said to. A push to `main` always needs its own go-ahead.
-- **Never commit** `download.png`, `pitch-deck/`, `.env`, databases (`*.db`) or `venv/`. They are local only.
+- **Never commit** `notes/` (the owner's prompts, feature ideas and `download.png`), `pitch-deck/`, `.env`, databases
+  (`*.db`) or `venv/`. They are local only, and `.gitignore` keeps them out.
 - **Commit messages** explain *why*, in the existing style. See `git log`.
+
+## Skills and their files
+
+The design skills (impeccable, design-taste-frontend, apple-design and the rest) are installed for the user in
+`~/.claude/skills/<name>/`: Claude Code only finds a skill one level deep there, so they can't be grouped further.
+What they keep in this repo stays where each tool looks for it:
+- `.impeccable/`: impeccable's config (`config.json`, tracked: detector ignores such as Geist, the owner's font) and its
+  local critique snapshots, hook cache and live-mode state.
+- `.taste-skill/`: design-taste-frontend's deal history and checks (ignored).
+- `.claude/agents/`: subagents: `arrow-researcher` and `arrow-evidence-reviewer` (on Sonnet) and impeccable's four
+  (ignored, like the rest of `.claude/`).
+- `frontend/assets/`: design-taste-frontend's kit, cut down to the files the marketing pages load (don't edit).
 
 ## Run, check, test
 

@@ -946,7 +946,9 @@ async def browse_past_papers(request: Request, level: str, code: str, years: str
             or len(year_list) * len(session_list) > PAST_PAPER_MAX_SESSIONS):
         raise HTTPException(status_code=400, detail="Invalid past paper filters.")
 
-    file_re = re.compile(rf"\b({code}_[smw]\d{{2}}_(?:(?:qp|ms|in|ci)_\d{{1,2}}|gt|er)\.pdf)")
+    # PapaCambridge writes the path URL-encoded ("...%2Fupload%2F9702_s22_qp_22.pdf"), so a word boundary before the
+    # code never matches (the "F" of %2F is a letter): only a digit right before it rules a match out.
+    file_re = re.compile(rf"(?<!\d)({code}_[smw]\d{{2}}_(?:(?:qp|ms|in|ci)_\d{{1,2}}|gt|er)\.pdf)")
     async with httpx.AsyncClient(timeout=15, headers={"User-Agent": "Mozilla/5.0 (Arrow past-paper finder)"}) as client:
         try:
             session_pages = await _pp_subject_sessions(client, level, code)

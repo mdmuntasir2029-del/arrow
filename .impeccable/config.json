@@ -38,6 +38,16 @@
         ],
         "createdAt": "2026-11-19T14:29:33.215Z",
         "reason": "Only display type is tight: hero h1, close h2, statement and fact numerals (all 28px+); body copy is 1.5+."
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist mono",
+        "createdAt": "2026-11-25T10:59:53.243Z"
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "createdAt": "2026-11-25T10:59:53.387Z"
       }
     ]
   }
