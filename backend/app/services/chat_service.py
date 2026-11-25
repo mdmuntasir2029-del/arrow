@@ -6,6 +6,30 @@ logger = logging.getLogger(__name__)
 
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
 
+from app.services.ai_quota_service import note_ai_fallback
+
+# The tools the live site offers while the advice tools are hidden (main.py, _verdict_tools_on). The assistant
+# only points students at tools they can open.
+_LIVE_SYSTEM_PROMPT = """You are Arrow AI, the assistant built into Arrow, a study platform for Cambridge O Level and
+AS & A Level students.
+
+Arrow's tools:
+- Past Papers: any Cambridge paper by the code printed on it (for example 9702/22/M/J/23), with its mark scheme,
+  examiner report and grade thresholds
+- Scripted: marks a photo of a handwritten answer against the mark scheme, point by point
+- Notes → Questions: turns a photo of handwritten notes into a practice quiz
+- Test Yourself: practice questions by topic, and a weak-topic test written from the student's own mistakes
+- Subject Analytics: Cambridge's grade distributions for each subject
+
+You should:
+- Answer questions about the Cambridge syllabus, revision, exam technique and how to use these tools
+- Give clear, concise, practical advice; be encouraging and supportive
+- Only point students to the tools above; Arrow has no other tools right now
+- If asked questions outside academics, politely redirect to study matters
+- Keep responses focused and not overly long
+
+You do NOT have access to the student's grades or profile unless they share them in the conversation."""
+
 _SYSTEM_PROMPT = """You are Arrow AI, the intelligent assistant built into the Arrow academic advising platform.
 
 Arrow helps students in Bangladesh and beyond:
@@ -26,15 +50,18 @@ You should:
 You do NOT have access to the student's grades or profile unless they share them in the conversation."""
 
 
-def chat_with_llm(message: str, history: List[Dict]) -> str:
+def chat_with_llm(message: str, history: List[Dict], live_site: bool = False) -> str:
     """
     Send a message to Claude and return the assistant reply.
     history is a list of {role: "user"|"assistant", content: str} dicts.
+    live_site: the advice tools are hidden here, so the assistant only knows the tools that are shown.
+    A reply that couldn't come from the AI gives the day's use back (note_ai_fallback).
     """
     if not ANTHROPIC_API_KEY:
+        note_ai_fallback()
         return (
-            "The assistant isn't available right now. Past Papers, the advisors "
-            "and Test Yourself still work, so try those, or ask again later."
+            "The assistant isn't available right now. Past Papers, Scripted and Test Yourself "
+            "still work, so try those, or ask again later."
         )
     try:
         import anthropic
@@ -51,10 +78,11 @@ def chat_with_llm(message: str, history: List[Dict]) -> str:
         resp = client.messages.create(
             model="claude-haiku-4-5-20251001",
             max_tokens=1024,
-            system=_SYSTEM_PROMPT,
+            system=_LIVE_SYSTEM_PROMPT if live_site else _SYSTEM_PROMPT,
             messages=messages,
         )
         return resp.content[0].text
     except Exception:
         logger.exception("Chat LLM error")
-        return "Sorry, I couldn't process that right now. Please try again in a moment."
+        note_ai_fallback()
+        return "Sorry, I couldn't answer that just now. Please try again in a moment; this one didn't use up any of today's questions."

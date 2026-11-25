@@ -26,8 +26,10 @@
         var btns = document.querySelectorAll('[data-theme-toggle]');
         for (var i = 0; i < btns.length; i++) {
             var b = btns[i];
-            b.setAttribute('aria-pressed', dark ? 'true' : 'false');
-            b.setAttribute('aria-label', 'Dark mode');
+            // Named by what it does next, the same as its visible words ("Light mode" while dark is on), so a
+            // screen reader and a voice command use the words on the button.
+            b.removeAttribute('aria-pressed');
+            b.removeAttribute('aria-label');
             b.setAttribute('title', dark ? 'Switch to light mode' : 'Switch to dark mode');
             var label = b.querySelector('[data-theme-label]');
             if (label) label.textContent = dark ? 'Light mode' : 'Dark mode';

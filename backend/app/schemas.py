@@ -470,8 +470,8 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     _email = field_validator("email", mode="before")(_lower_email)
     password: str = Field(..., min_length=8, max_length=128)
-    country: str = ""
-    city: str = ""
+    country: str = Field("", max_length=80)
+    city: str = Field("", max_length=80)
 
     _check_password = field_validator("password")(_validate_password_strength)
 
@@ -481,8 +481,8 @@ class AdminSetPasswordRequest(BaseModel):
     _check_password = field_validator("new_password")(_validate_password_strength)
 
 class UpdateProfileRequest(BaseModel):
-    country: str = ""
-    city: str = ""
+    country: str = Field("", max_length=80)
+    city: str = Field("", max_length=80)
 
 class LoginRequest(BaseModel):
     email: EmailStr
@@ -517,18 +517,27 @@ class ResetPasswordRequest(BaseModel):
     _check_password = field_validator("new_password")(_validate_password_strength)
 
 # ── Persistent academic profile ─────────────────────────────────────────────────
+# Grades any of Arrow's tables can save: Cambridge letters (A* to U), Bangladesh letters (A+, A-) and 9 to 1.
+_GRADE_RE = r"^(A\*|A\+|A-|[A-GU]|[1-9])$"
+
+
 class AcademicRecordItem(BaseModel):
-    level: str                    # "M" (middle school) | "O" (O-Level) | "A" (A-Level) | "J" (8th grade) | "S" (SSC) | "H" (HSC)
-    subject_name: str
-    subject_code: Optional[str] = None
-    grade: str
+    level: str = Field(..., pattern=r"^[MOAJSH]$")   # "M" (middle school) | "O" (O-Level) | "A" (A-Level) | "J" (8th grade) | "S" (SSC) | "H" (HSC)
+    subject_name: str = Field(..., min_length=1, max_length=80)
+    subject_code: Optional[str] = Field(None, max_length=10)
+    grade: str = Field(..., pattern=_GRADE_RE)
+
+    @field_validator("grade", mode="before")
+    @classmethod
+    def _upper_grade(cls, v):
+        return v.strip().upper() if isinstance(v, str) else v
 
 class AcademicProfileResponse(BaseModel):
     records: List[AcademicRecordItem]
 
 class AcademicProfileReplaceRequest(BaseModel):
-    level: str                    # scopes the replace to just this bucket
-    records: List[AcademicRecordItem]
+    level: str = Field(..., pattern=r"^[MOAJSH]$")   # scopes the replace to just this bucket
+    records: List[AcademicRecordItem] = Field(..., max_length=40)
 
 class GradesOverviewResponse(BaseModel):
     records: List[AcademicRecordItem]

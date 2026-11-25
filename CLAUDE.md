@@ -182,7 +182,9 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
   carry a `tab`), shortcuts, the tour and direct addresses away from them. Mark any new entry point to these tools
   with `data-verdict-tool`. Copy that mentions them (SSC/HSC, tool and board counts) comes in pairs: the
   `data-verdict-tool` wording beside a `data-verdict-live` one, which shows only on the live site. Text in a page's
-  `<head>` can't be hidden, so `_LIVE_HEAD_TEXT` in `main.py` swaps it as the page is served.
+  `<head>` can't be hidden, so `_LIVE_HEAD_TEXT` in `main.py` swaps it as the page is served. The chat assistant
+  gets `_LIVE_SYSTEM_PROMPT` (`chat_service.py`), which names only the live tools; Profile's Grades overview tab is
+  hidden there too.
 
 - **Test Yourself's question bank (Nov 2026):** O Level Physics 5054, one chapter of practice MCQs written in the
   Cambridge style (not past-paper questions; say so). `/api/mocktests/availability` (public) lists the subjects with

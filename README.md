@@ -305,7 +305,8 @@ Things to know about the allowance:
 - **Counts are in memory.** Every deploy or restart gives everyone a fresh allowance. Making them strict would
   mean storing them in Postgres or Redis.
 - **Failed calls don't count.** A use is counted when the request is accepted and given back if the call fails
-  (an AI error, a blank page, bad input).
+  (an AI error, a blank page, bad input), or when a fallback answers instead of the AI (the chat's "isn't available"
+  reply included).
 - **Some features use more than one at a time:**
   - Scripted counts each page of a multi-page upload.
   - Notes → Questions counts each short-answer check.

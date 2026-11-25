@@ -108,7 +108,13 @@ app = FastAPI(
     openapi_url="/openapi.json" if _docs else None,
 )
 app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+async def _too_many_tries(request: Request, exc: RateLimitExceeded):
+    """The per-address limits (sign-in, sign-up, codes, past papers): a plain sentence the pages can show."""
+    return JSONResponse(status_code=429, headers={"Retry-After": "60"},
+                        content={"detail": "Too many tries in a short time. Wait a minute, then try again."})
+
+
+app.add_exception_handler(RateLimitExceeded, _too_many_tries)
 
 
 @app.exception_handler(RequestValidationError)
@@ -485,8 +491,10 @@ async def upload_diagnostics(
         if len(mark_scheme_bytes) > MAX_UPLOAD_BYTES:
             raise HTTPException(status_code=413, detail=UPLOAD_TOO_LARGE_DETAIL)
 
+    contents = await file.read()
+    if not contents:
+        raise HTTPException(status_code=400, detail="This file is empty. Add the photo or PDF of the page again.")
     try:
-        contents = await file.read()
         if len(contents) > MAX_UPLOAD_BYTES:
             raise HTTPException(status_code=413, detail=UPLOAD_TOO_LARGE_DETAIL)
         analysis = diagnose_handwritten_script_with_llm(
@@ -1333,21 +1341,20 @@ def get_shared_result(slug: str, db: Session = Depends(get_db)):
 
 
 @app.get("/share/{slug}")
-def shared_result_page(slug: str):
+def shared_result_page(slug: str, request: Request, db: Session = Depends(get_db)):
     """
     The human-facing public share URL — serves the SPA shell (same as
     read_root()) so the frontend's own router can detect the /share/{slug}
     path client-side and fetch /api/share/{slug} to render a compact,
     read-only view. Kept as a separate route/path from the JSON API above
-    so opening the link in a browser shows a page, not raw JSON.
+    so opening the link in a browser shows a page, not raw JSON. A link to nothing gets the 404 page.
     """
-    index_path = FRONTEND_DIR / "index.html"
-    if index_path.exists():
-        return FileResponse(
-            str(index_path),
-            headers={"Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "no-cache"},
-        )
-    raise HTTPException(status_code=404, detail="Not found")
+    if not db.query(SavedResult.id).filter(SavedResult.share_slug == slug).first():
+        missing = FRONTEND_DIR / "404.html"
+        if missing.exists():
+            return HTMLResponse(missing.read_text(encoding="utf-8"), status_code=404, headers=_NO_CACHE)
+        raise HTTPException(status_code=404, detail="Not found")
+    return _serve_app_shell(request)
 
 
 @app.post("/api/auth/forgot-password")
@@ -1821,10 +1828,11 @@ async def parse_mock_questions_file(
 @app.post("/api/chat", response_model=ChatResponse)
 def chat(
     body: ChatRequest,
+    request: Request,
     current_user: User = Depends(ai_quota("chat")),
 ):
     history = [{"role": t.role, "content": t.content} for t in body.history]
-    reply = chat_with_llm(body.message, history)
+    reply = chat_with_llm(body.message, history, live_site=not _verdict_tools_on(request))
     return ChatResponse(reply=reply)
 
 

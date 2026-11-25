@@ -6,6 +6,8 @@
 # options (4.27 cm and 42.7 mm; two 10⁶ steps; −0.02 cm and −0.2 mm), so a
 # right answer could be marked wrong: their extra options were replaced.
 # Q35's explanation now states the standard convention instead of a note.
+# Round 31: Q15 said pages where it meant sheets (500 pages are 250 sheets), and
+# Q97's stem gave the wrong range for its prefixes; both reworded.
 # "Practice MCQ Set" — not an official numbered Cambridge exam paper sitting.
 
 QUESTIONS = [
@@ -65,10 +67,10 @@ QUESTIONS = [
      "options": {"A": "Electrical current", "B": "Time", "C": "Length", "D": "Density"},
      "correct_answer": "D",
      "explanation": "Density = mass / volume — a ratio of two base quantities, making it a derived quantity."},
-    {"question_text": "A student wants to measure the thickness of a single sheet of paper in a 500-page textbook (excluding covers). The total thickness of the 500 pages is 2.50 cm. What is the average thickness of one sheet of paper?",
+    {"question_text": "A student wants to measure the thickness of a single sheet of paper. A stack of 500 sheets (not counting the covers) is 2.50 cm thick. What is the average thickness of one sheet?",
      "options": {"A": "0.005 mm", "B": "0.05 mm", "C": "0.5 mm", "D": "5.0 mm"},
      "correct_answer": "B",
-     "explanation": "2.50 cm / 500 sheets = 0.005 cm = 0.05 mm per sheet.", "marks": 2},
+     "explanation": "2.50 cm / 500 sheets = 0.005 cm = 0.05 mm per sheet. (Careful with books: one sheet is two pages.)", "marks": 2},
     {"question_text": "Which row correctly identifies a scalar and a vector quantity?",
      "options": {"A": "Mass | Weight", "B": "Velocity | Speed", "C": "Force | Acceleration", "D": "Distance | Time"},
      "correct_answer": "A",
@@ -393,10 +395,10 @@ QUESTIONS = [
      "options": {"A": "8.0 × 10² Hz", "B": "8.0 × 10⁴ Hz", "C": "8.0 × 10⁵ Hz", "D": "8.0 × 10⁶ Hz"},
      "correct_answer": "C",
      "explanation": "800 kHz = 800,000 Hz = 8.0 × 10⁵ Hz."},
-    {"question_text": "The mass of an atom is approximately 1.66 × 10⁻²⁷ kg. Which prefix notation would be most appropriate to shorten numbers of this tiny scale (10⁻¹⁵ to 10⁻¹⁸)?",
+    {"question_text": "Which pair of SI prefixes stands for 10⁻¹² and 10⁻¹⁵?",
      "options": {"A": "Micro- or Nano-", "B": "Pico- or Femto-", "C": "Kilo- or Mega-", "D": "Centi- or Milli-"},
      "correct_answer": "B",
-     "explanation": "Pico- (10⁻¹²) and femto- (10⁻¹⁵) are the prefixes covering that tiny range."},
+     "explanation": "Pico- is 10⁻¹² and femto- is 10⁻¹⁵; nano- is 10⁻⁹ and micro- is 10⁻⁶."},
     {"question_text": "A classroom clock has a minute hand that travels in a circle. In a 30-minute interval, what happens to the tip of the minute hand?",
      "options": {"A": "Distance travelled is zero; displacement is zero.", "B": "Distance is non-zero; displacement is zero.", "C": "Distance is non-zero; displacement equals the diameter.", "D": "Distance equals diameter; displacement equals circumference."},
      "correct_answer": "C",

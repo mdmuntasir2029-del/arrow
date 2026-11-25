@@ -4372,7 +4372,7 @@ input::placeholder, textarea::placeholder { color: var(--text-muted); opacity: 1
 .pp-card .badge { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; }
 .pp-card--missing { opacity: 0.65; }
 .pp-card--missing > i { color: var(--text-muted); }
-.pp-file { font-size: 0.78rem; color: var(--text-muted); font-family: ui-monospace, monospace; }
+.pp-file { font-size: 0.78rem; color: var(--text-secondary); font-family: ui-monospace, monospace; }
 .pp-hint { margin-top: 12px; }
 @media (max-width: 720px) {
     .pp-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -5987,4 +5987,14 @@ html:not(.has-mock) [data-needs-mock] { display: none !important; }
     /* 44px to tap: the page's search and help buttons, the logo */
     .top-tool { min-width: 44px; min-height: 44px; }
     .sidebar .logo-area a { display: inline-flex; align-items: center; min-height: 44px; }
+}
+
+/* ── Round 31 ── */
+.form-hint { margin: 6px 0 0; font-size: 0.8125rem; color: var(--text-secondary); }
+@media (max-width: 768px) {
+    /* 44px to tap: dialog close buttons, the sign-in page's links and Back, Past Papers' modes, the page Back,
+       and the "Ask Arrow" buttons under marked answers */
+    .modal-close, .auth-page__back, .auth-page__theme, .pp-mode, #page-back-btn, .mcq-ask-btn, .structured-ask-btn { min-height: 44px; }
+    .modal-close { min-width: 44px; }
+    .auth-link, #open-forgot-btn { display: inline-flex; align-items: center; min-height: 44px; }
 }

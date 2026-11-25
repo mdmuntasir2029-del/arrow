@@ -82,6 +82,7 @@ light so they print well.
 **Accounts.** Signing in and creating an account have their own pages, `/sign-in` and `/create-account`. **Back**
 (or the browser's Back button) returns you to the page you were on, and signing in takes you back there too.
 - **Creating an account** takes a name, email and password, then emails a 6-digit code to confirm the address.
+  Country and city (district in Bangladesh) are optional.
   Enter it to create the account and sign in; *Send again* sends a new one.
 - **Signing in** is protected by two-factor authentication. After your email and password, Arrow emails a
   6-digit code that is valid for 10 minutes. Enter it to finish signing in; *Resend code* sends a new one.
@@ -431,7 +432,7 @@ last 20 messages); reloading the page or pressing clear starts afresh. You need 
 Opened from **My Profile** in the sidebar. It opens on your uploaded files and has five tabs:
 
 - **Uploaded Files:** the transcripts, scripts and notes you've uploaded.
-- **Address:** your postal address and country.
+- **Address:** your postal address and country, all optional; no tool needs them today.
 - **Notes Quizzes:** quizzes generated with Notes → Questions.
 - **Grades Overview:** every grade you've entered across Arrow in one place, with a short AI-written summary of
   your academic profile. Only a new commentary (after your grades change) uses one of the day's Grades Overview

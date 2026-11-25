@@ -795,8 +795,8 @@ async function loadHomeOverview() {
             const p = data.mock_result.payload;
             const subjectName = p.subject_code ? `${_ppSubject(p.subject_code)?.name || 'subject'} (${p.subject_code})` : '';
             document.getElementById('overview-mock-body').innerHTML = `
-                <p class="home-result__value">${p.score} / ${p.max_score} marks</p>
-                <p>${Math.round(p.percentage)}%${subjectName ? ` in ${_esc(subjectName)}` : ''}</p>
+                <p class="home-result__value">${p.score} of ${p.max_score} marks</p>
+                <p>${(p.results || []).filter(r => r.verdict === 'Correct').length} of ${(p.results || []).filter(r => r.verdict !== 'Not marked').length} questions right${subjectName ? ` in ${_esc(subjectName)}` : ''}</p>
                 <p class="home-result__date">${_shortDate(data.mock_result.created_at)}</p>`;
             // The next step follows the test: practise that subject's weak topics (only once there are topics).
             const topics = new Set((p.results || []).map(r => r.topic).filter(Boolean));
@@ -1014,6 +1014,8 @@ const _SEARCH_EXTRA = [
     { label: 'Work out my SSC GPA', hint: 'HSC Advisor', tab: 'ssc-advisor', keys: 'gpa ssc result grade point', run: () => switchTab('ssc-advisor') },
     { label: 'Work out my Class 8 GPA', hint: 'SSC Advisor', tab: 'new-ssc-advisor', keys: 'gpa class 8 junior result grade point', run: () => switchTab('new-ssc-advisor') },
     { label: 'Check universities with my HSC GPA', hint: 'University Checker', tab: 'uni-checker', keys: 'gpa hsc combined university', run: () => { switchTab('uni-checker'); setTimeout(() => document.getElementById('btn-curric-national')?.click(), 0); } },
+    { label: 'Sign in', hint: 'Your account', keys: 'sign in log in login account', signedOut: true, run: () => openModal('login') },
+    { label: 'Create a free account', hint: 'Your account', keys: 'sign up register create account', signedOut: true, run: () => openModal('register') },
     { label: 'Keyboard shortcuts', hint: 'Help', keys: 'keys shortcut', run: () => _openHelpAt('help-keys') },
     { label: 'Take the quick tour', hint: 'Help', keys: 'tour walkthrough guide', run: () => document.getElementById('help-tour-btn')?.click() },
     { label: 'How many AI uses do I get?', hint: 'Help · 10 per tool a day', keys: 'limit quota allowance', run: () => _openHelpAt('help-notes') },
@@ -1076,7 +1078,7 @@ function _searchItems() {
     const tools = Object.keys(TAB_NAMES).filter(t => (t !== 'admin' || admin) && (t !== 'profile' || signedIn) && !(_verdictOff() && _VERDICT_TABS.has(t)))
         .map(t => ({ label: TAB_NAMES[t], hint: `${TAB_SUBTITLES[t] || ''}${_TAB_SHORTCUT[t] ? ` · g then ${_TAB_SHORTCUT[t]}` : ''}`, keys: t, run: () => switchTab(t) }));
     // Extras that open a hidden tool stay out of the results on the live site.
-    return [...tools, ..._SEARCH_EXTRA.filter(x => !(x.tab && _verdictOff() && _VERDICT_TABS.has(x.tab)))];
+    return [...tools, ..._SEARCH_EXTRA.filter(x => !(x.tab && _verdictOff() && _VERDICT_TABS.has(x.tab)) && !(x.signedOut && signedIn))];
 }
 let _searchEl = null, _searchReturn = null;
 function openSearch() {
@@ -1317,7 +1319,7 @@ function _makeKeyboardButtons(root = document) {
         el.dataset.kbd = '1';
         el.tabIndex = 0;
         el.setAttribute('role', 'button');
-        if (el.classList.contains('diag-slot')) el.setAttribute('aria-label', `Page ${Number(el.dataset.slot ?? el.dataset.notesSlot) + 1}: add a photo or PDF`);
+        if (el.classList.contains('diag-slot')) el.setAttribute('aria-label', `Add page ${Number(el.dataset.slot ?? el.dataset.notesSlot) + 1}: a photo or PDF`);
         el.addEventListener('keydown', e => {
             if (e.target !== el || (e.key !== 'Enter' && e.key !== ' ')) return;
             e.preventDefault();
@@ -1711,6 +1713,10 @@ function renderDashboardEmpty() {
 
 function renderGradeDistChart(data) {
     const ctx = document.getElementById('grade-dist-chart').getContext('2d');
+    // The chart's figures as a sentence, for screen readers (the canvas itself is only a picture).
+    const text = document.getElementById('grade-dist-text');
+    if (text) text.textContent = 'Share of candidates by grade: ' + ['A*', 'A', 'B', 'C', 'D', 'E']
+        .map((g, i) => `${g} ${Number(data[i] || 0).toFixed(1)}%`).join(', ') + '.';
     if (appState.gradeDistChart) appState.gradeDistChart.destroy();
 
     appState.gradeDistChart = new Chart(ctx, {
@@ -3517,6 +3523,7 @@ document.getElementById('run-diagnostic-btn').addEventListener('click', async ()
             }
             _resetDiagnosticButtons();
             document.getElementById('diag-placeholder-text').textContent = _DIAG_IDLE_TEXT;
+            if (_apiFailureShown) return;   // the daily-limit (or account) notice already says why
             _aiFailNotice("Couldn't mark this page",
                 _lastUploadErrorDetail || `Arrow couldn't read ${f.name}.`, {
                     steps: [
@@ -5506,8 +5513,8 @@ async function _loadPerformanceSummary() {
 
     document.getElementById('tyourself-performance-list').innerHTML = topics.map(t => `
         <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border-color)">
-            <span>${_esc(t.topic)}<span style="color:var(--text-secondary);font-size:.8rem"> · ${t.attempts} attempt${t.attempts === 1 ? '' : 's'}</span></span>
-            <span style="font-weight:500;color:var(--text-primary);font-variant-numeric:tabular-nums">${t.accuracy_pct}%</span>
+            <span>${_esc(t.topic)}</span>
+            <span style="font-weight:500;color:var(--text-primary);font-variant-numeric:tabular-nums">${t.attempts - t.wrong_count} of ${t.attempts} right</span>
         </div>`).join('');
 }
 
@@ -5775,7 +5782,11 @@ function _revealTopicalAnswer(fromSubmit) {
 
     document.getElementById('topical-submit-btn').classList.add('hidden');
     document.getElementById('topical-view-answer-btn').classList.add('hidden');
-    document.getElementById('topical-next-btn').classList.remove('hidden');
+    const nextBtn = document.getElementById('topical-next-btn');
+    nextBtn.classList.remove('hidden');
+    // The button that had focus is gone: focus moves to Next, and the result is read out.
+    nextBtn.focus();
+    _announce(feedback.innerText.replace(/\s+/g, ' ').trim().slice(0, 300));
     return true;
 }
 
@@ -5889,8 +5900,8 @@ async function _loadWeaknessTopics() {
     const colorFor = pct => pct >= 70 ? '#34d399' : pct >= 40 ? '#f59e0b' : '#f87171';
     document.getElementById('weakness-topics-list').innerHTML = result.topics.slice(0, 5).map(t => `
         <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border-color)">
-            <span>${_esc(t.topic)}<span style="color:var(--text-secondary);font-size:.8rem"> · ${t.wrong_count} wrong of ${t.attempts} attempt${t.attempts === 1 ? '' : 's'}</span></span>
-            <span style="font-weight:500;color:var(--text-primary);font-variant-numeric:tabular-nums">${t.accuracy_pct}%</span>
+            <span>${_esc(t.topic)}</span>
+            <span style="font-weight:500;color:var(--text-primary);font-variant-numeric:tabular-nums">${t.attempts - t.wrong_count} of ${t.attempts} right</span>
         </div>`).join('');
 }
 
@@ -5917,7 +5928,13 @@ document.getElementById('weakness-generate-btn').addEventListener('click', async
     btn.innerHTML = originalHtml;
     lucide.createIcons();
 
-    if (!result) { if (!_apiFailureShown) showNoticeModal("Arrow couldn't build a weak-topic test. Try again in a minute.", "Couldn't build the test"); return; }
+    if (!result) {
+        if (!_apiFailureShown) _aiFailNotice("Couldn't build the test", "Arrow couldn't write your weak-topic test just now.", {
+            steps: ['Wait a minute and try again: the question writer may be busy.', 'Or practise the topic yourself in Topical questions.'],
+            retry: () => document.getElementById('weakness-generate-btn').click(),
+        });
+        return;
+    }
     _beginTestSession(result, 'weakness', 'Weak-topic test');
 });
 
@@ -7096,7 +7113,7 @@ const TOUR_STEPS = [
     ['diagnostics', 'Scripted', 'Photograph a handwritten answer. Scripted marks it against the mark scheme and lists the marking points you earned and missed.'],
     ['past-papers', 'Past Papers', 'Type the code printed on a Cambridge paper to get its question paper, mark scheme, examiner report and grade thresholds.'],
     ['notes-quiz', 'Notes → Questions', 'Photograph your notes and get a quiz on exactly what is in them, with your short answers marked.'],
-    ['mocktests', 'Test Yourself', 'Topical questions, a weak-topic test on what you keep getting wrong, and timed mock papers.'],
+    ['mocktests', 'Test Yourself', 'Practice questions by topic, and a weak-topic test on what you keep getting wrong.'],
     ['dashboard', 'Subject Analytics', 'Pass rates and the grade spread for Cambridge O Level and A Level subjects, from Cambridge\'s own results.'],
     ['advisor', 'O Level Advisor', 'Checks your O Level subjects against the degree you want and warns you when one is missing.'],
     ['al-advisor', 'A Level Advisor', 'From your O Level results to an A Level choice and the degrees it leads to.'],
@@ -7104,7 +7121,7 @@ const TOUR_STEPS = [
     ['ssc-advisor', 'HSC Advisor', 'Your SSC GPA and the HSC streams and colleges it opens.'],
     ['uni-checker', 'University Checker', 'Your A Level or HSC grades against real university entry requirements and QS ranks.'],
     ['scholarships', 'Scholarship Finder', 'Real scholarships ranked by how well you fit, with an email 14 days before each deadline.'],
-    ['profile', 'Your profile', 'Your saved grades, files and activity. That is the whole tour: pick any tool in the sidebar to start.'],
+    ['profile', 'Your profile', 'Your files, notes quizzes and activity. That is the whole tour: pick any tool in the sidebar to start.'],
 ];
 // On the live site the tour skips the advice tools while they're being redesigned.
 if (document.documentElement.dataset.verdict === 'off') {
@@ -7310,7 +7327,13 @@ async function authFetch(url, body) {
         body: JSON.stringify(body),
     });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json.detail || 'Something went wrong.');
+    if (!res.ok) {
+        const err = new Error(res.status === 429
+            ? 'Too many tries in a short time. Wait a minute, then try again.'
+            : (typeof json.detail === 'string' && json.detail) || 'Something went wrong. Try again in a moment.');
+        err.status = res.status;
+        throw err;
+    }
     return json;
 }
 
@@ -7532,12 +7555,15 @@ document.getElementById('login-form').addEventListener('submit', async e => {
         }
     } catch (err) {
         errEl.textContent = err.message + ' ';
-        const regLink = document.createElement('button');
-        regLink.type = 'button';
-        regLink.className = 'auth-link auth-link--on-error';
-        regLink.textContent = 'Create a new account →';
-        regLink.addEventListener('click', () => openModal('register'));
-        errEl.appendChild(regLink);
+        // Only a wrong email or password suggests making an account; a busy server or the rate limit doesn't.
+        if (err.status === 401 || err.status === 404) {
+            const regLink = document.createElement('button');
+            regLink.type = 'button';
+            regLink.className = 'auth-link auth-link--on-error';
+            regLink.textContent = 'Create a new account →';
+            regLink.addEventListener('click', () => openModal('register'));
+            errEl.appendChild(regLink);
+        }
         errEl.style.display = '';
     } finally {
         btn.textContent = 'Sign in'; btn.disabled = false;
@@ -8947,6 +8973,8 @@ function findPastPaperByCode() {
     }
     if (!_ppSubject(parsed.code) && !/^0\d{3}$/.test(parsed.code)) {
         errEl.textContent = `Arrow doesn't list a subject with code ${parsed.code}. Check the four-digit code at the top of the paper.`;
+        const res = document.getElementById('pp-results');
+        res.innerHTML = ''; res.style.display = 'none';
         codeBox.setAttribute('aria-invalid', 'true');
         codeBox.addEventListener('input', () => { codeBox.removeAttribute('aria-invalid'); errEl.textContent = ''; }, { once: true });
         return;
@@ -9192,11 +9220,23 @@ function _ppOpenViewer(title, docs, activeKey) {
     document.querySelectorAll('.pp-viewer-doc').forEach(b => b.addEventListener('click', () => _ppShowInViewer(b.dataset.key, b.dataset.file)));
     const active = docs.find(d => d.key === activeKey) || docs[0];
     _ppShowInViewer(active.key, active.file);
+    _ppViewerReturn = document.activeElement;
     modal.style.display = 'flex';
     document.body.style.overflow = 'hidden';
     lucide.createIcons();
+    document.getElementById('pp-viewer-close').focus();
     activityLog('past_paper_view', active.file);
 }
+// The viewer is a dialog: focus starts on Close, Tab stays inside it, and closing returns focus to the paper's link.
+let _ppViewerReturn = null;
+document.getElementById('pp-viewer')?.addEventListener('keydown', e => {
+    if (e.key !== 'Tab') return;
+    const items = [...e.currentTarget.querySelectorAll('button, a[href], iframe')].filter(el => el.getClientRects().length);
+    if (!items.length) return;
+    const first = items[0], last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
 
 function _ppShowInViewer(key, file) {
     const url = `${PP_BASE_URL}/${file}`;
@@ -9210,6 +9250,8 @@ function _ppCloseViewer() {
     document.getElementById('pp-viewer').style.display = 'none';
     document.getElementById('pp-viewer-frame').src = 'about:blank';
     document.body.style.overflow = '';
+    if (_ppViewerReturn?.isConnected) _ppViewerReturn.focus();
+    _ppViewerReturn = null;
 }
 
 
