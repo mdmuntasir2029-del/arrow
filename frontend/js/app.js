@@ -376,7 +376,7 @@ const _VERDICT_TABS = new Set(['advisor', 'al-advisor', 'new-ssc-advisor', 'ssc-
 const _verdictOff = () => document.documentElement.dataset.verdict === 'off';
 function switchTab(tabName) {
     if (_verdictOff() && _VERDICT_TABS.has(tabName)) {
-        showNoticeModal("This tool is being redesigned and will be back soon. Past Papers, Scripted, Notes → Questions, Test Yourself and Subject Analytics all work as usual.", 'Coming back soon');
+        // On the live site these tools don't exist (the server answers their addresses with the 404 page).
         tabName = 'home';
         try { history.replaceState(null, '', TAB_PATHS.home); } catch (e) {}
     }
@@ -4897,6 +4897,7 @@ function _ucWhatOpensMore(recs) {
 // Only countries with checked entries for the chosen subject area are offered (from /api/universities/pairs).
 let _ucPairs = null;
 async function _ucLoadPairs() {
+    if (_verdictOff()) return;   // University Checker is hidden on the live site: don't ask for its lists
     try { _ucPairs = await (await fetch(`${API_BASE}/api/universities/pairs`)).json(); } catch { _ucPairs = null; }
     _ucFilterCountries();
 }
@@ -5204,7 +5205,7 @@ function _tierFromSavedGrades() {
 async function _scholarshipCountries() {
     const sel = document.getElementById('schol-destination');
     const auth = authLoad();
-    if (!sel || !auth?.token) return;
+    if (!sel || !auth?.token || _verdictOff()) return;
     try {
         const res = await fetch(`${API_BASE}/api/scholarships`, { headers: { Authorization: `Bearer ${auth.token}` } });
         if (!res.ok) return;
@@ -6966,7 +6967,7 @@ function updateUcCountryExtras(country) {
     const uniSel = document.getElementById('uc-university');
     uniSel.innerHTML = '<option value="">Any university in this country</option>';
     const career = document.getElementById('uc-career')?.value;
-    fetch(`${API_BASE}/api/universities/names?career=${encodeURIComponent(career || '')}&country=${encodeURIComponent(country)}`)
+    if (!_verdictOff()) fetch(`${API_BASE}/api/universities/names?career=${encodeURIComponent(career || '')}&country=${encodeURIComponent(country)}`)
         .then(r => r.ok ? r.json() : []).catch(() => [])
         .then(names => names.forEach(u => {
             const opt = document.createElement('option');
@@ -7702,11 +7703,18 @@ function fmtTs(isoStr) {
     return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
+// On the live site, activity and files from the hidden tools stay out of the profile (they're kept, and show again
+// when the tools return).
+const _HIDDEN_TOOL_ACTIONS = new Set(['transcript_upload', 'transcript_file', 'uni_checker_search', 'uni_search']);
+function _hiddenToolActivity(e) {
+    return _verdictOff() && (_HIDDEN_TOOL_ACTIONS.has(e.action) || (e.action === 'tab_visit' && _VERDICT_TABS.has(e.detail)));
+}
+
 function renderProfileActivity() {
     const auth = authLoad();
     const list = document.getElementById('profile-activity-list');
     const raw  = JSON.parse(localStorage.getItem(ACTIVITY_KEY) || '[]')
-                     .filter(e => e.user === auth?.email && !PROFILE_HIDDEN_ACTIONS.has(e.action));
+                     .filter(e => e.user === auth?.email && !PROFILE_HIDDEN_ACTIONS.has(e.action) && !_hiddenToolActivity(e));
     if (!raw.length) {
         list.innerHTML = '<div class="profile-empty">No activity recorded yet.</div>';
         return;
@@ -7730,7 +7738,7 @@ function renderProfileFiles() {
     const auth = authLoad();
     const list = document.getElementById('profile-files-list');
     const raw  = JSON.parse(localStorage.getItem(RESOURCES_KEY) || '[]')
-                     .filter(e => e.user === auth?.email);
+                     .filter(e => e.user === auth?.email && !(_verdictOff() && e.type === 'transcript'));
     document.getElementById('profile-files-footer').hidden = !raw.length;
     if (!raw.length) {
         list.innerHTML = `<div class="profile-empty profile-empty--rich">

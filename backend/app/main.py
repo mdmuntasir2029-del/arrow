@@ -117,6 +117,17 @@ async def _too_many_tries(request: Request, exc: RateLimitExceeded):
 app.add_exception_handler(RateLimitExceeded, _too_many_tries)
 
 
+def _verdict_only(request: Request):
+    """The hidden advice tools' API routes answer 404 on the live site, as if they didn't exist
+    (_verdict_tools_on is defined further down; it's looked up when a request comes in)."""
+    if not _verdict_tools_on(request):
+        raise HTTPException(status_code=404, detail="Not Found")
+
+
+# Saved results that belong to the hidden tools: their share links are 404 on the live site too.
+_VERDICT_RESULT_KINDS = {"recommendation", "university_check", "scholarship_match"}
+
+
 @app.exception_handler(RequestValidationError)
 async def _validation_exception_handler(request: Request, exc: RequestValidationError):
     """Flattens Pydantic's structured validation errors into one plain-text message
@@ -422,7 +433,7 @@ def get_stats(
     stats = query.order_by(SubjectStats.year.asc()).all()
     return stats
 
-@app.post("/api/parser/transcript")
+@app.post("/api/parser/transcript", dependencies=[Depends(_verdict_only)])
 async def upload_transcript(
     file: UploadFile = File(...),
     scale: str = Form("cambridge"),
@@ -751,7 +762,7 @@ def _recommend_quota(request: RecommendationRequest, response: FastAPIResponse,
             pass
 
 
-@app.post("/api/recommend", response_model=RecommendationResponse)
+@app.post("/api/recommend", response_model=RecommendationResponse, dependencies=[Depends(_verdict_only)])
 def get_recommendation(
     request: RecommendationRequest,
     db: Session = Depends(get_db),
@@ -783,14 +794,14 @@ def get_recommendation(
 
 
 # ── QS World University Rankings directory ─────────────────────────────────────
-@app.get("/api/bd/admissions")
+@app.get("/api/bd/admissions", dependencies=[Depends(_verdict_only)])
 def bd_admissions():
     """Bangladesh Class XI colleges and HSC university rules, each with its official source."""
     from app.services.bd_admissions import CLASS_XI_POLICY, COLLEGES, HSC_UNIVERSITIES
     return {"policy": CLASS_XI_POLICY, "colleges": COLLEGES, "universities": HSC_UNIVERSITIES}
 
 
-@app.get("/api/universities/names")
+@app.get("/api/universities/names", dependencies=[Depends(_verdict_only)])
 def university_names(career: str, country: str, db: Session = Depends(get_db)):
     """The universities University Checker has entries for in one subject area and country (its target list)."""
     from app.models import UniversityEntry
@@ -798,7 +809,7 @@ def university_names(career: str, country: str, db: Session = Depends(get_db)):
     return sorted({r[0] for r in rows})
 
 
-@app.get("/api/universities/pairs")
+@app.get("/api/universities/pairs", dependencies=[Depends(_verdict_only)])
 def university_pairs(db: Session = Depends(get_db)):
     """Which countries University Checker has checked entries for, by subject area, so the page offers only those."""
     from app.models import UniversityEntry
@@ -808,7 +819,7 @@ def university_pairs(db: Session = Depends(get_db)):
     return {k: sorted(v) for k, v in pairs.items()}
 
 
-@app.get("/api/universities/qs", response_model=QsUniversityListResponse)
+@app.get("/api/universities/qs", response_model=QsUniversityListResponse, dependencies=[Depends(_verdict_only)])
 def list_qs_universities(
     search: str = "",
     country: str = "",
@@ -992,7 +1003,7 @@ async def browse_past_papers(request: Request, level: str, code: str, years: str
 
 
 # ── Scholarship finder ───────────────────────────────────────────────────────
-@app.get("/api/scholarships", response_model=List[ScholarshipSchema])
+@app.get("/api/scholarships", response_model=List[ScholarshipSchema], dependencies=[Depends(_verdict_only)])
 def list_scholarships(db: Session = Depends(get_db), _: User = Depends(get_current_user)):
     """Full directory of the real, named undergraduate scholarships used as grounding data for matching."""
     rows = db.query(Scholarship).order_by(Scholarship.name.asc()).all()
@@ -1000,7 +1011,7 @@ def list_scholarships(db: Session = Depends(get_db), _: User = Depends(get_curre
                                  "deadline_date": s.deadline_date.date().isoformat() if s.deadline_date else None}) for s in rows]
 
 
-@app.post("/api/scholarships/match", response_model=ScholarshipMatchResponse)
+@app.post("/api/scholarships/match", response_model=ScholarshipMatchResponse, dependencies=[Depends(_verdict_only)])
 def match_scholarships_endpoint(
     request: ScholarshipMatchRequest,
     db: Session = Depends(get_db),
@@ -1023,7 +1034,7 @@ def match_scholarships_endpoint(
         raise HTTPException(status_code=500, detail="Scholarship matching failed. Please try again.")
 
 
-@app.post("/api/scholarships/{scholarship_id}/remind", response_model=ScholarshipReminderSchema, status_code=201)
+@app.post("/api/scholarships/{scholarship_id}/remind", response_model=ScholarshipReminderSchema, status_code=201, dependencies=[Depends(_verdict_only)])
 def create_scholarship_reminder(scholarship_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     scholarship = db.query(Scholarship).filter(Scholarship.id == scholarship_id).first()
     if not scholarship:
@@ -1056,7 +1067,7 @@ def delete_scholarship_reminder(scholarship_id: int, db: Session = Depends(get_d
     db.commit()
 
 
-@app.get("/api/scholarships/reminders", response_model=List[ScholarshipReminderSchema])
+@app.get("/api/scholarships/reminders", response_model=List[ScholarshipReminderSchema], dependencies=[Depends(_verdict_only)])
 def list_scholarship_reminders(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     rows = (
         db.query(ScholarshipReminder, Scholarship)
@@ -1327,11 +1338,11 @@ def share_result(result_id: int, request: Request, db: Session = Depends(get_db)
 
 
 @app.get("/api/share/{slug}", response_model=SharedResultResponse)
-def get_shared_result(slug: str, db: Session = Depends(get_db)):
+def get_shared_result(slug: str, request: Request, db: Session = Depends(get_db)):
     """Fully public, unauthenticated — anyone with the link can view this one
     snapshot. Deliberately excludes user_id/id from the response."""
     result = db.query(SavedResult).filter(SavedResult.share_slug == slug).first()
-    if not result:
+    if not result or (result.kind in _VERDICT_RESULT_KINDS and not _verdict_tools_on(request)):
         raise HTTPException(status_code=404, detail="Shared result not found")
     return SharedResultResponse(
         kind=result.kind,
@@ -1349,11 +1360,9 @@ def shared_result_page(slug: str, request: Request, db: Session = Depends(get_db
     read-only view. Kept as a separate route/path from the JSON API above
     so opening the link in a browser shows a page, not raw JSON. A link to nothing gets the 404 page.
     """
-    if not db.query(SavedResult.id).filter(SavedResult.share_slug == slug).first():
-        missing = FRONTEND_DIR / "404.html"
-        if missing.exists():
-            return HTMLResponse(missing.read_text(encoding="utf-8"), status_code=404, headers=_NO_CACHE)
-        raise HTTPException(status_code=404, detail="Not found")
+    shared = db.query(SavedResult.kind).filter(SavedResult.share_slug == slug).first()
+    if not shared or (shared.kind in _VERDICT_RESULT_KINDS and not _verdict_tools_on(request)):
+        return _not_found_page()
     return _serve_app_shell(request)
 
 
@@ -2162,6 +2171,18 @@ def _serve_page(path, request: Request):
     return HTMLResponse(html, headers=_NO_CACHE)
 
 
+def _not_found_page():
+    """The site's 404 page (frontend/404.html), for addresses that don't exist or that the live site hides."""
+    missing = FRONTEND_DIR / "404.html"
+    if missing.exists():
+        return HTMLResponse(missing.read_text(encoding="utf-8"), status_code=404, headers=_NO_CACHE)
+    raise HTTPException(status_code=404, detail="Not found")
+
+
+# The hidden tools' own pages (TAB_PATHS in app.js): on the live site they don't exist, so the 404 page answers.
+_VERDICT_PAGE_PATHS = {"/o-level-advisor", "/a-level-advisor", "/hsc-advisor", "/ssc-advisor", "/university-checker", "/scholarship-finder"}
+
+
 def _serve_app_shell(request: Request):
     index_path = FRONTEND_DIR / "index.html"
     if index_path.exists():
@@ -2219,6 +2240,8 @@ APP_PAGE_PATHS = (
 
 
 def serve_app_page(request: Request):
+    if request.url.path.rstrip("/") in _VERDICT_PAGE_PATHS and not _verdict_tools_on(request):
+        return _not_found_page()
     return _serve_app_shell(request)
 
 

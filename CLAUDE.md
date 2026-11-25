@@ -184,7 +184,10 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
   `data-verdict-tool` wording beside a `data-verdict-live` one, which shows only on the live site. Text in a page's
   `<head>` can't be hidden, so `_LIVE_HEAD_TEXT` in `main.py` swaps it as the page is served. The chat assistant
   gets `_LIVE_SYSTEM_PROMPT` (`chat_service.py`), which names only the live tools; Profile's Grades overview tab is
-  hidden there too.
+  hidden there too. On the live site the hidden tools leave no trace: their page addresses answer with the 404 page
+  (`_VERDICT_PAGE_PATHS`), their API routes answer 404 (`Depends(_verdict_only)`; add it to any new route of theirs),
+  share links to their results are 404 (`_VERDICT_RESULT_KINDS`), and Profile leaves out their activity and files.
+  Scholarship deadline reminders already asked for are still emailed (they link the scholarship's own page).
 
 - **Test Yourself's question bank (Nov 2026):** O Level Physics 5054, one chapter of practice MCQs written in the
   Cambridge style (not past-paper questions; say so). `/api/mocktests/availability` (public) lists the subjects with
