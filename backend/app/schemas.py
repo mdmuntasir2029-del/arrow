@@ -351,6 +351,9 @@ class MockStartResponse(BaseModel):
 class MockSubmitRequest(BaseModel):
     subject_code: str
     answers: Dict[str, str]   # {question_id (as string): student_answer}
+    # Topical practice is saved as it goes: each save sends the session's answers so far and replaces the
+    # result its first save made, so one session is one saved result.
+    replaces_result_id: Optional[int] = None
 
 class MockQuestionResult(BaseModel):
     id: int

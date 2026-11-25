@@ -23,7 +23,7 @@
 <link rel="stylesheet" href="assets/ui/cards.css">
 <link rel="stylesheet" href="assets/motion/motion.css">
 <link rel="stylesheet" href="assets/layout/layout.css">
-<link rel="stylesheet" href="css/demos.css?v=1">
+<link rel="stylesheet" href="css/demos.css?v=2">
 <link rel="modulepreload" href="assets/moments/moments.js">
 <link rel="modulepreload" href="assets/moments/lib.js">
 <link rel="modulepreload" href="assets/moments/word-highlight/moment.js">
@@ -133,6 +133,12 @@ main > section#start > .wrap { height: auto; }
 
 /* The advice tools are hidden on the live site while they are redesigned (data-verdict="off" from the server) */
 html[data-verdict="off"] [data-verdict-tool] { display: none !important; }
+/* ...and the live site's own wording takes the place of copy about them */
+html:not([data-verdict="off"]) [data-verdict-live] { display: none !important; }
+/* Two job cards on the live site share the row instead of leaving the third column empty */
+@media (min-width: 1024px) { html[data-verdict="off"] #jobs .grid > .card.span-4 { grid-column: auto / span 6; } }
+/* Phones: the hero's pause button keeps a 44px hit area */
+.way-pause::after { content: ""; position: absolute; inset: -6px; }
 </style>
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
@@ -184,7 +190,7 @@ html[data-verdict="off"] [data-verdict-tool] { display: none !important; }
           <a class="btn btn--primary" href="/overview" data-signed-in hidden>Open Arrow</a>
           <a class="btn btn--secondary" href="/features">See every tool</a>
         </div>
-        <p class="hero-fact hero-rise" style="--d:.9s">For Cambridge O Level, A Level, SSC and HSC students.</p>
+        <p class="hero-fact hero-rise" style="--d:.9s"><span data-verdict-tool>For Cambridge O Level, A Level, SSC and HSC students.</span><span data-verdict-live>For Cambridge O Level and A Level students.</span></p>
       </div>
     </div></div>
     <button class="way-pause" type="button" aria-pressed="false" aria-label="Pause the animation"><svg class="pp" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5v7M8.5 2.5v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><svg class="pl" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.2 9.5 6l-6 3.8z" fill="currentColor"/></svg><span class="lbl">Pause</span></button>
@@ -227,11 +233,13 @@ html[data-verdict="off"] [data-verdict-tool] { display: none !important; }
 
   <section class="section" id="facts" aria-labelledby="facts-h">
     <div class="wrap">
-      <div class="section-head"><h2 id="facts-h">Built on the exam's own rules</h2><p>Paper codes, mark schemes, marking points and the SSC and HSC GPA rules, as students and teachers use them.</p></div>
+      <div class="section-head"><h2 id="facts-h">Built on the exam's own rules</h2><p><span data-verdict-tool>Paper codes, mark schemes, marking points and the SSC and HSC GPA rules, as students and teachers use them.</span><span data-verdict-live>Paper codes, mark schemes, marking points and grade thresholds, as students and teachers use them.</span></p></div>
       <div class="facts">
         <div><b>106</b><span>Cambridge subjects in Past Papers, back to 2002</span></div>
-        <div><b>4</b><span>exam boards: O Level, AS &amp; A Level, SSC and HSC</span></div>
-        <div><b>13</b><span>tools on one free account</span></div>
+        <div data-verdict-tool><b>4</b><span>exam boards: O Level, AS &amp; A Level, SSC and HSC</span></div>
+        <div data-verdict-live><b>2</b><span>Cambridge levels: O Level and AS &amp; A Level</span></div>
+        <div data-verdict-tool><b>13</b><span>tools on one free account</span></div>
+        <div data-verdict-live><b>5</b><span>tools on one free account</span></div>
         <div><b>10</b><span>uses of each AI tool every 24 hours</span></div>
       </div>
     </div>
@@ -257,7 +265,7 @@ html[data-verdict="off"] [data-verdict-tool] { display: none !important; }
       <div class="grid">
         <div class="span-4 stack-4">
           <a class="nav__logo" href="/"><img src="img/arrow-logo-dark-bg-240.png" alt="Arrow home" width="240" height="93" loading="lazy"></a>
-          <p class="footer__lede">Study tools for Cambridge O Level, A Level, SSC and HSC students.</p>
+          <p class="footer__lede"><span data-verdict-tool>Study tools for Cambridge O Level, A Level, SSC and HSC students.</span><span data-verdict-live>Study tools for Cambridge O Level and A Level students.</span></p>
         </div>
         <div class="span-2 footer__col"><h3>Arrow</h3><ul><li><a href="/">What Arrow is</a></li><li><a href="/features">Every tool</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Study</h3><ul><li><a href="/features#scripted">Scripted</a></li><li><a href="/features#past-papers">Past Papers</a></li><li><a href="/features#topical">Test Yourself</a></li></ul></div>
@@ -291,7 +299,7 @@ html[data-verdict="off"] [data-verdict-tool] { display: none !important; }
   // The path rises left to right, so a label sits above-left or below-right of its stop, clear of the line.
   // Each box is measured once the mono font has loaded (measuring the fallback font left boxes too narrow).
   const boxes = [];
-  [[0.16,'9702/22/M/J/23'],[0.42,'Q4(b) · 3 / 3 marks'],[0.68,'Weak topics: done'],[0.9,'Offer: Engineering']].forEach(([f, label], i) => {
+  [[0.16,'9702/22/M/J/23'],[0.42,'Q4(b) · 3 / 3 marks'],[0.68,'Weak topics: done'],[0.9, document.documentElement.dataset.verdict === 'off' ? 'Exam day: ready' : 'Offer: Engineering']].forEach(([f, label], i) => {
     const p = teal.getPointAtLength(len * f);
     const g = document.createElementNS(NS, 'g');
     g.setAttribute('class', 'way__stop');

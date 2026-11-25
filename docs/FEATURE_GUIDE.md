@@ -227,7 +227,7 @@ Question papers, mark schemes, examiner reports and grade thresholds for **106 O
 including older syllabuses, from 2002 to the latest session. There are three ways to find them, switched at the
 top of the page.
 
-**1. Paper code.** Type the code printed at the top of any Cambridge paper and press **Go**.
+**1. By code.** Type the code printed at the top of any Cambridge paper and press **Go**.
 
 | You type | It finds |
 |---|---|
@@ -256,7 +256,7 @@ Results are grouped by session, newest first. Each paper has buttons for its que
 (**MS**), and insert or confidential practical instructions (**Insert**, **CI**) where it has them. Each session
 header links its examiner report (**ER**) and grade thresholds (**GT**). Up to 12 years can be browsed at once.
 
-**3. Single paper.** Pick qualification, subject, year, session, paper and variant from dropdowns. Arrow
+**3. Choose one paper.** Pick qualification, subject, year, session, paper and variant from dropdowns. Arrow
 checks which documents exist and shows a card for each, marking any that aren't available. If a paper only ever
 had one version, Arrow finds it whichever variant you chose.
 
@@ -279,17 +279,23 @@ across every mock test you've taken) below three ways to practise. Each way has 
 (`/test-yourself/topical`, `/test-yourself/weak-topics`, `/test-yourself/mock-papers`), so it can be bookmarked,
 and the **Back** button at the top of the page (or the browser's) returns to the three choices.
 
-**Topical questions.** Flashcard-style practice, one chapter at a time.
+**Topical questions.** Practice questions in the Cambridge style, one at a time. They are written for practice,
+not taken from past papers; the subjects with questions are listed on the page (O Level Physics 5054 so far).
 1. Choose a subject, a topic and a question type (multiple choice or structured).
 2. Work through the questions one by one with **Next Question**. Each answer is revealed with its explanation.
+3. Every marked answer is saved as you go (the line under the question says how many), so you can stop at any
+   question: **Finish here** shows your score, and the weak-topic test and Overview already count what you answered.
+   Multiple-choice practice never uses the daily AI allowance.
 
 **Weak-topic test.** Practice aimed at your real gaps.
 1. Choose a subject. Arrow lists **your weakest topics right now**, which are topics you've answered wrong at least twice in mock tests.
-   If you haven't taken a test in that subject yet, **Generate** says so and links to topical questions to take one.
+   If you haven't answered any questions in that subject yet, the button reads **Practise a topic first** and opens
+   topical questions.
 2. Start the test. The AI writes **fresh questions** (three topics, three questions each) aimed at exactly those
    weaknesses, so you're not just repeating questions you've seen.
 
-**Mock papers.** A full paper under exam conditions.
+**Mock papers.** A full paper under exam conditions. This mode (and every mention of it) appears only once the
+question bank has a mock paper for some subject.
 1. Pick a subject. Questions are drawn at random to form a complete paper.
 2. A timer runs for the length of the paper, at about 1.5 minutes per mark (between 20 minutes and 2.5 hours).
 3. Submit to get your **results**: your score, a mark for every question, and **strengths and weaknesses by topic**.
@@ -428,7 +434,8 @@ Opened from **My Profile** in the sidebar. It opens on your uploaded files and h
 - **Address:** your postal address and country.
 - **Notes Quizzes:** quizzes generated with Notes → Questions.
 - **Grades Overview:** every grade you've entered across Arrow in one place, with a short AI-written summary of
-  your academic profile. Opening it uses one of the day's Grades Overview allowance.
+  your academic profile. Only a new commentary (after your grades change) uses one of the day's Grades Overview
+  allowance; opening it again doesn't.
 - **Activity Log:** what you've done on Arrow, most recent first.
 
 ### Downloading results

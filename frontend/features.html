@@ -23,7 +23,7 @@
 <link rel="stylesheet" href="assets/ui/cards.css">
 <link rel="stylesheet" href="assets/motion/motion.css">
 <link rel="stylesheet" href="assets/layout/layout.css">
-<link rel="stylesheet" href="css/demos.css?v=1">
+<link rel="stylesheet" href="css/demos.css?v=2">
 <style>
 :root {
   --p-bg: #f7f9f9; --p-surface: #edf2f2; --p-ink: #14201f; --p-muted: #4b5352;
@@ -74,6 +74,12 @@ footer.closing.footer--dark .closing__links { gap: 48px; }
 
 /* The advice tools are hidden on the live site while they are redesigned (data-verdict="off" from the server) */
 html[data-verdict="off"] [data-verdict-tool] { display: none !important; }
+/* ...and the live site's own wording takes the place of copy about them */
+html:not([data-verdict="off"]) [data-verdict-live] { display: none !important; }
+/* Mock papers show only once the question bank has one (the script at the end of the page checks) */
+html:not(.has-mock) [data-needs-mock] { display: none !important; }
+/* Phones: jump links are 44px tall to tap */
+@media (max-width: 639px) { .toolbar a { height: 44px; } }
 </style>
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
@@ -105,13 +111,13 @@ html[data-verdict="off"] [data-verdict-tool] { display: none !important; }
     <div class="wrap"><div class="hero-text">
       <div class="hero__c">
         <h1 id="hero-h">Every Arrow tool, shown working</h1>
-        <p class="hero__lead">The tools for Cambridge O Level, A Level, SSC and HSC students. Each one below runs the way it runs in the app.</p>
+        <p class="hero__lead"><span data-verdict-tool>The tools for Cambridge O Level, A Level, SSC and HSC students.</span><span data-verdict-live>The tools for Cambridge O Level and A Level students.</span> Each one below runs the way it runs in the app.</p>
         <div class="btn-row">
           <a class="btn btn--primary" href="/create-account" data-signed-out>Create a free account</a>
           <a class="btn btn--secondary" href="/sign-in?tour=1" data-signed-out>Sign in to go on a quick tour</a>
           <a class="btn btn--primary" href="/overview" data-signed-in hidden>Open Arrow</a>
         </div>
-        <nav class="toolbar" aria-label="Jump to a tool"><a href="#scripted">Scripted</a><a href="#past-papers">Past Papers</a><a href="#notes">Notes → Questions</a><a href="#topical">Topical questions</a><a href="#weak-topics">Weak-topic test</a><a href="#mock-papers">Mock papers</a><a href="#analytics">Subject Analytics</a><a href="#o-level">O Level Advisor</a><a href="#a-level">A Level Advisor</a><a href="#ssc">SSC Advisor</a><a href="#hsc">HSC Advisor</a><a href="#universities">University Checker</a><a href="#scholarships">Scholarship Finder</a></nav>
+        <nav class="toolbar" aria-label="Jump to a tool"><a href="#scripted">Scripted</a><a href="#past-papers">Past Papers</a><a href="#notes">Notes → Questions</a><a href="#topical">Topical questions</a><a href="#weak-topics">Weak-topic test</a><a data-needs-mock href="#mock-papers">Mock papers</a><a href="#analytics">Subject Analytics</a><a data-verdict-tool href="#o-level">O Level Advisor</a><a data-verdict-tool href="#a-level">A Level Advisor</a><a data-verdict-tool href="#ssc">SSC Advisor</a><a data-verdict-tool href="#hsc">HSC Advisor</a><a data-verdict-tool href="#universities">University Checker</a><a data-verdict-tool href="#scholarships">Scholarship Finder</a></nav>
       </div>
     </div></div>
   </section>
@@ -189,8 +195,8 @@ html[data-verdict="off"] [data-verdict-tool] { display: none !important; }
       <div class="grid">
         <div class="span-5 stack-5">
           <h2 id="topical-h">Topical questions, one chapter at a time</h2>
-          <p class="t-lead">Pick a subject and a topic. Past-paper questions come one at a time, with the answer and its working after each.</p>
-          <ul class="feat__facts"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Questions from real past papers</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Multiple choice and structured</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Part of Test Yourself</span></li></ul>
+          <p class="t-lead">Pick a subject and a topic. Practice questions in the Cambridge style come one at a time, with the answer and its working after each.</p>
+          <ul class="feat__facts"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Written in the Cambridge style, not taken from past papers</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Saved as you answer, so you can stop at any question</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Part of Test Yourself</span></li></ul>
           <a class="link" href="/test-yourself/topical">Open Topical questions</a>
         </div>
         <div class="span-6 start-7 feat__demo">
@@ -226,12 +232,12 @@ html[data-verdict="off"] [data-verdict-tool] { display: none !important; }
     </div>
   </section>
 
-  <section class="section feat" id="mock-papers" aria-labelledby="mock-papers-h">
+  <section data-needs-mock class="section feat" id="mock-papers" aria-labelledby="mock-papers-h">
     <div class="wrap">
       <div class="grid">
         <div class="span-5 stack-5">
           <h2 id="mock-papers-h">Mock papers, timed like the real exam</h2>
-          <p class="t-lead">A full paper drawn at random from past papers, with a clock that submits for you. Every written answer is marked.</p>
+          <p class="t-lead">A full practice paper in random order, with a clock that submits for you. Every written answer is marked.</p>
           <ul class="feat__facts"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>About 1.5 minutes a mark, as in the exam</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Results by topic</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Part of Test Yourself</span></li></ul>
           <a class="link" href="/test-yourself/mock-papers">Open Mock papers</a>
         </div>
@@ -411,7 +417,7 @@ html[data-verdict="off"] [data-verdict-tool] { display: none !important; }
       <div class="grid">
         <div class="span-4 stack-4">
           <a class="nav__logo" href="/"><img src="img/arrow-logo-dark-bg-240.png" alt="Arrow home" width="240" height="93" loading="lazy"></a>
-          <p class="footer__lede">Study tools for Cambridge O Level, A Level, SSC and HSC students.</p>
+          <p class="footer__lede"><span data-verdict-tool>Study tools for Cambridge O Level, A Level, SSC and HSC students.</span><span data-verdict-live>Study tools for Cambridge O Level and A Level students.</span></p>
         </div>
         <div class="span-2 footer__col"><h3>Arrow</h3><ul><li><a href="/">What Arrow is</a></li><li><a href="/features">Every tool</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Study</h3><ul><li><a href="/features#scripted">Scripted</a></li><li><a href="/features#past-papers">Past Papers</a></li><li><a href="/features#topical">Test Yourself</a></li></ul></div>
@@ -436,5 +442,11 @@ html[data-verdict="off"] [data-verdict-tool] { display: none !important; }
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>
 <script src="js/demos.js?v=1" defer></script>
+<script>
+  // Mock papers appear only when the question bank has one, so the page never promises an empty tool.
+  fetch('/api/mocktests/availability').then(r => r.ok ? r.json() : null)
+    .then(d => { if (d && d.mock_subjects && d.mock_subjects.length) document.documentElement.classList.add('has-mock'); })
+    .catch(() => {});
+</script>
 </body>
 </html>

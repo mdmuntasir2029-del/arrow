@@ -5964,3 +5964,27 @@ html[data-theme="dark"] img { color-scheme: normal; }
 html[data-theme="dark"] .theme-toggle .theme-icon--sun { display: block; }
 html[data-theme="dark"] .theme-toggle .theme-icon--moon { display: none; }
 .auth-page__theme { position: absolute; top: 24px; right: 32px; width: auto; margin: 0; }
+
+/* ── Round 30 ── */
+/* Copy about the hidden advice tools gives way to the live site's own wording (data-verdict="off") */
+html:not([data-verdict="off"]) [data-verdict-live] { display: none !important; }
+/* Mock papers show only once the question bank has one (app.js adds html.has-mock) */
+html:not(.has-mock) [data-needs-mock] { display: none !important; }
+/* Topical practice: what's saved, and a way to stop with it */
+.topical-deck-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-color); font-size: 0.8125rem; color: var(--text-secondary); }
+.topical-deck-foot .btn-text-sm { background: none; border: 0; padding: 8px 0; min-height: 44px; font: inherit; font-weight: 500; cursor: pointer; }
+/* Past Papers: what the file chips stand for */
+.pp-key { margin: -4px 0 14px; font-size: 0.8125rem; color: var(--text-secondary); }
+.pp-key b { font-family: var(--font-mono); font-weight: 500; color: var(--text-primary); }
+@media (max-width: 768px) {
+    /* The tool strip gets its own row under the logo, so the live site's six fit without scrolling */
+    .sidebar { flex-wrap: wrap; row-gap: 2px; }
+    .sidebar .logo-area { margin-right: auto; }
+    .sidebar .nav-menu { order: 3; flex: 1 0 100%; }
+    html[data-verdict="off"] .sidebar .nav-menu { -webkit-mask-image: none; mask-image: none; }
+    html[data-verdict="off"] .sidebar .nav-menu::after { display: none; }
+    html[data-verdict="off"] .sidebar .nav-menu .nav-btn { flex: 1 1 0; min-width: 0; }
+    /* 44px to tap: the page's search and help buttons, the logo */
+    .top-tool { min-width: 44px; min-height: 44px; }
+    .sidebar .logo-area a { display: inline-flex; align-items: center; min-height: 44px; }
+}

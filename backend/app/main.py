@@ -54,8 +54,8 @@ from app.services.mock_test_service import list_mock_subjects, list_mock_bank_su
 from app.services.auth_service import end_all_sessions, hash_password, verify_password, create_token, get_current_user, get_optional_user, get_current_token, revoke_token
 from app.services.ai_quota_service import ai_quota, quota_use
 from app.services.email_service import send_otp_email, send_login_otp_email, send_register_otp_email, send_email, build_scholarship_reminder_message, EmailDeliveryError
-from app.services.results_service import save_result, get_latest_result, list_results
-from app.services.grades_overview_service import get_grades_overview
+from app.services.results_service import save_result, replace_result, get_latest_result, list_results
+from app.services.grades_overview_service import get_grades_overview, commentary_due
 from app.services.mock_question_import_service import parse_mock_questions_from_file
 
 # In-memory OTP store: email → {code, expires_at_unix, attempts_left}
@@ -326,7 +326,35 @@ async def _security_headers(request: Request, call_next):
     response.headers.setdefault("Permissions-Policy", "camera=(self), microphone=(), geolocation=()")
     if request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https":
         response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
+    if (response.headers.get("content-type") or "").startswith("text/html"):
+        response.headers.setdefault("Content-Security-Policy", _CSP)
+    path = request.url.path
+    if response.status_code == 200 and path.startswith(_STATIC_PREFIXES) and "cache-control" not in response.headers:
+        # A versioned file (?v=N) never changes under its address; anything else is checked again within the hour.
+        response.headers["Cache-Control"] = ("public, max-age=31536000, immutable" if "v=" in request.url.query
+                                             else "public, max-age=3600")
     return response
+
+
+# What Arrow's pages may load: its own files, the Google fonts, the two script CDNs the app shell names (icons,
+# charts, image export, flags), images from anywhere (flags, uploads shown as blob: previews), and Google's
+# document viewer in a frame (past papers). Inline scripts and style attributes are part of the pages.
+_CSP = "; ".join((
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net",
+    "font-src 'self' data: https://fonts.gstatic.com",
+    "img-src 'self' data: blob: https:",
+    "media-src 'self' blob:",
+    "connect-src 'self'",
+    "frame-src https://docs.google.com",
+    "worker-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'self'",
+))
+_STATIC_PREFIXES = ("/css/", "/js/", "/fonts/", "/img/", "/assets/")
 
 
 @app.middleware("http")
@@ -586,6 +614,14 @@ def get_overview(db: Session = Depends(get_db), current_user: User = Depends(get
 
 
 # ── Mock Tests (real Cambridge O Level past-paper question bank) ───────────────
+@app.get("/api/mocktests/availability")
+def get_mock_availability(db: Session = Depends(get_db)):
+    """Public: which subjects have topical questions and which have mock papers, so the pages only offer what
+    exists, signed in or out. Names and codes only."""
+    short = lambda subjects: [{"subject_code": s.subject_code, "subject_name": s.subject_name} for s in subjects]
+    return {"topical_subjects": short(list_mock_subjects(db, kind="topical")), "mock_subjects": short(list_mock_bank_subjects(db))}
+
+
 @app.get("/api/mocktests/subjects", response_model=List[MockSubjectInfo])
 def get_mock_subjects(db: Session = Depends(get_db), _: User = Depends(get_current_user)):
     """Lists O Level subjects with Topical Training content available, and their chapters/topics."""
@@ -635,14 +671,32 @@ def start_mock(request: MockStartRequest, db: Session = Depends(get_db), _: User
         raise HTTPException(status_code=500, detail="Arrow couldn't start this mock paper. Try again in a minute.")
 
 
+def _mock_marking_quota(request: MockSubmitRequest, response: FastAPIResponse, db: Session = Depends(get_db),
+                        current_user: User = Depends(get_current_user)):
+    """Multiple-choice answers are marked against the key, with no AI, so they never use the daily allowance;
+    a submission with written answers (marked by the AI) does."""
+    ids = [int(k) for k, a in request.answers.items() if str(k).isdigit() and (a or "").strip()]
+    written = bool(ids) and db.query(MockQuestion.id).filter(MockQuestion.id.in_(ids), MockQuestion.question_type != "MCQ").first() is not None
+    if written:
+        yield from quota_use("mock_marking", response, current_user)
+    else:
+        yield current_user
+
+
 @app.post("/api/mocktests/submit", response_model=MockSubmitResponse)
-def submit_mock(request: MockSubmitRequest, db: Session = Depends(get_db), current_user: User = Depends(ai_quota("mock_marking"))):
+def submit_mock(request: MockSubmitRequest, db: Session = Depends(get_db), current_user: User = Depends(_mock_marking_quota)):
     if not any((a or "").strip() for a in request.answers.values()):
         raise HTTPException(status_code=400, detail="Answer at least one question before handing in.")
     try:
         response = submit_mock_test(request, db)
         try:
-            saved = save_result(db, current_user.id, "mock_result", response.model_dump(exclude={"saved_result_id"}))
+            payload = response.model_dump(exclude={"saved_result_id"})
+            earlier = None
+            if request.replaces_result_id:
+                earlier = db.query(SavedResult).filter(SavedResult.id == request.replaces_result_id,
+                                                       SavedResult.user_id == current_user.id,
+                                                       SavedResult.kind == "mock_result").first()
+            saved = replace_result(db, earlier, payload) if earlier else save_result(db, current_user.id, "mock_result", payload)
             response.saved_result_id = saved.id
         except Exception as exc:
             logger.warning(f"Could not save mock test result snapshot: {exc}")
@@ -1200,14 +1254,45 @@ def replace_academic_profile(body: AcademicProfileReplaceRequest, db: Session = 
     ])
 
 
+def _grades_overview_quota(response: FastAPIResponse, db: Session = Depends(get_db),
+                           current_user: User = Depends(get_current_user)):
+    """Opening the overview uses the allowance only when the AI writes a new commentary (the grades changed).
+    At the limit the grades still come back, without a new commentary."""
+    if not commentary_due(db, current_user.id):
+        yield (current_user, False)
+        return
+    gen = quota_use("grades_overview", response, current_user)
+    try:
+        user = next(gen)
+    except HTTPException as e:
+        if e.status_code == 429:
+            yield (current_user, False)
+            return
+        raise
+    try:
+        yield (user, True)
+    except Exception as exc:
+        try:
+            gen.throw(exc)
+        except StopIteration:
+            pass
+        raise
+    else:
+        try:
+            next(gen)
+        except StopIteration:
+            pass
+
+
 @app.get("/api/profile/grades-overview", response_model=GradesOverviewResponse)
-def get_grades_overview_endpoint(db: Session = Depends(get_db), current_user: User = Depends(ai_quota("grades_overview"))):
+def get_grades_overview_endpoint(db: Session = Depends(get_db), auth: tuple = Depends(_grades_overview_quota)):
     """
     Read-only grade summary across all three buckets plus an AI commentary,
     regenerated only when the underlying grades have actually changed since
     the last generation (see grades_overview_service._fingerprint).
     """
-    result = get_grades_overview(db, current_user.id)
+    current_user, use_ai = auth
+    result = get_grades_overview(db, current_user.id, use_ai=use_ai)
     return GradesOverviewResponse(**result)
 
 
@@ -2043,11 +2128,27 @@ def _verdict_tools_on(request: Request) -> bool:
     return "staging" in host or host.startswith(("localhost", "127.0.0.1", "testserver"))
 
 
+# A page's <head> (description and share tags) can't be hidden with CSS, so where it names the hidden tools the
+# live site is sent this wording instead. Visible copy uses data-verdict-tool / data-verdict-live pairs.
+_LIVE_HEAD_TEXT = (
+    ("Study tools for O Level, A Level, SSC and HSC", "Study tools for Cambridge O Level and A Level"),
+    ("practice on your weak topics, and advice on subjects, universities and scholarships.",
+     "practice on your weak topics, and the results statistics for each subject."),
+    ("Scripted, Past Papers, Notes to Questions, Test Yourself, Subject Analytics, the O Level, A Level, SSC and HSC Advisors, "
+     "University Checker and Scholarship Finder, each running live.",
+     "Scripted, Past Papers, Notes to Questions, Test Yourself and Subject Analytics, each running live."),
+)
+
+
 def _serve_page(path, request: Request):
     """Sends an HTML page with <html data-verdict="off"> when the advice tools are hidden here."""
     html = path.read_text(encoding="utf-8")
     if not _verdict_tools_on(request):
         html = html.replace("<html", '<html data-verdict="off"', 1)
+        head, sep, body = html.partition("</head>")
+        for old, new in _LIVE_HEAD_TEXT:
+            head = head.replace(old, new)
+        html = head + sep + body
     return HTMLResponse(html, headers=_NO_CACHE)
 
 
@@ -2058,7 +2159,7 @@ def _serve_app_shell(request: Request):
     return {"status": "healthy", "service": "Cambridge O Level Advisor API"}
 
 
-@app.get("/")
+@app.api_route("/", methods=["GET", "HEAD"])
 def read_root(request: Request):
     # The homepage (what Arrow is) is its own file; every tool lives in the app shell (index.html)
     # under its own path, and its sign-in pages are /sign-in and /create-account.
@@ -2068,8 +2169,8 @@ def read_root(request: Request):
     return _serve_app_shell(request)
 
 
-@app.get("/features")
-@app.get("/features/")
+@app.api_route("/features", methods=["GET", "HEAD"])
+@app.api_route("/features/", methods=["GET", "HEAD"])
 def read_features(request: Request):
     # Every tool shown working, one section each (features.html); "Sign in to go on a quick tour" starts
     # the app's guided tour after sign-in.
@@ -2100,7 +2201,7 @@ def serve_app_page(request: Request):
 for _page_path in APP_PAGE_PATHS:
     # trailing-slash form too: the static mount below would otherwise 404 it before any redirect
     for _p in (_page_path, _page_path + "/"):
-        app.add_api_route(_p, serve_app_page, methods=["GET"], include_in_schema=False)
+        app.add_api_route(_p, serve_app_page, methods=["GET", "HEAD"], include_in_schema=False)
 
 # Mount the frontend directory static files at root.
 # Registered last so it doesn't shadow the /api/* routes above.

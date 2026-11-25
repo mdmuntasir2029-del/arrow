@@ -2,8 +2,10 @@
 # Supplied by the site owner, not AI-generated. Source note: the answer-key
 # explanations in the original document read stylistically like AI-generated
 # text (verified against physics fundamentals on a ~20-question spot check;
-# all correct except Q35's zero-error direction, which is ambiguous without
-# the original diagram) — flagged for the record, not altered here.
+# all correct). Nov 2026: Q69, Q86 and Q91 each had two equivalent correct
+# options (4.27 cm and 42.7 mm; two 10⁶ steps; −0.02 cm and −0.2 mm), so a
+# right answer could be marked wrong: their extra options were replaced.
+# Q35's explanation now states the standard convention instead of a note.
 # "Practice MCQ Set" — not an official numbered Cambridge exam paper sitting.
 
 QUESTIONS = [
@@ -146,7 +148,7 @@ QUESTIONS = [
     {"question_text": "A micrometer screw gauge is checked for a zero error. When the spindle and anvil touch, the zero mark on the thimble is two divisions below the datum line of the main scale. What type of error is this?",
      "options": {"A": "No zero error", "B": "Positive zero error", "C": "Negative zero error", "D": "Parallax error"},
      "correct_answer": "B",
-     "explanation": "Per the supplied answer key: a thimble zero mark offset below the datum line is classified here as positive zero error. Note: this direction convention is ambiguous without seeing the original diagram — verify against your syllabus's own diagram convention before relying on it."},
+     "explanation": "With the anvil and spindle closed, a thimble zero below the datum line means the gauge already reads more than zero: a positive zero error. Subtract it from every reading."},
     {"question_text": "A runner runs 400 m around a circular track and finishes exactly at the starting point. What are the total distance covered and the final displacement of the runner?",
      "options": {"A": "400 m | 400 m", "B": "400 m | 0 m", "C": "0 m | 400 m", "D": "0 m | 0 m"},
      "correct_answer": "B",
@@ -280,7 +282,7 @@ QUESTIONS = [
      "correct_answer": "C",
      "explanation": "Tera- = 10¹²."},
     {"question_text": "A vernier caliper is used to measure the thickness of a wooden block. The main scale reading is 4.2 cm and the 7th vernier division coincides with a main scale mark. What is the thickness of the block?",
-     "options": {"A": "4.27 cm", "B": "4.90 cm", "C": "4.207 cm", "D": "42.7 mm"},
+     "options": {"A": "4.27 cm", "B": "4.90 cm", "C": "4.207 cm", "D": "4.55 cm"},
      "correct_answer": "A",
      "explanation": "4.2 cm + (7 × 0.01 cm) = 4.27 cm.", "marks": 2},
     {"question_text": "Why is the main scale of a micrometer screw gauge typically marked in 0.5 mm intervals rather than 1.0 mm intervals?",
@@ -348,7 +350,7 @@ QUESTIONS = [
      "correct_answer": "A",
      "explanation": "Sum = 49.6 cm; average = 49.6 / 4 = 12.4 cm, matching the original readings' precision.", "marks": 2},
     {"question_text": "Which of the following prefix combinations shows a decrease in value by a factor of exactly one million (10⁶) from the first to the second?",
-     "options": {"A": "Mega- to Kilo-", "B": "Giga- to Mega-", "C": "Kilo- to Milli-", "D": "Mega- to Base unit"},
+     "options": {"A": "Mega- to Kilo-", "B": "Giga- to Mega-", "C": "Kilo- to Milli-", "D": "Mega- to Milli-"},
      "correct_answer": "C",
      "explanation": "Kilo (10³) to milli (10⁻³) is a decrease of 10⁶."},
     {"question_text": "An object moves 24 m due South, then turns and moves 7 m due East. What is the magnitude of the displacement of the object from its starting point?",
@@ -368,7 +370,7 @@ QUESTIONS = [
      "correct_answer": "C",
      "explanation": "Total time = period × oscillations = 2.0 s × 45 = 90 s."},
     {"question_text": "A vernier caliper has a zero error where the 0 mark on the vernier scale is situated to the left of the 0 mark on the main scale by 2 divisions. What is the value of this error?",
-     "options": {"A": "+0.02 cm", "B": "-0.02 cm", "C": "+0.2 mm", "D": "-0.2 mm"},
+     "options": {"A": "+0.2 mm", "B": "+2.0 mm", "C": "-2.0 mm", "D": "-0.2 mm"},
      "correct_answer": "D",
      "explanation": "Vernier zero sitting left of (before) the main scale zero is a negative zero error: 2 × 0.1 mm = 0.2 mm, so −0.2 mm."},
     {"question_text": "The density of liquid mercury is 13,600 kg/m³. Express this density in g/cm³.",

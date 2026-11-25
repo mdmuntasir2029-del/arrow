@@ -22,6 +22,9 @@ html[data-theme="dark"] .dw {
 .dw__sp { flex: 1; }
 .dm-pause { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 0; border-radius: 7px; background: var(--dw-soft); color: var(--dw-muted); font: 500 12px/1 inherit; font-family: inherit; cursor: pointer; transition: background .15s, color .15s; }
 .dm-pause:hover { color: var(--dw-ink); }
+/* the button stays small; its hit area is 44px tall */
+.dm-pause { position: relative; }
+.dm-pause::after { content: ""; position: absolute; inset: -8px -4px; }
 .dm-pause svg { width: 12px; height: 12px; }
 .dm-pause .dm-pause__play, .dm.is-paused .dm-pause .dm-pause__pp { display: none; }
 .dm.is-paused .dm-pause .dm-pause__play { display: block; }

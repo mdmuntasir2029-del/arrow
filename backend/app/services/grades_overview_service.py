@@ -5,6 +5,7 @@ import os
 from sqlalchemy.orm import Session
 
 from app.models import AcademicRecord, GradesCommentaryCache
+from app.services.ai_quota_service import note_ai_fallback
 
 logger = logging.getLogger(__name__)
 
@@ -29,11 +30,20 @@ def _fingerprint(records: list[AcademicRecord]) -> str:
     return hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()
 
 
-def _generate_commentary(records: list[AcademicRecord]) -> str:
+def commentary_due(db: Session, user_id: int) -> bool:
+    """True when opening the overview would ask the AI for a new commentary: there are grades, and they changed
+    since the last one. Only then does the request count against the daily allowance."""
+    records = db.query(AcademicRecord).filter(AcademicRecord.user_id == user_id).all()
     if not records:
-        return "Add some grades above to get a personalised commentary here."
+        return False
+    cache = db.query(GradesCommentaryCache).filter(GradesCommentaryCache.user_id == user_id).first()
+    return not (cache and cache.fingerprint == _fingerprint(records))
+
+
+def _generate_commentary(records: list[AcademicRecord]) -> "str | None":
+    """The AI's commentary, or None when it couldn't be written (nothing is cached then, so the next open tries again)."""
     if not ANTHROPIC_API_KEY:
-        return "AI commentary is not configured right now — showing your grades without it."
+        return None
 
     try:
         import anthropic
@@ -56,24 +66,33 @@ def _generate_commentary(records: list[AcademicRecord]) -> str:
         return resp.content[0].text.strip()
     except Exception:
         logger.exception("Grades overview commentary generation failed")
-        return "Commentary is temporarily unavailable — please try again in a moment."
+        return None
 
 
-def get_grades_overview(db: Session, user_id: int) -> dict:
+def get_grades_overview(db: Session, user_id: int, use_ai: bool = True) -> dict:
     """
     Returns {records, commentary, generated_at}. Regenerates the Claude
     commentary only when the student's grades have actually changed since the
     last generation — reused as-is otherwise, per the "once per grade change"
-    requirement.
+    requirement. With use_ai False (the day's allowance is used up) the grades
+    come back with the last commentary, or a note, and nothing is generated.
     """
     records = db.query(AcademicRecord).filter(AcademicRecord.user_id == user_id).all()
     fp = _fingerprint(records)
 
     cache = db.query(GradesCommentaryCache).filter(GradesCommentaryCache.user_id == user_id).first()
-    if cache and cache.fingerprint == fp:
+    generated_at = None
+    if not records:
+        commentary = "Add some grades to get a commentary here."
+    elif cache and cache.fingerprint == fp:
         commentary, generated_at = cache.commentary, cache.generated_at
+    elif not use_ai:
+        commentary = ("You've used today's commentaries. Your grades are all here; the commentary catches up "
+                      "with them once your daily allowance resets.")
+    elif (commentary := _generate_commentary(records)) is None:
+        note_ai_fallback()   # the use is given back
+        commentary = "Arrow couldn't write a commentary just now. Your grades are all here; open this tab later for one."
     else:
-        commentary = _generate_commentary(records)
         if cache:
             cache.fingerprint = fp
             cache.commentary = commentary

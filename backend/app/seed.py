@@ -874,16 +874,23 @@ MOCK_QUESTIONS = [
 
 
 def _seed_mock_questions(db):
+    """Adds new questions and brings existing ones in line with the file (a corrected key or option reaches every
+    database on the next start). Matched by subject and source."""
     if not MOCK_QUESTIONS:
         return
-    existing = {
-        (row.subject_code, row.source)
-        for row in db.query(MockQuestion.subject_code, MockQuestion.source).all()
-    }
-    added = 0
+    rows = {(row.subject_code, row.source): row for row in db.query(MockQuestion).all()}
+    existing = set(rows)
+    added = updated = 0
     for q in MOCK_QUESTIONS:
         key = (q["subject_code"], q["source"])
         if key in existing:
+            row = rows.get(key)
+            fields = {"question_text": q["question_text"], "options_json": json.dumps(q["options"]) if q.get("options") else None,
+                      "correct_answer": q["correct_answer"], "explanation": q.get("explanation", ""), "marks": q.get("marks", 1)}
+            if row is not None and any(getattr(row, k) != v for k, v in fields.items()):
+                for k, v in fields.items():
+                    setattr(row, k, v)
+                updated += 1
             continue
         db.add(MockQuestion(
             subject_code=q["subject_code"], chapter=q.get("chapter", ""), topic=q.get("topic", ""), paper=q.get("paper", ""),
@@ -894,9 +901,39 @@ def _seed_mock_questions(db):
         ))
         existing.add(key)
         added += 1
-    if added:
+    if added or updated:
         db.commit()
-        print(f"Seeded {added} new mock test questions.")
+        print(f"Mock test questions: {added} added, {updated} corrected.")
+
+
+# Subjects first seeded under the wrong syllabus code: (wrong code, right code, name). Production kept the wrong ones
+# because subjects are seeded once. Each is moved with everything that points at it; safe to run on every start.
+_SUBJECT_RECODES = (
+    ("3207", "3226", "Tamil"),
+    ("8021", "9479", "Art and Design"),
+    ("8680", "8028", "French Language"),
+    ("9699", "9239", "Global Perspectives & Research"),
+)
+
+
+def _fix_subject_codes(db):
+    from app.models import AcademicRecord, SubjectPrerequisite
+    seeded = {s["code"]: s for s in O_LEVEL_SUBJECTS + A_LEVEL_SUBJECTS}
+    for old, new, name in _SUBJECT_RECODES:
+        wrong = db.query(Subject).filter(Subject.code == old, Subject.name == name).first()
+        if not wrong or new not in seeded:
+            continue
+        if not db.query(Subject).filter(Subject.code == new).first():
+            db.add(Subject(**seeded[new]))
+            db.flush()
+        db.query(SubjectStats).filter(SubjectStats.subject_code == old).update({SubjectStats.subject_code: new}, synchronize_session=False)
+        db.query(SubjectPrerequisite).filter(SubjectPrerequisite.subject_code == old).update({SubjectPrerequisite.subject_code: new}, synchronize_session=False)
+        db.query(SubjectPrerequisite).filter(SubjectPrerequisite.prerequisite_subject_code == old).update({SubjectPrerequisite.prerequisite_subject_code: new}, synchronize_session=False)
+        db.query(MockQuestion).filter(MockQuestion.subject_code == old).update({MockQuestion.subject_code: new}, synchronize_session=False)
+        db.query(AcademicRecord).filter(AcademicRecord.subject_code == old).update({AcademicRecord.subject_code: new}, synchronize_session=False)
+        db.delete(wrong)
+        db.commit()
+        print(f"Moved {name} from syllabus code {old} to {new}.")
 
 
 def _seed_qs_universities(db):
@@ -991,6 +1028,9 @@ def seed_database():
 
         # ── Mock test question bank (incremental — runs every startup) ────────
         _seed_mock_questions(db)
+
+        # ── Syllabus codes a database seeded before they were corrected still has ─
+        _fix_subject_codes(db)
 
         print("Database seeding completed.")
     except Exception as e:

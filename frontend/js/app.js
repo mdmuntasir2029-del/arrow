@@ -474,7 +474,7 @@ const TAB_SUBTITLES = {
     'ssc-advisor': 'Your SSC GPA and the HSC streams and colleges it opens',
     'new-ssc-advisor': 'Your 8th grade results and the SSC stream that fits them',
     scholarships: 'Real international undergraduate scholarships, ranked by how well you fit',
-    mocktests: 'Topical questions, weak-topic practice and timed mock papers',
+    mocktests: 'Topical questions and weak-topic practice',
     admin: 'Users, activity, question banks and system information',
     profile: 'Your activity, files and details',
     help: 'What each tool does, what it needs, and the keyboard shortcuts',
@@ -1011,9 +1011,9 @@ document.getElementById('help-tour-btn')?.addEventListener('click', () => {
 // ── Search (Ctrl K, or the button in every page header): every tool and help topic, typed or arrowed to ──
 const _SEARCH_EXTRA = [
     { label: 'Find a past paper by its code', hint: 'Past Papers · press /', keys: 'paper code mark scheme', run: () => { switchTab('past-papers'); setTimeout(() => document.getElementById('pp-code')?.focus(), 80); } },
-    { label: 'Work out my SSC GPA', hint: 'HSC Advisor', keys: 'gpa ssc result grade point', run: () => switchTab('ssc-advisor') },
-    { label: 'Work out my Class 8 GPA', hint: 'SSC Advisor', keys: 'gpa class 8 junior result grade point', run: () => switchTab('new-ssc-advisor') },
-    { label: 'Check universities with my HSC GPA', hint: 'University Checker', keys: 'gpa hsc combined university', run: () => { switchTab('uni-checker'); setTimeout(() => document.getElementById('btn-curric-national')?.click(), 0); } },
+    { label: 'Work out my SSC GPA', hint: 'HSC Advisor', tab: 'ssc-advisor', keys: 'gpa ssc result grade point', run: () => switchTab('ssc-advisor') },
+    { label: 'Work out my Class 8 GPA', hint: 'SSC Advisor', tab: 'new-ssc-advisor', keys: 'gpa class 8 junior result grade point', run: () => switchTab('new-ssc-advisor') },
+    { label: 'Check universities with my HSC GPA', hint: 'University Checker', tab: 'uni-checker', keys: 'gpa hsc combined university', run: () => { switchTab('uni-checker'); setTimeout(() => document.getElementById('btn-curric-national')?.click(), 0); } },
     { label: 'Keyboard shortcuts', hint: 'Help', keys: 'keys shortcut', run: () => _openHelpAt('help-keys') },
     { label: 'Take the quick tour', hint: 'Help', keys: 'tour walkthrough guide', run: () => document.getElementById('help-tour-btn')?.click() },
     { label: 'How many AI uses do I get?', hint: 'Help · 10 per tool a day', keys: 'limit quota allowance', run: () => _openHelpAt('help-notes') },
@@ -1075,7 +1075,8 @@ function _searchItems() {
     const signedIn = !!authLoad(), admin = !!authLoad()?.is_admin;
     const tools = Object.keys(TAB_NAMES).filter(t => (t !== 'admin' || admin) && (t !== 'profile' || signedIn) && !(_verdictOff() && _VERDICT_TABS.has(t)))
         .map(t => ({ label: TAB_NAMES[t], hint: `${TAB_SUBTITLES[t] || ''}${_TAB_SHORTCUT[t] ? ` · g then ${_TAB_SHORTCUT[t]}` : ''}`, keys: t, run: () => switchTab(t) }));
-    return [...tools, ..._SEARCH_EXTRA];
+    // Extras that open a hidden tool stay out of the results on the live site.
+    return [...tools, ..._SEARCH_EXTRA.filter(x => !(x.tab && _verdictOff() && _VERDICT_TABS.has(x.tab)))];
 }
 let _searchEl = null, _searchReturn = null;
 function openSearch() {
@@ -5210,12 +5211,19 @@ async function _scholarshipCountries() {
 // Which subjects have practice questions, and whether any mock paper exists: links and modes appear only then.
 let _topicalCodes = null;
 async function _loadQuestionAvailability() {
-    if (!authLoad()?.token) return;
-    const [topical, bank] = await Promise.all([apiFetch('/api/mocktests/subjects'), apiFetch('/api/mocktests/bank-subjects')]);
-    _topicalCodes = new Set((topical || []).map(s => s.subject_code));
-    const mockCard = document.querySelector('.tyourself-mode-card[data-mode="mock"]');
-    if (mockCard) mockCard.hidden = !(bank || []).length;
-    document.querySelectorAll('.scripted-practise-btn').forEach(b => { b.hidden = !_topicalCodes.size; });
+    // Public: what the question bank holds, so signed out and signed in see the same promises.
+    const avail = await fetch(`${API_BASE}/api/mocktests/availability`).then(r => r.ok ? r.json() : null).catch(() => null);
+    if (avail) {
+        const hasMock = !!(avail.mock_subjects || []).length;
+        document.documentElement.classList.toggle('has-mock', hasMock);
+        TAB_SUBTITLES.mocktests = hasMock ? 'Topical questions, weak-topic practice and timed mock papers' : 'Topical questions and weak-topic practice';
+        if (appState.currentTab === 'mocktests' && !_tyModeFromPath()) document.getElementById('page-subtitle').textContent = TAB_SUBTITLES.mocktests;
+        const note = document.getElementById('ty-available');
+        const names = (avail.topical_subjects || []).map(s => `${s.subject_name} ${s.subject_code}`);
+        if (note) { note.hidden = !names.length; note.textContent = names.length ? `Questions ready now: ${names.join(', ')}. More subjects are being added.` : ''; }
+        _topicalCodes = new Set((avail.topical_subjects || []).map(s => s.subject_code));
+        document.querySelectorAll('.scripted-practise-btn').forEach(b => { b.hidden = !_topicalCodes.size || !authLoad()?.token; });
+    }
 }
 
 function _prefillScholarshipsFromProfile() {
@@ -5427,7 +5435,7 @@ function _showTyourselfHub() {
 }
 
 const TY_MODE_LINES = {
-    topical: 'Practice questions chapter by chapter, with the answer after each',
+    topical: 'Practice questions one at a time, with the answer after each',
     weakness: 'New questions on the topics you keep losing marks on',
     mock: 'A full paper, timed like the real exam',
 };
@@ -5687,6 +5695,9 @@ async function _loadTopicalFlashcards(subjectCode, topic, questionType) {
     _topicalState.correctCount = 0;
     _topicalState.answeredCount = 0;
     _topicalState.submittedAnswers = {};
+    _topicalState.savedResultId = null;
+    _topicalState.saving = null;
+    _topicalSaveStatus('');
 
     document.getElementById('topical-flashcard-empty').classList.add('hidden');
     document.getElementById('topical-deck-complete').classList.add('hidden');
@@ -5744,6 +5755,7 @@ function _revealTopicalAnswer(fromSubmit) {
         _topicalState.answeredCount++;
         if (correct) _topicalState.correctCount++;
         _topicalState.submittedAnswers[q.id] = checked.value;
+        _saveTopicalProgress();
         feedback.innerHTML = correct
             ? '<div class="notes-verdict-badge notes-verdict-correct">Correct!</div>'
             : `<div class="notes-verdict-badge notes-verdict-incorrect">Incorrect — correct answer is ${_esc(q.correct_answer)}</div>`;
@@ -5770,36 +5782,59 @@ function _revealTopicalAnswer(fromSubmit) {
 document.getElementById('topical-submit-btn').addEventListener('click', () => _revealTopicalAnswer(true));
 document.getElementById('topical-view-answer-btn').addEventListener('click', () => _revealTopicalAnswer(false));
 
+// Practice is saved as it goes: after each marked answer, the session's answers so far replace its one saved
+// result, so stopping at any question keeps everything answered (the weak-topic test and Overview read it).
+// Saves run one after another, so the first one's id is known before the next.
+function _topicalSaveStatus(text) {
+    const el = document.getElementById('topical-save-status');
+    if (el) el.textContent = text;
+}
+function _saveTopicalProgress() {
+    const run = async () => {
+        const answers = { ..._topicalState.submittedAnswers };
+        const n = Object.keys(answers).length;
+        if (!n) return;
+        const res = await apiFetch('/api/mocktests/submit', {
+            method: 'POST',
+            body: JSON.stringify({ subject_code: _topicalState.subjectCode, answers, replaces_result_id: _topicalState.savedResultId }),
+        });
+        if (res?.saved_result_id) {
+            _topicalState.savedResultId = res.saved_result_id;
+            _topicalSaveStatus(`${n} answer${n === 1 ? '' : 's'} saved`);
+        } else {
+            _topicalSaveStatus("Not saved yet. Arrow tries again with your next answer.");
+        }
+    };
+    _topicalState.saving = (_topicalState.saving || Promise.resolve()).then(run, run);
+    return _topicalState.saving;
+}
+function _finishTopicalDeck() {
+    document.getElementById('topical-flashcard-content').classList.add('hidden');
+    document.getElementById('topical-deck-complete').classList.remove('hidden');
+    document.getElementById('topical-deck-complete-score').textContent = _topicalState.answeredCount
+        ? `You scored ${_topicalState.correctCount}/${_topicalState.answeredCount} on the questions you answered.`
+        : 'You reviewed these questions without answering any, so nothing was saved.';
+    lucide.createIcons();
+    document.getElementById('topical-restart-set-btn').focus();
+}
 document.getElementById('topical-next-btn').addEventListener('click', () => {
     if (_topicalState.index < _topicalState.deck.length - 1) {
         _topicalState.index++;
         _renderTopicalFlashcard();
         return;
     }
-    // Deck finished
-    document.getElementById('topical-flashcard-content').classList.add('hidden');
-    document.getElementById('topical-deck-complete').classList.remove('hidden');
-    document.getElementById('topical-deck-complete-score').textContent = _topicalState.answeredCount
-        ? `You scored ${_topicalState.correctCount}/${_topicalState.answeredCount} on the questions you answered.`
-        : 'You reviewed every question in this set.';
-    lucide.createIcons();
-
-    // Feed this practice session into the same performance history Mock
-    // Tests and Weakness Targeted Test read from — fire-and-forget, doesn't
-    // block or affect the flashcard UI either way.
-    if (Object.keys(_topicalState.submittedAnswers).length > 0) {
-        apiFetch('/api/mocktests/submit', {
-            method: 'POST',
-            body: JSON.stringify({ subject_code: _topicalState.subjectCode, answers: _topicalState.submittedAnswers }),
-        });
-    }
+    _finishTopicalDeck();
 });
+document.getElementById('topical-finish-btn').addEventListener('click', _finishTopicalDeck);
 
 document.getElementById('topical-restart-set-btn').addEventListener('click', () => {
     _topicalState.index = 0;
     _topicalState.correctCount = 0;
     _topicalState.answeredCount = 0;
     _topicalState.submittedAnswers = {};
+    _topicalState.savedResultId = null;   // a new run is saved as a result of its own
+    _topicalState.saving = null;
+    _topicalSaveStatus('');
     document.getElementById('topical-deck-complete').classList.add('hidden');
     document.getElementById('topical-flashcard-content').classList.remove('hidden');
     _renderTopicalFlashcard();
@@ -5814,6 +5849,7 @@ async function loadWeaknessView() {
     if (!subjects || subjects.length === 0) {
         sel.innerHTML = '';
         _weaknessHasData = false;
+        _weaknessButtonFor(false);
         document.getElementById('weakness-topics-wrap').style.display = 'none';
         return;
     }
@@ -5827,6 +5863,10 @@ document.getElementById('weakness-subject-select').addEventListener('change', _l
 // button stays clickable either way; with no data it explains why instead of
 // spending an AI allowance on a request the server would refuse.
 let _weaknessHasData = false;
+function _weaknessButtonFor(hasData) {
+    const span = document.querySelector('#weakness-generate-btn span');
+    if (span) span.textContent = hasData ? 'Make my weak-topic test' : 'Practise a topic first';
+}
 
 async function _loadWeaknessTopics() {
     const subjectCode = document.getElementById('weakness-subject-select').value;
@@ -5837,10 +5877,13 @@ async function _loadWeaknessTopics() {
     const result = await apiFetch(`/api/mocktests/performance?subject_code=${encodeURIComponent(subjectCode)}`);
     if (!result || !result.topics || result.topics.length === 0) {
         _weaknessHasData = false;
+        _weaknessButtonFor(false);
+        emptyState.hidden = false;
         topicsWrap.style.display = 'none';
         return;
     }
     _weaknessHasData = true;
+    _weaknessButtonFor(true);
     topicsWrap.style.display = '';
 
     const colorFor = pct => pct >= 70 ? '#34d399' : pct >= 40 ? '#f59e0b' : '#f87171';
@@ -5855,9 +5898,8 @@ document.getElementById('weakness-generate-btn').addEventListener('click', async
     const btn = document.getElementById('weakness-generate-btn');
     const subjectCode = document.getElementById('weakness-subject-select').value;
     const emptyState = document.getElementById('weakness-empty-state');
-    if (!subjectCode || !_weaknessHasData) {
-        emptyState.hidden = false;
-        _announce('No tests taken. Take a test to find your weaknesses.');
+    if (!subjectCode || !_weaknessHasData) {   // nothing answered yet: the button says "Practise a topic first"
+        _showTyourselfMode('topical');
         return;
     }
     emptyState.hidden = true;
@@ -6592,6 +6634,7 @@ async function _syncSessionOnLoad(openedAdminPage) {
         // Signed in before this flag existed: routing couldn't know yet, so it went to Overview.
         if (isAdmin && openedAdminPage && appState.currentTab !== 'admin') enterApp('admin');
         if (!isAdmin && appState.currentTab === 'admin') enterApp('home');
+        if (!isAdmin && openedAdminPage) showNoticeModal("The admin panel is only for Arrow's team, so you're on the Overview.", 'Not available');
     } catch { /* network offline — leave auth as-is */ }
 }
 
@@ -7822,7 +7865,9 @@ async function renderProfileGradesOverview() {
     _gradesDownloadReady(buckets.length > 0, 'No grades to download yet.');
 
     if (!buckets.length) {
-        contentEl.innerHTML = '<p style="color:var(--text-secondary);font-size:.85rem">No grades saved yet — enter them in the O Level Advisor, A Level Advisor, or University Checker and they\'ll show up here.</p>';
+        contentEl.innerHTML = _verdictOff()
+            ? '<p style="color:var(--text-secondary);font-size:.85rem">No grades saved yet. Arrow\'s grade tools are being redesigned; grades you save with them will show here.</p>'
+            : '<p style="color:var(--text-secondary);font-size:.85rem">No grades saved yet. Enter them in the O Level Advisor, A Level Advisor or University Checker and they\'ll show up here.</p>';
         return;
     }
 
@@ -9058,7 +9103,7 @@ async function browsePastPapers() {
     }
     const name = _ppSubject(code)?.name || code;
     if (!data.indexed) {
-        resultsEl.innerHTML = `<div class="glass-card pp-status">The archive doesn't have a browsable index for ${_esc(name)} (${code}). Try the Paper code or Single paper search instead.</div>`;
+        resultsEl.innerHTML = `<div class="glass-card pp-status">The archive doesn't have a browsable index for ${_esc(name)} (${code}). Try finding it by code, or choose one paper, instead.</div>`;
         return;
     }
 
@@ -9072,6 +9117,7 @@ async function browsePastPapers() {
         <p class="pp-summary">${paperCount
             ? `${paperCount} paper${paperCount === 1 ? '' : 's'} across ${sessionsOut.length} session${sessionsOut.length === 1 ? '' : 's'}`
             : 'No papers match those filters — try ticking more papers, variants or years.'}</p>
+        ${paperCount ? '<p class="pp-key"><b>QP</b> question paper · <b>MS</b> mark scheme · <b>ER</b> examiner report · <b>GT</b> grade thresholds · <b>CI</b> confidential instructions</p>' : ''}
         ${sessionsOut.map(s => s.html).join('')}
     `;
     lucide.createIcons();
@@ -9080,7 +9126,7 @@ async function browsePastPapers() {
 function _ppDocLink(key, file, title, docs, extraClass = '') {
     const d = PP_DOC[key];
     return `<a class="pp-doc ${extraClass}" href="${PP_BASE_URL}/${file}" target="_blank" rel="noopener noreferrer"
-        data-pp-docs='${docs}' data-pp-key="${key}" data-pp-title="${_esc(title)}" title="${d.label}">${d.short}</a>`;
+        data-pp-docs='${docs}' data-pp-key="${key}" data-pp-title="${_esc(title)}" title="${d.label}" aria-label="${d.label}, ${_esc(title)}">${d.short}</a>`;
 }
 
 function _ppRenderSession(code, name, sess, papers, variants) {
@@ -9207,9 +9253,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         else openModal(authPanelOnLoad);
     }
     _syncSessionOnLoad(openedAdminPage);
+    if (openedAdminPage && !authLoad()) showNoticeModal("The admin panel is only for Arrow's team, so you're on the Overview.", 'Not available');
     _openAuthFromHash(authHash);
     loadAcademicProfileFromServer();
     loadHomeOverview();
+    if (!authLoad()?.token) _loadQuestionAvailability();   // signed in, the profile load runs it
     const copyrightYearEl = document.getElementById('app-copyright-year');
     if (copyrightYearEl) copyrightYearEl.textContent = new Date().getFullYear();
 

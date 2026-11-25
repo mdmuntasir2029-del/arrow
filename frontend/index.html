@@ -35,7 +35,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7/css/flag-icons.min.css">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="/css/style.css?v=113">
+    <link rel="stylesheet" href="/css/style.css?v=114">
 </head>
 <body>
     <a class="skip-link" id="skip-to-content" href="#main-content">Skip to content</a>
@@ -120,7 +120,7 @@
                         <li><b>A code by email</b><span>Each sign-in is confirmed with a 6-digit code.</span></li>
                     </ul>
                 </div>
-                <p class="auth-page__foot">Past Papers, Subject Analytics and the O Level, A Level, SSC and HSC Advisors work without an account.</p>
+                <p class="auth-page__foot"><span data-verdict-tool>Past Papers, Subject Analytics and the O Level, A Level, SSC and HSC Advisors work without an account.</span><span data-verdict-live>Past Papers and Subject Analytics work without an account.</span></p>
             </aside>
             <div class="auth-page__main">
             <button class="auth-page__back" id="auth-modal-close" type="button"><i data-lucide="arrow-left"></i><span>Back</span></button>
@@ -515,7 +515,7 @@
                         </li>
                         <li class="help-tool" id="help-mocktests">
                             <div class="help-tool__head"><button type="button" class="help-tool__name" data-help-open="mocktests">Test Yourself</button><span class="help-tag">Account</span></div>
-                            <p>Practice by topic, extra practice on the topics you get wrong, and timed mock papers that are marked for you.</p>
+                            <p>Practice by topic and extra practice on the topics you get wrong.<span data-needs-mock> Timed mock papers too, marked for you.</span></p>
                             <p class="help-tool__need"><span>You need</span> A subject.</p>
                         </li>
                     </ul>
@@ -551,7 +551,7 @@
                         <li class="help-tool" id="help-profile">
                             <div class="help-tool__head"><button type="button" class="help-tool__name" data-help-open="profile">Your profile</button><span class="help-tag">Account</span></div>
                             <p>Everything Arrow has saved for you: your grades from every tool with a short commentary, the files you uploaded, your activity and your address.</p>
-                            <p class="help-tool__need"><span>You need</span> An account. Grades appear here once you use an advisor or University Checker.</p>
+                            <p class="help-tool__need"><span>You need</span> An account.<span data-verdict-tool> Grades appear here once you use an advisor or University Checker.</span></p>
                         </li>
                     </ul>
                 </div>
@@ -572,16 +572,16 @@
                             <div class="help-keys__note"><dt><kbd>g</kbd> then</dt><dd>a letter opens a tool:</dd></div>
                             <div><dt><kbd>o</kbd></dt><dd>Overview</dd></div>
                             <div><dt><kbd>d</kbd></dt><dd>Subject Analytics</dd></div>
-                            <div><dt><kbd>l</kbd></dt><dd>O Level Advisor</dd></div>
-                            <div><dt><kbd>a</kbd></dt><dd>A Level Advisor</dd></div>
+                            <div data-verdict-tool><dt><kbd>l</kbd></dt><dd>O Level Advisor</dd></div>
+                            <div data-verdict-tool><dt><kbd>a</kbd></dt><dd>A Level Advisor</dd></div>
                             <div><dt><kbd>s</kbd></dt><dd>Scripted</dd></div>
                             <div><dt><kbd>n</kbd></dt><dd>Notes → Questions</dd></div>
                             <div><dt><kbd>p</kbd></dt><dd>Past Papers</dd></div>
                             <div><dt><kbd>t</kbd></dt><dd>Test Yourself</dd></div>
-                            <div><dt><kbd>j</kbd></dt><dd>SSC Advisor</dd></div>
-                            <div><dt><kbd>h</kbd></dt><dd>HSC Advisor</dd></div>
-                            <div><dt><kbd>u</kbd></dt><dd>University Checker</dd></div>
-                            <div><dt><kbd>f</kbd></dt><dd>Scholarship Finder</dd></div>
+                            <div data-verdict-tool><dt><kbd>j</kbd></dt><dd>SSC Advisor</dd></div>
+                            <div data-verdict-tool><dt><kbd>h</kbd></dt><dd>HSC Advisor</dd></div>
+                            <div data-verdict-tool><dt><kbd>u</kbd></dt><dd>University Checker</dd></div>
+                            <div data-verdict-tool><dt><kbd>f</kbd></dt><dd>Scholarship Finder</dd></div>
                             <div><dt><kbd>m</kbd></dt><dd>My profile</dd></div>
                             <div><dt><kbd>Esc</kbd></dt><dd>Close the chat, a dialog or&nbsp;the&nbsp;tour</dd></div>
                         </dl>
@@ -591,7 +591,7 @@
                         <ul class="help-notes" id="help-notes">
                             <li>Tools marked <span class="help-tag">Account</span> need a free account. The others work signed out.</li>
                             <li>Each AI tool can be used 10 times a day per account. The count restarts 24 hours after your first use.</li>
-                            <li>Grades you enter are saved to your account, so every tool that asks for them fills them in for you.</li>
+                            <li data-verdict-tool>Grades you enter are saved to your account, so every tool that asks for them fills them in for you.</li>
                             <li>AI marking can be wrong. Check its feedback against the mark scheme.</li>
                         </ul>
                     </div>
@@ -854,7 +854,7 @@
                         <div class="glass-card home-result" id="overview-card-gpa" hidden>
                             <h3 class="home-result__label">Your GPA</h3>
                             <div class="home-result__body" id="overview-gpa-body"></div>
-                            <button type="button" class="btn btn-small" id="overview-gpa-btn" data-goto-tab="ssc-advisor">Open the HSC Advisor</button>
+                            <button type="button" data-verdict-tool class="btn btn-small" id="overview-gpa-btn" data-goto-tab="ssc-advisor">Open the HSC Advisor</button>
                         </div>
                     </div>
                 </div>
@@ -878,7 +878,7 @@
                         <button type="button" class="home-start__card" id="home-start-practise" data-goto-tab="mocktests" data-goto-mode="topical">
                             <span class="tool-row__icon"><i data-lucide="brain-circuit"></i></span>
                             <span class="home-start__name">Practise a topic</span>
-                            <span class="home-start__line">Practice questions one at a time, chapter by chapter, with the answer after each.</span>
+                            <span class="home-start__line">Practice questions one at a time, with the answer and its working after each.</span>
                             <span class="home-start__go">Start <i data-lucide="arrow-right"></i></span>
                         </button>
     <button type="button" data-verdict-tool class="home-start__card" data-goto-tab="new-ssc-advisor">
@@ -898,7 +898,7 @@
                         <ul class="tool-list">
                         <li><button type="button" class="tool-row" data-goto-tab="diagnostics"><span class="tool-row__icon"><i data-lucide="file-check-2"></i></span><span class="tool-row__text"><span class="tool-row__name">Scripted<span class="tool-row__tag">Account</span></span><span class="tool-row__line">Photograph your answer and see which marking points it earned and missed.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
                         <li><button type="button" class="tool-row" data-goto-tab="past-papers"><span class="tool-row__icon"><i data-lucide="library"></i></span><span class="tool-row__text"><span class="tool-row__name">Past Papers</span><span class="tool-row__line">Question papers, mark schemes and examiner reports by paper code.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
-                        <li><button type="button" class="tool-row" data-goto-tab="mocktests"><span class="tool-row__icon"><i data-lucide="brain-circuit"></i></span><span class="tool-row__text"><span class="tool-row__name">Test Yourself<span class="tool-row__tag">Account</span></span><span class="tool-row__line">Topical questions, weak-topic practice and timed mock papers.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
+                        <li><button type="button" class="tool-row" data-goto-tab="mocktests"><span class="tool-row__icon"><i data-lucide="brain-circuit"></i></span><span class="tool-row__text"><span class="tool-row__name">Test Yourself<span class="tool-row__tag">Account</span></span><span class="tool-row__line">Topical questions and weak-topic practice<span data-needs-mock>, plus timed mock papers</span>.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
                         <li><button type="button" class="tool-row" data-goto-tab="notes-quiz"><span class="tool-row__icon"><i data-lucide="notebook-pen"></i></span><span class="tool-row__text"><span class="tool-row__name">Notes → Questions<span class="tool-row__tag">Account</span></span><span class="tool-row__line">Turn photos of your notes into a quiz with marked short answers.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
                         <li><button type="button" class="tool-row" data-goto-tab="dashboard"><span class="tool-row__icon"><i data-lucide="bar-chart-2"></i></span><span class="tool-row__text"><span class="tool-row__name">Subject Analytics</span><span class="tool-row__line">Grade distributions and entry trends for Cambridge subjects.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
                         </ul>
@@ -1763,9 +1763,9 @@
                     <p class="section-description">Question papers, mark schemes, examiner reports and grade thresholds for 106 O Level and AS &amp; A Level subjects, back to 2002. Papers come from PapaCambridge, a third-party archive — Arrow doesn't host them and isn't affiliated with Cambridge International.</p>
 
                     <div class="pp-modes" role="tablist" aria-label="How to find papers">
-                        <button type="button" class="pp-mode active" data-pp-mode="code" role="tab" aria-selected="true"><i data-lucide="hash"></i>Paper code</button>
+                        <button type="button" class="pp-mode active" data-pp-mode="code" role="tab" aria-selected="true"><i data-lucide="hash"></i>By code</button>
                         <button type="button" class="pp-mode" data-pp-mode="browse" role="tab" aria-selected="false"><i data-lucide="list-filter"></i>Browse with filters</button>
-                        <button type="button" class="pp-mode" data-pp-mode="single" role="tab" aria-selected="false"><i data-lucide="file-search"></i>Single paper</button>
+                        <button type="button" class="pp-mode" data-pp-mode="single" role="tab" aria-selected="false"><i data-lucide="file-search"></i>Choose one paper</button>
                     </div>
 
                     <!-- Mode 1: the code printed on the paper's cover -->
@@ -2743,8 +2743,9 @@
                         <ul class="auth-wall-list">
                             <li>Topic questions, one at a time, with the answer after each</li>
                             <li>A test built from the topics you keep losing marks on</li>
-                            <li>Timed mock papers, marked for you</li>
+                            <li data-needs-mock>Timed mock papers, marked for you</li>
                         </ul>
+                        <p class="auth-wall-free" id="ty-available" hidden></p>
                         <p class="auth-wall-free">Free. Each AI tool can be used 10 times a day.</p>
                         <div class="auth-wall-btns">
                             <button class="btn btn-primary" onclick="openModal('register')">Create a free account</button>
@@ -2761,14 +2762,14 @@
                             <button class="tyourself-mode-card" data-mode="topical">
                                 <i data-lucide="layers"></i>
                                 <h3>Topical questions</h3>
-                                <p>Chapter by chapter, one question at a time.</p>
+                                <p>One question at a time, with the answer after each.</p>
                             </button>
                             <button class="tyourself-mode-card" data-mode="weakness">
                                 <i data-lucide="target"></i>
                                 <h3>Weak-topic test</h3>
                                 <p>New AI-written questions on the topics you keep losing marks on.</p>
                             </button>
-                            <button class="tyourself-mode-card" data-mode="mock">
+                            <button class="tyourself-mode-card" data-mode="mock" data-needs-mock>
                                 <i data-lucide="timer"></i>
                                 <h3>Mock papers</h3>
                                 <p>Full papers in random order, timed like the real exam.</p>
@@ -2797,7 +2798,7 @@
                     <div class="topical-layout">
                         <!-- LEFT: subject picker + chapter/topic tree -->
                         <div class="glass-card topical-tree-panel">
-                            <h4 class="topical-tree-title">Exam questions</h4>
+                            <h4 class="topical-tree-title">Practice questions</h4>
                             <select id="topical-subject-select" aria-label="Subject" class="styled-select" style="width:100%;margin-bottom:14px"></select>
                             <div id="topical-tree-empty" style="display:none">
                                 <p style="color:var(--text-secondary);font-size:.85rem;padding:12px 0">No topical content is available yet for this subject.</p>
@@ -2808,7 +2809,7 @@
                         <!-- RIGHT: one flashcard question at a time -->
                         <div class="glass-card topical-flashcard-panel">
                             <div id="topical-flashcard-empty">
-                                <p style="color:var(--text-secondary);padding:30px 0;text-align:center">Pick a topic on the left to start.</p>
+                                <p style="color:var(--text-secondary);padding:30px 0;text-align:center">Pick a topic to start.</p>
                             </div>
 
                             <div id="topical-flashcard-content" class="hidden">
@@ -2836,6 +2837,10 @@
                                     <button class="btn btn-primary hidden" id="topical-next-btn">
                                         <span>Next question</span><i data-lucide="arrow-right"></i>
                                     </button>
+                                </div>
+                                <div class="topical-deck-foot">
+                                    <span id="topical-save-status"></span>
+                                    <button type="button" class="btn-text-sm" id="topical-finish-btn">Finish here</button>
                                 </div>
                             </div>
 
@@ -2890,7 +2895,7 @@
                         <p class="section-description">Pick a subject. Questions are drawn at random for a full, timed paper.</p>
 
                         <div id="mocktests-empty-state" style="display:none">
-                            <p style="color:var(--text-secondary);padding:20px 0 12px">There are no mock papers for any subject yet. Topical questions come from the same past papers, one at a time.</p>
+                            <p style="color:var(--text-secondary);padding:20px 0 12px">There are no mock papers for any subject yet. Topical questions are ready: one at a time, with the answer after each.</p>
                             <button type="button" class="btn btn-secondary" data-goto-tab="mocktests" data-goto-mode="topical">Try topical questions</button>
                         </div>
 
@@ -3009,7 +3014,7 @@
                     <div id="chat-avatar">A</div>
                     <div>
                         <div style="font-weight:500;font-size:.9375rem">Arrow AI</div>
-                        <div class="chat-header__line">Subjects, universities, study abroad</div>
+                        <div class="chat-header__line"><span data-verdict-tool>Subjects, universities, study abroad</span><span data-verdict-live>Subjects, past papers and revision</span></div>
                     </div>
                 </div>
                 <div class="chat-header__actions">
@@ -3089,6 +3094,6 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=143"></script>
+    <script src="/js/app.js?v=144"></script>
 </body>
 </html>

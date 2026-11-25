@@ -33,6 +33,17 @@ def get_latest_result(db: Session, user_id: int, kind: str) -> Optional[SavedRes
     )
 
 
+def replace_result(db: Session, row: SavedResult, payload: dict) -> SavedResult:
+    """Overwrites a saved snapshot's payload (a practice session saved again with more answers)."""
+    payload_str = json.dumps(payload)
+    if len(payload_str) > MAX_PAYLOAD_BYTES:
+        raise ValueError("Result payload too large to save.")
+    row.payload_json = payload_str
+    db.commit()
+    db.refresh(row)
+    return row
+
+
 def list_results(db: Session, user_id: int, kind: str, limit: int = 50) -> List[SavedResult]:
     return (
         db.query(SavedResult)

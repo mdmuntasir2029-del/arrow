@@ -165,9 +165,20 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
   Checker and Scholarship Finder are being redesigned from verdicts into comparisons. They stay on staging and local
   runs and are hidden on the live site: the server adds `data-verdict="off"` to `<html>` on index, landing and
   features pages (`_verdict_tools_on` in `main.py`: on for a staging or local address, or set `VERDICT_TOOLS=on/off`),
-  CSS hides every `[data-verdict-tool]`, and `_VERDICT_TABS` in `app.js` keeps search, shortcuts, the tour and direct
-  addresses away from them. Mark any new entry point to these tools with `data-verdict-tool`.
+  CSS hides every `[data-verdict-tool]`, and `_VERDICT_TABS` in `app.js` keeps search (`_SEARCH_EXTRA` entries
+  carry a `tab`), shortcuts, the tour and direct addresses away from them. Mark any new entry point to these tools
+  with `data-verdict-tool`. Copy that mentions them (SSC/HSC, tool and board counts) comes in pairs: the
+  `data-verdict-tool` wording beside a `data-verdict-live` one, which shows only on the live site. Text in a page's
+  `<head>` can't be hidden, so `_LIVE_HEAD_TEXT` in `main.py` swaps it as the page is served.
 
+- **Test Yourself's question bank (Nov 2026):** O Level Physics 5054, one chapter of practice MCQs written in the
+  Cambridge style (not past-paper questions; say so). `/api/mocktests/availability` (public) lists the subjects with
+  questions and with mock papers; anything about mock papers carries `data-needs-mock` and shows only when
+  `html.has-mock` is set. Topical practice saves after every answer, replacing its session's one result
+  (`replaces_result_id`). The seed refreshes existing questions from the data file on every start, so a corrected
+  key reaches production. Multiple-choice marking never uses the AI allowance.
+- **Content-Security-Policy:** `_CSP` in `main.py`. A new outside script, style, font or frame source must be added
+  there, or the browser blocks it.
 - **Past papers are linked, never hosted.** PDFs come from PapaCambridge
   (`https://pastpapers.papacambridge.com/directories/CAIE/CAIE-pastpapers/upload/<file>`). Don't download or
   re-serve them (copyright), and don't proxy PDFs through Arrow.
@@ -184,7 +195,8 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
     - Some files are zero-padded (`qp_01` with `ms_1`); treat 1 and 01 as the same paper.
     - O Level grade thresholds only exist from about 2015 onwards.
   - **Subject list:** `PP_SUBJECTS` in `app.js` is a verified list of 106 subjects, separate from the 48 advisor
-    subjects in the database.
+    subjects in the database. Subjects are seeded once; a code corrected later needs an entry in `_SUBJECT_RECODES`
+    (`seed.py`), which moves the subject and everything that points at it on the next start.
 - **Admin lists** (two of them, kept separate on purpose, and both only in the backend so the public page source
   doesn't reveal the addresses):
   - `ADMIN_EMAILS` in `main.py` gates the admin panel and admin API. The frontend gets an `is_admin` flag from sign-in

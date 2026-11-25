@@ -71,7 +71,7 @@ A step-by-step guide to every page is in **[`docs/FEATURE_GUIDE.md`](docs/FEATUR
 | Feature | What it does |
 |---|---|
 | **Past Papers** | Question papers, mark schemes, examiner reports and grade thresholds for 106 O Level and AS &amp; A Level subjects, back to 2002. Search by the code printed on the paper, browse with tick-box filters, and read papers in an in-site viewer. |
-| **Test Yourself** | Topical flashcard training, AI-generated tests aimed at the topics a student keeps getting wrong, and full timed mock papers with AI marking of written answers. |
+| **Test Yourself** | Topical practice questions, saved after every answer, AI-generated tests aimed at the topics a student keeps getting wrong, and full timed mock papers with AI marking of written answers (shown only once the bank has one). |
 | **Scripted** | Upload a photo of a handwritten exam answer, optionally with the mark scheme. The AI gives marks where the paper or mark scheme shows them, the marking points earned and missed, and separates concept gaps from missing keywords. |
 | **Notes → Questions** | Photograph up to four pages of handwritten notes and get an original practice quiz (multiple choice and short answer), with the short answers marked by AI. |
 
@@ -177,6 +177,10 @@ PapaCambridge's listing pages and caches them.
 - **Passwords** are hashed, a minimum strength is enforced, signed-out sessions are revoked on the server, and a password
   reset signs the account out everywhere.
 - **Upload size** is capped at 10 MB per file. Cross-origin requests are limited to the site's own origins.
+- **Headers:** every page carries a Content-Security-Policy (`_CSP` in `main.py`: Arrow's own files, Google Fonts,
+  the unpkg and jsDelivr scripts, Google's document viewer in a frame), plus HSTS, nosniff and frame protection.
+  Versioned static files (`?v=N`) are cached for a year; others for an hour. An unknown address gets a page
+  (`frontend/404.html`) with links back into Arrow.
 - **Accounts** can be suspended or banned from the admin panel.
 - **Analytics are first-party.** Events go to Arrow's own database, not a third-party tracker. Each browser gets a
   random visitor ID so the admin's own browsing can be kept apart from real visitors and repeat visits can be counted
@@ -304,14 +308,14 @@ Things to know about the allowance:
   (an AI error, a blank page, bad input).
 - **Some features use more than one at a time:**
   - Scripted counts each page of a multi-page upload.
-  - Finishing a Topical Training deck quietly submits answers to `/api/mocktests/submit`, which uses one
-    `mock_marking`.
   - Notes → Questions counts each short-answer check.
   - The O Level and A Level Advisors share the `advisor` allowance; University Checker has its own
     (`university_check`), chosen in `_recommend_quota` by whether A Level grades were sent.
   - Transcript uploads share `transcript` across every page that offers them.
-- **Grades Overview counts page views.** It counts every time the Overview tab loads, even though it only calls
-  Claude when the grades have changed since last time.
+- **Only AI work counts.** Multiple-choice answers are marked against the key, so topical practice (saved after
+  every answer) and multiple-choice mock papers never use `mock_marking`; only a submission with written answers does.
+  Grades Overview uses one only when the grades changed and Claude writes a new commentary; opening it again
+  doesn't, and at the limit the grades still show, without a new commentary.
 
 ### The providers' limits
 
