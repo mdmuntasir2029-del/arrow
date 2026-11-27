@@ -8060,7 +8060,7 @@ async function loadAdminUsers() {
                   </div>
                 </td></tr>`;
         } else {
-            document.getElementById('admin-users-tbody').innerHTML = users.map(u => {
+            document.getElementById('admin-users-tbody').innerHTML = users.map((u, i) => {
                 const joined = u.created_at
                     ? new Date(u.created_at).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' })
                     : '—';
@@ -8073,7 +8073,7 @@ async function loadAdminUsers() {
                 const suspLabel = u.is_suspended ? 'Unsuspend' : 'Suspend';
                 const locked = u.is_admin ? 'disabled title="Admin accounts can\'t be changed from the panel"' : '';
                 return `<tr>
-                    <td>${u.id}</td>
+                    <td title="Account ID ${u.id}">${i + 1}</td>
                     <td>${_esc(u.name)}</td>
                     <td>${_esc(u.email)}</td>
                     <td>${_esc(u.country) || '—'}</td>
@@ -8695,12 +8695,12 @@ async function _renderDeletedAccounts(users, token) {
     for (let id = 1; id <= maxId; id++) if (!present.has(id) && !loggedIds.has(id)) unrecorded.push(id);
     if (!logged.length && !unrecorded.length) { box.hidden = true; return; }
     const items = logged.map(d =>
-        `<li><span class="admin-deleted-id">#${d.former_user_id}</span> deleted ${day(d.deleted_at)} by ${_esc(d.deleted_by)}` +
+        `<li><span class="admin-deleted-id">ID ${d.former_user_id}</span> deleted ${day(d.deleted_at)} by ${_esc(d.deleted_by)}` +
         ` <span class="admin-deleted-meta">(joined ${day(d.joined_at)})</span></li>`);
     if (unrecorded.length) items.push(
-        `<li><span class="admin-deleted-id">#${unrecorded.join(', #')}</span> no record: deleted before this log began,` +
+        `<li><span class="admin-deleted-id">ID ${unrecorded.join(', ')}</span> no record: deleted before this log began,` +
         ` or a sign-up that failed at its last step</li>`);
-    box.innerHTML = `<h4>Missing numbers</h4><ul>${items.join('')}</ul>`;
+    box.innerHTML = `<h4>Missing account IDs</h4><p>Account IDs are never reused, so each gap is an account that no longer exists.</p><ul>${items.join('')}</ul>`;
     box.hidden = false;
 }
 

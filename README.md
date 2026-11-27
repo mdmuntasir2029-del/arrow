@@ -371,8 +371,9 @@ Small things that are easy to trip over.
 - **Delete** is permanent and also deletes that user's activity rows, so analytics totals can go down. Any signed-out
   visits from their browsers stay, but they lose the link to the account and count as separate visitors.
 - **Deletions are logged** (`deleted_accounts`): the account's number, when it joined, when it was deleted and which
-  admin deleted it, never the person's name or email. The # column is the account's number, which is never reused, so
-  "Missing numbers" under the users table explains every gap: a logged deletion, or "no record" for one from before the
+  admin deleted it, never the person's name or email. The users table's # is a row count (it matches the user count);
+  hovering it shows the account ID. IDs are never reused, so "Missing account IDs" under the table explains every gap:
+  a logged deletion, or "no record" for one from before the
   log began (or a sign-up that failed at its last step, which also uses up a number in Postgres).
 - **Refreshing:** user and analytics data load when the panel opens or when you press its refresh button. The
   External/Admin switch only redraws what's already loaded.
