@@ -211,6 +211,21 @@ class RevokedToken(Base):
     revoked_at = Column(DateTime(timezone=True), server_default=func.now())
 
 
+class DeletedAccount(Base):
+    """
+    One row per account removed from the admin panel, so a gap in the user numbers can be explained.
+    Keeps the account's number and dates and the admin who deleted it, never the person's name or email:
+    deleting an account removes their personal data.
+    """
+    __tablename__ = "deleted_accounts"
+
+    id              = Column(Integer, primary_key=True, autoincrement=True)
+    former_user_id  = Column(Integer, nullable=False, index=True)
+    joined_at       = Column(DateTime(timezone=True), nullable=True)
+    deleted_by      = Column(String(254), nullable=False)   # the admin's email
+    deleted_at      = Column(DateTime(timezone=True), server_default=func.now())
+
+
 class ActivityLog(Base):
     """Server-side analytics: every significant user action is recorded here."""
     __tablename__ = "activity_logs"

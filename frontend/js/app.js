@@ -8091,6 +8091,7 @@ async function loadAdminUsers() {
             }).join('');
         }
         document.getElementById('admin-users-wrap').style.display = '';
+        _renderDeletedAccounts(users, auth.token);
     } catch (err) {
         errEl.textContent = err.message;
         errEl.style.display = '';
@@ -8677,9 +8678,35 @@ async function adminSetPassword(userId, userName) {
     } catch (err) { showNoticeModal(err.message, "That didn't work"); }
 }
 
+// Explains every gap in the account numbers: deletions logged since the log began (number, dates, the
+// admin who did it; never the person's details), and older gaps with no record.
+async function _renderDeletedAccounts(users, token) {
+    const box = document.getElementById('admin-deleted');
+    let logged = [];
+    try {
+        const res = await fetch('/admin/deleted-accounts', { headers: { Authorization: `Bearer ${token}` } });
+        if (res.ok) logged = await res.json();
+    } catch {}
+    const day = iso => iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+    const present = new Set(users.map(u => u.id));
+    const loggedIds = new Set(logged.map(d => d.former_user_id));
+    const maxId = Math.max(0, ...users.map(u => u.id), ...logged.map(d => d.former_user_id));
+    const unrecorded = [];
+    for (let id = 1; id <= maxId; id++) if (!present.has(id) && !loggedIds.has(id)) unrecorded.push(id);
+    if (!logged.length && !unrecorded.length) { box.hidden = true; return; }
+    const items = logged.map(d =>
+        `<li><span class="admin-deleted-id">#${d.former_user_id}</span> deleted ${day(d.deleted_at)} by ${_esc(d.deleted_by)}` +
+        ` <span class="admin-deleted-meta">(joined ${day(d.joined_at)})</span></li>`);
+    if (unrecorded.length) items.push(
+        `<li><span class="admin-deleted-id">#${unrecorded.join(', #')}</span> no record: deleted before this log began,` +
+        ` or a sign-up that failed at its last step</li>`);
+    box.innerHTML = `<h4>Missing numbers</h4><ul>${items.join('')}</ul>`;
+    box.hidden = false;
+}
+
 async function adminDeleteUser(userId, userEmail) {
     const confirmed = confirm(
-        `Permanently delete ${userEmail}?\n\nThis cannot be undone — their account and activity history will be erased immediately.`
+        `Permanently delete ${userEmail}?\n\nThis cannot be undone — their account and activity history will be erased immediately. The admin log keeps only the account's number and dates.`
     );
     if (!confirmed) return;
     const auth = authLoad();

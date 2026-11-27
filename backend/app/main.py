@@ -23,7 +23,7 @@ from typing import Dict, List, Optional
 logger = logging.getLogger(__name__)
 
 from app.core.database import get_db, Base, engine, DATABASE_URL, SessionLocal
-from app.models import Subject, SubjectStats, UniversityEntry, User, ActivityLog, QsUniversity, Scholarship, MockQuestion, AcademicRecord, SavedResult, ScholarshipReminder, MigrationFlag
+from app.models import Subject, SubjectStats, UniversityEntry, User, ActivityLog, QsUniversity, Scholarship, MockQuestion, AcademicRecord, SavedResult, ScholarshipReminder, MigrationFlag, DeletedAccount
 from app.schemas import (
     SubjectSchema, SubjectStatsSchema, RecommendationRequest,
     RecommendationResponse, DiagnosticResult,
@@ -1483,8 +1483,8 @@ def admin_set_password(user_id: int, body: AdminSetPasswordRequest, db: Session 
 
 
 @app.delete("/admin/users/{user_id}")
-def delete_user(user_id: int, db: Session = Depends(get_db), _: User = Depends(verify_admin_user)):
-    """Permanently deletes a user and their activity log. Irreversible."""
+def delete_user(user_id: int, db: Session = Depends(get_db), admin: User = Depends(verify_admin_user)):
+    """Permanently deletes a user and their activity log. Irreversible; the deletion itself is logged."""
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
@@ -1492,9 +1492,25 @@ def delete_user(user_id: int, db: Session = Depends(get_db), _: User = Depends(v
     # Delete dependent rows explicitly rather than relying on the DB having
     # the ON DELETE CASCADE constraint actually applied.
     db.query(ActivityLog).filter(ActivityLog.user_id == user_id).delete(synchronize_session=False)
+    # In the same transaction, so a deletion is never left unrecorded.
+    db.add(DeletedAccount(former_user_id=user.id, joined_at=user.created_at, deleted_by=(admin.email or "").lower()))
     db.delete(user)
     db.commit()
     return {"message": "User permanently deleted."}
+
+
+@app.get("/admin/deleted-accounts")
+def list_deleted_accounts(db: Session = Depends(get_db), _: None = Depends(verify_admin_user)):
+    rows = db.query(DeletedAccount).order_by(DeletedAccount.former_user_id.asc()).all()
+    return [
+        {
+            "former_user_id": r.former_user_id,
+            "joined_at": r.joined_at.isoformat() if r.joined_at else None,
+            "deleted_at": r.deleted_at.isoformat() if r.deleted_at else None,
+            "deleted_by": r.deleted_by,
+        }
+        for r in rows
+    ]
 
 
 @app.get("/admin/debug")
