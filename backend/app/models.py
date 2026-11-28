@@ -226,6 +226,19 @@ class DeletedAccount(Base):
     deleted_at      = Column(DateTime(timezone=True), server_default=func.now())
 
 
+class FeedbackMessage(Base):
+    """A message sent from the "Send us a message" button in every page's footer. Read in the admin panel."""
+    __tablename__ = "feedback_messages"
+
+    id          = Column(Integer, primary_key=True, autoincrement=True)
+    user_id     = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True)  # None: signed out
+    reply_email = Column(String(254), nullable=True)   # optional, given by a signed-out sender
+    message     = Column(Text, nullable=False)
+    page        = Column(String(120), nullable=True)   # the path it was sent from
+    is_read     = Column(Boolean, default=False, nullable=False)
+    created_at  = Column(DateTime(timezone=True), server_default=func.now())
+
+
 class ActivityLog(Base):
     """Server-side analytics: every significant user action is recorded here."""
     __tablename__ = "activity_logs"

@@ -6006,3 +6006,18 @@ html:not(.has-mock) [data-needs-mock] { display: none !important; }
 .admin-deleted ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: .82rem; color: var(--text-secondary); }
 .admin-deleted-id { font-family: "Geist Mono", ui-monospace, monospace; color: var(--text-primary); margin-right: 4px; }
 .admin-deleted-meta { color: var(--text-muted); }
+
+/* Admin: messages from "Send us a message" (the dialog itself is css/feedback.css) */
+.admin-fb-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.admin-fb-count { color: var(--text-secondary); font-size: .86rem; }
+.admin-fb-note { color: var(--text-muted); font-size: .82rem; margin: 6px 0 16px; }
+.admin-fb-empty { color: var(--text-secondary); font-size: .9rem; margin: 0; }
+#admin-feedback-list { display: grid; gap: 10px; max-height: 560px; overflow: auto; }
+.admin-fb-item { border: 1px solid var(--border-color); border-radius: 10px; padding: 14px 16px; background: var(--bg-card); }
+.admin-fb-item.is-unread { border-left: 3px solid var(--accent-primary); }
+.admin-fb-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .8rem; color: var(--text-muted); }
+.admin-fb-from { color: var(--text-primary); font-weight: 500; }
+.admin-fb-new { color: var(--text-accent); font-weight: 500; }
+.admin-fb-text { margin: 8px 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-primary); font-size: .92rem; line-height: 1.55; }
+.admin-fb-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.admin-fb-actions a.admin-act-btn { text-decoration: none; display: inline-flex; align-items: center; }

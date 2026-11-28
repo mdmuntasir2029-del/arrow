@@ -88,6 +88,10 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
   out) sets `sessionStorage.arrow_tour = 'pending'`, and `authUpdateUI` starts the tour once the user is signed in.
   Steps switch tabs with `replaceState`, so the tour doesn't fill the Back history. A new tool needs a tour step.
   The tour never moves by itself (owner, Nov 2026); its bar shows progress through the steps.
+- **Send us a message:** `js/feedback.js` + `css/feedback.css` (self-contained, so one dialog serves the app, the
+  homepage and the features page; `?v=N`, bump on change). Any `[data-feedback-open]` button opens it. It posts to
+  `/api/feedback` (5 an hour per IP, hidden `website` field for bots) into `feedback_messages`, read in the admin panel's
+  Messages card. Never emailed (see Email below).
 - **Help page:** `/help` (tab `help`, opened from the Help button beside Dark mode). It lists every tool, what it
   needs and whether it needs an account, plus the keyboard shortcuts. Update it when a tool is added or renamed.
 - **Step-by-step tools:** the HSC Advisor, SSC Advisor and University Checker are wizards like the O Level Advisor:

@@ -23,7 +23,8 @@ from typing import Dict, List, Optional
 logger = logging.getLogger(__name__)
 
 from app.core.database import get_db, Base, engine, DATABASE_URL, SessionLocal
-from app.models import Subject, SubjectStats, UniversityEntry, User, ActivityLog, QsUniversity, Scholarship, MockQuestion, AcademicRecord, SavedResult, ScholarshipReminder, MigrationFlag, DeletedAccount
+from app.models import Subject, SubjectStats, UniversityEntry, User, ActivityLog, QsUniversity, Scholarship, MockQuestion, AcademicRecord, SavedResult, ScholarshipReminder, MigrationFlag, DeletedAccount, FeedbackMessage
+from app.schemas import FeedbackRequest
 from app.schemas import (
     SubjectSchema, SubjectStatsSchema, RecommendationRequest,
     RecommendationResponse, DiagnosticResult,
@@ -1492,11 +1493,63 @@ def delete_user(user_id: int, db: Session = Depends(get_db), admin: User = Depen
     # Delete dependent rows explicitly rather than relying on the DB having
     # the ON DELETE CASCADE constraint actually applied.
     db.query(ActivityLog).filter(ActivityLog.user_id == user_id).delete(synchronize_session=False)
+    db.query(FeedbackMessage).filter(FeedbackMessage.user_id == user_id).delete(synchronize_session=False)
     # In the same transaction, so a deletion is never left unrecorded.
     db.add(DeletedAccount(former_user_id=user.id, joined_at=user.created_at, deleted_by=(admin.email or "").lower()))
     db.delete(user)
     db.commit()
     return {"message": "User permanently deleted."}
+
+
+# ── Feedback: "Send us a message" in every footer ─────────────────────────────
+@app.post("/api/feedback", status_code=201)
+@limiter.limit("5/hour")
+def send_feedback(request: Request, body: FeedbackRequest, db: Session = Depends(get_db),
+                  current_user: Optional[User] = Depends(get_optional_user)):
+    """Stores a message for the admin panel. Signed-in senders are known by their account; others may leave an
+    email to be answered at. Nothing is emailed (email goes out only in the four approved cases)."""
+    if body.website:   # the hidden field: only a bot fills it. Answer as if it worked, store nothing.
+        return {"message": "Thanks, your message has been sent."}
+    db.add(FeedbackMessage(
+        user_id=current_user.id if current_user else None,
+        reply_email=None if current_user else (body.email or None),
+        message=body.message, page=(body.page or "")[:120] or None,
+    ))
+    db.commit()
+    return {"message": "Thanks, your message has been sent."}
+
+
+@app.get("/admin/feedback")
+def list_feedback(db: Session = Depends(get_db), _: None = Depends(verify_admin_user)):
+    rows = (db.query(FeedbackMessage, User).outerjoin(User, FeedbackMessage.user_id == User.id)
+            .order_by(FeedbackMessage.created_at.desc(), FeedbackMessage.id.desc()).limit(500).all())
+    return [
+        {
+            "id": m.id, "message": m.message, "page": m.page, "is_read": bool(m.is_read),
+            "created_at": m.created_at.isoformat() if m.created_at else None,
+            "name": u.name if u else None, "email": u.email if u else m.reply_email, "signed_in": u is not None,
+        }
+        for m, u in rows
+    ]
+
+
+@app.patch("/admin/feedback/{message_id}")
+def toggle_feedback_read(message_id: int, db: Session = Depends(get_db), _: None = Depends(verify_admin_user)):
+    m = db.query(FeedbackMessage).filter(FeedbackMessage.id == message_id).first()
+    if not m:
+        raise HTTPException(status_code=404, detail="Message not found")
+    m.is_read = not m.is_read
+    db.commit()
+    return {"is_read": m.is_read}
+
+
+@app.delete("/admin/feedback/{message_id}", status_code=204)
+def delete_feedback(message_id: int, db: Session = Depends(get_db), _: None = Depends(verify_admin_user)):
+    m = db.query(FeedbackMessage).filter(FeedbackMessage.id == message_id).first()
+    if not m:
+        raise HTTPException(status_code=404, detail="Message not found")
+    db.delete(m)
+    db.commit()
 
 
 @app.get("/admin/deleted-accounts")

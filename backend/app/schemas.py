@@ -611,3 +611,19 @@ class ChatRequest(BaseModel):
 
 class ChatResponse(BaseModel):
     reply: str
+
+# ── Feedback ("Send us a message" in every footer) ────────────────────────────
+class FeedbackRequest(BaseModel):
+    message: str = Field(..., max_length=2000)
+    email: Optional[EmailStr] = None        # optional reply address, for signed-out senders
+    page: str = Field("", max_length=120)   # the path it was sent from
+    website: str = Field("", max_length=200)  # left empty by people; bots that fill every field are dropped
+    _email = field_validator("email", mode="before")(lambda v: (_lower_email(v) or None) if isinstance(v, str) else v)
+
+    @field_validator("message")
+    @classmethod
+    def _real_message(cls, v: str) -> str:
+        v = v.strip()
+        if len(v) < 3:
+            raise ValueError("Write a few words first.")
+        return v

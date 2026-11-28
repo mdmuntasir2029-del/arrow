@@ -35,7 +35,8 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7.6.0/css/flag-icons.min.css" integrity="sha384-8olrmTcwXL3OYMeB+2ok8jx9/U/FZxeLnoRWdu1Pyi+lakrkqoI7hfysfQF5Q1Xx" crossorigin="anonymous">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="/css/style.css?v=117">
+    <link rel="stylesheet" href="/css/style.css?v=118">
+    <link rel="stylesheet" href="/css/feedback.css?v=1">
 </head>
 <body>
     <a class="skip-link" id="skip-to-content" href="#main-content">Skip to content</a>
@@ -2089,6 +2090,15 @@
                 </div>
 
                 <!-- Analytics Summary Card -->
+                <div class="glass-card admin-fb-card" id="admin-feedback-card" style="margin-bottom:20px">
+                    <div class="admin-fb-head">
+                        <h3 class="card-title" style="margin:0">Messages</h3>
+                        <span class="admin-fb-count" id="admin-feedback-count"></span>
+                    </div>
+                    <p class="admin-fb-note">Sent from "Send us a message" at the foot of every page. Nothing is emailed; they wait here.</p>
+                    <div id="admin-feedback-list"></div>
+                </div>
+
                 <div class="glass-card" id="admin-analytics-card" style="display:none">
                     <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px">
                         <i data-lucide="bar-chart-2" style="width:22px;height:22px;color:var(--accent)"></i>
@@ -3004,7 +3014,7 @@
         </main>
     </div>
 
-    <footer class="app-copyright">© <span id="app-copyright-year">2025</span> Arrow &nbsp;·&nbsp; All rights reserved</footer>
+    <footer class="app-copyright">© <span id="app-copyright-year">2025</span> Arrow &nbsp;·&nbsp; All rights reserved &nbsp;·&nbsp; <button type="button" class="fb-link" data-feedback-open>Send us a message</button></footer>
 
     <!-- Arrow AI Chat Widget -->
     <div id="chat-widget">
@@ -3098,6 +3108,7 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=150"></script>
+    <script src="/js/app.js?v=151"></script>
+    <script src="/js/feedback.js?v=1" defer></script>
 </body>
 </html>

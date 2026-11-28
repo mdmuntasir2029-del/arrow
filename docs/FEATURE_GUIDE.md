@@ -425,6 +425,12 @@ The round chat button in the bottom-right corner of every page opens **Arrow AI*
 questions, explanations and help using the platform. It keeps the conversation going while the page is open (the
 last 20 messages); reloading the page or pressing clear starts afresh. You need to be signed in to use it.
 
+### Send us a message
+
+**Send us a message**, at the foot of every page, opens a short form for ideas, problems or anything you'd like Arrow
+to do. If you're signed in, we know who it's from; if not, you can leave an email address if you'd like a reply.
+Messages go to the Arrow team in the admin panel. You can send up to 5 an hour.
+
 ### My Profile
 
 `/profile` · *sign-in required*
@@ -454,6 +460,9 @@ Opened from **Admin Panel** in the sidebar, which only admins see.
 
 - **Users:** every registered account, with actions to **ban**, **suspend**, **set a password** or **delete** a user. Setting
   a password signs that user out on every device. Admin accounts can't be changed from here.
+- **Messages:** everything sent with **Send us a message**, newest first, with who sent it (or the reply address a
+  signed-out visitor left), when, and from which page. Unread messages are marked; each can be marked read, answered by
+  email (**Reply**) or deleted.
 - **Usage Analytics and Website Visits.** A switch at the top chooses **External visitors** or **Admin**, so the team's own
   testing never inflates the real numbers:
   - *Usage Analytics* shows feature usage, geographic distribution and the most-searched universities. Feature usage lists

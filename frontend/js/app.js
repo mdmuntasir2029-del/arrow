@@ -8092,6 +8092,7 @@ async function loadAdminUsers() {
         }
         document.getElementById('admin-users-wrap').style.display = '';
         _renderDeletedAccounts(users, auth.token);
+        loadAdminFeedback();
     } catch (err) {
         errEl.textContent = err.message;
         errEl.style.display = '';
@@ -8675,6 +8676,57 @@ async function adminSetPassword(userId, userName) {
         });
         if (!res.ok) throw new Error((await res.json()).detail || 'Request failed');
         showNoticeModal('Password updated. They have been signed out on every device and need the new password to sign in.', 'Done');
+    } catch (err) { showNoticeModal(err.message, "That didn't work"); }
+}
+
+// Messages from "Send us a message" (js/feedback.js), newest first; unread ones are marked.
+async function loadAdminFeedback() {
+    const auth = authLoad(), list = document.getElementById('admin-feedback-list');
+    if (!auth || !list) return;
+    let items;
+    try {
+        const res = await fetch('/admin/feedback', { headers: { Authorization: `Bearer ${auth.token}` } });
+        if (!res.ok) throw new Error();
+        items = await res.json();
+    } catch {
+        list.innerHTML = '<p class="admin-fb-empty">Messages couldn\'t be loaded. Press refresh to try again.</p>';
+        return;
+    }
+    const unread = items.filter(m => !m.is_read).length;
+    document.getElementById('admin-feedback-count').textContent =
+        items.length ? `${items.length} message${items.length !== 1 ? 's' : ''}${unread ? `, ${unread} unread` : ''}` : '';
+    if (!items.length) { list.innerHTML = '<p class="admin-fb-empty">No messages yet.</p>'; return; }
+    const when = iso => iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+    list.innerHTML = items.map(m => {
+        const from = m.signed_in ? `${_esc(m.name)} &lt;${_esc(m.email)}&gt;`
+            : m.email ? `Signed out · ${_esc(m.email)}` : 'Signed out · no reply address';
+        const reply = m.email ? `<a class="admin-act-btn act-pw" href="mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent('Your message to Arrow')}">Reply</a>` : '';
+        return `<article class="admin-fb-item${m.is_read ? '' : ' is-unread'}">
+            <div class="admin-fb-meta"><span class="admin-fb-from">${from}</span><span>${when(m.created_at)}</span>${m.page ? `<span>from ${_esc(m.page)}</span>` : ''}${m.is_read ? '' : '<span class="admin-fb-new">Unread</span>'}</div>
+            <p class="admin-fb-text">${_esc(m.message)}</p>
+            <div class="admin-fb-actions">
+                <button class="admin-act-btn" onclick="adminFeedbackRead(${m.id})">${m.is_read ? 'Mark unread' : 'Mark read'}</button>
+                ${reply}
+                <button class="admin-act-btn act-delete" onclick="adminFeedbackDelete(${m.id})">Delete</button>
+            </div>
+        </article>`;
+    }).join('');
+}
+async function adminFeedbackRead(id) {
+    const auth = authLoad(); if (!auth) return;
+    try {
+        const res = await fetch(`/admin/feedback/${id}`, { method: 'PATCH', headers: { Authorization: `Bearer ${auth.token}` } });
+        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || 'Request failed');
+        loadAdminFeedback();
+    } catch (err) { showNoticeModal(err.message, "That didn't work"); }
+}
+async function adminFeedbackDelete(id) {
+    if (!confirm('Delete this message? This cannot be undone.')) return;
+    const auth = authLoad(); if (!auth) return;
+    try {
+        const res = await fetch(`/admin/feedback/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${auth.token}` } });
+        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || 'Request failed');
+        loadAdminFeedback();
     } catch (err) { showNoticeModal(err.message, "That didn't work"); }
 }
 

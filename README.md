@@ -92,7 +92,9 @@ A step-by-step guide to every page is in **[`docs/FEATURE_GUIDE.md`](docs/FEATUR
   a quick tour of every tool (the features page's "Sign in to go on a quick tour" does the same after sign-in).
 - **Keyboard shortcuts:** `/` jumps to the paper code box, `?` opens help, and `g` then a letter opens a tool.
 - **Every page has its own URL**, so pages can be bookmarked and shared, and the browser's Back/Forward buttons work.
-- **Admin panel:** user management, question-bank import and editing, a university-requirements editor, and usage analytics (named features with a most-used pie chart) that keep the team's own activity separate from real visitors.
+- **Send us a message:** a link at the foot of every page (the app, the homepage and the features page) opens a short
+  form for ideas and problems. Messages are kept for the admin panel; nothing is emailed.
+- **Admin panel:** user management, messages from students, question-bank import and editing, a university-requirements editor, and usage analytics (named features with a most-used pie chart) that keep the team's own activity separate from real visitors.
 
 ## Pages and URLs
 
@@ -270,6 +272,7 @@ The loading-screen font (DM Serif Display Italic) is self-hosted in `frontend/fo
 | Forgot password | 5 an hour | IP address | `main.py` |
 | Reset password | 10 an hour | IP address | `main.py` |
 | Past papers: check files / browse | 30 a minute / 20 a minute | IP address | `main.py` |
+| Send us a message | 5 an hour, up to 2,000 characters each | IP address | `main.py` |
 | 2FA sign-in code | valid 10 minutes, 5 attempts | — | `main.py` |
 | Password-reset code | valid 15 minutes | — | `main.py` |
 | Upload size | 10 MB per file | — | `MAX_UPLOAD_BYTES` |
@@ -375,6 +378,9 @@ Small things that are easy to trip over.
   hovering it shows the account ID. IDs are never reused, so "Missing account IDs" under the table explains every gap:
   a logged deletion, or "no record" for one from before the
   log began (or a sign-up that failed at its last step, which also uses up a number in Postgres).
+- **Messages** (`feedback_messages`, from "Send us a message", `js/feedback.js`): signed-in senders are known by their
+  account; signed-out ones may leave an email to reply to. A hidden field catches bots, which are told it was sent but
+  aren't stored. Nothing is emailed. Deleting an account also deletes its messages.
 - **Refreshing:** user and analytics data load when the panel opens or when you press its refresh button. The
   External/Admin switch only redraws what's already loaded.
 - **`/admin/debug`** has no button of its own. The panel uses it to show the masked database URL beside the user count,
