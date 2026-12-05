@@ -119,8 +119,11 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
 - **Grade tables:** every one has class `grade-table` (one look, in the style.css block of that name).
   The Cambridge rows come from `_appendGradeRow()`. `_wirePasteGrades()` adds **Paste a list of grades** above each
   table (`_parseGradeList` / `_fillGradeTable`).
-- **Notice dialog extras:** `showNoticeModal(text, title, { steps, actions, html })`. AI failures use
-  `_aiFailNotice()`, so they say what to try and offer **Try again**.
+- **Notice dialog extras:** `showNoticeModal(text, title, { steps, actions, html, cancel })`. AI failures use
+  `_aiFailNotice()`, so they say what to try and offer **Try again**. Questions go through `_askConfirm` /
+  `_askText`, never `confirm()`/`prompt()`: they read **Cancel**, then the action. Pass `danger: true` for anything
+  that can't be undone (an ink outline, never teal or red, with focus on Cancel). `_askText`'s `submit(value)` runs
+  with the dialog open and keeps it open on an error, shown under the field (Delete my account uses it).
 - **Remembered picks:** `select[data-remember]` saves its value to `localStorage.arrow_pick_<id>`; Scripted's board too.
 - **Keyboard shortcuts:** `/` (paper code), `?` (help), and `g` then a letter for every tool (`_SHORTCUT_TABS`;
   listed on /help and in the sidebar tooltips). They're
@@ -143,7 +146,8 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
 - **Page URLs:** every page has a path (`/past-papers`, `/hsc-advisor`, `/help`, …). Two lists must stay in sync:
   `TAB_PATHS` in `app.js` and `APP_PAGE_PATHS` in `main.py` (which serves the app shell for each path, plus its
   trailing-slash form). Add a new page to both. Test Yourself's three modes have paths too (`TY_MODE_PATHS` in
-  `app.js`, also listed in `APP_PAGE_PATHS`).
+  `app.js`, also listed in `APP_PAGE_PATHS`), and so does Profile's Account tab (`/profile/account`,
+  `PROFILE_ACCOUNT_PATH`).
 - **Signing in or out without a reload:** `authUpdateUI()` refreshes every lock screen (`PROTECTED_TABS`) and reruns
   the open page's setup, because a locked page skips its account-only setup when it opens. A new account-only page
   goes in `PROTECTED_TABS`.

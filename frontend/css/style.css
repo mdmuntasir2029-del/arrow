@@ -6039,7 +6039,7 @@ html:not(.has-mock) [data-needs-mock] { display: none !important; }
 /* Admin users table: dates on one line, long names and emails wrap without pushing the actions off */
 .admin-user-joined { white-space: nowrap; }
 .admin-user-name { min-width: 7em; }
-.admin-user-email { overflow-wrap: anywhere; }
+.admin-user-email { overflow-wrap: break-word; }   /* breaks at the @ (a <wbr>), mid-word only if one half is too long */
 #admin-users-table .admin-actions-cell { white-space: normal; line-height: 2.2; }   /* a table cell, so buttons wrap as text does */
 #admin-users-table .admin-actions-cell .admin-act-btn { white-space: nowrap; margin: 0 4px 4px 0; }
 
@@ -6067,3 +6067,49 @@ html:not(.has-mock) [data-needs-mock] { display: none !important; }
 #acct-pw-form { margin-top: 14px; }
 .acct-section--delete .section-description { max-width: 60ch; }
 .acct-delete-btn { color: var(--text-primary); }
+/* Round 34. Destructive confirms: an ink outline, never the teal of positive actions and never red (the calm-colour rule).
+   Arrow's questions read Cancel, then the action. */
+.btn-danger-quiet { background: transparent; color: var(--text-primary); border: 1px solid rgb(var(--ink-rgb) / .55); }
+.btn-danger-quiet:hover:not(:disabled) { background: rgb(var(--ink-rgb) / .07); border-color: var(--text-primary); }
+.notice-actions { justify-content: center; }
+.notice-field .field-error { margin: 2px 0 0; }
+
+/* Admin users: quiet text buttons in one style, a fixed-width cell so nothing moves under the cursor */
+#admin-users-table .admin-act-btn,
+#admin-users-table .admin-act-btn.act-ban, #admin-users-table .admin-act-btn.act-unban,
+#admin-users-table .admin-act-btn.act-suspend, #admin-users-table .admin-act-btn.act-unsuspend,
+#admin-users-table .admin-act-btn.act-pw, #admin-users-table .admin-act-btn.act-delete {
+    background: transparent; color: var(--text-primary); border: 1px solid var(--border-color); font-weight: 500;
+    min-height: 28px; padding: 3px 10px; border-radius: 8px;
+}
+#admin-users-table .admin-act-btn:hover:not(:disabled) { background: rgb(var(--ink-rgb) / .06); filter: none; }
+#admin-users-table .admin-act-btn.act-delete { border-color: rgb(var(--ink-rgb) / .45); }
+#admin-users-table th:last-child, #admin-users-table .admin-actions-cell { width: 19.5em; }
+#admin-users-table .admin-actions-cell { white-space: nowrap; line-height: 1; }
+#admin-users-table .admin-actions-cell .admin-act-btn { margin: 0 4px 0 0; }
+
+/* Account tab: room between groups, and the confirmation sits under its button */
+#profile-panel-address .form-group { margin-bottom: 16px; }
+#profile-panel-address .acct-row .form-group { margin-bottom: 0; }
+#profile-panel-address .addr-row { margin-bottom: 0; }
+#profile-panel-address form > .btn[type="submit"], #profile-address-form .btn { margin-top: 4px; }
+#acct-name-msg, .acct-note { margin: 12px 0 0; }
+.acct-note { color: var(--text-secondary); font-size: .875rem; }
+#acct-pw-form { margin-top: 16px; }
+
+/* Phones: Profile's tabs in a grid, every name whole */
+@media (max-width: 768px) {
+    .profile-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+    .profile-tabs .profile-tab { justify-content: center; white-space: nowrap; min-height: 44px; }
+}
+
+/* Topical practice: the end of a session reviews what was missed; the question reads larger than its explanation */
+.topical-review { text-align: left; max-width: 620px; margin: 18px auto 0; padding: 16px 18px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-primary); }
+.topical-review__title { margin: 0 0 10px; font-size: .9375rem; font-weight: 500; color: var(--text-primary); }
+.topical-review__list { margin: 0; padding-left: 20px; display: grid; gap: 12px; }
+.topical-review__q { margin: 0 0 3px; color: var(--text-primary); font-size: .9375rem; }
+.topical-review__a { margin: 0; color: var(--text-secondary); font-size: .875rem; }
+.topical-weak-note { margin: 12px auto 0; max-width: 52ch; color: var(--text-secondary); font-size: .875rem; }
+#topical-question-text { font-size: 1.0625rem; font-weight: 500; line-height: 1.5; color: var(--text-primary); }
+#topical-question-text:focus { outline: none; }
+#topical-feedback, #topical-feedback p { font-size: .9375rem; }

@@ -294,8 +294,10 @@ not taken from past papers; the subjects with questions are listed on the page (
    (multiple choice or written answers). A chapter or topic with only one item opens by itself.
 2. Work through the questions one by one with **Next Question**. Each answer is revealed with its explanation.
 3. Every marked answer is saved as you go (the line under the question says how many), so you can stop at any
-   question: **Finish here** says how many you answered and got right, and offers **Keep going** (back to where you
-   stopped), the **Weak-topic test** and **Overview**, which already count what you answered. Multiple-choice
+   question: **Finish here** says how many you answered and got right, lists the ones you missed with the right
+   answer and the first line of its explanation, and offers **Keep going** (back to where you stopped) and
+   **Overview**, which already count what you answered. The **Weak-topic test** is offered once it has enough
+   answers to work with; until then the card says how many more answers on the topic it needs. Multiple-choice
    practice never uses the daily AI allowance.
 
 **Weak-topic test.** Practice aimed at your real gaps.
@@ -446,16 +448,18 @@ Messages go to the Arrow team in the admin panel. You can send up to 5 an hour.
 
 `/profile` · *sign-in required*
 
-Opened from **My Profile** in the sidebar. It opens on your uploaded files and has four tabs (five on staging):
+Opened from **My Profile** in the sidebar. It opens on your uploaded files and has four tabs (five on staging). The Account tab has its own address,
+`/profile/account`.
 
 - **Uploaded Files:** the transcripts, scripts and notes you've uploaded.
 - **Account:** your account itself.
   - **Your name:** change the name Arrow shows.
-  - **Password:** Arrow emails a 6-digit code to your address; enter it with your new password. Changing it signs
-    you out on every device.
+  - **Password:** Arrow emails a 6-digit code to your address (the page says when it's sent); enter it with your new
+    password. Changing it signs you out on every device.
   - **Address details:** your postal address and country, all optional; no tool needs them today.
-  - **Delete my account:** deletes your account and everything in it (results, saved grades, quizzes, activity and
-    messages) once you enter your password. It can't be undone.
+  - **Delete my account:** deletes your account and everything in it (results, quizzes, uploads, activity and
+    messages) once you enter your password. A wrong password is said under the field, so you can try again. It
+    can't be undone.
 - **Notes Quizzes:** quizzes generated with Notes → Questions.
 - **Grades Overview** *(staging only)*: every grade you've entered across Arrow in one place, with a short AI-written summary of
   your academic profile. Only a new commentary (after your grades change) uses one of the day's Grades Overview
@@ -477,8 +481,8 @@ Opened from **Admin Panel** in the sidebar, which only admins see.
 
 - **Users:** every registered account (number, name, email, location, status and when they joined), with actions to
   **ban**, **suspend**, **set a password** or **delete** a user. The # column counts the rows; hovering a number shows
-  the account ID. Setting a password (in a masked field) signs that user out on every device, and deleting asks you to
-  confirm first. Admin accounts can't be changed from here. **Missing account IDs**, under the table, explains each gap
+  the account ID. Ban, Suspend and Delete each ask you to confirm first (lifting a ban or suspension doesn't); setting
+  a password (in a masked field) signs that user out on every device. Admin accounts can't be changed from here. **Missing account IDs**, under the table, explains each gap
   in the IDs: a logged deletion (by an admin or by the account holder) or one from before the log began.
 - **Messages:** everything sent with **Send us a message**, newest first, with who sent it (or the reply address a
   signed-out visitor left), when, and from which page. Unread messages are marked; each can be marked read, answered by

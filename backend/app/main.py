@@ -2327,7 +2327,7 @@ def read_features(request: Request):
 APP_PAGE_PATHS = (
     "/overview", "/subject-analytics", "/o-level-advisor", "/a-level-advisor", "/scripted",
     "/notes-to-questions", "/past-papers", "/hsc-advisor", "/ssc-advisor", "/university-checker",
-    "/scholarship-finder", "/test-yourself", "/admin-panel", "/profile", "/help",
+    "/scholarship-finder", "/test-yourself", "/admin-panel", "/profile", "/profile/account", "/help",
     "/sign-in", "/create-account",  # the auth pages, drawn by app.js over the app shell
     # Test Yourself's three modes (TY_MODE_PATHS in app.js)
     "/test-yourself/topical", "/test-yourself/weak-topics", "/test-yourself/mock-papers",

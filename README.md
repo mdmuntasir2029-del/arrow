@@ -409,7 +409,8 @@ Small things that are easy to trip over.
 - **Admin accounts are protected:** the panel can't ban, suspend, delete or set a password for an address in
   `ADMIN_EMAILS`, so an admin can't lock themselves or the other admin out. Lifting an existing ban or suspension is
   still allowed. Admins change their own password through *Forgot password*. The third analytics address isn't protected.
-- **Ban and suspend** are toggles that apply on the user's next request, even if they're already signed in. Banning
+- **Ban and suspend** are toggles that apply on the user's next request, even if they're already signed in. Each
+  asks for confirmation first; lifting one doesn't. Banning
   clears a suspension, and unbanning doesn't bring it back. A banned user can't be suspended until they're unbanned.
 - **Password resets end sessions:** Set PW and *Forgot password* both sign the account out on every device, using
   `users.tokens_valid_after`. The user sees a sign-in prompt on their next page load. Set PW doesn't email them, so tell

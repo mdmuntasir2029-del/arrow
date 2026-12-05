@@ -35,7 +35,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7.6.0/css/flag-icons.min.css" integrity="sha384-8olrmTcwXL3OYMeB+2ok8jx9/U/FZxeLnoRWdu1Pyi+lakrkqoI7hfysfQF5Q1Xx" crossorigin="anonymous">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="/css/style.css?v=119">
+    <link rel="stylesheet" href="/css/style.css?v=120">
     <link rel="stylesheet" href="/css/feedback.css?v=1">
 </head>
 <body>
@@ -665,6 +665,7 @@
                         <h3 class="profile-section-title" id="acct-pw-h">Password</h3>
                         <p class="section-description">Arrow emails a 6-digit code to <strong id="acct-email"></strong>. Changing your password signs you out on every device.</p>
                         <button class="btn btn-secondary" type="button" id="acct-pw-send">Email me a code</button>
+                        <p class="acct-note" id="acct-pw-sent" role="status" hidden></p>
                         <form id="acct-pw-form" novalidate hidden>
                             <div class="addr-row">
                                 <div class="form-group">
@@ -842,7 +843,7 @@
 
                     <section class="acct-section acct-section--delete" aria-labelledby="acct-del-h">
                         <h3 class="profile-section-title" id="acct-del-h">Delete my account</h3>
-                        <p class="section-description">Deletes your account and everything in it: your results, saved grades, quizzes, activity and messages. It can't be undone.</p>
+                        <p class="section-description">Deletes your account and everything in it: your results, quizzes, uploads, activity and messages. It can't be undone.</p>
                         <button class="btn btn-secondary acct-delete-btn" type="button" id="acct-delete">Delete my account</button>
                     </section>
                 </div>
@@ -2862,7 +2863,7 @@
                         <!-- RIGHT: one flashcard question at a time -->
                         <div class="glass-card topical-flashcard-panel">
                             <div id="topical-flashcard-empty">
-                                <p style="color:var(--text-secondary);padding:30px 0;text-align:center">Pick a topic to start.</p>
+                                <p style="color:var(--text-secondary);padding:30px 0;text-align:center">Under a topic, choose a question type (such as Multiple choice) to start.</p>
                             </div>
 
                             <div id="topical-flashcard-content" class="hidden">
@@ -2902,12 +2903,14 @@
                                     <i data-lucide="circle-check" style="width:32px;height:32px;color:var(--accent-primary)"></i>
                                     <h4 style="margin:12px 0 6px" id="topical-deck-complete-title">Set complete</h4>
                                     <p id="topical-deck-complete-score" style="color:var(--text-secondary)"></p>
+                                    <div class="topical-review" id="topical-review" hidden></div>
                                     <div class="topical-deck-next">
                                         <button class="btn btn-primary" id="topical-continue-btn"><span>Keep going</span><i data-lucide="arrow-right"></i></button>
                                         <button class="btn btn-primary" id="topical-restart-set-btn" hidden><i data-lucide="rotate-ccw"></i><span>Practise this set again</span></button>
-                                        <button class="btn btn-secondary" id="topical-to-weak-btn">Weak-topic test</button>
+                                        <button class="btn btn-secondary" id="topical-to-weak-btn" hidden>Weak-topic test</button>
                                         <button class="btn btn-secondary" id="topical-to-overview-btn">Overview</button>
                                     </div>
+                                    <p class="topical-weak-note" id="topical-weak-note" hidden></p>
                                 </div>
                             </div>
                         </div>
@@ -3150,7 +3153,7 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=152"></script>
+    <script src="/js/app.js?v=153"></script>
     <script src="/js/feedback.js?v=1" defer></script>
 </body>
 </html>

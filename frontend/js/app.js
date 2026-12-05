@@ -484,8 +484,12 @@ const PROTECTED_TABS = ['uni-checker', 'diagnostics', 'notes-quiz', 'scholarship
 const PATH_TABS = Object.fromEntries(Object.entries(TAB_PATHS).map(([tab, path]) => [path, tab]));
 let _routingFromHistory = false;  // true while applying a Back/Forward step — don't push it again
 
+const PROFILE_ACCOUNT_PATH = '/profile/account';   // Profile's Account tab has an address of its own
+let _profileStartPanel = null;
 function _tabFromPath(pathname) {
     if (PATH_TY_MODES[pathname.replace(/\/+$/, '')]) return 'mocktests';
+    _profileStartPanel = pathname.replace(/\/+$/, '') === PROFILE_ACCOUNT_PATH ? 'profile-panel-address' : null;
+    if (_profileStartPanel) return authLoad() ? 'profile' : 'home';
     const tab = PATH_TABS[pathname.replace(/\/+$/, '')];
     if (tab === 'admin' && !authLoad()?.is_admin) return 'home';
     if (tab === 'profile' && !authLoad()) return 'home';
@@ -572,9 +576,12 @@ function _switchTabImmediate(tabName) {
             document.getElementById('profile-name-big').textContent   = auth.name;
             document.getElementById('profile-email-big').textContent  = auth.email;
         }
-        switchProfileTab('profile-panel-files');
+        const start = _profileStartPanel || 'profile-panel-files';
+        _profileStartPanel = null;
+        switchProfileTab(start);
         renderProfileFiles();
         renderProfileActivity();
+        if (start === 'profile-panel-address') { renderProfileAddress(); renderProfileAccount(); }
     }
 
     // Auth gate — the pages in PROTECTED_TABS need an account
@@ -927,13 +934,33 @@ new MutationObserver(() => {
     const fab = document.getElementById('chat-fab');
     if (!fab || !('IntersectionObserver' in window)) return;
     const showing = new Set();
-    const io = new IntersectionObserver(entries => {
+    let typing = false;   // a text field has focus: the keyboard is up and the button would sit on the form
+    const update = () => document.body.classList.toggle('fab-yield', typing || [...showing].some(el => el.offsetParent));
+    const io2 = new IntersectionObserver(entries => {
         entries.forEach(en => en.isIntersecting ? showing.add(en.target) : showing.delete(en.target));
-        document.body.classList.toggle('fab-yield', [...showing].some(el => el.offsetParent));
-    }, { rootMargin: '0px 0px -0px 0px', threshold: 0 });
-    const watch = () => document.querySelectorAll('.wizard-actions, .diagnostic-actions, .paste-grades__actions').forEach(el => io.observe(el));
-    watch();
+        update();
+    }, { rootMargin: '0px 0px 0px 0px', threshold: 0 });
+    // Step buttons anywhere on screen (as before); buttons, answer options and the footer link when they reach the
+    // strip of screen the chat button covers.
+    const STEP = '.wizard-actions, .diagnostic-actions, .paste-grades__actions';
+    const LOW = '.main-content button[type="submit"], .main-content .form-actions, #topical-mcq-options label, .topical-deck-next, .acct-section .btn, .app-copyright, .pp-source--below';
+    let bottomIO = null;   // watches only the bottom 15% of the screen, where the button sits
+    const makeBottom = () => {
+        bottomIO?.disconnect();
+        bottomIO = new IntersectionObserver(entries => {
+            entries.forEach(en => en.isIntersecting ? showing.add(en.target) : showing.delete(en.target));
+            update();
+        }, { rootMargin: '-85% 0px 0px 0px', threshold: 0 });   // a share, not pixels: innerHeight isn't settled at load on phones
+        document.querySelectorAll(LOW).forEach(el => bottomIO.observe(el));
+    };
+    const watch = () => {
+        document.querySelectorAll(STEP).forEach(el => io2.observe(el));
+        document.querySelectorAll(LOW).forEach(el => bottomIO?.observe(el));
+    };
+    makeBottom(); watch();
     new MutationObserver(watch).observe(document.querySelector('.main-content') || document.body, { childList: true, subtree: true });
+    document.addEventListener('focusin', e => { typing = !!e.target.closest?.('.main-content input:not([type=checkbox]):not([type=radio]), .main-content textarea, .main-content select'); update(); });
+    document.addEventListener('focusout', () => { typing = false; setTimeout(update, 0); });
 })();
 
 // Advisor results: "Why Arrow says this" sits under Workload, filling the left column instead of trailing the page.
@@ -1216,18 +1243,31 @@ function showNoticeModal(message, title = 'Notice', opts = {}) {
     actions.forEach((a, i) => {
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = `btn ${i === 0 ? 'btn-primary' : 'btn-secondary'}`;
+        // a.danger: something that can't be undone. Calm ink outline, never the teal every positive action wears.
+        b.className = `btn ${a.danger ? 'btn-danger-quiet' : i === 0 ? 'btn-primary' : 'btn-secondary'}`;
         b.dataset.noticeAction = '';
         b.textContent = a.label;
-        b.addEventListener('click', () => { _noticeOnDismiss = null; _closeNoticeModal(false); a.run(); });
-        acts.insertBefore(b, ok);
+        b.addEventListener('click', async () => {
+            if (a.submit) {   // a.submit() → an error message keeps the dialog open; nothing closes it
+                b.disabled = true;
+                let err;
+                try { err = await a.submit(); } finally { b.disabled = false; }
+                if (err) return;
+            }
+            _noticeOnDismiss = null; _closeNoticeModal(false); a.run?.();
+        });
+        acts.appendChild(b);
     });
-    ok.textContent = actions.length ? 'Close' : 'OK';
+    // A question (opts.cancel) reads Cancel, then the action, like every other form in Arrow; a notice with next
+    // steps puts them first and ends with Close.
+    ok.textContent = opts.cancel ? 'Cancel' : actions.length ? 'Close' : 'OK';
     ok.className = actions.length ? 'btn btn-secondary' : 'btn btn-primary';
+    if (opts.cancel) acts.prepend(ok); else acts.appendChild(ok);
     _noticeReturnFocus = document.activeElement;
     modal.style.display = 'flex';
     lucide.createIcons();
-    (acts.querySelector('[data-notice-action]') || ok).focus();
+    // focus the safe choice when the action can't be undone
+    (actions.some(a => a.danger) ? ok : acts.querySelector('[data-notice-action]') || ok).focus();
 }
 // After an AI tool fails: what to try, and buttons that do it.
 function _aiFailNotice(title, message, { retry, change, changeLabel, steps }) {
@@ -1248,22 +1288,33 @@ function _closeNoticeModal(restore = true) {
     const dismissed = _noticeOnDismiss; _noticeOnDismiss = null; dismissed?.();
 }
 // Arrow's own dialog in place of the browser's confirm() and prompt(). Both resolve false/null when dismissed.
-function _askConfirm(title, message, confirmLabel) {
+// danger: the action can't be undone (calm outline, focus starts on Cancel).
+function _askConfirm(title, message, confirmLabel, { danger = false } = {}) {
     return new Promise(resolve => {
-        showNoticeModal(message, title, { actions: [{ label: confirmLabel, run: () => resolve(true) }] });
+        showNoticeModal(message, title, { cancel: true, actions: [{ label: confirmLabel, danger, run: () => resolve(true) }] });
         _noticeOnDismiss = () => resolve(false);
     });
 }
-function _askText(title, message, { label, type = 'text', value = '', confirmLabel = 'Save', autocomplete = 'off' } = {}) {
+// required: the message shown under the field when it's left empty. submit(value): runs with the dialog still open;
+// returning a message shows it under the field and keeps the dialog open, so a wrong password can be typed again.
+function _askText(title, message, { label, type = 'text', value = '', confirmLabel = 'Save', autocomplete = 'off', danger = false, required = '', submit = null } = {}) {
     return new Promise(resolve => {
         const html = `<p>${_esc(message)}</p><label class="notice-field"><span>${_esc(label)}</span>
             <input id="notice-input" type="${type}" value="${_esc(value)}" autocomplete="${autocomplete}" spellcheck="false"></label>`;
-        showNoticeModal('', title, { html, actions: [{ label: confirmLabel, run: () => resolve(document.getElementById('notice-input').value) }] });
+        const field = () => document.getElementById('notice-input');
+        const check = async () => {
+            const v = field().value;
+            const err = (required && !v.trim()) ? required : submit ? await submit(v) : '';
+            if (err) showFieldError(field(), err);
+            return err;
+        };
+        showNoticeModal('', title, { html, cancel: true, actions: [{ label: confirmLabel, danger, submit: check, run: () => resolve(field().value) }] });
         _noticeOnDismiss = () => resolve(null);
         const input = document.getElementById('notice-input');
         input.addEventListener('keydown', e => {   // Enter does what the primary button does
             if (e.key === 'Enter') { e.preventDefault(); document.querySelector('#notice-modal-actions [data-notice-action]')?.click(); }
         });
+        input.addEventListener('input', () => clearFieldError(input));
         input.focus(); input.select();
     });
 }
@@ -1311,7 +1362,10 @@ function _fieldName(el) {
 }
 function _fieldMessage(el) {
     const v = el.validity;
-    if (v.valueMissing) return el.tagName === 'SELECT' ? `Choose your ${_fieldName(el)}.` : `Enter your ${_fieldName(el)}.`;
+    if (v.valueMissing) {   // a label that already says "your" ("Your message") isn't given a second one
+        const name = _fieldName(el).replace(/^your\s+/, '');
+        return el.tagName === 'SELECT' ? `Choose your ${name}.` : `Enter your ${name}.`;
+    }
     if (v.typeMismatch && el.type === 'email') return 'Enter an email address like name@example.com.';
     if (v.tooShort) return `Use at least ${el.minLength} characters.`;
     if (v.patternMismatch) return el.title || `Check your ${_fieldName(el)}.`;
@@ -5733,6 +5787,7 @@ async function _loadTopicalFlashcards(subjectCode, topic, questionType) {
         return;
     }
     _topicalState.subjectCode = subjectCode;
+    _topicalState.topic = topic;
     _topicalState.deck = deck;
     _topicalState.index = 0;
     _topicalState.correctCount = 0;
@@ -5867,8 +5922,50 @@ function _finishTopicalDeck() {
     // stopping early: carry on from the next question; finished: start the set again
     document.getElementById('topical-continue-btn').hidden = atEnd;
     document.getElementById('topical-restart-set-btn').hidden = !atEnd;
+    _renderTopicalReview();
+    _topicalWeakNext();
     lucide.createIcons();
     document.getElementById(atEnd ? 'topical-restart-set-btn' : 'topical-continue-btn').focus();
+}
+// The ones missed this session, each with the right answer and the first line of its explanation, so the end of a
+// session teaches something instead of only counting.
+function _renderTopicalReview() {
+    const wrap = document.getElementById('topical-review');
+    const missed = _topicalState.deck.filter(q => {
+        const given = _topicalState.submittedAnswers[q.id];
+        return given !== undefined && String(given).toUpperCase() !== String(q.correct_answer || '').toUpperCase();
+    });
+    if (!missed.length) { wrap.hidden = true; wrap.innerHTML = ''; return; }
+    const firstLine = s => {
+        const plain = String(s || '').replace(/[*_`#>]/g, '').replace(/\s+/g, ' ').trim();
+        const m = plain.match(/^.{20,220}?[.!?](\s|$)/);
+        return m ? m[0].trim() : plain.slice(0, 220);
+    };
+    const clip = s => { const x = String(s || '').replace(/\s+/g, ' ').trim(); return x.length > 160 ? x.slice(0, 157) + '…' : x; };
+    wrap.innerHTML = `<h5 class="topical-review__title">${missed.length === 1 ? 'The one you missed' : `The ${missed.length} you missed`}</h5>
+        <ol class="topical-review__list">${missed.map(q => `
+            <li><p class="topical-review__q">${_esc(clip(q.question_text))}</p>
+                <p class="topical-review__a">You chose <span class="mono">${_esc(_topicalState.submittedAnswers[q.id])}</span> · the answer is <span class="mono">${_esc(q.correct_answer)}</span>${q.explanation ? `. ${_esc(firstLine(q.explanation))}` : ''}</p></li>`).join('')}
+        </ol>`;
+    wrap.hidden = false;
+}
+// The weak-topic test needs evidence (at least _WEAK_MIN_ANSWERS answers on a topic, under _WEAK_BELOW_PCT%), so it's
+// offered only once it can run; until then the card says how far there is to go.
+async function _topicalWeakNext() {
+    const btn = document.getElementById('topical-to-weak-btn'), note = document.getElementById('topical-weak-note');
+    btn.hidden = true; note.hidden = true;
+    if (!_topicalState.answeredCount) return;
+    try { await _topicalState.saving; } catch { /* saving reports its own failure */ }
+    const res = await apiFetch(`/api/mocktests/performance?subject_code=${encodeURIComponent(_topicalState.subjectCode)}`);
+    const topics = res?.topics || [];
+    if (topics.some(t => t.attempts >= _WEAK_MIN_ANSWERS && t.accuracy_pct < _WEAK_BELOW_PCT)) { btn.hidden = false; return; }
+    const here = topics.find(t => t.topic === _topicalState.topic) || topics[0];
+    const name = here?.topic || _topicalState.topic || 'this topic';
+    const left = Math.max(0, _WEAK_MIN_ANSWERS - (here?.attempts || 0));
+    note.textContent = left
+        ? `Answer ${left} more on ${name}, and Arrow can tell whether it's a weak topic to test you on.`
+        : `No weak topic yet: you're above ${_WEAK_BELOW_PCT}% on ${name}.`;
+    note.hidden = false;
 }
 document.getElementById('topical-continue-btn').addEventListener('click', () => {
     document.getElementById('topical-deck-complete').classList.add('hidden');
@@ -5878,6 +5975,8 @@ document.getElementById('topical-continue-btn').addEventListener('click', () => 
     const answeredCurrent = current && Object.prototype.hasOwnProperty.call(_topicalState.submittedAnswers, current.id);
     if (answeredCurrent && _topicalState.index < _topicalState.deck.length - 1) _topicalState.index++;
     _renderTopicalFlashcard();
+    const q = document.getElementById('topical-question-text');   // the button that had focus is gone: go to the question
+    q.setAttribute('tabindex', '-1'); q.focus();
 });
 document.getElementById('topical-to-weak-btn').addEventListener('click', () => _showTyourselfMode('weakness'));
 document.getElementById('topical-to-overview-btn').addEventListener('click', () => switchTab('home'));
@@ -7882,7 +7981,11 @@ document.getElementById('acct-name-form').addEventListener('submit', async e => 
     if (auth) authSave({ ...auth, name: res.name });
     authUpdateUI();
     renderProfileAccount();
-    document.getElementById('acct-name-msg').hidden = false;
+    document.getElementById('profile-name-big').textContent = res.name;   // the header card shows the new name too
+    document.getElementById('profile-avatar-big').textContent = res.name.charAt(0).toUpperCase();
+    const msg = document.getElementById('acct-name-msg');
+    msg.hidden = false;
+    clearTimeout(msg._t); msg._t = setTimeout(() => { msg.hidden = true; }, 3000);
 });
 document.getElementById('acct-pw-send').addEventListener('click', async e => {
     const auth = authLoad(); if (!auth?.email) return;
@@ -7892,6 +7995,9 @@ document.getElementById('acct-pw-send').addEventListener('click', async e => {
     if (!res) return;
     btn.textContent = 'Send another code';
     document.getElementById('acct-pw-form').hidden = false;
+    const sent = document.getElementById('acct-pw-sent');   // said on screen, not only to screen readers
+    sent.textContent = `Code sent to ${auth.email}. It's valid for 15 minutes.`;
+    sent.hidden = false;
     document.getElementById('acct-pw-code').focus();
     _announce(`Code sent to ${auth.email}.`);
 });
@@ -7913,25 +8019,30 @@ document.getElementById('acct-pw-form').addEventListener('submit', async e => {
         { actions: [{ label: 'Sign in', run: () => openModal('login') }] });
 });
 document.getElementById('acct-delete').addEventListener('click', async () => {
-    const pw = await _askText('Delete your account?',
-        'Everything goes now: your results, saved grades, quizzes, activity and messages. It cannot be undone. Enter your password to confirm.',
-        { label: 'Password', type: 'password', autocomplete: 'current-password', confirmLabel: 'Delete my account' });
-    if (!pw) return;
-    const auth = authLoad(); if (!auth?.token) return;
-    try {
-        const res = await fetch(`${API_BASE}/api/auth/account`, {
-            method: 'DELETE', headers: { Authorization: `Bearer ${auth.token}`, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ password: pw }),
-        });
-        const j = await res.json().catch(() => ({}));
-        if (!res.ok) { showNoticeModal(j.detail || "Your account wasn't deleted. Try again in a minute.", "Account not deleted"); return; }
-        authClear();
-        authUpdateUI();
-        switchTab('home');
-        showNoticeModal('Your account and everything in it are deleted. You can make a new account at any time.', 'Account deleted');
-    } catch {
-        showNoticeModal("Arrow couldn't be reached, so your account wasn't deleted. Check your connection and try again.", 'Account not deleted');
-    }
+    // The server call runs inside the dialog, so a wrong password is said under the field and can be typed again.
+    const deleted = await _askText('Delete your account?',
+        'Everything goes now: your results, quizzes, uploads, activity and messages. It cannot be undone. Enter your password to confirm.',
+        { label: 'Password', type: 'password', autocomplete: 'current-password', confirmLabel: 'Delete my account', danger: true,
+          required: 'Enter your password to delete the account.',
+          submit: async pw => {
+              const auth = authLoad(); if (!auth?.token) return 'You are signed out already.';
+              try {
+                  const res = await fetch(`${API_BASE}/api/auth/account`, {
+                      method: 'DELETE', headers: { Authorization: `Bearer ${auth.token}`, 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ password: pw }),
+                  });
+                  if (res.ok) return '';
+                  const j = await res.json().catch(() => ({}));
+                  return j.detail || "Your account wasn't deleted. Try again in a minute.";
+              } catch {
+                  return "Arrow couldn't be reached, so your account wasn't deleted. Check your connection.";
+              }
+          } });
+    if (deleted === null) return;
+    authClear();
+    authUpdateUI();
+    switchTab('home');
+    showNoticeModal('Your account and everything in it are deleted. You can make a new account at any time.', 'Account deleted');
 });
 
 async function renderProfileQuizzes() {
@@ -8098,6 +8209,7 @@ document.getElementById('profile-open-btn').addEventListener('click', () => swit
 document.querySelectorAll('.profile-tab').forEach(btn => {
     btn.addEventListener('click', () => {
         switchProfileTab(btn.dataset.panel);
+        _syncUrl(btn.dataset.panel === 'profile-panel-address' ? PROFILE_ACCOUNT_PATH : TAB_PATHS.profile);
         if (btn.dataset.panel === 'profile-panel-activity')   renderProfileActivity();
         else if (btn.dataset.panel === 'profile-panel-files') renderProfileFiles();
         else if (btn.dataset.panel === 'profile-panel-address') { renderProfileAddress(); renderProfileAccount(); }
@@ -8196,17 +8308,17 @@ async function loadAdminUsers() {
                 const banLabel = u.is_banned ? 'Unban' : 'Ban';
                 const suspLabel = u.is_suspended ? 'Unsuspend' : 'Suspend';
                 const locked = u.is_admin ? 'disabled title="Admin accounts can\'t be changed from the panel"' : '';
-                return `<tr>
+                return `<tr data-uid="${u.id}">
                     <td title="Account ID ${u.id}">${i + 1}<span class="sr-only">, account ID ${u.id}</span></td>
                     <td class="admin-user-name">${_esc(u.name)}</td>
-                    <td class="admin-user-email">${_esc(u.email)}</td>
+                    <td class="admin-user-email">${_esc(u.email).replace('@', '<wbr>@')}</td>
                     <td>${place}</td>
                     <td>${statusBadge}</td>
                     <td class="admin-user-joined">${joined}</td>
                     <td class="admin-actions-cell">${u.is_admin && !u.is_banned && !u.is_suspended
                         ? '<span class="admin-locked-note">Admin account: change it outside the panel</span>' : `
-                        <button class="admin-act-btn ${u.is_banned ? 'act-unban' : 'act-ban'}" onclick="adminToggleBan(${u.id})" ${u.is_banned ? '' : locked}>${banLabel}</button>
-                        <button class="admin-act-btn ${u.is_suspended ? 'act-unsuspend' : 'act-suspend'}" onclick="adminToggleSuspend(${u.id})" ${u.is_banned ? 'disabled' : u.is_suspended ? '' : locked}>${suspLabel}</button>
+                        <button class="admin-act-btn ${u.is_banned ? 'act-unban' : 'act-ban'}" onclick="adminToggleBan(${u.id}, ${_esc(JSON.stringify(u.email))}, ${u.is_banned})" ${u.is_banned ? '' : locked}>${banLabel}</button>
+                        <button class="admin-act-btn ${u.is_suspended ? 'act-unsuspend' : 'act-suspend'}" onclick="adminToggleSuspend(${u.id}, ${_esc(JSON.stringify(u.email))}, ${u.is_suspended})" ${u.is_banned ? 'disabled' : u.is_suspended ? '' : locked}>${suspLabel}</button>
                         <button class="admin-act-btn act-pw" onclick="adminSetPassword(${u.id}, ${_esc(JSON.stringify(u.name))})" ${locked}>Set PW</button>
                         <button class="admin-act-btn act-delete" onclick="adminDeleteUser(${u.id}, ${_esc(JSON.stringify(u.email))})" ${locked}>Delete</button>`}
                     </td>
@@ -8594,7 +8706,7 @@ _wireMockImportCard('admin-mockbank-parse', 'mock');
 function _wireMockClearButton(btnId, kind, bankLabel) {
     document.getElementById(btnId).addEventListener('click', async () => {
         const confirmed = await _askConfirm(`Delete every ${bankLabel} question?`,
-            `Every question in the ${bankLabel} bank will be deleted. This can't be undone, so do it only before re-uploading a fresh batch.`, 'Delete them all');
+            `Every question in the ${bankLabel} bank will be deleted. This can't be undone, so do it only before re-uploading a fresh batch.`, 'Delete them all', { danger: true });
         if (!confirmed) return;
         const auth = authLoad();
         if (!auth?.token) return;
@@ -8731,7 +8843,7 @@ document.getElementById('admin-manage-topical-tree').addEventListener('click', a
 
     const scope = btn.dataset.scope;   // "chapter" | "topic"
     const label = scope === 'chapter' ? btn.dataset.chapter : btn.dataset.topic;
-    const confirmed = await _askConfirm(`Delete "${label}"?`, `Every topical question in "${label}" will be deleted. This can't be undone.`, 'Delete questions');
+    const confirmed = await _askConfirm(`Delete "${label}"?`, `Every topical question in "${label}" will be deleted. This can't be undone.`, 'Delete questions', { danger: true });
     if (!confirmed) return;
 
     const auth = authLoad();
@@ -8757,30 +8869,35 @@ document.getElementById('admin-manage-topical-tree').addEventListener('click', a
     }
 });
 
-async function adminToggleBan(userId) {
+// Ban and Suspend take effect on the student's next request, so each asks first (lifting one doesn't). The row is
+// redrawn afterwards; focus goes back to the same row's button so the next click lands where the eye is.
+async function _adminToggle(userId, kind, ask) {
+    if (ask && !await _askConfirm(ask.title, ask.message, ask.label)) return;
     const auth = authLoad();
     if (!auth) return;
     try {
-        const res = await fetch(`/admin/users/${userId}/ban`, {
+        const res = await fetch(`/admin/users/${userId}/${kind}`, {
             method: 'POST',
             headers: { Authorization: `Bearer ${auth.token}` },
         });
         if (!res.ok) throw new Error((await res.json()).detail || 'Request failed');
-        loadAdminUsers();
+        await loadAdminUsers();
+        const row = document.querySelector(`#admin-users-table tr[data-uid="${userId}"]`);
+        row?.querySelector(kind === 'ban' ? '.act-ban, .act-unban' : '.act-suspend, .act-unsuspend')?.focus();
+        _announce(row ? `${row.querySelector('.admin-user-email')?.textContent || 'Account'}: ${row.querySelector('.user-status-badge')?.textContent?.trim() || 'updated'}.` : 'Account updated.');
     } catch (err) { showNoticeModal(err.message, "That didn't work"); }
 }
-
-async function adminToggleSuspend(userId) {
-    const auth = authLoad();
-    if (!auth) return;
-    try {
-        const res = await fetch(`/admin/users/${userId}/suspend`, {
-            method: 'POST',
-            headers: { Authorization: `Bearer ${auth.token}` },
-        });
-        if (!res.ok) throw new Error((await res.json()).detail || 'Request failed');
-        loadAdminUsers();
-    } catch (err) { showNoticeModal(err.message, "That didn't work"); }
+function adminToggleBan(userId, email, isBanned) {
+    return _adminToggle(userId, 'ban', isBanned ? null : {
+        title: `Ban ${email}?`,
+        message: "They're signed out at once and can't sign in again, or make a new account with this address, until you unban them.",
+        label: 'Ban' });
+}
+function adminToggleSuspend(userId, email, isSuspended) {
+    return _adminToggle(userId, 'suspend', isSuspended ? null : {
+        title: `Suspend ${email}?`,
+        message: "They can't use their account until you lift the suspension. Nothing in it is deleted.",
+        label: 'Suspend' });
 }
 
 async function adminSetPassword(userId, userName) {
@@ -8848,7 +8965,7 @@ async function adminFeedbackRead(id) {
 async function adminFeedbackDelete(id) {
     const items = [...document.querySelectorAll('[data-fb-id]')], at = items.findIndex(el => el.dataset.fbId === String(id));
     const nextId = (items[at + 1] || items[at - 1])?.dataset.fbId;
-    if (!await _askConfirm('Delete this message?', "It's removed for good.", 'Delete message')) return;
+    if (!await _askConfirm('Delete this message?', "It's removed for good.", 'Delete message', { danger: true })) return;
     const auth = authLoad(); if (!auth) return;
     try {
         const res = await fetch(`/admin/feedback/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${auth.token}` } });
@@ -8887,7 +9004,7 @@ async function _renderDeletedAccounts(users, token) {
 
 async function adminDeleteUser(userId, userEmail) {
     const confirmed = await _askConfirm(`Delete ${userEmail}?`,
-        "Their account, activity and messages are erased now and can't be brought back. The admin log keeps only the account's number and dates.", 'Delete account');
+        "Their account, activity and messages are erased now and can't be brought back. The admin log keeps only the account's number and dates.", 'Delete account', { danger: true });
     if (!confirmed) return;
     const auth = authLoad();
     if (!auth) return;
@@ -9510,7 +9627,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     _routingFromHistory = true;
     enterApp(initialTab);
     _routingFromHistory = false;
-    history.replaceState(null, '', (initialTab === 'mocktests' && _tyModeFromPath()) ? window.location.pathname : TAB_PATHS[landedTab]);
+    const keepPath = (initialTab === 'mocktests' && _tyModeFromPath())
+        || (initialTab === 'profile' && window.location.pathname.replace(/\/+$/, '') === PROFILE_ACCOUNT_PATH);
+    history.replaceState(null, '', keepPath ? window.location.pathname.replace(/\/+$/, '') : TAB_PATHS[landedTab]);
     // /sign-in and /create-account are pages of their own, drawn over Overview
     if (authPanelOnLoad) {
         if (authLoad()) history.replaceState(null, '', TAB_PATHS.home);
