@@ -52,6 +52,12 @@ the whole journey:
 Each step is a set of tools that share the same account, the same grade records and the same results history,
 so what a student enters in one place carries through to the next.
 
+> **What's on the live site today (Dec 2026).** The study tools are live: Overview, Subject Analytics, Past Papers,
+> Test Yourself, Scripted, Notes → Questions, the Arrow AI chat, My Profile and Help. The advice tools (the O Level,
+> A Level, SSC and HSC Advisors, University Checker and Scholarship Finder) are being redesigned from verdicts into
+> comparisons. Until then they run only on staging and local copies; on the live site their pages, links and API
+> routes don't exist (see [The hidden advice tools](#the-hidden-advice-tools)). They're marked *staging only* below.
+
 ## Features at a glance
 
 A step-by-step guide to every page is in **[`docs/FEATURE_GUIDE.md`](docs/FEATURE_GUIDE.md)**.
@@ -60,18 +66,18 @@ A step-by-step guide to every page is in **[`docs/FEATURE_GUIDE.md`](docs/FEATUR
 
 | Feature | What it does |
 |---|---|
-| **O Level Advisor** | Four steps (your school grades, what you enjoy, where you're heading, your O Levels) and a results step with a fit score, a workload score, prerequisite alerts and the reasoning behind them. |
-| **A Level Advisor** | The same flow from O Level results: fit, workload, HSC equivalence and the degrees your A Levels open. Universities are University Checker's job. |
+| **O Level Advisor** *(staging only)* | Four steps (your school grades, what you enjoy, where you're heading, your O Levels) and a results step with a fit score, a workload score, prerequisite alerts and the reasoning behind them. |
+| **A Level Advisor** *(staging only)* | The same flow from O Level results: fit, workload, HSC equivalence and the degrees your A Levels open. Universities are University Checker's job. |
 | **Subject Analytics** | Official Cambridge grade distributions and entry trends for every subject, with a detail page per subject. |
-| **HSC Advisor** | For Bangladesh's national curriculum: enter SSC results, or upload the result sheet, to get a GPA, an HSC stream recommendation and college eligibility. |
-| **SSC Advisor** | Enter Class 8 final results, or upload the result sheet, to find the best-fitting SSC stream. |
+| **HSC Advisor** *(staging only)* | For Bangladesh's national curriculum: enter SSC results, or upload the result sheet, to get a GPA, an HSC stream recommendation and each college's published minimum (2026-27 notices). |
+| **SSC Advisor** *(staging only)* | Enter Class 8 final results, or upload the result sheet, to find the best-fitting SSC stream. |
 
 ### Practise
 
 | Feature | What it does |
 |---|---|
 | **Past Papers** | Question papers, mark schemes, examiner reports and grade thresholds for 106 O Level and AS &amp; A Level subjects, back to 2002. Search by the code printed on the paper, browse with tick-box filters, and read papers in an in-site viewer. |
-| **Test Yourself** | Topical practice questions, saved after every answer, AI-generated tests aimed at the topics a student keeps getting wrong, and full timed mock papers with AI marking of written answers (shown only once the bank has one). |
+| **Test Yourself** | Topical practice questions written in the Cambridge style (O Level Physics 5054 so far; not past-paper questions), saved after every answer; AI-generated tests aimed at the topics a student keeps getting wrong; and full timed mock papers with AI marking of written answers (shown only once the bank has one). |
 | **Scripted** | Upload a photo of a handwritten exam answer, optionally with the mark scheme. The AI gives marks where the paper or mark scheme shows them, the marking points earned and missed, and separates concept gaps from missing keywords. |
 | **Notes → Questions** | Photograph up to four pages of handwritten notes and get an original practice quiz (multiple choice and short answer), with the short answers marked by AI. |
 
@@ -79,16 +85,21 @@ A step-by-step guide to every page is in **[`docs/FEATURE_GUIDE.md`](docs/FEATUR
 
 | Feature | What it does |
 |---|---|
-| **University Checker** | Matches Cambridge A Level or national HSC grades against university admission requirements worldwide, with AI-estimated admission likelihood and a browsable directory of 1,501 QS-ranked universities. |
-| **Scholarship Finder** | Matches a student's profile against a curated directory of real, named international undergraduate scholarships, and emails a reminder 14 days before a chosen deadline. |
+| **University Checker** *(staging only)* | Checks Cambridge A Level or national HSC grades against university requirements, each checked against the university's own admissions page (Nov 2026), and a browsable directory of 1,501 QS-ranked universities. |
+| **Scholarship Finder** *(staging only)* | Matches a student's profile against a curated directory of real, named international undergraduate scholarships, and emails a reminder 14 days before a chosen deadline. |
 
 ### Across the platform
 
-- **Overview dashboard:** the latest compatibility score, the most recent mock result and the top scholarship match, with every tool one click away.
-- **Arrow AI chat:** an assistant available on every page for signed-in students.
-- **My Profile:** an activity log, an Account tab (change name or password, address details, delete the account),
-  and an AI-written overview of the student's grades.
-- **Download as image:** advisor results, mock-test results and the grades overview can be saved as a clean report card (PNG).
+- **Overview dashboard:** the student's latest practice result with a next step, where to start (check an answer,
+  find a paper, practise a topic) and every tool one click away. On staging it also shows the latest subject check,
+  the top scholarship match and saved Bangladesh GPAs.
+- **Arrow AI chat:** an assistant available on every page for signed-in students. On the live site it's told only
+  about the live tools (`_LIVE_SYSTEM_PROMPT`).
+- **My Profile:** uploaded files, an Account tab (change name, change password with an emailed code, address
+  details, **Delete my account**), Notes quizzes and an activity log; on staging, also an AI-written overview of the
+  student's grades.
+- **Download as image:** mock-test results (and, on staging, advisor results and the grades overview) can be saved
+  as a clean report card (PNG).
 - **Help page and quick tour:** `/help` explains every tool and what it needs, lists the keyboard shortcuts, and starts
   a quick tour of every tool (the features page's "Sign in to go on a quick tour" does the same after sign-in).
 - **Keyboard shortcuts:** `/` jumps to the paper code box, `?` opens help, and `g` then a letter opens a tool.
@@ -99,29 +110,30 @@ A step-by-step guide to every page is in **[`docs/FEATURE_GUIDE.md`](docs/FEATUR
 
 ## Pages and URLs
 
-| Page | Path | Sign-in |
-|---|---|---|
-| Homepage | `/` | — |
-| Features (every tool, with live demos) | `/features` | — |
-| Sign in, Create account | `/sign-in`, `/create-account` | — |
-| Overview | `/overview` | — |
-| Help and shortcuts | `/help` | — |
-| Subject Analytics | `/subject-analytics` | — |
-| O Level Advisor | `/o-level-advisor` | — |
-| A Level Advisor | `/a-level-advisor` | — |
-| HSC Advisor | `/hsc-advisor` | — |
-| SSC Advisor | `/ssc-advisor` | — |
-| Past Papers | `/past-papers` | — |
-| Scripted | `/scripted` | Required |
-| Notes → Questions | `/notes-to-questions` | Required |
-| Test Yourself | `/test-yourself` | Required |
-| University Checker | `/university-checker` | Required |
-| Scholarship Finder | `/scholarship-finder` | Required |
-| My Profile | `/profile` | Required |
-| Admin Panel | `/admin-panel` | Admin only |
+| Page | Path | Sign-in | Live site |
+|---|---|---|---|
+| Homepage | `/` | — | Yes |
+| Features (every tool, with live demos) | `/features` | — | Yes |
+| Sign in, Create account | `/sign-in`, `/create-account` | — | Yes |
+| Overview | `/overview` | — | Yes |
+| Help and shortcuts | `/help` | — | Yes |
+| Subject Analytics | `/subject-analytics` | — | Yes |
+| Past Papers | `/past-papers` | — | Yes |
+| Scripted | `/scripted` | Required | Yes |
+| Notes → Questions | `/notes-to-questions` | Required | Yes |
+| Test Yourself | `/test-yourself` (modes: `/topical`, `/weak-topics`, `/mock-papers` under it) | Required | Yes |
+| My Profile | `/profile` | Required | Yes |
+| Admin Panel | `/admin-panel` | Admin only | Yes |
+| O Level Advisor | `/o-level-advisor` | — | Staging only |
+| A Level Advisor | `/a-level-advisor` | — | Staging only |
+| HSC Advisor | `/hsc-advisor` | — | Staging only |
+| SSC Advisor | `/ssc-advisor` | — | Staging only |
+| University Checker | `/university-checker` | Required | Staging only |
+| Scholarship Finder | `/scholarship-finder` | Required | Staging only |
 
 Signed-out visitors who open a sign-in page see a prompt to sign in or create a free account. Anyone who
-isn't an admin and opens `/admin-panel` is sent to the Overview.
+isn't an admin and opens `/admin-panel` is sent to the Overview. An unknown address, or a staging-only page on the
+live site, gets the 404 page (`frontend/404.html`).
 
 ## How it's built
 
@@ -134,13 +146,32 @@ isn't an admin and opens `/admin-panel` is sent to the Overview.
 | Email | Brevo, SendGrid or SMTP, whichever is configured first |
 | Hosting | [Railway](https://railway.app), built with Nixpacks |
 
-The landing page at `/` is its own file, `landing.html`. The app is separate: it handles navigation itself, each
-page being a section of `index.html` with its own path (`/past-papers`, `/o-level-advisor`, …), and the backend
-returns the app for each of those paths so direct links and refreshes work.
+The two marketing pages are their own files: the homepage at `/` (`landing.html`) and the features page at
+`/features` (`features.html`), where every tool sits beside a small live demo (`js/demos.js`, `css/demos.css`; no
+screenshots, by the owner's rule). They're built on a design kit copied into `frontend/assets/`. The app is
+separate: it handles navigation itself, each page being a section of `index.html` with its own path
+(`/past-papers`, `/test-yourself`, …), and the backend returns the app for each of those paths so direct links and
+refreshes work. "Send us a message" (`js/feedback.js`, `css/feedback.css`) is one self-contained dialog shared by all
+three.
 
 Both have a light and a dark theme. `js/theme.js`, loaded in each page's `<head>`, puts the saved choice
 (`localStorage.arrow_theme`) on `<html data-theme>` before the first paint and runs every `[data-theme-toggle]`
-button. The app's colours are CSS tokens in `style.css`, and the dark theme only redefines them.
+button. Dark is the default until a visitor picks light. The app's colours are CSS tokens in `style.css`, and the
+dark theme only redefines them. Everything is set in Geist, with Geist Mono for paper codes and figures.
+
+### The hidden advice tools
+
+The six advice tools are hidden on the live site while they're redesigned. `_verdict_tools_on()` in `main.py`
+turns them on for a staging or local address, or as `VERDICT_TOOLS=on/off` says. When they're off:
+- the server adds `data-verdict="off"` to `<html>`, and CSS hides every `[data-verdict-tool]` element (sidebar entries,
+  Overview cards, Help rows, homepage and features copy); copy that counts tools or boards has a
+  `data-verdict-live` twin shown only on the live site, and `_LIVE_HEAD_TEXT` rewrites the page `<head>` text;
+- `_VERDICT_TABS` in `app.js` keeps search, keyboard shortcuts, the tour and direct addresses away from them;
+- their page addresses give the 404 page, their API routes answer 404 (`Depends(_verdict_only)`), share links to
+  their results are 404, and Profile leaves out their activity, files and the Grades overview tab;
+- the chat assistant uses `_LIVE_SYSTEM_PROMPT`, which names only the live tools.
+
+Scholarship deadline reminders that students already asked for are still emailed.
 
 ## AI model routing
 
@@ -161,8 +192,10 @@ Blank uploads are detected locally first, so they never use an API call.
 |---|---|
 | Subject grade distributions and entry statistics | Cambridge International's published results statistics |
 | University rankings | QS World University Rankings (1,501 universities, bundled in `backend/app/data/qs_rankings.json`) |
-| University admission requirements | A curated, admin-editable set of university entries |
+| University admission requirements | `backend/app/services/university_data.py`: every entry checked against the university's own admissions page (Nov 2026, `source_url`). The seed rewrites them on every start, so edits made in the admin editor don't survive a restart |
+| Bangladesh college and university minimums | `backend/app/services/bd_admissions.py`, checked against each institution's 2026-27 admission notice |
 | Scholarships | A curated directory of real, named international undergraduate scholarships |
+| Practice questions | Written for Arrow in the Cambridge style (O Level Physics 5054, one chapter so far), refreshed from `backend/app/data` on every start |
 | Past papers | Linked from [PapaCambridge](https://pastpapers.papacambridge.com/). Arrow hosts no papers and isn't affiliated with Cambridge International. |
 
 **About the past papers:** Arrow builds the standard Cambridge filename (for example `9702_s23_qp_22.pdf`), checks
@@ -184,7 +217,9 @@ PapaCambridge's listing pages and caches them.
   the unpkg and jsDelivr scripts, Google's document viewer in a frame), plus HSTS, nosniff and frame protection.
   Versioned static files (`?v=N`) are cached for a year; others for an hour. An unknown address gets a page
   (`frontend/404.html`) with links back into Arrow.
-- **Accounts** can be suspended or banned from the admin panel.
+- **Accounts** can be suspended, banned or deleted from the admin panel, and students can delete their own (Profile →
+  Account, with their password). Both deletions go through `_erase_user`, which removes everything tied to the
+  account and logs only the account number and dates.
 - **Analytics are first-party.** Events go to Arrow's own database, not a third-party tracker. Each browser gets a
   random visitor ID so the admin's own browsing can be kept apart from real visitors and repeat visits can be counted
   once. It contains nothing personal, but events logged while signed in store it next to the account, so a browser that
@@ -220,7 +255,9 @@ without most of them:
 | `SECRET_KEY` | Signing sign-in tokens | A random key per start (everyone is signed out on each restart). **Always set it in production.** |
 | `ANTHROPIC_API_KEY` | Claude features (image/document reading, chat, grades overview) | Those features return an error; OCR falls back to Tesseract where it can |
 | `GROQ_API_KEY` | Llama features (scoring, matching, marking, question generation) | Rule-based fallbacks are used where they exist |
-| `BREVO_API_KEY` / `SENDGRID_API_KEY` / `SMTP_*` / `FROM_EMAIL` | Sign-in codes, password resets and scholarship reminders | Emails are printed to the server log instead of being sent |
+| `BREVO_API_KEY` / `SENDGRID_API_KEY` / `SMTP_*` / `FROM_EMAIL` | Sign-up and sign-in codes, password resets and scholarship reminders | Emails are printed to the server log instead of being sent |
+| `VERDICT_TOOLS` | `on` or `off` forces the advice tools on or off | On for staging and local addresses, off everywhere else (see [The hidden advice tools](#the-hidden-advice-tools)) |
+| `ENABLE_API_DOCS` | Serving the interactive API docs at `/docs` | No API docs |
 
 ## External services and API keys
 
@@ -253,11 +290,13 @@ redeploys automatically.
 
 | Library | Source | Pinned? |
 |---|---|---|
-| Google Fonts (Kalam, Inter, Outfit) | fonts.googleapis.com | — |
-| Lucide icons | `unpkg.com/lucide@latest` | **No.** A breaking release would change the live site's icons without warning. |
-| Chart.js | `cdn.jsdelivr.net/npm/chart.js` | **No.** Same risk. |
+| Google Fonts (Geist, Geist Mono) | fonts.googleapis.com | — |
+| Lucide icons | `unpkg.com/lucide@1.78.0` | Yes |
+| Chart.js | `cdn.jsdelivr.net/npm/chart.js@4.6.1` | Yes |
 | html2canvas (Download as image) | `cdn.jsdelivr.net/npm/html2canvas@1.4.1` | Yes |
-| flag-icons | `cdn.jsdelivr.net/npm/flag-icons@7` | Major version only |
+| flag-icons | `cdn.jsdelivr.net/npm/flag-icons@7.6.0` | Yes |
+
+A new outside source must also be added to the Content-Security-Policy (`_CSP` in `main.py`), or browsers block it.
 
 The loading-screen font (DM Serif Display Italic) is self-hosted in `frontend/fonts/`.
 
@@ -294,8 +333,9 @@ The loading-screen font (DM Serif Display Italic) is self-hosted in `frontend/fo
 | `notes_answer_check` | `POST /api/notes/check-answer` |
 | `mock_marking` | `POST /api/mocktests/submit` |
 | `weakness_test` | `POST /api/mocktests/weakness-test` |
-| `advisor` | `POST /api/recommend` |
-| `scholarship_match` | `POST /api/scholarships/match` |
+| `advisor` *(staging only)* | `POST /api/recommend` (O and A Level Advisors) |
+| `university_check` *(staging only)* | `POST /api/recommend` (University Checker) |
+| `scholarship_match` *(staging only)* | `POST /api/scholarships/match` |
 | `grades_overview` | `GET /api/profile/grades-overview` |
 
 How it works:
@@ -316,7 +356,8 @@ Things to know about the allowance:
   - Scripted counts each page of a multi-page upload.
   - Notes → Questions counts each short-answer check.
   - The O Level and A Level Advisors share the `advisor` allowance; University Checker has its own
-    (`university_check`), chosen in `_recommend_quota` by whether A Level grades were sent.
+    (`university_check`), chosen in `_recommend_quota` by whether A Level grades were sent. Signed out, or once the
+    `advisor` allowance is used up, the advisors still answer on the same rules without the AI.
   - Transcript uploads share `transcript` across every page that offers them.
 - **Only AI work counts.** Multiple-choice answers are marked against the key, so topical practice (saved after
   every answer) and multiple-choice mock papers never use `mock_marking`; only a submission with written answers does.
@@ -373,13 +414,16 @@ Small things that are easy to trip over.
 - **Password resets end sessions:** Set PW and *Forgot password* both sign the account out on every device, using
   `users.tokens_valid_after`. The user sees a sign-in prompt on their next page load. Set PW doesn't email them, so tell
   them yourself.
-- **Delete** is permanent and also deletes that user's activity rows, so analytics totals can go down. Any signed-out
+- **Delete** is permanent and goes through `_erase_user`, which also deletes the user's activity, results, saved
+  grades, messages, reminders and generated weak-topic questions, so analytics totals can go down. A new table with a
+  `user_id` must be added there. Any signed-out
   visits from their browsers stay, but they lose the link to the account and count as separate visitors.
 - **Deletions are logged** (`deleted_accounts`): the account's number, when it joined, when it was deleted and which
   admin deleted it, never the person's name or email. The users table's # is a row count (it matches the user count);
   hovering it shows the account ID. IDs are never reused, so "Missing account IDs" under the table explains every gap:
   a logged deletion, or "no record" for one from before the
-  log began (or a sign-up that failed at its last step, which also uses up a number in Postgres).
+  log began (or a sign-up that failed at its last step, which also uses up a number in Postgres). A student's own
+  deletion is logged as deleted by "the account holder".
 - **Messages** (`feedback_messages`, from "Send us a message", `js/feedback.js`): signed-in senders are known by their
   account; signed-out ones may leave an email to reply to. A hidden field catches bots, which are told it was sent but
   aren't stored. Nothing is emailed. Deleting an account also deletes its messages.
@@ -391,6 +435,9 @@ Small things that are easy to trip over.
 **Admin panel: university editor**
 - It's at `/admin.html`, linked from the top of the panel, and uses your Arrow sign-in, so there's no separate key.
   Anyone can load the page itself, but without an admin sign-in it only shows a message and the API refuses them.
+- **Edits don't last:** the seed rewrites every entry's requirements, programme, notes and source from
+  `university_data.py` on each start, so a change made here is lost at the next deploy. Change the file instead, and
+  only with an official source.
 
 **Admin panel: question banks**
 - **File types:** imports take a PDF, Markdown or plain text file of up to 10 MB. Images aren't accepted.
@@ -471,9 +518,9 @@ Other figures:
   the Postgres and the SQLite list, and must be safe to run on every startup.
 - **NULL handling:** production is Postgres, so `!=` and `NOT IN` filters silently drop NULL rows. Add explicit
   `IS NOT NULL` guards (see `_admin_activity_filter`).
-- **IP-based limits on Railway:** these probably share one bucket for everyone. Uvicorn runs without
-  `--forwarded-allow-ips`, so behind Railway's proxy it may see every request as coming from the proxy. A burst of
-  sign-ins could then rate-limit unrelated users. (Not yet confirmed in production.)
+- **IP-based limits on Railway:** every request reaches the app from Railway's proxy, so the limits key on the last
+  `X-Forwarded-For` entry, the one the proxy adds (`_client_ip` in `main.py`). Earlier entries can be typed by the
+  client and are ignored.
 - **`SECRET_KEY`:** without it, the app makes a random key at each start, so sign-ins end on every deploy. It must always be set in Railway.
 - **`ENABLE_API_DOCS`:** set it to serve the interactive API docs at `/docs`; they're off otherwise.
 - **Deploys:** Railway deploys are sometimes slow or don't start, especially on staging. Check that the site serves
@@ -510,21 +557,28 @@ backend/
     core/database.py      # Engine and session setup (PostgreSQL / SQLite)
     services/             # Business logic, one module per feature area
       recommendation.py         # Advisors: compatibility, prerequisites, pathways, universities
+      university_data.py        # Checked university requirements (rewritten into the database on every start)
+      bd_admissions.py          # Bangladesh college and university minimums (2026-27 notices)
       ocr_service.py            # Transcript reading and Scripted diagnosis (Claude + Tesseract)
       notes_service.py          # Notes → Questions
       mock_test_service.py      # Topical training, mock tests, weakness tests, marking
       scholarship_service.py    # Scholarship matching
       chat_service.py           # Arrow AI chat
+      ai_quota_service.py       # The daily AI allowance
       email_service.py          # Brevo / SendGrid / SMTP delivery
       ...
-    data/                 # Bundled data (QS rankings, seed questions)
+    data/                 # Bundled data (QS rankings, practice questions)
 frontend/
-  landing.html            # Landing page served at /
-  assets/                 # Design kit used by landing.html (layout, motion, UI mock-ups, effects)
+  landing.html            # Homepage, served at /
+  features.html           # Features page, served at /features
+  404.html                # Page for unknown addresses
+  assets/                 # Design kit used by the marketing pages (cut down to the files they load)
   index.html              # Single-page app shell (every page is a section)
   admin.html              # University-requirements editor
   js/app.js               # All client-side logic
-  js/theme.js             # Light / dark theme switch, shared by the landing page and the app
+  js/theme.js             # Light / dark theme switch, shared by every page
+  js/demos.js             # The features page's live tool demos (with css/demos.css)
+  js/feedback.js          # "Send us a message" dialog (with css/feedback.css)
   css/style.css
   img/, fonts/            # Logo, favicons, self-hosted loading-screen font
 docs/

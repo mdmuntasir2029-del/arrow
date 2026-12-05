@@ -3,6 +3,12 @@
 A walkthrough of every page on [Arrow](https://arrow-production-a2fd.up.railway.app/): what it's for, how to
 use it, and what you get back. For the technical overview, see the [README](../README.md).
 
+> **On the live site today (Dec 2026):** Overview, Subject Analytics, Past Papers, Test Yourself, Scripted,
+> Notes → Questions, the Arrow AI chat, My Profile and Help. The advice tools (the O Level, A Level, HSC and SSC
+> Advisors, University Checker and Scholarship Finder) are being redesigned. Until then they're on staging only, and
+> the live site doesn't show them anywhere: not in the sidebar, Overview, Help, search, shortcuts or the tour. Their
+> sections below are marked *staging only*, and so are the parts of other pages that depend on them.
+
 ## Contents
 
 - [Getting started](#getting-started)
@@ -32,8 +38,9 @@ use it, and what you get back. For the technical overview, see the [README](../R
 
 ## Getting started
 
-**Homepage (`/`).** The first thing a visitor sees: what Arrow is, the three jobs it does for a student, and the
-numbers behind it. **Create a free account** and **Sign in** open those pages.
+**Homepage (`/`).** The first thing a visitor sees: what Arrow is ("Success is this way"), the three jobs it does
+for a student, each with a small live demo, and the facts behind it. **Create a free account** and **Sign in** open
+those pages; signed in, they're replaced by a way into the app.
 
 **Features page (`/features`).** One section per tool, each beside a short live demo of the tool being used (every
 demo has a pause button). Signed out, **Sign in to go on a quick tour** signs you in and then walks you through every
@@ -49,26 +56,27 @@ topic as you type; arrow keys and Enter open it. It also takes a **paper code** 
 statistics). **How this page works** explains the page in a box over it, without leaving; **All of Help** opens the
 full Help page. On University Checker it also explains UCAS points and the result groups.
 
-**Pasting grades.** Every grade table (both advisors, University Checker, SSC and HSC) has **Paste a list of
+**Pasting grades** *(staging only, with the tools that use it)*. Every grade table (both advisors, University Checker, SSC and HSC) has **Paste a list of
 grades**: one subject and grade per line (`Mathematics A`, `Physics: B`, `9709 A*`, `Bangla A+`), or a pair of
 columns copied from a spreadsheet. Arrow fills the matching rows and says which lines it couldn't place.
 
 **Remembered choices.** Arrow remembers the level you last picked in Past Papers, your exam board in Scripted, and
-the subject area and country in University Checker. The step-by-step tools have **Start over**, which clears the
+(on staging) the subject area and country in University Checker. The step-by-step tools (staging only) have **Start over**, which clears the
 form (not your saved grades) and leaves an **Undo** at the top of step 1 until you change something. Removing a
 recent paper can be undone too, until you type a new code.
 
 **Keyboard shortcuts.** Ctrl K opens search. `/` jumps to the Past Papers code box. `?` opens Help. `g` then a letter opens a tool:
 `o` Overview, `d` Subject Analytics, `l` O Level Advisor, `a` A Level Advisor, `s` Scripted, `n` Notes → Questions,
 `p` Past Papers, `t` Test Yourself, `j` SSC Advisor, `h` HSC Advisor, `u` University Checker, `f` Scholarship
-Finder, `m` My profile. Shortcuts do nothing while you're typing in a box. Hovering over (or tabbing to) a tool in
+Finder, `m` My profile. The shortcuts for the advice tools (`l`, `a`, `j`, `h`, `u`, `f`) work only where those tools
+are shown. Shortcuts do nothing while you're typing in a box. Hovering over (or tabbing to) a tool in
 the sidebar shows what it does and its shortcut.
 
 **Loading screen.** The intro plays once per visit; refreshing or opening a bookmark in the same visit goes straight
 to the page.
 
-**Navigation.** The sidebar lists every tool, grouped into *Cambridge (O / A Level)*, *Bangladesh (SSC / HSC)*
-and *Tools*. Keyboard users can press Tab once for **Skip to content** to jump past the sidebar. Every page has its own address (for example `/past-papers`), so
+**Navigation.** The sidebar lists every tool. On the live site that's one *Cambridge (O / A Level)* list; on staging
+the tools are grouped into *Cambridge (O / A Level)*, *Bangladesh (SSC / HSC)* and *Tools*. Keyboard users can press Tab once for **Skip to content** to jump past the sidebar. Every page has its own address (for example `/past-papers`), so
 you can bookmark it, share it, or use the browser's Back and Forward buttons. The **Back** button at the top of
 each page retraces your path through the app, and the logo in the sidebar returns to the landing page.
 On a phone the sidebar becomes a row of icons along the top; the menu button at its end opens your account,
@@ -88,13 +96,14 @@ light so they print well.
   6-digit code that is valid for 10 minutes. Enter it to finish signing in; *Resend code* sends a new one.
 - **Forgot password** emails a reset code (valid for 15 minutes) that lets you choose a new password.
 
-**What needs an account.** Analytics, the advisors and Past Papers work without signing in. Scripted, Notes →
-Questions, Test Yourself, University Checker, Scholarship Finder, the AI chat and My Profile need a free
-account. Opening one of them while signed out shows a sign-in prompt.
+**What needs an account.** Overview, Subject Analytics, Past Papers and Help (and, on staging, the advisors) work
+without signing in. Scripted, Notes → Questions, Test Yourself, the AI chat and My Profile (and, on staging,
+University Checker and Scholarship Finder) need a free account. Opening one of them while signed out shows a sign-in
+prompt.
 
 **Usage limits.** Each AI feature can be used up to 10 times a day per account: chat messages, Scripted
-uploads, notes quizzes, short-answer checks, mock-test marking, weakness tests, advisor and University Checker
-results, transcript uploads, scholarship matching and the Grades Overview. Each feature has its own allowance,
+uploads, notes quizzes, short-answer checks, mock-test marking and weakness tests, and on staging also advisor and
+University Checker results, transcript uploads, scholarship matching and the Grades Overview. Each feature has its own allowance,
 so reaching the limit on one doesn't affect the others. The 24 hours start from your first use of that feature.
 When 3 or fewer uses are left, a small notice in the bottom-left corner says how many remain and when they
 reset. Once they're used up, Arrow tells you the exact time (in your own time zone) when the feature becomes
@@ -109,14 +118,13 @@ available again.
 `/overview`
 
 The app's home page.
-- **Your latest results** (signed in): your latest subject check (fit and workload), your latest test score
-  and your top scholarship match, each with a next step: open the advisor, **Practise your weak topics**, or see all
-  matches. A card with nothing yet offers the first step instead (**Start the O Level Advisor**, **Take a topic
-  test**, **Find my scholarships**). Saved Bangladesh grades add a **Your GPA** card (8th grade, SSC, HSC).
-- **Where to start** (**What to do next** once you have results): four first steps, which are checking an exam
-  answer with Scripted, finding a past paper by its code, practising a topic, and choosing an SSC or HSC stream.
-- **All tools**, folded away: every tool in two groups, *Study and practise* and *Plan subjects, universities and
-  funding*, with an **Account** tag where one is needed (hidden once you're signed in).
+- **Your latest results** (signed in): your latest practice score with **Practise your weak topics**, or **Take a
+  topic test** if you haven't practised yet. On staging it also shows your latest subject check (fit and workload)
+  and your top scholarship match, each with a next step, and saved Bangladesh grades add a **Your GPA** card.
+- **Where to start** (**What to do next** once you have results): checking an exam answer with Scripted, finding a
+  past paper by its code and practising a topic (staging adds choosing an SSC or HSC stream).
+- **All tools**, folded away: *Study and practise* (staging adds *Plan subjects, universities and funding*), with
+  an **Account** tag where one is needed (hidden once you're signed in).
 
 ### Subject Analytics
 
@@ -137,7 +145,7 @@ global grade distribution.
 
 ### O Level Advisor
 
-`/o-level-advisor`
+`/o-level-advisor` · *staging only*
 
 Builds and checks an O Level subject combination in four steps, with the results as a fifth.
 
@@ -163,7 +171,7 @@ result. Your grades are saved to your profile so you don't have to enter them ag
 
 ### A Level Advisor
 
-`/a-level-advisor`
+`/a-level-advisor` · *staging only*
 
 The same idea, one stage on, from completed O Level results.
 
@@ -181,7 +189,7 @@ University Checker does that once you have predicted or final A Level grades.
 
 ### HSC Advisor
 
-`/hsc-advisor`
+`/hsc-advisor` · *staging only*
 
 For students on Bangladesh's national curriculum moving from SSC to HSC.
 
@@ -201,7 +209,7 @@ Three steps, shown in the bar at the top (click a finished step to go back to it
 
 ### SSC Advisor
 
-`/ssc-advisor`
+`/ssc-advisor` · *staging only*
 
 One stage earlier: from Class 8 final results to the SSC stream that suits you best, in two steps.
 
@@ -210,7 +218,7 @@ One stage earlier: from Class 8 final results to the SSC stream that suits you b
 2. **Your SSC stream:** press **Find my SSC stream** for your GPA, the stream your grades suit best and how the
    other streams compare (one ranking decides both). **Look ahead: the HSC Advisor** is the next step.
 
-**Grades are entered once.** When you're signed in, the grades you calculate with in the SSC Advisor, the HSC
+**Grades are entered once** *(staging only)*. When you're signed in, the grades you calculate with in the SSC Advisor, the HSC
 Advisor and University Checker's HSC mode are saved to your profile. Next time those tables are filled in already,
 the HSC mode works out your SSC GPA for you, and Scholarship Finder uses them for your academic strength. The O Level
 and A Level Advisors and University Checker do the same with Cambridge grades. **My profile → Grades Overview** shows
@@ -356,7 +364,7 @@ Multiple-choice answers are checked instantly. Short answers are marked by AI as
 
 ### University Checker
 
-`/university-checker` · *sign-in required*
+`/university-checker` · *sign-in required* · *staging only*
 
 Shows where your grades can take you.
 
@@ -398,7 +406,7 @@ them. *See every ranked university* lists the whole directory.
 
 ### Scholarship Finder
 
-`/scholarship-finder` · *sign-in required*
+`/scholarship-finder` · *sign-in required* · *staging only*
 
 Matches you against a curated directory of real, named undergraduate scholarships that are open internationally.
 
@@ -415,7 +423,8 @@ your scholarship matches, each with a **fit score** based on its real eligibilit
 what it covers, its deadline and a link to the official page.
 
 **Deadline reminders.** For any scholarship with a confirmed deadline, you can turn on a reminder. Arrow emails you
-when the deadline is 14 days away or less.
+when the deadline is 14 days away or less. Reminders students turned on before the tool was hidden on the live site
+are still sent.
 
 ---
 
@@ -437,7 +446,7 @@ Messages go to the Arrow team in the admin panel. You can send up to 5 an hour.
 
 `/profile` · *sign-in required*
 
-Opened from **My Profile** in the sidebar. It opens on your uploaded files and has five tabs:
+Opened from **My Profile** in the sidebar. It opens on your uploaded files and has four tabs (five on staging):
 
 - **Uploaded Files:** the transcripts, scripts and notes you've uploaded.
 - **Account:** your account itself.
@@ -448,14 +457,14 @@ Opened from **My Profile** in the sidebar. It opens on your uploaded files and h
   - **Delete my account:** deletes your account and everything in it (results, saved grades, quizzes, activity and
     messages) once you enter your password. It can't be undone.
 - **Notes Quizzes:** quizzes generated with Notes → Questions.
-- **Grades Overview:** every grade you've entered across Arrow in one place, with a short AI-written summary of
+- **Grades Overview** *(staging only)*: every grade you've entered across Arrow in one place, with a short AI-written summary of
   your academic profile. Only a new commentary (after your grades change) uses one of the day's Grades Overview
   allowance; opening it again doesn't.
 - **Activity Log:** what you've done on Arrow, most recent first.
 
 ### Downloading results
 
-Advisor results, mock-test results and the Grades Overview have a **Download as image** button. It saves a clean,
+Mock-test results (and, on staging, advisor results and the Grades Overview) have a **Download as image** button. It saves a clean,
 detailed report card as a PNG that you can keep or send to a parent, teacher or counsellor.
 
 ---
@@ -466,8 +475,11 @@ detailed report card as a PNG that you can keep or send to a parent, teacher or 
 
 Opened from **Admin Panel** in the sidebar, which only admins see.
 
-- **Users:** every registered account, with actions to **ban**, **suspend**, **set a password** or **delete** a user. Setting
-  a password signs that user out on every device. Admin accounts can't be changed from here.
+- **Users:** every registered account (number, name, email, location, status and when they joined), with actions to
+  **ban**, **suspend**, **set a password** or **delete** a user. The # column counts the rows; hovering a number shows
+  the account ID. Setting a password (in a masked field) signs that user out on every device, and deleting asks you to
+  confirm first. Admin accounts can't be changed from here. **Missing account IDs**, under the table, explains each gap
+  in the IDs: a logged deletion (by an admin or by the account holder) or one from before the log began.
 - **Messages:** everything sent with **Send us a message**, newest first, with who sent it (or the reply address a
   signed-out visitor left), when, and from which page. Unread messages are marked; each can be marked read, answered by
   email (**Reply**) or deleted.
@@ -486,7 +498,8 @@ Opened from **Admin Panel** in the sidebar, which only admins see.
   Answers the AI worked out without a mark scheme are flagged, and questions already in the bank are left out. **Manage
   Topical Bank** renames chapters and topics and bulk-deletes questions.
 - **University requirements editor** (`/admin.html`, linked from the top of the panel): add, edit and remove the university
-  entries used by the advisors and the University Checker.
+  entries used by the advisors and the University Checker. Changes last only until the next restart, when the checked
+  list in the code is loaded again.
 
 How the numbers are counted, and the panel's other quirks, are in the README under
 [Known quirks and gotchas](../README.md#known-quirks-and-gotchas).
@@ -495,7 +508,7 @@ How the numbers are counted, and the panel's other quirks, are in the README und
 
 ## Emails Arrow sends
 
-Arrow sends email in exactly three situations:
+Arrow sends email in exactly four situations:
 
 | When | What |
 |---|---|
@@ -504,4 +517,5 @@ Arrow sends email in exactly three situations:
 | *Forgot password* | A 6-digit reset code (valid for 15 minutes), sent only if the email has an account |
 | A scholarship reminder is due | A heads-up when a scholarship you're tracking closes in 14 days or less |
 
-No other action sends email: not registering, not admin actions, and not finishing a quiz or test.
+No other action sends email: not admin actions, not Send us a message, not deleting an account, and not finishing a
+quiz or test.
