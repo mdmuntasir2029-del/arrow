@@ -140,6 +140,10 @@ html:not([data-verdict="off"]) [data-verdict-live] { display: none !important; }
 @media (min-width: 1024px) { html[data-verdict="off"] #jobs .grid > .card.span-4 { grid-column: auto / span 6; } }
 /* Phones: the hero's pause button keeps a 44px hit area */
 .way-pause::after { content: ""; position: absolute; inset: -6px; }
+  /* Short sections size to their content (owner, Dec 2026): the statement, the facts and the close keep the kit's
+     padding but not its one-screen height, so no screen is left mostly empty. The hero and the demos stay a screen. */
+  main > section#what, main > section#facts, main > section#start { height: auto; min-height: 0; padding-top: clamp(88px, 12vh, 144px); padding-bottom: clamp(88px, 12vh, 144px); }
+  main > section#what > .wrap, main > section#facts > .wrap, main > section#start > .wrap { height: auto; }
 </style>
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>

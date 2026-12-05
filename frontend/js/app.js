@@ -1195,10 +1195,12 @@ document.addEventListener('keydown', e => {
 // API Helpers
 // ============================================================
 let _noticeReturnFocus = null;
+let _noticeOnDismiss = null;   // set by _askConfirm/_askText: runs when the dialog closes without its action
 // opts.steps: things the student can try, shown as a short list. opts.actions: [{ label, run }] buttons that
 // do the next step (the first is the main one); the plain button then says "Close". opts.html: trusted markup
 // in place of the message text (the in-page help).
 function showNoticeModal(message, title = 'Notice', opts = {}) {
+    const pending = _noticeOnDismiss; _noticeOnDismiss = null; pending?.();   // a question replaced by a new dialog counts as declined
     const modal = document.getElementById('notice-modal');
     if (!modal) { alert(message); return; }
     document.getElementById('notice-modal-title').textContent = title;
@@ -1217,7 +1219,7 @@ function showNoticeModal(message, title = 'Notice', opts = {}) {
         b.className = `btn ${i === 0 ? 'btn-primary' : 'btn-secondary'}`;
         b.dataset.noticeAction = '';
         b.textContent = a.label;
-        b.addEventListener('click', () => { _closeNoticeModal(false); a.run(); });
+        b.addEventListener('click', () => { _noticeOnDismiss = null; _closeNoticeModal(false); a.run(); });
         acts.insertBefore(b, ok);
     });
     ok.textContent = actions.length ? 'Close' : 'OK';
@@ -1243,6 +1245,27 @@ function _closeNoticeModal(restore = true) {
     modal.style.display = 'none';
     if (restore !== false && _noticeReturnFocus && document.contains(_noticeReturnFocus)) _noticeReturnFocus.focus();
     _noticeReturnFocus = null;
+    const dismissed = _noticeOnDismiss; _noticeOnDismiss = null; dismissed?.();
+}
+// Arrow's own dialog in place of the browser's confirm() and prompt(). Both resolve false/null when dismissed.
+function _askConfirm(title, message, confirmLabel) {
+    return new Promise(resolve => {
+        showNoticeModal(message, title, { actions: [{ label: confirmLabel, run: () => resolve(true) }] });
+        _noticeOnDismiss = () => resolve(false);
+    });
+}
+function _askText(title, message, { label, type = 'text', value = '', confirmLabel = 'Save', autocomplete = 'off' } = {}) {
+    return new Promise(resolve => {
+        const html = `<p>${_esc(message)}</p><label class="notice-field"><span>${_esc(label)}</span>
+            <input id="notice-input" type="${type}" value="${_esc(value)}" autocomplete="${autocomplete}" spellcheck="false"></label>`;
+        showNoticeModal('', title, { html, actions: [{ label: confirmLabel, run: () => resolve(document.getElementById('notice-input').value) }] });
+        _noticeOnDismiss = () => resolve(null);
+        const input = document.getElementById('notice-input');
+        input.addEventListener('keydown', e => {   // Enter does what the primary button does
+            if (e.key === 'Enter') { e.preventDefault(); document.querySelector('#notice-modal-actions [data-notice-action]')?.click(); }
+        });
+        input.focus(); input.select();
+    });
 }
 document.getElementById('notice-modal-close')?.addEventListener('click', () => _closeNoticeModal());
 document.getElementById('notice-modal-ok-btn')?.addEventListener('click', () => _closeNoticeModal());
@@ -5227,7 +5250,7 @@ async function _loadQuestionAvailability() {
         TAB_SUBTITLES.mocktests = hasMock ? 'Topical questions, weak-topic practice and timed mock papers' : 'Topical questions and weak-topic practice';
         if (appState.currentTab === 'mocktests' && !_tyModeFromPath()) document.getElementById('page-subtitle').textContent = TAB_SUBTITLES.mocktests;
         const note = document.getElementById('ty-available');
-        const names = (avail.topical_subjects || []).map(s => `${s.subject_name} ${s.subject_code}`);
+        const names = (avail.topical_subjects || []).map(_tySubjectName);
         if (note) { note.hidden = !names.length; note.textContent = names.length ? `Questions ready now: ${names.join(', ')}. More subjects are being added.` : ''; }
         _topicalCodes = new Set((avail.topical_subjects || []).map(s => s.subject_code));
         document.querySelectorAll('.scripted-practise-btn').forEach(b => { b.hidden = !_topicalCodes.size || !authLoad()?.token; });
@@ -5537,7 +5560,7 @@ async function loadMockBankSubjects() {
 
     const subjectSel = document.getElementById('mock-subject-select');
     subjectSel.innerHTML = subjects.map(s =>
-        `<option value="${s.subject_code}">${_esc(s.subject_name)} (${s.total_questions} question${s.total_questions === 1 ? '' : 's'})</option>`
+        `<option value="${s.subject_code}">${_esc(_tySubjectName(s))} · ${s.total_questions} question${s.total_questions === 1 ? '' : 's'}</option>`
     ).join('');
 }
 
@@ -5598,6 +5621,14 @@ const _topicalState = {
     submittedAnswers: {},   // {questionId: answerString} — only for questions actually Submitted (not peeked via View Answer); posted to /api/mocktests/submit on deck completion so topical practice feeds the strengths/weaknesses dashboard and weakness-test detection too, not just Mock Tests
 };
 
+// Practice subjects by their real name: "O Level Physics (5054)". Cambridge's AS & A Level codes start with 9 (8 for
+// AS only); the rest are O Level. So an A Level 9702 student can tell the 5054 questions aren't theirs.
+function _tySubjectName(s) {
+    const code = String(s.subject_code || '');
+    const level = code.startsWith('9') ? 'A Level' : code.startsWith('8') ? 'AS Level' : 'O Level';
+    return `${level} ${s.subject_name} (${code})`;
+}
+
 async function loadTopicalSubjects() {
     const subjects = await apiFetch('/api/mocktests/subjects');
     _topicalState.subjects = subjects || [];
@@ -5613,7 +5644,7 @@ async function loadTopicalSubjects() {
     }
     emptyState.style.display = 'none';
     sel.innerHTML = subjects.map(s =>
-        `<option value="${s.subject_code}">${_esc(s.subject_name)} (${s.total_questions} question${s.total_questions === 1 ? '' : 's'})</option>`
+        `<option value="${s.subject_code}">${_esc(_tySubjectName(s))}</option>`
     ).join('');
 
     _renderTopicalTree(subjects[0]);
@@ -5639,44 +5670,48 @@ function _renderTopicalTree(subject) {
         const chapterCount = topics.reduce((n, t) => n + t.count, 0);
         return `
         <div class="topical-tree-chapter">
-            <button class="topical-tree-chapter-header" type="button">
+            <button class="topical-tree-chapter-header" type="button" aria-expanded="false">
                 <span><strong>${_esc(chapter)}</strong><span class="topical-tree-meta">${topics.length > 1 ? `${topics.length} topics · ` : ''}${chapterCount} question${chapterCount === 1 ? '' : 's'}</span></span>
                 <i data-lucide="chevron-down"></i>
             </button>
             <div class="topical-tree-topics hidden">
                 ${topics.map(t => `
                     <div class="topical-tree-topic">
-                        <button class="topical-tree-topic-header" type="button">
+                        <button class="topical-tree-topic-header" type="button" aria-expanded="false">
                             <span>${_esc(t.topic)}</span>
                             <i data-lucide="chevron-down"></i>
                         </button>
                         <div class="topical-tree-leaves hidden">
-                            ${t.mcq_count ? `<button class="topical-tree-leaf" type="button" data-topic="${_esc(t.topic)}" data-type="MCQ">Multiple Choice Questions <span>(${t.mcq_count})</span></button>` : ''}
-                            ${t.structured_count ? `<button class="topical-tree-leaf" type="button" data-topic="${_esc(t.topic)}" data-type="Structured">Theory Questions <span>(${t.structured_count})</span></button>` : ''}
+                            ${t.mcq_count ? `<button class="topical-tree-leaf" type="button" data-topic="${_esc(t.topic)}" data-type="MCQ">Multiple choice <span>(${t.mcq_count})</span></button>` : ''}
+                            ${t.structured_count ? `<button class="topical-tree-leaf" type="button" data-topic="${_esc(t.topic)}" data-type="Structured">Written answers <span>(${t.structured_count})</span></button>` : ''}
                         </div>
                     </div>
                 `).join('')}
             </div>
         </div>`;
     }).join('');
+    // A level with a single item opens by itself, so one topic is one click from its questions, not three
+    const chapters = [...container.querySelectorAll('.topical-tree-chapter')];
+    chapters.forEach(ch => {
+        const topics = ch.querySelectorAll('.topical-tree-topic');
+        if (chapters.length === 1) _topicalExpand(ch.querySelector('.topical-tree-chapter-header'), true);
+        if (topics.length === 1) _topicalExpand(topics[0].querySelector('.topical-tree-topic-header'), true);
+    });
     lucide.createIcons();
+}
+function _topicalExpand(header, open) {
+    header.classList.toggle('expanded', open);
+    header.setAttribute('aria-expanded', String(open));
+    header.nextElementSibling.classList.toggle('hidden', !open);
 }
 
 // Event delegation — the tree is rebuilt wholesale on every subject change,
 // so listeners are bound once on the stable container rather than per-node.
 document.getElementById('topical-tree').addEventListener('click', e => {
     const chapterHeader = e.target.closest('.topical-tree-chapter-header');
-    if (chapterHeader) {
-        chapterHeader.classList.toggle('expanded');
-        chapterHeader.nextElementSibling.classList.toggle('hidden');
-        return;
-    }
+    if (chapterHeader) { _topicalExpand(chapterHeader, !chapterHeader.classList.contains('expanded')); return; }
     const topicHeader = e.target.closest('.topical-tree-topic-header');
-    if (topicHeader) {
-        topicHeader.classList.toggle('expanded');
-        topicHeader.nextElementSibling.classList.toggle('hidden');
-        return;
-    }
+    if (topicHeader) { _topicalExpand(topicHeader, !topicHeader.classList.contains('expanded')); return; }
     const leaf = e.target.closest('.topical-tree-leaf');
     if (leaf) {
         document.querySelectorAll('.topical-tree-leaf.active').forEach(el => el.classList.remove('active'));
@@ -5821,14 +5856,31 @@ function _saveTopicalProgress() {
     return _topicalState.saving;
 }
 function _finishTopicalDeck() {
+    const total = _topicalState.deck.length, answered = _topicalState.answeredCount, right = _topicalState.correctCount;
+    const atEnd = _topicalState.index >= total - 1;
     document.getElementById('topical-flashcard-content').classList.add('hidden');
     document.getElementById('topical-deck-complete').classList.remove('hidden');
-    document.getElementById('topical-deck-complete-score').textContent = _topicalState.answeredCount
-        ? `You scored ${_topicalState.correctCount}/${_topicalState.answeredCount} on the questions you answered.`
-        : 'You reviewed these questions without answering any, so nothing was saved.';
+    document.getElementById('topical-deck-complete-title').textContent = atEnd ? 'Set complete' : `You answered ${answered} of ${total}`;
+    document.getElementById('topical-deck-complete-score').textContent = answered
+        ? `${right} right out of ${answered}. ${answered === 1 ? 'Your answer is' : 'Your answers are'} saved to your results.`
+        : "You looked through these questions without answering any, so nothing was saved.";
+    // stopping early: carry on from the next question; finished: start the set again
+    document.getElementById('topical-continue-btn').hidden = atEnd;
+    document.getElementById('topical-restart-set-btn').hidden = !atEnd;
     lucide.createIcons();
-    document.getElementById('topical-restart-set-btn').focus();
+    document.getElementById(atEnd ? 'topical-restart-set-btn' : 'topical-continue-btn').focus();
 }
+document.getElementById('topical-continue-btn').addEventListener('click', () => {
+    document.getElementById('topical-deck-complete').classList.add('hidden');
+    document.getElementById('topical-flashcard-content').classList.remove('hidden');
+    // the question on screen when they stopped comes back if it wasn't answered; otherwise the next one
+    const current = _topicalState.deck[_topicalState.index];
+    const answeredCurrent = current && Object.prototype.hasOwnProperty.call(_topicalState.submittedAnswers, current.id);
+    if (answeredCurrent && _topicalState.index < _topicalState.deck.length - 1) _topicalState.index++;
+    _renderTopicalFlashcard();
+});
+document.getElementById('topical-to-weak-btn').addEventListener('click', () => _showTyourselfMode('weakness'));
+document.getElementById('topical-to-overview-btn').addEventListener('click', () => switchTab('home'));
 document.getElementById('topical-next-btn').addEventListener('click', () => {
     if (_topicalState.index < _topicalState.deck.length - 1) {
         _topicalState.index++;
@@ -5865,7 +5917,7 @@ async function loadWeaknessView() {
         document.getElementById('weakness-topics-wrap').style.display = 'none';
         return;
     }
-    sel.innerHTML = subjects.map(s => `<option value="${s.subject_code}">${_esc(s.subject_name)}</option>`).join('');
+    sel.innerHTML = subjects.map(s => `<option value="${s.subject_code}">${_esc(_tySubjectName(s))}</option>`).join('');
     _loadWeaknessTopics();
 }
 
@@ -7312,6 +7364,7 @@ function openModal(panel) {
     document.getElementById('auth-modal').style.display = 'flex';
     document.getElementById('app-container')?.setAttribute('inert', '');
     document.getElementById('chat-fab')?.setAttribute('inert', '');
+    document.querySelector('.app-copyright')?.setAttribute('inert', '');   // its link sits outside the app container
     lucide.createIcons();
     // keyboard and screen reader users start in the form, not on <body> behind it
     const firstField = document.querySelector(`#auth-panel-${panel} input:not([type="hidden"])`);
@@ -7322,6 +7375,7 @@ function closeModal() {
     document.getElementById('auth-modal').style.display = 'none';
     document.getElementById('app-container')?.removeAttribute('inert');
     document.getElementById('chat-fab')?.removeAttribute('inert');
+    document.querySelector('.app-copyright')?.removeAttribute('inert');
     if (_authPanelFromPath(window.location.pathname) && !_routingFromHistory) {
         history.replaceState(null, '', _authReturnPath || TAB_PATHS.home);
     }
@@ -7811,6 +7865,75 @@ document.getElementById('profile-address-form').addEventListener('submit', async
     setTimeout(() => { msg.style.display = 'none'; }, 3000);
 });
 
+// ---- Account: name, password and deleting the account (the Account tab of My Profile) ----
+function renderProfileAccount() {
+    const auth = authLoad();
+    document.getElementById('acct-name').value = auth?.name || '';
+    document.getElementById('acct-email').textContent = auth?.email || 'your email';
+    document.getElementById('acct-name-msg').hidden = true;
+}
+document.getElementById('acct-name-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const input = document.getElementById('acct-name'), name = input.value.replace(/\s+/g, ' ').trim();
+    if (name.length < 2) { showFieldError(input, 'Enter your name, at least 2 characters.'); return; }
+    const res = await apiFetch('/api/auth/profile', { method: 'PUT', body: JSON.stringify({ name }) });
+    if (!res) return;
+    const auth = authLoad();
+    if (auth) authSave({ ...auth, name: res.name });
+    authUpdateUI();
+    renderProfileAccount();
+    document.getElementById('acct-name-msg').hidden = false;
+});
+document.getElementById('acct-pw-send').addEventListener('click', async e => {
+    const auth = authLoad(); if (!auth?.email) return;
+    const btn = e.currentTarget; btn.disabled = true;
+    const res = await apiFetch('/api/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email: auth.email }) });
+    btn.disabled = false;
+    if (!res) return;
+    btn.textContent = 'Send another code';
+    document.getElementById('acct-pw-form').hidden = false;
+    document.getElementById('acct-pw-code').focus();
+    _announce(`Code sent to ${auth.email}.`);
+});
+document.getElementById('acct-pw-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const auth = authLoad(); if (!auth?.email) return;
+    const codeEl = document.getElementById('acct-pw-code'), pwEl = document.getElementById('acct-pw-new');
+    const code = codeEl.value.trim(), pw = pwEl.value;
+    if (!/^\d{6}$/.test(code)) { showFieldError(codeEl, 'Enter the 6-digit code from the email.'); return; }
+    const issue = _passwordPolicyIssue(pw);
+    if (issue) { showFieldError(pwEl, issue); return; }
+    const res = await apiFetch('/api/auth/reset-password', { method: 'POST', body: JSON.stringify({ email: auth.email, code, new_password: pw }) });
+    if (!res) return;
+    // the server has signed this account out everywhere, this browser included
+    authClear();
+    authUpdateUI();
+    switchTab('home');
+    showNoticeModal('Your password is changed, and you are signed out on every device. Sign in with your new password.', 'Password changed',
+        { actions: [{ label: 'Sign in', run: () => openModal('login') }] });
+});
+document.getElementById('acct-delete').addEventListener('click', async () => {
+    const pw = await _askText('Delete your account?',
+        'Everything goes now: your results, saved grades, quizzes, activity and messages. It cannot be undone. Enter your password to confirm.',
+        { label: 'Password', type: 'password', autocomplete: 'current-password', confirmLabel: 'Delete my account' });
+    if (!pw) return;
+    const auth = authLoad(); if (!auth?.token) return;
+    try {
+        const res = await fetch(`${API_BASE}/api/auth/account`, {
+            method: 'DELETE', headers: { Authorization: `Bearer ${auth.token}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password: pw }),
+        });
+        const j = await res.json().catch(() => ({}));
+        if (!res.ok) { showNoticeModal(j.detail || "Your account wasn't deleted. Try again in a minute.", "Account not deleted"); return; }
+        authClear();
+        authUpdateUI();
+        switchTab('home');
+        showNoticeModal('Your account and everything in it are deleted. You can make a new account at any time.', 'Account deleted');
+    } catch {
+        showNoticeModal("Arrow couldn't be reached, so your account wasn't deleted. Check your connection and try again.", 'Account not deleted');
+    }
+});
+
 async function renderProfileQuizzes() {
     const listEl = document.getElementById('profile-quizzes-list');
     const auth = authLoad();
@@ -7977,7 +8100,7 @@ document.querySelectorAll('.profile-tab').forEach(btn => {
         switchProfileTab(btn.dataset.panel);
         if (btn.dataset.panel === 'profile-panel-activity')   renderProfileActivity();
         else if (btn.dataset.panel === 'profile-panel-files') renderProfileFiles();
-        else if (btn.dataset.panel === 'profile-panel-address') renderProfileAddress();
+        else if (btn.dataset.panel === 'profile-panel-address') { renderProfileAddress(); renderProfileAccount(); }
         else if (btn.dataset.panel === 'profile-panel-quizzes') renderProfileQuizzes();
         else if (btn.dataset.panel === 'profile-panel-grades') renderProfileGradesOverview();
     });
@@ -8062,8 +8185,9 @@ async function loadAdminUsers() {
         } else {
             document.getElementById('admin-users-tbody').innerHTML = users.map((u, i) => {
                 const joined = u.created_at
-                    ? new Date(u.created_at).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' })
+                    ? new Date(u.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit' })
                     : '—';
+                const place = [u.city, u.country].filter(Boolean).map(_esc).join(', ') || '—';
                 const statusBadge = u.is_banned
                     ? '<span class="user-status-badge banned">Banned</span>'
                     : u.is_suspended
@@ -8073,13 +8197,12 @@ async function loadAdminUsers() {
                 const suspLabel = u.is_suspended ? 'Unsuspend' : 'Suspend';
                 const locked = u.is_admin ? 'disabled title="Admin accounts can\'t be changed from the panel"' : '';
                 return `<tr>
-                    <td title="Account ID ${u.id}">${i + 1}</td>
-                    <td>${_esc(u.name)}</td>
-                    <td>${_esc(u.email)}</td>
-                    <td>${_esc(u.country) || '—'}</td>
-                    <td>${_esc(u.city) || '—'}</td>
+                    <td title="Account ID ${u.id}">${i + 1}<span class="sr-only">, account ID ${u.id}</span></td>
+                    <td class="admin-user-name">${_esc(u.name)}</td>
+                    <td class="admin-user-email">${_esc(u.email)}</td>
+                    <td>${place}</td>
                     <td>${statusBadge}</td>
-                    <td>${joined}</td>
+                    <td class="admin-user-joined">${joined}</td>
                     <td class="admin-actions-cell">${u.is_admin && !u.is_banned && !u.is_suspended
                         ? '<span class="admin-locked-note">Admin account: change it outside the panel</span>' : `
                         <button class="admin-act-btn ${u.is_banned ? 'act-unban' : 'act-ban'}" onclick="adminToggleBan(${u.id})" ${u.is_banned ? '' : locked}>${banLabel}</button>
@@ -8470,9 +8593,8 @@ _wireMockImportCard('admin-mockbank-parse', 'mock');
 // call, for re-uploading a fresh batch without deleting rows one at a time.
 function _wireMockClearButton(btnId, kind, bankLabel) {
     document.getElementById(btnId).addEventListener('click', async () => {
-        const confirmed = confirm(
-            `Permanently delete every question in the ${bankLabel} bank?\n\nThis cannot be undone. Do this only if you're about to re-upload a fresh batch.`
-        );
+        const confirmed = await _askConfirm(`Delete every ${bankLabel} question?`,
+            `Every question in the ${bankLabel} bank will be deleted. This can't be undone, so do it only before re-uploading a fresh batch.`, 'Delete them all');
         if (!confirmed) return;
         const auth = authLoad();
         if (!auth?.token) return;
@@ -8577,7 +8699,7 @@ document.getElementById('admin-manage-topical-tree').addEventListener('click', a
     if (renameBtn) {
         const scope = renameBtn.dataset.scope;   // "chapter" | "topic"
         const oldName = scope === 'chapter' ? renameBtn.dataset.chapter : renameBtn.dataset.topic;
-        const newName = prompt(`Rename "${oldName}" to:`, oldName);
+        const newName = await _askText(`Rename this ${scope}`, `Every question filed under "${oldName}" moves to the new name.`, { label: 'New name', value: oldName, confirmLabel: 'Rename' });
         if (!newName || !newName.trim() || newName.trim() === oldName) return;
 
         const auth = authLoad();
@@ -8609,7 +8731,7 @@ document.getElementById('admin-manage-topical-tree').addEventListener('click', a
 
     const scope = btn.dataset.scope;   // "chapter" | "topic"
     const label = scope === 'chapter' ? btn.dataset.chapter : btn.dataset.topic;
-    const confirmed = confirm(`Permanently delete all topical questions in "${label}"?\n\nThis cannot be undone.`);
+    const confirmed = await _askConfirm(`Delete "${label}"?`, `Every topical question in "${label}" will be deleted. This can't be undone.`, 'Delete questions');
     if (!confirmed) return;
 
     const auth = authLoad();
@@ -8662,7 +8784,9 @@ async function adminToggleSuspend(userId) {
 }
 
 async function adminSetPassword(userId, userName) {
-    const newPw = prompt(`Set new password for ${userName}:`);
+    const newPw = await _askText(`Set a new password for ${userName}`,
+        "They'll be signed out on every device. Arrow doesn't email them, so tell them yourself.",
+        { label: 'New password', type: 'password', autocomplete: 'new-password', confirmLabel: 'Set password' });
     if (!newPw) return;
     const pwIssue = _passwordPolicyIssue(newPw);
     if (pwIssue) { showNoticeModal(pwIssue, 'Password not accepted'); return; }
@@ -8701,11 +8825,11 @@ async function loadAdminFeedback() {
         const from = m.signed_in ? `${_esc(m.name)} &lt;${_esc(m.email)}&gt;`
             : m.email ? `Signed out · ${_esc(m.email)}` : 'Signed out · no reply address';
         const reply = m.email ? `<a class="admin-act-btn act-pw" href="mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent('Your message to Arrow')}">Reply</a>` : '';
-        return `<article class="admin-fb-item${m.is_read ? '' : ' is-unread'}">
+        return `<article class="admin-fb-item${m.is_read ? '' : ' is-unread'}" data-fb-id="${m.id}">
             <div class="admin-fb-meta"><span class="admin-fb-from">${from}</span><span>${when(m.created_at)}</span>${m.page ? `<span>from ${_esc(m.page)}</span>` : ''}${m.is_read ? '' : '<span class="admin-fb-new">Unread</span>'}</div>
             <p class="admin-fb-text">${_esc(m.message)}</p>
             <div class="admin-fb-actions">
-                <button class="admin-act-btn" onclick="adminFeedbackRead(${m.id})">${m.is_read ? 'Mark unread' : 'Mark read'}</button>
+                <button class="admin-act-btn fb-read-btn" onclick="adminFeedbackRead(${m.id})">${m.is_read ? 'Mark unread' : 'Mark read'}</button>
                 ${reply}
                 <button class="admin-act-btn act-delete" onclick="adminFeedbackDelete(${m.id})">Delete</button>
             </div>
@@ -8717,16 +8841,21 @@ async function adminFeedbackRead(id) {
     try {
         const res = await fetch(`/admin/feedback/${id}`, { method: 'PATCH', headers: { Authorization: `Bearer ${auth.token}` } });
         if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || 'Request failed');
-        loadAdminFeedback();
+        await loadAdminFeedback();
+        document.querySelector(`[data-fb-id="${id}"] .fb-read-btn`)?.focus();   // stay on the same message
     } catch (err) { showNoticeModal(err.message, "That didn't work"); }
 }
 async function adminFeedbackDelete(id) {
-    if (!confirm('Delete this message? This cannot be undone.')) return;
+    const items = [...document.querySelectorAll('[data-fb-id]')], at = items.findIndex(el => el.dataset.fbId === String(id));
+    const nextId = (items[at + 1] || items[at - 1])?.dataset.fbId;
+    if (!await _askConfirm('Delete this message?', "It's removed for good.", 'Delete message')) return;
     const auth = authLoad(); if (!auth) return;
     try {
         const res = await fetch(`/admin/feedback/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${auth.token}` } });
         if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || 'Request failed');
-        loadAdminFeedback();
+        await loadAdminFeedback();
+        // the neighbouring message takes focus, or the card's heading when the list is empty
+        (document.querySelector(`[data-fb-id="${nextId}"] .fb-read-btn`) || document.querySelector('#admin-feedback-card h3'))?.focus();
     } catch (err) { showNoticeModal(err.message, "That didn't work"); }
 }
 
@@ -8757,9 +8886,8 @@ async function _renderDeletedAccounts(users, token) {
 }
 
 async function adminDeleteUser(userId, userEmail) {
-    const confirmed = confirm(
-        `Permanently delete ${userEmail}?\n\nThis cannot be undone — their account and activity history will be erased immediately. The admin log keeps only the account's number and dates.`
-    );
+    const confirmed = await _askConfirm(`Delete ${userEmail}?`,
+        "Their account, activity and messages are erased now and can't be brought back. The admin log keeps only the account's number and dates.", 'Delete account');
     if (!confirmed) return;
     const auth = authLoad();
     if (!auth) return;

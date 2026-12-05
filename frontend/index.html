@@ -35,7 +35,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7.6.0/css/flag-icons.min.css" integrity="sha384-8olrmTcwXL3OYMeB+2ok8jx9/U/FZxeLnoRWdu1Pyi+lakrkqoI7hfysfQF5Q1Xx" crossorigin="anonymous">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="/css/style.css?v=118">
+    <link rel="stylesheet" href="/css/style.css?v=119">
     <link rel="stylesheet" href="/css/feedback.css?v=1">
 </head>
 <body>
@@ -618,7 +618,7 @@
                         <i data-lucide="paperclip" style="width:13px;height:13px"></i> Uploaded files
                     </button>
                     <button class="profile-tab" role="tab" aria-selected="false" data-panel="profile-panel-address">
-                        <i data-lucide="map-pin" style="width:13px;height:13px"></i> Address
+                        <i data-lucide="user-cog" style="width:13px;height:13px"></i> Account
                     </button>
                     <button class="profile-tab" role="tab" aria-selected="false" data-panel="profile-panel-quizzes">
                         <i data-lucide="book-open-check" style="width:13px;height:13px"></i> Notes quizzes
@@ -647,9 +647,41 @@
                     </div>
                 </div>
 
-                <!-- Address panel -->
+                <!-- Account panel: name, password, address, and deleting the account -->
                 <div id="profile-panel-address" class="glass-card" style="display:none">
-                    <h3 class="profile-section-title">Address details</h3>
+                    <section class="acct-section" aria-labelledby="acct-name-h">
+                        <h3 class="profile-section-title" id="acct-name-h">Your name</h3>
+                        <form id="acct-name-form" class="acct-row" novalidate>
+                            <div class="form-group">
+                                <label for="acct-name" class="form-label">Name</label>
+                                <input class="form-input" id="acct-name" type="text" autocomplete="name" maxlength="120">
+                            </div>
+                            <button class="btn btn-primary" type="submit">Save name</button>
+                        </form>
+                        <p class="auth-success" id="acct-name-msg" role="status" hidden>Name saved.</p>
+                    </section>
+
+                    <section class="acct-section" aria-labelledby="acct-pw-h">
+                        <h3 class="profile-section-title" id="acct-pw-h">Password</h3>
+                        <p class="section-description">Arrow emails a 6-digit code to <strong id="acct-email"></strong>. Changing your password signs you out on every device.</p>
+                        <button class="btn btn-secondary" type="button" id="acct-pw-send">Email me a code</button>
+                        <form id="acct-pw-form" novalidate hidden>
+                            <div class="addr-row">
+                                <div class="form-group">
+                                    <label for="acct-pw-code" class="form-label">6-digit code</label>
+                                    <input class="form-input" id="acct-pw-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+                                </div>
+                                <div class="form-group">
+                                    <label for="acct-pw-new" class="form-label">New password</label>
+                                    <input class="form-input" id="acct-pw-new" type="password" autocomplete="new-password" maxlength="128">
+                                </div>
+                            </div>
+                            <button class="btn btn-primary" type="submit">Change password</button>
+                        </form>
+                    </section>
+
+                    <section class="acct-section" aria-labelledby="acct-addr-h">
+                    <h3 class="profile-section-title" id="acct-addr-h">Address details</h3>
                     <p class="section-description">All optional. Arrow keeps them on your account only and never shares them; no tool needs them today.</p>
                     <form id="profile-address-form" novalidate>
                         <div class="form-group">
@@ -806,6 +838,13 @@
                         </button>
                         <p class="auth-success" id="addr-saved-msg" style="display:none;margin-top:12px">Address saved.</p>
                     </form>
+                    </section>
+
+                    <section class="acct-section acct-section--delete" aria-labelledby="acct-del-h">
+                        <h3 class="profile-section-title" id="acct-del-h">Delete my account</h3>
+                        <p class="section-description">Deletes your account and everything in it: your results, saved grades, quizzes, activity and messages. It can't be undone.</p>
+                        <button class="btn btn-secondary acct-delete-btn" type="button" id="acct-delete">Delete my account</button>
+                    </section>
                 </div>
 
                 <!-- Notes Quizzes panel -->
@@ -1764,12 +1803,12 @@
             <section id="tab-past-papers" class="tab-section">
                 <div class="glass-card" style="margin-bottom:20px">
                     <h3>Find a past paper</h3>
-                    <p class="section-description">Question papers, mark schemes, examiner reports and grade thresholds for 106 O Level and AS &amp; A Level subjects, back to 2002. Papers come from PapaCambridge, a third-party archive — Arrow doesn't host them and isn't affiliated with Cambridge International.</p>
+                    <p class="section-description">Question papers, mark schemes, examiner reports and grade thresholds for 106 O Level and AS &amp; A Level subjects, back to 2002.<span class="pp-source pp-source--top"> Papers come from PapaCambridge, a third-party archive. Arrow doesn't host them and isn't affiliated with Cambridge International.</span></p>
 
                     <div class="pp-modes" role="tablist" aria-label="How to find papers">
-                        <button type="button" class="pp-mode active" data-pp-mode="code" role="tab" aria-selected="true"><i data-lucide="hash"></i>By code</button>
-                        <button type="button" class="pp-mode" data-pp-mode="browse" role="tab" aria-selected="false"><i data-lucide="list-filter"></i>Browse with filters</button>
-                        <button type="button" class="pp-mode" data-pp-mode="single" role="tab" aria-selected="false"><i data-lucide="file-search"></i>Choose one paper</button>
+                        <button type="button" class="pp-mode active" data-pp-mode="code" role="tab" aria-selected="true"><i data-lucide="hash"></i><span class="pp-mode__long">By code</span><span class="pp-mode__short">Code</span></button>
+                        <button type="button" class="pp-mode" data-pp-mode="browse" role="tab" aria-selected="false"><i data-lucide="list-filter"></i><span class="pp-mode__long">Browse with filters</span><span class="pp-mode__short">Browse</span></button>
+                        <button type="button" class="pp-mode" data-pp-mode="single" role="tab" aria-selected="false"><i data-lucide="file-search"></i><span class="pp-mode__long">Choose one paper</span><span class="pp-mode__short">One paper</span></button>
                     </div>
 
                     <!-- Mode 1: the code printed on the paper's cover -->
@@ -1780,10 +1819,11 @@
                                    placeholder="9702/22/M/J/23" aria-describedby="pp-code-help">
                             <button class="btn btn-primary" id="pp-code-btn"><i data-lucide="search"></i>&nbsp;Go</button>
                         </div>
-                        <p class="pp-help" id="pp-code-help">Type the code from the top of any Cambridge paper — <code>9702/22/M/J/23</code>, <code>4024/12/O/N/22</code>, <code>9709/12/F/M/24</code> — or a file name like <code>9702_s23_qp_22</code>. Press <kbd>/</kbd> on any page to jump here.</p>
+                        <p class="pp-help" id="pp-code-help">Type the code from the top of any Cambridge paper — <code>9702/22/M/J/23</code>, <code>4024/12/O/N/22</code>, <code>9709/12/F/M/24</code> — or a file name like <code>9702_s23_qp_22</code>.<span class="kbd-hint"> Press <kbd>/</kbd> on any page to jump here.</span></p>
                         <p class="pp-error" id="pp-code-error" role="alert"></p>
                         <p class="pp-undo" id="pp-undo" hidden></p>
                         <div class="pp-recent" id="pp-recent" hidden><span class="pp-recent__label" id="pp-recent-label">Your recent papers</span><ul class="pp-recent__chips" id="pp-recent-chips" aria-labelledby="pp-recent-label"></ul></div>
+                        <p class="pp-source pp-source--below">Papers come from PapaCambridge, a third-party archive. Arrow doesn't host them and isn't affiliated with Cambridge International.</p>
                     </div>
 
                     <!-- Mode 2: tick-box filters → every matching paper -->
@@ -2064,10 +2104,9 @@
                                 <thead>
                                     <tr>
                                         <th style="width:4%" title="Row number. Hover over a number to see that account's ID.">#</th>
-                                        <th style="width:16%">Name</th>
-                                        <th style="width:22%">Email</th>
-                                        <th style="width:10%">Country</th>
-                                        <th style="width:10%">City / District</th>
+                                        <th style="width:15%">Name</th>
+                                        <th style="width:21%">Email</th>
+                                        <th style="width:13%">Location</th>
                                         <th style="width:8%">Status</th>
                                         <th style="width:8%">Joined</th>
                                         <th>Actions</th>
@@ -2092,7 +2131,7 @@
                 <!-- Analytics Summary Card -->
                 <div class="glass-card admin-fb-card" id="admin-feedback-card" style="margin-bottom:20px">
                     <div class="admin-fb-head">
-                        <h3 class="card-title" style="margin:0">Messages</h3>
+                        <h3 class="card-title" style="margin:0" tabindex="-1">Messages</h3>
                         <span class="admin-fb-count" id="admin-feedback-count"></span>
                     </div>
                     <p class="admin-fb-note">Sent from "Send us a message" at the foot of every page. Nothing is emailed; they wait here.</p>
@@ -2861,11 +2900,14 @@
                             <div class="hidden" id="topical-deck-complete">
                                 <div style="text-align:center;padding:30px 0">
                                     <i data-lucide="circle-check" style="width:32px;height:32px;color:var(--accent-primary)"></i>
-                                    <h4 style="margin:12px 0 6px">Set complete</h4>
+                                    <h4 style="margin:12px 0 6px" id="topical-deck-complete-title">Set complete</h4>
                                     <p id="topical-deck-complete-score" style="color:var(--text-secondary)"></p>
-                                    <button class="btn btn-secondary" id="topical-restart-set-btn" style="margin-top:14px">
-                                        <i data-lucide="rotate-ccw"></i><span>Practise this set again</span>
-                                    </button>
+                                    <div class="topical-deck-next">
+                                        <button class="btn btn-primary" id="topical-continue-btn"><span>Keep going</span><i data-lucide="arrow-right"></i></button>
+                                        <button class="btn btn-primary" id="topical-restart-set-btn" hidden><i data-lucide="rotate-ccw"></i><span>Practise this set again</span></button>
+                                        <button class="btn btn-secondary" id="topical-to-weak-btn">Weak-topic test</button>
+                                        <button class="btn btn-secondary" id="topical-to-overview-btn">Overview</button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -3108,7 +3150,7 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=151"></script>
+    <script src="/js/app.js?v=152"></script>
     <script src="/js/feedback.js?v=1" defer></script>
 </body>
 </html>

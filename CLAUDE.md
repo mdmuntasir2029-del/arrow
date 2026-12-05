@@ -73,7 +73,9 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
   - **Homepage:** `frontend/landing.html`, served at `/` by `read_root`. Only about what Arrow is: the "Success is
     this way" hero (an SVG path scene, drawn and paused by its own script; class `is-way-paused`, because the kit's
     `.is-still` is added after every hero entrance), a statement, three jobs with small live demos, the facts and a
-    close. No section nav, no close-word, no loading screen (the loader below is the app's).
+    close. No section nav, no close-word, no loading screen (the loader below is the app's). The statement, facts
+    and close size to their content, not the kit's one screen (owner, Dec 2026, in the page's own `<style>`); so
+    does the features page's hero. The hero and the tool demos keep a full screen.
   - **Features page:** `frontend/features.html` at `/features` (`read_features`). One section per tool, each beside a
     live demo. Owner rule: **no static images or screenshots** of the tools; every picture is a demo.
   - **Demos:** `js/demos.js` + `css/demos.css` (`?v=N`, bump on change). A `.dm[data-loop]` is a small HTML copy of a
@@ -92,6 +94,10 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
   homepage and the features page; `?v=N`, bump on change). Any `[data-feedback-open]` button opens it. It posts to
   `/api/feedback` (5 an hour per IP, hidden `website` field for bots) into `feedback_messages`, read in the admin panel's
   Messages card. Never emailed (see Email below).
+- **Deleting an account:** the admin panel's Delete and a student's own **Delete my account** (Profile → Account,
+  `DELETE /api/auth/account`, password required, not for admin addresses) both go through `_erase_user` in `main.py`,
+  which clears every table that points at the user explicitly (SQLite ignores cascades; weak-topic questions have
+  none) and logs the deletion in `deleted_accounts`. A new table with a `user_id` goes in that list.
 - **Help page:** `/help` (tab `help`, opened from the Help button beside Dark mode). It lists every tool, what it
   needs and whether it needs an account, plus the keyboard shortcuts. Update it when a tool is added or renamed.
 - **Step-by-step tools:** the HSC Advisor, SSC Advisor and University Checker are wizards like the O Level Advisor:

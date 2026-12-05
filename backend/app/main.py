@@ -23,8 +23,8 @@ from typing import Dict, List, Optional
 logger = logging.getLogger(__name__)
 
 from app.core.database import get_db, Base, engine, DATABASE_URL, SessionLocal
-from app.models import Subject, SubjectStats, UniversityEntry, User, ActivityLog, QsUniversity, Scholarship, MockQuestion, AcademicRecord, SavedResult, ScholarshipReminder, MigrationFlag, DeletedAccount, FeedbackMessage
-from app.schemas import FeedbackRequest
+from app.models import Subject, SubjectStats, UniversityEntry, User, ActivityLog, QsUniversity, Scholarship, MockQuestion, AcademicRecord, SavedResult, ScholarshipReminder, MigrationFlag, DeletedAccount, FeedbackMessage, GradesCommentaryCache
+from app.schemas import FeedbackRequest, DeleteAccountRequest
 from app.schemas import (
     SubjectSchema, SubjectStatsSchema, RecommendationRequest,
     RecommendationResponse, DiagnosticResult,
@@ -1221,11 +1221,29 @@ def logout(token: str = Depends(get_current_token), _: User = Depends(get_curren
 
 @app.put("/api/auth/profile")
 def update_profile(body: UpdateProfileRequest, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    """Updates the current user's own country/city on their real account (shown in the Admin Panel)."""
-    current_user.country = body.country.strip() or None
-    current_user.city = body.city.strip() or None
+    """Updates the current user's own name and country/city. A field left out is left as it is."""
+    if body.name is not None:
+        current_user.name = body.name
+    if body.country is not None:
+        current_user.country = body.country.strip() or None
+    if body.city is not None:
+        current_user.city = body.city.strip() or None
     db.commit()
-    return {"message": "Profile updated.", "country": current_user.country or "", "city": current_user.city or ""}
+    return {"message": "Profile updated.", "name": current_user.name, "country": current_user.country or "", "city": current_user.city or ""}
+
+
+@app.delete("/api/auth/account")
+@limiter.limit("10/hour")
+def delete_own_account(request: Request, body: DeleteAccountRequest, token: str = Depends(get_current_token),
+                       db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """A student deletes their own account and everything tied to it, after giving their password again."""
+    if not verify_password(body.password, current_user.password_hash):
+        raise HTTPException(status_code=403, detail="That password isn't right.")
+    if (current_user.email or "").lower() in ADMIN_EMAILS:
+        raise HTTPException(status_code=400, detail="Admin accounts can't be deleted here.")
+    revoke_token(token, db)
+    _erase_user(db, current_user, deleted_by="the account holder")
+    return {"message": "Your account has been deleted."}
 
 
 # ── Persistent academic profile ─────────────────────────────────────────────────
@@ -1485,20 +1503,28 @@ def admin_set_password(user_id: int, body: AdminSetPasswordRequest, db: Session 
 
 @app.delete("/admin/users/{user_id}")
 def delete_user(user_id: int, db: Session = Depends(get_db), admin: User = Depends(verify_admin_user)):
-    """Permanently deletes a user and their activity log. Irreversible; the deletion itself is logged."""
+    """Permanently deletes a user and everything tied to them. Irreversible; the deletion itself is logged."""
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     _refuse_for_admin_account(user, "deleted")
-    # Delete dependent rows explicitly rather than relying on the DB having
-    # the ON DELETE CASCADE constraint actually applied.
-    db.query(ActivityLog).filter(ActivityLog.user_id == user_id).delete(synchronize_session=False)
-    db.query(FeedbackMessage).filter(FeedbackMessage.user_id == user_id).delete(synchronize_session=False)
-    # In the same transaction, so a deletion is never left unrecorded.
-    db.add(DeletedAccount(former_user_id=user.id, joined_at=user.created_at, deleted_by=(admin.email or "").lower()))
+    _erase_user(db, user, deleted_by=(admin.email or "").lower())
+    return {"message": "User permanently deleted."}
+
+
+def _erase_user(db: Session, user: User, deleted_by: str):
+    """Deletes a user and every row that points at them, then logs the deletion, in one transaction.
+    Each table is cleared explicitly: SQLite doesn't enforce ON DELETE CASCADE, and a student's weak-topic questions
+    point at them with no cascade at all, which would make the delete fail on Postgres."""
+    uid = user.id
+    for model, column in ((ActivityLog, ActivityLog.user_id), (FeedbackMessage, FeedbackMessage.user_id),
+                          (AcademicRecord, AcademicRecord.user_id), (SavedResult, SavedResult.user_id),
+                          (ScholarshipReminder, ScholarshipReminder.user_id), (GradesCommentaryCache, GradesCommentaryCache.user_id),
+                          (MockQuestion, MockQuestion.owner_user_id)):
+        db.query(model).filter(column == uid).delete(synchronize_session=False)
+    db.add(DeletedAccount(former_user_id=uid, joined_at=user.created_at, deleted_by=deleted_by))
     db.delete(user)
     db.commit()
-    return {"message": "User permanently deleted."}
 
 
 # ── Feedback: "Send us a message" in every footer ─────────────────────────────

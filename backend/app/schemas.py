@@ -481,8 +481,22 @@ class AdminSetPasswordRequest(BaseModel):
     _check_password = field_validator("new_password")(_validate_password_strength)
 
 class UpdateProfileRequest(BaseModel):
-    country: str = Field("", max_length=80)
-    city: str = Field("", max_length=80)
+    name: Optional[str] = Field(None, max_length=120)      # left out: unchanged
+    country: Optional[str] = Field(None, max_length=80)
+    city: Optional[str] = Field(None, max_length=80)
+
+    @field_validator("name")
+    @classmethod
+    def _real_name(cls, v):
+        if v is None:
+            return v
+        v = " ".join(v.split())
+        if len(v) < 2:
+            raise ValueError("Enter your name, at least 2 characters.")
+        return v
+
+class DeleteAccountRequest(BaseModel):
+    password: str = Field(..., min_length=1, max_length=128)
 
 class LoginRequest(BaseModel):
     email: EmailStr

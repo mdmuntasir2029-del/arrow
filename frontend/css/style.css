@@ -4774,6 +4774,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-primary
 .app-copyright {
     position: static; margin-left: var(--sidebar-width); text-align: left; padding: 0 48px 24px; background: transparent;
     backdrop-filter: none; -webkit-backdrop-filter: none; border-top: 0; color: var(--text-muted); font-size: 0.8125rem;
+    pointer-events: auto; /* the old fixed strip above ignored clicks; its "Send us a message" link must take them */
 }
 .main-content { padding-bottom: 32px; }
 
@@ -6021,3 +6022,48 @@ html:not(.has-mock) [data-needs-mock] { display: none !important; }
 .admin-fb-text { margin: 8px 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-primary); font-size: .92rem; line-height: 1.55; }
 .admin-fb-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .admin-fb-actions a.admin-act-btn { text-decoration: none; display: inline-flex; align-items: center; }
+
+/* Topical practice: the finish screen's way on, and the tree at phone width */
+.topical-deck-next { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px; }
+.topical-deck-next [hidden] { display: none !important; }
+@media (max-width: 768px) {
+    .topical-tree-panel { flex: 1 1 100%; max-height: none; }
+    .topical-flashcard-panel { min-width: 0; flex: 1 1 100%; }
+}
+
+/* Questions asked in the notice dialog (_askText): one labelled field */
+.notice-field { display: grid; gap: 6px; margin-top: 12px; text-align: left; font-size: .9rem; font-weight: 500; color: var(--text-primary); }
+.notice-field input { width: 100%; min-height: 42px; padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-primary); color: var(--text-primary); font: inherit; font-weight: 400; }
+.notice-field input:focus { outline: 2px solid var(--accent-primary); outline-offset: 1px; }
+
+/* Admin users table: dates on one line, long names and emails wrap without pushing the actions off */
+.admin-user-joined { white-space: nowrap; }
+.admin-user-name { min-width: 7em; }
+.admin-user-email { overflow-wrap: anywhere; }
+#admin-users-table .admin-actions-cell { white-space: normal; line-height: 2.2; }   /* a table cell, so buttons wrap as text does */
+#admin-users-table .admin-actions-cell .admin-act-btn { white-space: nowrap; margin: 0 4px 4px 0; }
+
+/* Phones: the main task first. Past Papers' code box comes before the archive note, its modes fit one row, and the
+   keyboard hint goes; Scripted shows one empty page tile at a time; the chat button no longer covers the last lines. */
+.pp-mode__short, .pp-source--below { display: none; }
+@media (max-width: 768px) {
+    .pp-source--top { display: none; }
+    .pp-source--below { display: block; margin: 14px 0 0; font-size: .8125rem; color: var(--text-muted); }
+    .pp-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+    .pp-modes .pp-mode { justify-content: center; min-height: 44px; padding: 6px 4px; font-size: .8125rem; gap: 5px; white-space: nowrap; }
+    .pp-modes .pp-mode svg { width: 15px; height: 15px; flex: none; }
+    .pp-mode__long { display: none; }
+    .pp-mode__short { display: inline; }
+    .kbd-hint { display: none; }
+    .diag-slots .diag-slot:not(.diag-slot-filled):not(.is-filled) ~ .diag-slot:not(.diag-slot-filled):not(.is-filled) { display: none; }
+    .main-content { padding-bottom: 96px; }
+}
+@media (hover: none) { .kbd-hint { display: none; } }
+
+/* My Profile, Account tab: name, password, address and deleting the account */
+.acct-section + .acct-section { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--border-color); }
+.acct-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.acct-row .form-group { flex: 1 1 260px; margin-bottom: 0; }
+#acct-pw-form { margin-top: 14px; }
+.acct-section--delete .section-description { max-width: 60ch; }
+.acct-delete-btn { color: var(--text-primary); }

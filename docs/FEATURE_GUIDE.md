@@ -282,11 +282,13 @@ and the **Back** button at the top of the page (or the browser's) returns to the
 
 **Topical questions.** Practice questions in the Cambridge style, one at a time. They are written for practice,
 not taken from past papers; the subjects with questions are listed on the page (O Level Physics 5054 so far).
-1. Choose a subject, a topic and a question type (multiple choice or structured).
+1. Choose a subject (shown with its level and code, such as O Level Physics (5054)), a topic and a question type
+   (multiple choice or written answers). A chapter or topic with only one item opens by itself.
 2. Work through the questions one by one with **Next Question**. Each answer is revealed with its explanation.
 3. Every marked answer is saved as you go (the line under the question says how many), so you can stop at any
-   question: **Finish here** shows your score, and the weak-topic test and Overview already count what you answered.
-   Multiple-choice practice never uses the daily AI allowance.
+   question: **Finish here** says how many you answered and got right, and offers **Keep going** (back to where you
+   stopped), the **Weak-topic test** and **Overview**, which already count what you answered. Multiple-choice
+   practice never uses the daily AI allowance.
 
 **Weak-topic test.** Practice aimed at your real gaps.
 1. Choose a subject. Arrow lists **your weakest topics right now**, which are topics you've answered wrong at least twice in mock tests.
@@ -438,7 +440,13 @@ Messages go to the Arrow team in the admin panel. You can send up to 5 an hour.
 Opened from **My Profile** in the sidebar. It opens on your uploaded files and has five tabs:
 
 - **Uploaded Files:** the transcripts, scripts and notes you've uploaded.
-- **Address:** your postal address and country, all optional; no tool needs them today.
+- **Account:** your account itself.
+  - **Your name:** change the name Arrow shows.
+  - **Password:** Arrow emails a 6-digit code to your address; enter it with your new password. Changing it signs
+    you out on every device.
+  - **Address details:** your postal address and country, all optional; no tool needs them today.
+  - **Delete my account:** deletes your account and everything in it (results, saved grades, quizzes, activity and
+    messages) once you enter your password. It can't be undone.
 - **Notes Quizzes:** quizzes generated with Notes → Questions.
 - **Grades Overview:** every grade you've entered across Arrow in one place, with a short AI-written summary of
   your academic profile. Only a new commentary (after your grades change) uses one of the day's Grades Overview

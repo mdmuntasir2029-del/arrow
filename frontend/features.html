@@ -81,6 +81,10 @@ html:not([data-verdict="off"]) [data-verdict-live] { display: none !important; }
 html:not(.has-mock) [data-needs-mock] { display: none !important; }
 /* Phones: jump links are 44px tall to tap */
 @media (max-width: 639px) { .toolbar a { height: 44px; } }
+  /* The hero sizes to its content (owner, Dec 2026): its words and the tool links, then the first demo, with no
+     empty half-screen between. Every demo section keeps the kit's one-screen height. */
+  main > section.hero { height: auto; min-height: 0; padding-bottom: clamp(64px, 9vh, 112px); }
+  main > section.hero > .wrap { height: auto; }
 </style>
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>

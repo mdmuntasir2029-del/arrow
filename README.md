@@ -86,7 +86,8 @@ A step-by-step guide to every page is in **[`docs/FEATURE_GUIDE.md`](docs/FEATUR
 
 - **Overview dashboard:** the latest compatibility score, the most recent mock result and the top scholarship match, with every tool one click away.
 - **Arrow AI chat:** an assistant available on every page for signed-in students.
-- **My Profile:** an activity log, personal and address details, and an AI-written overview of the student's grades.
+- **My Profile:** an activity log, an Account tab (change name or password, address details, delete the account),
+  and an AI-written overview of the student's grades.
 - **Download as image:** advisor results, mock-test results and the grades overview can be saved as a clean report card (PNG).
 - **Help page and quick tour:** `/help` explains every tool and what it needs, lists the keyboard shortcuts, and starts
   a quick tour of every tool (the features page's "Sign in to go on a quick tour" does the same after sign-in).
@@ -273,6 +274,7 @@ The loading-screen font (DM Serif Display Italic) is self-hosted in `frontend/fo
 | Reset password | 10 an hour | IP address | `main.py` |
 | Past papers: check files / browse | 30 a minute / 20 a minute | IP address | `main.py` |
 | Send us a message | 5 an hour, up to 2,000 characters each | IP address | `main.py` |
+| Delete my account | 10 tries an hour, needs the password | IP address | `main.py` |
 | 2FA sign-in code | valid 10 minutes, 5 attempts | — | `main.py` |
 | Password-reset code | valid 15 minutes | — | `main.py` |
 | Upload size | 10 MB per file | — | `MAX_UPLOAD_BYTES` |
