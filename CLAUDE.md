@@ -150,6 +150,13 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
   trailing-slash form). Add a new page to both. Test Yourself's three modes have paths too (`TY_MODE_PATHS` in
   `app.js`, also listed in `APP_PAGE_PATHS`), and so does Profile's Account tab (`/profile/account`,
   `PROFILE_ACCOUNT_PATH`).
+- **Search and link previews (Dec 2026):** every app page is the same `index.html`, so `_serve_page` in `main.py`
+  writes each path's title, description and heading from `_APP_PAGE_HEAD` (titles match `TAB_NAMES`), plus a
+  canonical link and share tags with full addresses. A new page needs an entry there, and a public one goes in
+  `_SITEMAP_PATHS`. `/robots.txt` and `/sitemap.xml` are routes in `main.py`. Only the live site is indexable:
+  staging and local runs answer with `noindex` and a robots.txt that shuts everything (`_search_indexable`;
+  `SEARCH_INDEX=on/off` overrides). Profile and the admin panel are `noindex` everywhere. The homepage carries
+  JSON-LD (WebSite, Organization, WebApplication), built after the live wording swap.
 - **Signing in or out without a reload:** `authUpdateUI()` refreshes every lock screen (`PROTECTED_TABS`) and reruns
   the open page's setup, because a locked page skips its account-only setup when it opens. A new account-only page
   goes in `PROTECTED_TABS`.

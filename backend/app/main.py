@@ -9,7 +9,8 @@ import time
 from datetime import datetime, timedelta, timezone
 import httpx
 from fastapi import Response as FastAPIResponse
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse
+from html import escape as html_escape, unescape as html_unescape
 from fastapi import FastAPI, Depends, File, Form, Request, UploadFile, HTTPException, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -2246,6 +2247,7 @@ def _verdict_tools_on(request: Request) -> bool:
 # live site is sent this wording instead. Visible copy uses data-verdict-tool / data-verdict-live pairs.
 _LIVE_HEAD_TEXT = (
     ("Study tools for O Level, A Level, SSC and HSC", "Study tools for Cambridge O Level and A Level"),
+    ("study tools for O Level, A Level, SSC and HSC", "study tools for Cambridge O Level and A Level"),
     ("practice on your weak topics, and advice on subjects, universities and scholarships.",
      "practice on your weak topics, and the results statistics for each subject."),
     ("Scripted, Past Papers, Notes to Questions, Test Yourself, Subject Analytics, the O Level, A Level, SSC and HSC Advisors, "
@@ -2254,16 +2256,148 @@ _LIVE_HEAD_TEXT = (
 )
 
 
+def _site_origin(request: Request) -> str:
+    """https://<this site's address>, for canonical links, share pictures and the sitemap (Railway's proxy
+    sends the outside address in X-Forwarded-Host / -Proto)."""
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host") or "localhost"
+    proto = request.headers.get("x-forwarded-proto") or request.url.scheme or "https"
+    return f"{proto.split(',')[0].strip()}://{host.split(',')[0].strip()}"
+
+
+def _search_indexable(request: Request) -> bool:
+    """Only the live site goes in search results: staging and local runs are copies of it, so they answer
+    with noindex and a robots.txt that shuts everything (SEARCH_INDEX=on/off overrides)."""
+    setting = (os.getenv("SEARCH_INDEX") or "").strip().lower()
+    if setting in ("on", "off"):
+        return setting == "on"
+    host = (request.headers.get("x-forwarded-host") or request.headers.get("host") or "").lower()
+    return not ("staging" in host or host.startswith(("localhost", "127.0.0.1", "testserver")))
+
+
+# Every app page is the same file (index.html), so a crawler or a link preview that doesn't run app.js would see
+# "Arrow" and an empty heading on all of them. Each path gets its own title (as app.js sets it), description
+# and heading as it's served. Titles follow TAB_NAMES / TY_MODE_NAMES in app.js; keep them in step.
+_APP_PAGE_HEAD = {
+    "/overview": ("Overview", "Your latest results and every Arrow tool in one place: Cambridge past papers with mark schemes, answers marked against the mark scheme, practice on weak topics and subject statistics."),
+    "/past-papers": ("Past Papers", "Any Cambridge O Level or A Level past paper, found by its code or subject and opened beside its mark scheme. Free, no account needed."),
+    "/subject-analytics": ("Subject Analytics", "Grade distributions and pass rates for Cambridge O Level and A Level subjects. Free, no account needed."),
+    "/scripted": ("Scripted", "Photograph your answer to an exam question and see which marking points it earned and which it missed, checked against the mark scheme."),
+    "/notes-to-questions": ("Notes → Questions", "Turn photos of your notes into a quiz, then answer it and get your short answers marked."),
+    "/test-yourself": ("Test Yourself", "Topical questions and weak-topic practice for Cambridge O Level, written in the Cambridge style and marked as you answer."),
+    "/test-yourself/topical": ("Topical questions", "Practise Cambridge O Level questions one topic at a time, written in the Cambridge style and marked as you answer."),
+    "/test-yourself/weak-topics": ("Weak-topic test", "A practice test built from the topics you've been getting wrong, so your revision goes where it's needed."),
+    "/test-yourself/mock-papers": ("Mock papers", "Mock papers in the Cambridge style, to sit as practice."),
+    "/help": ("Help and shortcuts", "What each Arrow tool does, what it needs, which tools need an account, and the keyboard shortcuts."),
+    "/sign-in": ("Sign in", "Sign in to Arrow to keep your results, files and practice in one place."),
+    "/create-account": ("Create an account", "Create a free Arrow account to mark your answers, turn notes into questions and practise your weak topics."),
+    "/o-level-advisor": ("O Level Advisor", "Check your O Level subject choice against the degree you want."),
+    "/a-level-advisor": ("A Level Advisor", "From your O Level results to the A Levels that suit you."),
+    "/ssc-advisor": ("SSC Advisor", "Your 8th grade results and the SSC stream that fits them."),
+    "/hsc-advisor": ("HSC Advisor", "Your SSC GPA and the HSC streams and colleges it opens."),
+    "/university-checker": ("University Checker", "Your grades against real university entry requirements."),
+    "/scholarship-finder": ("Scholarship Finder", "Real international undergraduate scholarships, ranked by how well you fit."),
+    "/profile": ("My profile", "Your activity, files and details on Arrow."),
+    "/profile/account": ("My profile", "Your Arrow account settings."),
+    "/admin-panel": ("Admin Panel", "Arrow's admin panel."),
+}
+AUTH_PAGE_PATHS = {"/sign-in", "/create-account"}
+# Personal or staff pages: reachable, but never a search result (noindex; robots.txt leaves them open so
+# search engines can read that).
+_NOINDEX_PATHS = {"/profile", "/profile/account", "/admin-panel"}
+# The public pages listed in sitemap.xml (the hidden advice tools are added where they're on).
+_SITEMAP_PATHS = ("/", "/features", "/overview", "/past-papers", "/subject-analytics", "/scripted",
+                  "/notes-to-questions", "/test-yourself", "/help", "/create-account")
+
+
+def _attr(text: str) -> str:
+    return html_escape(text, quote=True)
+
+
 def _serve_page(path, request: Request):
-    """Sends an HTML page with <html data-verdict="off"> when the advice tools are hidden here."""
+    """Sends an HTML page with <html data-verdict="off"> when the advice tools are hidden here, and with the
+    head a search engine or link preview needs for its address (title, description, canonical, share tags)."""
     html = path.read_text(encoding="utf-8")
+    head, sep, body = html.partition("</head>")
+    page_path = request.url.path.rstrip("/") or "/"
+    origin = _site_origin(request)
+
+    page = _APP_PAGE_HEAD.get(page_path) if path.name == "index.html" else None
+    if page:
+        name, description = page
+        head = re.sub(r"<title>[^<]*</title>", f"<title>{_attr(name)} — Arrow</title>", head, count=1)
+        head = re.sub(r'(<meta name="description" content=")[^"]*(")', lambda m: m.group(1) + _attr(description) + m.group(2), head, count=1)
+        if page_path not in AUTH_PAGE_PATHS:  # the sign-in pages have their own heading
+            body = body.replace('<h1 id="page-title"></h1>', f'<h1 id="page-title">{_attr(name)}</h1>', 1)
+
+    # Share tags: index.html has none of its own; every page's picture needs a full address.
+    title = re.search(r"<title>([^<]*)</title>", head)
+    description = re.search(r'<meta name="description" content="([^"]*)"', head)
+    address = origin + ("/" if page_path == "/" else page_path)
+    extra = [f'<link rel="canonical" href="{address}">', f'<meta property="og:url" content="{address}">']
+    if 'property="og:title"' not in head:
+        extra += ['<meta property="og:type" content="website">',
+                  f'<meta property="og:title" content="{title.group(1) if title else "Arrow"}">',
+                  f'<meta property="og:description" content="{description.group(1) if description else ""}">',
+                  '<meta property="og:image" content="share.jpg">',
+                  '<meta name="twitter:card" content="summary_large_image">']
+    extra.append('<meta property="og:site_name" content="Arrow">')
+    if not _search_indexable(request) or page_path in _NOINDEX_PATHS:
+        extra.append('<meta name="robots" content="noindex">')
+    head = head.rstrip() + "\n" + "\n".join(extra) + "\n"
+    head = head.replace('content="share.jpg"', f'content="{origin}/share.jpg"')
+
     if not _verdict_tools_on(request):
-        html = html.replace("<html", '<html data-verdict="off"', 1)
-        head, sep, body = html.partition("</head>")
+        head = head.replace("<html", '<html data-verdict="off"', 1)
         for old, new in _LIVE_HEAD_TEXT:
             head = head.replace(old, new)
-        html = head + sep + body
-    return HTMLResponse(html, headers=_NO_CACHE)
+
+    if page_path == "/" and path.name == "landing.html":
+        # Who Arrow is, for search engines and AI answers. Built after the live wording swap, so it names only
+        # the tools this site shows.
+        description = re.search(r'<meta name="description" content="([^"]*)"', head)
+        data = {
+            "@context": "https://schema.org",
+            "@graph": [
+                {"@type": "WebSite", "@id": f"{origin}/#website", "name": "Arrow", "url": f"{origin}/",
+                 "inLanguage": "en", "publisher": {"@id": f"{origin}/#organization"}},
+                {"@type": "Organization", "@id": f"{origin}/#organization", "name": "Arrow", "url": f"{origin}/",
+                 "logo": f"{origin}/img/apple-touch-icon.png"},
+                {"@type": "WebApplication", "name": "Arrow", "url": f"{origin}/overview",
+                 "applicationCategory": "EducationalApplication", "operatingSystem": "Any web browser",
+                 "description": html_unescape(description.group(1)) if description else "",
+                 "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+                 "publisher": {"@id": f"{origin}/#organization"}},
+            ],
+        }
+        head += '<script type="application/ld+json">' + json.dumps(data, ensure_ascii=False).replace("</", "<\\/") + "</script>\n"
+
+    headers = dict(_NO_CACHE)
+    if not _search_indexable(request):
+        headers["X-Robots-Tag"] = "noindex"
+    return HTMLResponse(head + sep + body, headers=headers)
+
+
+@app.get("/robots.txt", include_in_schema=False)
+def robots_txt(request: Request):
+    if not _search_indexable(request):
+        return PlainTextResponse("User-agent: *\nDisallow: /\n", headers={"X-Robots-Tag": "noindex"})
+    origin = _site_origin(request)
+    return PlainTextResponse(
+        "User-agent: *\nAllow: /\nDisallow: /api/\n\n"
+        f"Sitemap: {origin}/sitemap.xml\n")
+
+
+@app.get("/sitemap.xml", include_in_schema=False)
+def sitemap_xml(request: Request):
+    origin = _site_origin(request)
+    paths = list(_SITEMAP_PATHS)
+    if _verdict_tools_on(request):
+        paths += sorted(_VERDICT_PAGE_PATHS)
+    urls = "".join(f"  <url><loc>{origin}{'' if p == '/' else p}{'/' if p == '/' else ''}</loc></url>\n" for p in paths)
+    xml = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+           f"{urls}</urlset>\n")
+    headers = {} if _search_indexable(request) else {"X-Robots-Tag": "noindex"}
+    return FastAPIResponse(xml, media_type="application/xml", headers=headers)
 
 
 def _not_found_page():
