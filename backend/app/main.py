@@ -482,6 +482,7 @@ async def upload_diagnostics(
     board_system: str = Form("cambridge_ol"),
     subject_hint: str = Form(""),
     mark_scheme: Optional[UploadFile] = File(None),
+    mark_scheme_file: str = Form(""),
     db: Session = Depends(get_db),
     current_user: User = Depends(ai_quota("scripted")),
 ):
@@ -493,6 +494,8 @@ async def upload_diagnostics(
     mark_scheme: optional photo/scan/PDF of the official mark scheme for this
     question/paper — when present, the model grades against it directly instead
     of relying only on its own general subject knowledge.
+    mark_scheme_file: or a PapaCambridge mark scheme's file name (9702_s23_ms_22.pdf), sent by Past Papers'
+    "Mark my answer to this paper". The AI service fetches it from PapaCambridge; Arrow never downloads it.
     """
     is_pdf = file.content_type == "application/pdf"
     if not (is_pdf or file.content_type.startswith("image/")):
@@ -505,6 +508,12 @@ async def upload_diagnostics(
         mark_scheme_bytes = await mark_scheme.read()
         if len(mark_scheme_bytes) > MAX_UPLOAD_BYTES:
             raise HTTPException(status_code=413, detail=UPLOAD_TOO_LARGE_DETAIL)
+
+    mark_scheme_url = None
+    if mark_scheme_bytes is None and mark_scheme_file:
+        if not _MARK_SCHEME_FILE_RE.fullmatch(mark_scheme_file):
+            raise HTTPException(status_code=400, detail="That mark scheme can't be used. Add it as a file instead.")
+        mark_scheme_url = f"{PAST_PAPER_BASE_URL}/{mark_scheme_file}"
 
     contents = await file.read()
     if not contents:
@@ -519,6 +528,7 @@ async def upload_diagnostics(
             mark_scheme_bytes=mark_scheme_bytes,
             mark_scheme_filename=mark_scheme.filename if mark_scheme else None,
             mark_scheme_content_type=mark_scheme.content_type if mark_scheme else None,
+            mark_scheme_url=mark_scheme_url,
         )
         return analysis
     except NoHandwritingDetectedError as e:
@@ -871,6 +881,8 @@ def list_qs_universities(
 PAST_PAPER_BASE_URL = "https://pastpapers.papacambridge.com/directories/CAIE/CAIE-pastpapers/upload"
 # qp/ms/in/ci are per paper ("_22" = paper 2 variant 2, or "_2" for papers with no variants);
 # er (examiner report) and gt (grade thresholds) cover the whole session.
+# A mark scheme only: the one kind of past-paper file Scripted may be pointed at by name.
+_MARK_SCHEME_FILE_RE = re.compile(r"\d{4}_[smw]\d{2}_ms_\d{1,2}\.pdf")
 _PAST_PAPER_FILE_RE = re.compile(r"^\d{4}_[smw]\d{2}_(?:(?:qp|ms|in|ci)_\d{1,2}|gt|er)\.pdf$")
 _past_paper_cache: Dict[str, tuple] = {}  # filename → (available, checked_at_unix)
 PAST_PAPER_CACHE_TTL_FOUND = 7 * 24 * 3600

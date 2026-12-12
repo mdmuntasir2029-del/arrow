@@ -340,7 +340,9 @@ Feedback on a handwritten exam answer, the way an examiner would read it.
 
 1. Choose the subject.
 2. Upload a photo or PDF of the **graded exam script**, or paste an image straight in with Ctrl+V.
-3. Optionally add the **mark scheme**, so your answers are checked against the actual marking criteria.
+3. Optionally add the **mark scheme**, so your answers are checked against the actual marking criteria. Coming from
+   a paper in Past Papers (**Mark my answer to this paper**), its mark scheme is already added, with the subject
+   chosen; **View** opens it and **Remove** takes it off. A file you add replaces it.
 4. Submit.
 
 While it marks, the results panel says which page it's on (usually 20 to 60 seconds a page).

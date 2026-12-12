@@ -272,6 +272,9 @@ class DiagnosticResult(BaseModel):
     # True when the student also uploaded an official mark scheme and it was
     # actually used to grade this page (vs. the model's general subject knowledge).
     mark_scheme_used: bool = False
+    # Set when a mark scheme was asked for by its PapaCambridge address but couldn't be opened, so the page was
+    # marked without it: says so in words the student can act on.
+    mark_scheme_note: Optional[str] = None
 
 # ── Notes → practice questions ─────────────────────────────────────────────────
 class NotesQuestionsResult(BaseModel):

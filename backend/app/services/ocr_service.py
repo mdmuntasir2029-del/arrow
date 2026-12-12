@@ -861,6 +861,7 @@ def diagnose_handwritten_script_with_llm(
     mark_scheme_bytes: bytes = None,
     mark_scheme_filename: str = None,
     mark_scheme_content_type: str = None,
+    mark_scheme_url: str = None,
 ) -> Dict[str, Any]:
     """
     Analyzes a photographed (or scanned/PDF) handwritten exam page.
@@ -875,6 +876,10 @@ def diagnose_handwritten_script_with_llm(
     official mark scheme for this specific question/paper), it's attached as a
     second document and the model is told to grade against it directly rather
     than relying only on its own general Cambridge mark-scheme knowledge.
+
+    mark_scheme_url (a PapaCambridge mark scheme, from Past Papers' "Mark my answer to this paper") is sent as a
+    URL document: Claude's API fetches the PDF itself, so Arrow never downloads or relays it. If it can't be
+    opened, the page is marked without it and mark_scheme_note says so.
     """
     client = _get_client()
     board = board_system if board_system in _BOARD_SYSTEM_PROMPTS else "cambridge_ol"
@@ -901,23 +906,39 @@ def diagnose_handwritten_script_with_llm(
             if ctx:
                 system_prompt = system_prompt + "\n\n" + ctx
 
-        message_content = [content_block]
+        import anthropic  # for its BadRequestError below; the client itself comes from _get_client()
+        mark_scheme_block = None
         if mark_scheme_bytes:
             mark_scheme_block = _file_to_content_block(
                 mark_scheme_bytes, mark_scheme_filename or "", mark_scheme_content_type or ""
             )
-            message_content += [
-                {"type": "text", "text": _MARK_SCHEME_INSTRUCTION},
-                mark_scheme_block,
-            ]
-        message_content.append({"type": "text", "text": prompt})
+        elif mark_scheme_url:
+            mark_scheme_block = {"type": "document", "source": {"type": "url", "url": mark_scheme_url}}
 
-        response = client.messages.create(
-            model="claude-sonnet-4-6",
-            max_tokens=8192,
-            system=system_prompt,
-            messages=[{"role": "user", "content": message_content}],
-        )
+        def _ask(with_mark_scheme: bool):
+            content = [content_block]
+            if with_mark_scheme and mark_scheme_block:
+                content += [{"type": "text", "text": _MARK_SCHEME_INSTRUCTION}, mark_scheme_block]
+            content.append({"type": "text", "text": prompt})
+            return client.messages.create(
+                model="claude-sonnet-4-6",
+                max_tokens=8192,
+                system=system_prompt,
+                messages=[{"role": "user", "content": content}],
+            )
+
+        mark_scheme_note = None
+        try:
+            response = _ask(True)
+        except anthropic.BadRequestError as url_err:
+            # A mark scheme by address that the API couldn't fetch: mark the page without it rather than fail.
+            if not (mark_scheme_url and not mark_scheme_bytes):
+                raise
+            logger.warning(f"Mark scheme URL couldn't be used ({mark_scheme_url}): {url_err}")
+            mark_scheme_note = ("Arrow couldn't open the mark scheme from PapaCambridge just now, so this page was "
+                                "marked from what Arrow knows of the syllabus. To mark against the scheme, download it "
+                                "from Past Papers and add it under Mark scheme.")
+            response = _ask(False)
 
         raw = response.content[0].text.strip()
         # Strip markdown fences in any format
@@ -932,7 +953,8 @@ def diagnose_handwritten_script_with_llm(
             note = result.get("content_check_note") or "No handwritten answer content was detected in this page."
             raise NoHandwritingDetectedError(note)
 
-        result["mark_scheme_used"] = bool(mark_scheme_bytes)
+        result["mark_scheme_used"] = bool(mark_scheme_block) and not mark_scheme_note
+        result["mark_scheme_note"] = mark_scheme_note
 
         # Persist the first analysed structured question as a new few-shot example.
         # MCQ pages have no free-text explanation/remediation to learn from, so only

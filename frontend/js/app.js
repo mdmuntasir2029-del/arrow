@@ -3321,18 +3321,32 @@ for (let i = 0; i < 4; i++) {
 // submission, so the AI grades against the actual mark scheme instead of only
 // its own general subject knowledge ──────────────────────────────────────────
 let _diagMarkSchemeFile = null;
+// A mark scheme brought over from Past Papers ("Mark my answer to this paper"): its PapaCambridge file name only.
+// The server hands the address to the AI service, which fetches it; Arrow never downloads the PDF.
+let _diagMarkSchemeRef = null;  // { file, title }
 
 function _diagSetMarkScheme(file) {
     const isPdf = !!file && (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf'));
     if (!file || !(file.type.startsWith('image/') || isPdf)) { showNoticeModal('Use a photo (JPG or PNG) or a PDF of the mark scheme.', "That file can't be used"); return; }
     if (_rejectIfTooLarge(file)) return;
     _diagMarkSchemeFile = file;
+    _diagMarkSchemeRef = null;  // a file the student adds replaces one brought from Past Papers
     document.getElementById('diag-mark-scheme-info').innerHTML =
         `<span style="color:var(--ok-ink);">&#10003; ${_esc(file.name)}</span> — <a href="#" id="diag-mark-scheme-remove">Remove</a>`;
 }
 
+function _diagSetMarkSchemeRef(file, title) {
+    _diagMarkSchemeFile = null;
+    _diagMarkSchemeRef = { file, title };
+    document.getElementById('diag-mark-scheme-input').value = '';
+    document.getElementById('diag-mark-scheme-info').innerHTML =
+        `<span style="color:var(--ok-ink);">&#10003; Mark scheme for <span class="mono">${_esc(title)}</span></span> · `
+        + `<a href="${PP_BASE_URL}/${_esc(file)}" target="_blank" rel="noopener noreferrer">View</a> · <a href="#" id="diag-mark-scheme-remove">Remove</a>`;
+}
+
 function _diagClearMarkScheme() {
     _diagMarkSchemeFile = null;
+    _diagMarkSchemeRef = null;
     document.getElementById('diag-mark-scheme-info').innerHTML = '';
     document.getElementById('diag-mark-scheme-input').value = '';
 }
@@ -3341,7 +3355,7 @@ const diagMarkSchemeDropzone = document.getElementById('diag-mark-scheme-dropzon
 const diagMarkSchemeInput = document.getElementById('diag-mark-scheme-input');
 
 diagMarkSchemeDropzone.addEventListener('click', e => {
-    if (e.target.id === 'diag-mark-scheme-remove') return;
+    if (e.target.id === 'diag-mark-scheme-remove' || e.target.closest('#diag-mark-scheme-info a')) return;
     _diagLastPasteTarget = 'markScheme';
     diagMarkSchemeInput.click();
 });
@@ -3571,7 +3585,8 @@ document.getElementById('run-diagnostic-btn').addEventListener('click', async ()
 
     btn.innerHTML = '<span class="loader"></span> Marking…';
     btn.disabled = true;
-    const against = _diagMarkSchemeFile ? 'against your mark scheme' : 'from what Arrow knows of the syllabus (no mark scheme added)';
+    const against = _diagMarkSchemeFile ? 'against your mark scheme'
+        : _diagMarkSchemeRef ? 'against the mark scheme' : 'from what Arrow knows of the syllabus (no mark scheme added)';
     _diagShowProgress(`Reading and marking your answer ${against}. This usually takes 20 to 60 seconds a page.`);
     stopBtn.classList.remove('hidden');
     lucide.createIcons();
@@ -3579,6 +3594,8 @@ document.getElementById('run-diagnostic-btn').addEventListener('click', async ()
     const signal = _diagAbortController.signal;
     const params = { board_system: boardSystem, subject_hint: subjectHint };
     if (_diagMarkSchemeFile) params.mark_scheme = _diagMarkSchemeFile;
+    else if (_diagMarkSchemeRef) params.mark_scheme_file = _diagMarkSchemeRef.file;
+    let markSchemeNote = '';
 
     // Process pages sequentially — avoids duplicate responses from concurrent API calls,
     // and lets Stop take effect between pages.
@@ -3618,6 +3635,10 @@ document.getElementById('run-diagnostic-btn').addEventListener('click', async ()
             return;
         }
         results.push(r);
+        if (r.mark_scheme_note) {  // the mark scheme couldn't be opened: don't ask again for the remaining pages
+            markSchemeNote = r.mark_scheme_note;
+            delete params.mark_scheme_file;
+        }
     }
 
     _resetDiagnosticButtons();
@@ -3637,6 +3658,7 @@ document.getElementById('run-diagnostic-btn').addEventListener('click', async ()
     }
     const card = document.getElementById('diagnostic-results-card');
     if (card.getBoundingClientRect().top > window.innerHeight * 0.6) card.scrollIntoView({ behavior: _smooth(), block: 'start' });
+    if (markSchemeNote) showNoticeModal(markSchemeNote, 'Marked without the mark scheme');
     if (partialNote) _aiFailNotice("Some pages weren't marked", partialNote, {
         change: () => { const s = document.querySelector('#tab-diagnostics .diag-slot'); s?.scrollIntoView({ block: 'center' }); s?.focus(); },
         changeLabel: 'Add the missing page',
@@ -9617,7 +9639,7 @@ async function _ppShowPaper({ code, yy, session, component }) {
         </div>
         ${hint ? `<p class="section-description pp-hint" id="pp-result-hint">${hint}</p>` : ''}
         <div class="pp-next">
-            <button type="button" class="btn btn-small" data-pp-mark="${code}"><i data-lucide="file-check-2"></i>Mark my answer to this paper</button>
+            <button type="button" class="btn btn-small" data-pp-mark="${code}" data-pp-ms="${found.ms.available ? _esc(found.ms.file) : ''}" data-pp-title="${_esc(`${code}/${shownComponent}/${PP_SESSION_CODES[session]}/${yy}`)}"><i data-lucide="file-check-2"></i>Mark my answer to this paper</button>
             ${_topicalCodes?.has(code) ? `<button type="button" class="btn btn-small" data-pp-practise="${code}"><i data-lucide="list-checks"></i>Practise topical questions</button>` : ''}
         </div>
     `;
@@ -9637,8 +9659,9 @@ async function _ppShowPaper({ code, yy, session, component }) {
     }
 }
 
-// From a paper to the next step: Scripted with the exam and subject chosen, or topical practice for it.
-function _ppMarkAnswer(code) {
+// From a paper to the next step: Scripted with the exam, the subject and the paper's mark scheme chosen,
+// or topical practice for it.
+function _ppMarkAnswer(code, markScheme = '', title = '') {
     const level = _ppSubject(code)?.level || 'O';
     switchTab('diagnostics');
     const radio = document.querySelector(`input[name="board_system"][value="${level === 'A' ? 'cambridge_al' : 'cambridge_ol'}"]`);
@@ -9646,6 +9669,7 @@ function _ppMarkAnswer(code) {
     const sel = document.getElementById('cambridge-subject-select');
     const opt = [...sel.options].find(o => o.value.includes(code));
     if (opt) sel.value = opt.value;
+    if (markScheme) _diagSetMarkSchemeRef(markScheme, title || markScheme);
     document.querySelector('#tab-diagnostics .diag-slot')?.focus();
 }
 async function _ppPractise(code) {
@@ -9657,7 +9681,7 @@ async function _ppPractise(code) {
 }
 document.getElementById('pp-results')?.addEventListener('click', e => {
     const mark = e.target.closest('[data-pp-mark]');
-    if (mark) { _ppMarkAnswer(mark.dataset.ppMark); return; }
+    if (mark) { _ppMarkAnswer(mark.dataset.ppMark, mark.dataset.ppMs, mark.dataset.ppTitle); return; }
     const practise = e.target.closest('[data-pp-practise]');
     if (practise) _ppPractise(practise.dataset.ppPractise);
 });
