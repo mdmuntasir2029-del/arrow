@@ -1,6 +1,6 @@
 # Arrow feature guide
 
-A walkthrough of every page on [Arrow](https://arrow-production-a2fd.up.railway.app/): what it's for, how to
+A walkthrough of every page on [Arrow](https://myarrow.study/): what it's for, how to
 use it, and what you get back. For the technical overview, see the [README](../README.md).
 
 > **On the live site today (Dec 2026):** Overview, Subject Analytics, Past Papers, Test Yourself, Scripted,

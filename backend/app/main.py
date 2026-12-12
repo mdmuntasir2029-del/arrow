@@ -331,6 +331,8 @@ async def on_startup():
 # The frontend is normally served from the same origin as this API, so this mostly matters
 # for local development against a deployed backend or vice versa.
 ALLOWED_ORIGINS = [
+    "https://myarrow.study",
+    "https://www.myarrow.study",
     "https://arrow-production-a2fd.up.railway.app",
     "http://localhost:8000",
     "http://127.0.0.1:8000",
@@ -2256,9 +2258,16 @@ _LIVE_HEAD_TEXT = (
 )
 
 
+# The live site's own address. It's also reachable at its Railway address; canonical links, share tags, the
+# sitemap and the structured data all name this one, so search engines list one Arrow, not two.
+SITE_URL = (os.getenv("SITE_URL") or "https://myarrow.study").rstrip("/")
+
+
 def _site_origin(request: Request) -> str:
-    """https://<this site's address>, for canonical links, share pictures and the sitemap (Railway's proxy
-    sends the outside address in X-Forwarded-Host / -Proto)."""
+    """The address to name in canonical links, share pictures and the sitemap: SITE_URL on the live site,
+    otherwise this copy's own address (Railway's proxy sends it in X-Forwarded-Host / -Proto)."""
+    if _search_indexable(request):
+        return SITE_URL
     host = request.headers.get("x-forwarded-host") or request.headers.get("host") or "localhost"
     proto = request.headers.get("x-forwarded-proto") or request.url.scheme or "https"
     return f"{proto.split(',')[0].strip()}://{host.split(',')[0].strip()}"

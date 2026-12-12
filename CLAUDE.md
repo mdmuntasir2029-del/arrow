@@ -7,7 +7,9 @@ on it safely and the decisions that aren't visible in the code.
 
 An AI academic platform for Cambridge O Level / AS & A Level students and Bangladesh's SSC/HSC curriculum: subject
 advisors, past papers, practice tests, script and notes analysis, university matching and scholarships.
-- **Production:** https://arrow-production-a2fd.up.railway.app (deployed from `main`)
+- **Production:** https://myarrow.study (deployed from `main`; also answers at its Railway address,
+  https://arrow-production-a2fd.up.railway.app, but canonical links, share tags and the sitemap name `SITE_URL`,
+  https://myarrow.study)
 - **Staging:** https://arrow-staging.up.railway.app (deployed from `staging`)
 - **Docs:** user-facing features are documented in `README.md` and `docs/FEATURE_GUIDE.md`. Update both when a
   feature changes.

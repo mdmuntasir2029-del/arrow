@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://arrow-production-a2fd.up.railway.app/"><strong>Live site →</strong></a>
+  <a href="https://myarrow.study/"><strong>Live site →</strong></a>
   &nbsp;·&nbsp;
   <a href="docs/FEATURE_GUIDE.md"><strong>Feature guide</strong></a>
 </p>
