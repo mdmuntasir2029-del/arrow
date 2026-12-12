@@ -6118,6 +6118,7 @@ html:not(.has-mock) [data-needs-mock] { display: none !important; }
 .pp-tip { display: flex; align-items: flex-start; gap: 10px; margin: 8px 0 0; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--accent-tint); color: var(--text-primary); font-size: 0.875rem; line-height: 1.5; }
 .pp-tip[hidden] { display: none; }
 .pp-error:empty:has(+ .pp-tip:not([hidden])) { display: none; }
+.pp-results-heading + .pp-tip { margin: 0 0 16px; }
 .pp-tip svg { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--accent-strong); }
 .pp-tip__code { font: 500 0.875rem/1.3 var(--font-mono); color: var(--accent-strong); background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px; padding: 1px 6px; cursor: pointer; }
 .pp-tip__code:hover { border-color: var(--accent-primary); }

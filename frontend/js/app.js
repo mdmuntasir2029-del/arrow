@@ -1084,10 +1084,10 @@ function _searchQueryItems(q) {
     const looksLikePaper = /^\d{4}\s*[\/_ ]/.test(q) || /^\d{4}_[smw]\d{2}/i.test(q);
     if (looksLikePaper) {
         const parsed = _ppParseCode(q);
-        const better = typeof parsed === 'string' ? _ppSuggestCode(q) : null;
+        const better = typeof parsed === 'string' || !_ppKnownCode(parsed.code) ? _ppQuickTip(q)?.codes[0] || null : null;
         const subj = [...PP_SUBJECTS.O, ...PP_SUBJECTS.A].find(([c]) => c === (better || q).slice(0, 4));
         out.push(better
-            ? { label: `Open paper ${better}`, hint: `Past Papers · the parts of ${q} in the cover order${subj ? ` · ${subj[1]}` : ''}`, run: () => _ppOpenCode(better) }
+            ? { label: `Open paper ${better}`, hint: `Past Papers · ${q} written the Cambridge way${subj ? ` · ${subj[1]}` : ''}`, run: () => _ppOpenCode(better) }
             : typeof parsed === 'string'
             ? { label: `Find paper ${q}`, hint: `Past Papers · ${parsed}`, run: () => _ppOpenCode(q) }
             : { label: `Open paper ${q.toUpperCase()}`, hint: `Past Papers${subj ? ` · ${subj[1]}` : ''}`, run: () => _ppOpenCode(q) });
@@ -9252,28 +9252,194 @@ function _ppParseCode(raw) {
     return { code: t[0], session, yy: String(year).slice(-2), component: t[1] };
 }
 
-// A code with its parts in another order (5090/M/J/42/26, 42/5090/MJ/26, MJ26 5090 42): the same parts in the
-// cover order (subject, paper, session, year), when one ordering is a real code for a subject Arrow lists.
-// Where two orderings work (5090/MJ/22/23), the student's own order of the two numbers wins.
-function _ppSuggestCode(raw) {
+// ── Tips for a paper code that doesn't find a paper ──────────
+// Each tip names what's off and offers whole codes as buttons that open them. Some come from the code alone
+// (its parts in another order, a session written another way, a subject code one digit off); the rest read the
+// archive's own list of files for the subject (/api/past-papers/browse, cached), so they only offer papers that exist.
+
+// Other ways students write a session, beyond what _ppParseCode reads (PP_SESSION_WORDS).
+const PP_SESSION_GUESSES = {
+    j: 's', jm: 's', my: 's', junemay: 's', junmay: 's',
+    n: 'w', o: 'w', no: 'w', oc: 'w', october: 'w', novoct: 'w', octobernovember: 'w', novemberoctober: 'w',
+    f: 'm', mf: 'm', february: 'm', marfeb: 'm', marchfeb: 'm', februarymarch: 'm', marchfebruary: 'm',
+};
+const _ppKnownCode = c => !!_ppSubject(c) || /^0\d{3}$/.test(c);
+const _ppCodeText = p => `${p.code}/${p.component}/${PP_SESSION_CODES[p.session]}/${p.yy}`;
+function _ppListText(items, joiner = 'and') {
+    return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} ${joiner} ${items[items.length - 1]}`;
+}
+
+// The parts of a code in any order: the subject, the other numbers (in the student's order) and the session.
+function _ppLoose(raw) {
     const s = raw.trim().toLowerCase().replace(/\.pdf$/, '');
     if (!s || /^\d{4}_[smw]\d{2}_/.test(s)) return null;
-    const t = s.split(/[\s/_.,\-]+/).filter(Boolean)
+    const tokens = s.split(/[\s/_.,\-]+/).filter(Boolean)
         .flatMap(tok => tok.match(/^([a-z]+)(\d{2,4})$/)?.slice(1) || tok.match(/^(\d{1,4})([a-z]+)$/)?.slice(1) || [tok]);
-    const words = t.filter(x => /^[a-z]+$/.test(x)), nums = t.filter(x => /^\d+$/.test(x));
-    if (words.length + nums.length !== t.length || nums.length !== 3) return null;
-    const session = PP_SESSION_WORDS[words.join('')];
-    if (!session) return null;
-    for (const i of [0, 1, 2]) {
-        const subject = nums[i], [a, b] = nums.filter((_, k) => k !== i);
-        if (!_ppSubject(subject) && !/^0\d{3}$/.test(subject)) continue;
-        for (const [paper, year] of [[a, b], [b, a]]) {
-            const p = _ppParseCode(`${subject}/${paper}/${PP_SESSION_CODES[session]}/${year}`);
-            if (typeof p === 'object') return `${p.code}/${p.component}/${PP_SESSION_CODES[p.session]}/${p.yy}`;
-        }
+    const words = tokens.filter(x => /^[a-z]+$/.test(x)), nums = tokens.filter(x => /^\d+$/.test(x));
+    if (words.length + nums.length !== tokens.length) return null;
+    const word = words.join('');
+    const session = word ? (PP_SESSION_WORDS[word] || PP_SESSION_GUESSES[word] || null) : null;
+    if (word && !session) return null;
+    const known = nums.find(_ppKnownCode);
+    const typedCode = known || nums.find(n => /^\d{4}$/.test(n)) || null;
+    const rest = [...nums]; if (typedCode) rest.splice(rest.indexOf(typedCode), 1);
+    return { tokens, code: known || null, typedCode, rest, session, guessed: !!word && !PP_SESSION_WORDS[word] };
+}
+
+// The two remaining numbers as paper then year, in the student's order first: a code in the cover order, or null.
+function _ppTryOrders(code, rest, session) {
+    for (const [paper, year] of [[rest[0], rest[1]], [rest[1], rest[0]]]) {
+        const p = _ppParseCode(`${code}/${paper}/${PP_SESSION_CODES[session]}/${year}`);
+        if (typeof p === 'object') return _ppCodeText(p);
     }
     return null;
 }
+
+// Tips that need only the code: { text, codes } or null.
+function _ppQuickTip(raw) {
+    const L = _ppLoose(raw);
+    if (!L || !L.session || L.rest.length !== 2) return null;
+    if (L.code) {
+        const better = _ppTryOrders(L.code, L.rest, L.session);
+        const t = L.tokens;
+        const inOrder = t[0] === L.code && /^\d+$/.test(t[1]) && /^\d+$/.test(t[t.length - 1]) && t.slice(2, -1).every(x => /^[a-z]+$/.test(x));
+        if (better && L.guessed) return { text: 'Sessions are written M/J (May/June), O/N (Oct/Nov) or F/M (Feb/March).', codes: [better] };
+        if (better && !inOrder) return { text: 'Cambridge codes go subject, paper, session, year.', codes: [better] };
+        return null;
+    }
+    // A subject code Arrow doesn't list: the listed ones a digit away, or with two neighbouring digits swapped.
+    const typed = L.typedCode;
+    if (!typed) return null;
+    const near = [...PP_SUBJECTS.O, ...PP_SUBJECTS.A].filter(([c]) => {
+        const diff = [...c].map((d, i) => d !== typed[i] ? i : -1).filter(i => i >= 0);
+        return diff.length === 1 || (diff.length === 2 && diff[1] === diff[0] + 1 && c[diff[0]] === typed[diff[1]] && c[diff[1]] === typed[diff[0]]);
+    });
+    const picks = near.map(([c, name]) => ({ name, code: _ppTryOrders(c, L.rest, L.session) })).filter(p => p.code).slice(0, 3);
+    if (!picks.length) return null;
+    return { text: `Arrow doesn't list a subject ${typed}. Did you mean ${_ppListText(picks.map(p => `${p.name} (${p.code.slice(0, 4)})`), 'or')}?`, codes: picks.map(p => p.code) };
+}
+
+// What to ask the archive about a code that can't be read as it is, or null.
+function _ppArchiveTarget(raw) {
+    const L = _ppLoose(raw);
+    if (!L || !L.code || !_ppSubject(L.code)) return null;
+    const now = new Date().getFullYear();
+    const yearOf = n => (n.length === 2 || n.length === 4) && Number(n.length === 2 ? `20${n}` : n) >= PP_FIRST_YEAR ? Number(n.length === 2 ? `20${n}` : n) : null;
+    const comp = n => /^(?:[1-9]|[1-9][1-5]|0[1-9])$/.test(n) ? n.replace(/^0/, '') : null;
+    const base = { code: L.code, session: L.session };
+    if (!L.session && L.rest.length === 2) {
+        const [a, b] = L.rest;
+        return comp(a) && yearOf(b) && yearOf(b) <= now ? { ...base, reason: 'nosession', comp: comp(a), year: yearOf(b) } : null;
+    }
+    if (L.session && L.rest.length === 1) {
+        const n = L.rest[0];
+        const beforeSession = L.tokens.indexOf(n) < L.tokens.findIndex(x => /^[a-z]+$/.test(x));
+        if (beforeSession && comp(n)) return { ...base, reason: 'noyear', comp: comp(n) };
+        if (!beforeSession && yearOf(n) && yearOf(n) <= now) return { ...base, reason: 'nopaper', year: yearOf(n) };
+        return null;
+    }
+    if (L.session && L.rest.length === 2) {
+        const [a, b] = L.rest, y = yearOf(b);
+        if (/^[1-9]\d$/.test(a) && !comp(a) && y && y <= now) return { ...base, reason: 'badvariant', comp: a, paper: a[0], year: y };
+        if (comp(a) && y && y > now) return { ...base, reason: 'future', comp: comp(a), year: y };
+    }
+    return null;
+}
+
+// Tips from the archive's list of files: { text, codes, instead } or null. Never shows an error of its own.
+async function _ppArchiveTip(t) {
+    const subj = _ppSubject(t.code);
+    if (!subj) return null;
+    const now = new Date().getFullYear();
+    const top = Math.min(t.year || now, now);
+    const years = [top, top - 1].filter(y => y >= PP_FIRST_YEAR);
+    let data;
+    try {
+        // A plain fetch, not apiFetch: a busy rate limit here should just mean no tip, not a dialog.
+        const res = await fetch(`${API_BASE}/api/past-papers/browse?level=${subj.level}&code=${t.code}&years=${years.join(',')}&sessions=s,w,m`);
+        if (!res.ok) return null;
+        data = await res.json();
+    } catch (e) { return null; }
+    const papers = [];
+    for (const s of data.sessions || []) for (const f of s.files || []) {
+        const m = f.match(/_([smw])(\d{2})_qp_(\d{1,2})\.pdf$/);
+        if (m) papers.push({ code: t.code, session: m[1], yy: m[2], year: 2000 + Number(m[2]), component: m[3].replace(/^0/, '') });
+    }
+    if (!papers.length) return null;
+
+    const name = `${subj.name} (${t.code})`;
+    const paperOf = c => _ppComponent(c).paper;
+    const typedVariant = t.comp?.length === 2 ? t.comp[1] : '';
+    const P = t.paper || (t.comp ? paperOf(t.comp) : null);
+    const when = (s, y) => `${PP_SESSION_LABELS[s]} ${y}`;
+    const newestFirst = (a, b) => b.year - a.year || PP_SESSION_RANK[a.session] - PP_SESSION_RANK[b.session];
+    // One paper from a group: the student's own component, else their variant, else the first.
+    const pick = list => list.find(p => p.component === t.comp)
+        || list.find(p => typedVariant && p.component.length === 2 && p.component[1] === typedVariant)
+        || [...list].sort((a, b) => a.component.localeCompare(b.component))[0];
+    const groups = (list, key) => {
+        const m = new Map();
+        for (const p of list) m.set(key(p), [...(m.get(key(p)) || []), p]);
+        return [...m.values()].map(pick);
+    };
+    const bySitting = list => groups(list, p => `${p.year}${p.session}`).sort(newestFirst);
+    const CAL = { m: 0, s: 1, w: 2 };  // a year's sessions in calendar order
+    const inCalendar = list => [...list].sort((a, b) => CAL[a.session] - CAL[b.session]);
+    const samePaper = P ? papers.filter(p => paperOf(p.component) === P) : papers;
+    const tip = (text, list, instead = true) => list.length ? { text, codes: list.slice(0, 6).map(_ppCodeText), instead } : null;
+
+    if (t.reason === 'nosession') {
+        const sat = inCalendar(bySitting(samePaper.filter(p => p.year === t.year)));
+        return tip(`Add the session. ${name} Paper ${P} was sat in ${_ppListText(sat.map(p => PP_SESSION_LABELS[p.session]))} ${t.year}.`, sat, false);
+    }
+    if (t.reason === 'noyear') {
+        const sat = bySitting(samePaper.filter(p => p.session === t.session));
+        return sat.length ? tip(`Add the year. The newest ${name} Paper ${P} for ${PP_SESSION_LABELS[t.session]} is ${sat[0].year}.`, sat.slice(0, 2), false) : null;
+    }
+    if (t.reason === 'nopaper') {
+        const inSitting = papers.filter(p => p.session === t.session && p.year === t.year);
+        const per = groups(inSitting, p => paperOf(p.component)).sort((a, b) => a.component.localeCompare(b.component));
+        const nums = per.map(p => paperOf(p.component));
+        return tip(`Add the paper number. ${name} had ${nums.length > 1 ? 'Papers' : 'Paper'} ${_ppListText(nums)} in ${when(t.session, t.year)}.`, per, false);
+    }
+    if (t.reason === 'future') {
+        const sat = bySitting(samePaper.filter(p => p.session === t.session));
+        return tip(`There are no ${t.year} papers yet.`, (sat.length ? sat : bySitting(samePaper)).slice(0, 2));
+    }
+
+    // notfound (a code that read fine but found no paper) and badvariant.
+    const inSitting = papers.filter(p => p.session === t.session && p.year === t.year);
+    if (inSitting.length) {
+        const variants = inSitting.filter(p => paperOf(p.component) === P).sort((a, b) => a.component.localeCompare(b.component));
+        if (variants.length) {
+            const came = `${name} Paper ${P} came as ${variants.length > 1 ? 'variants ' : ''}${_ppListText(variants.map(p => p.component))} in ${when(t.session, t.year)}.`;
+            if (t.comp.length === 1) return tip(`Add the variant. ${came}`, variants, false);
+            return tip(`${t.reason === 'badvariant' ? `"${t.comp}" isn't a paper Cambridge sat.` : `There was no ${t.comp}.`} ${came}`, variants);
+        }
+        const per = groups(inSitting, p => paperOf(p.component)).sort((a, b) => a.component.localeCompare(b.component));
+        return tip(`${name} had no Paper ${P} in ${when(t.session, t.year)}. Its papers that session were ${_ppListText(per.map(p => paperOf(p.component)))}.`, per);
+    }
+    const sameYear = inCalendar(bySitting(samePaper.filter(p => p.year === t.year)));
+    if (sameYear.length) {
+        // This year's later session, before its papers are out (Oct/Nov in December), isn't "not sat".
+        const notOutYet = t.year === now && !papers.some(p => p.year === now && CAL[p.session] >= CAL[t.session]);
+        const lead = notOutYet ? `${when(t.session, t.year)} papers for ${name} aren't in the archive yet.` : `${name} Paper ${P} isn't in the archive for ${when(t.session, t.year)}.`;
+        return tip(`${lead} Paper ${P} was sat in ${_ppListText(sameYear.map(p => PP_SESSION_LABELS[p.session]))} ${t.year}.`, sameYear);
+    }
+    const earlier = bySitting(samePaper);
+    const sameSession = earlier.filter(p => p.session === t.session);
+    const offer = [...new Set([sameSession[0], earlier[0]].filter(Boolean))];
+    const lead = t.year >= now ? `${when(t.session, t.year)} papers for ${name} aren't in the archive yet.` : `There's nothing for ${name} in ${when(t.session, t.year)} in the archive.`;
+    return tip(lead, offer);
+}
+
+function _ppRenderTip(el, tip) {
+    const buttons = tip.codes.map(c => `<button type="button" class="pp-tip__code" data-pp-try="${_esc(c)}">${_esc(c)}</button>`);
+    el.innerHTML = `<i data-lucide="lightbulb" aria-hidden="true"></i><span>${_esc(tip.text)} Try ${_ppListText(buttons, 'or')}${tip.instead === false ? '' : ' instead'}.</span>`;
+    el.hidden = false;
+    lucide.createIcons();
+}
+let _ppTipSeq = 0;
 
 // ── Recent papers: the last five codes that found something, as chips under the code box ──
 function _ppRecent() { try { return JSON.parse(localStorage.getItem('arrow_pp_recent') || '[]'); } catch (e) { return []; } }
@@ -9325,46 +9491,42 @@ document.getElementById('pp-code')?.addEventListener('input', () => {
 
 function findPastPaperByCode() {
     const errEl = document.getElementById('pp-code-error');
-    const tip = document.getElementById('pp-code-tip');
-    const parsed = _ppParseCode(document.getElementById('pp-code').value);
+    const tipEl = document.getElementById('pp-code-tip');
     const codeBox = document.getElementById('pp-code');
-    tip.hidden = true;
-    if (typeof parsed === 'string') {
-        // The parts are all there but in another order: offer the code in the cover order instead of the error.
-        const better = _ppSuggestCode(codeBox.value);
-        if (better) {
-            errEl.textContent = '';
-            tip.innerHTML = `<i data-lucide="lightbulb" aria-hidden="true"></i><span>Cambridge codes go subject, paper, session, year. Try <button type="button" class="pp-tip__code" data-pp-try="${_esc(better)}">${_esc(better)}</button> instead.</span>`;
-            tip.hidden = false;
-            lucide.createIcons();
-        } else {
-            errEl.textContent = parsed;
-        }
-        // A tip isn't an error: the box keeps its normal outline, and the tip is announced as a status.
-        if (!better) {
-            codeBox.setAttribute('aria-invalid', 'true');
-            codeBox.setAttribute('aria-errormessage', 'pp-code-error');
-        }
-        codeBox.addEventListener('input', () => { codeBox.removeAttribute('aria-invalid'); errEl.textContent = ''; tip.hidden = true; }, { once: true });
-        const res = document.getElementById('pp-results');
-        res.innerHTML = ''; res.style.display = 'none';
-        return;
-    }
-    if (!_ppSubject(parsed.code) && !/^0\d{3}$/.test(parsed.code)) {
-        errEl.textContent = `Arrow doesn't list a subject with code ${parsed.code}. Check the four-digit code at the top of the paper.`;
-        const res = document.getElementById('pp-results');
-        res.innerHTML = ''; res.style.display = 'none';
+    const raw = codeBox.value;
+    const parsed = _ppParseCode(raw);
+    const seq = ++_ppTipSeq;
+    tipEl.hidden = true;
+    const clearResults = () => { const res = document.getElementById('pp-results'); res.innerHTML = ''; res.style.display = 'none'; };
+    const showError = text => {
+        errEl.textContent = text;
         codeBox.setAttribute('aria-invalid', 'true');
-        codeBox.addEventListener('input', () => { codeBox.removeAttribute('aria-invalid'); errEl.textContent = ''; }, { once: true });
+        codeBox.setAttribute('aria-errormessage', 'pp-code-error');
+    };
+    // A tip isn't an error: the box keeps its normal outline, and the tip is announced as a status.
+    const showTip = tip => { errEl.textContent = ''; codeBox.removeAttribute('aria-invalid'); _ppRenderTip(tipEl, tip); };
+    codeBox.addEventListener('input', () => { codeBox.removeAttribute('aria-invalid'); errEl.textContent = ''; tipEl.hidden = true; }, { once: true });
+
+    const unknownSubject = typeof parsed === 'object' && !_ppKnownCode(parsed.code);
+    if (typeof parsed === 'string' || unknownSubject) {
+        clearResults();
+        const quick = _ppQuickTip(raw);
+        if (quick) { showTip(quick); return; }
+        showError(unknownSubject ? `Arrow doesn't list a subject with code ${parsed.code}. Check the four-digit code at the top of the paper.` : parsed);
+        // The archive may know what was meant (a missing session, year or paper; a variant or year that wasn't sat).
+        const target = !unknownSubject && _ppArchiveTarget(raw);
+        if (target) _ppArchiveTip(target).then(tip => { if (tip && seq === _ppTipSeq && codeBox.value === raw) showTip(tip); });
         return;
     }
     errEl.textContent = '';
     _ppShowPaper(parsed);
 }
 
-document.getElementById('pp-code-tip')?.addEventListener('click', e => {
+// A tip's code, under the box or with a result: open it in the code box.
+document.getElementById('tab-past-papers')?.addEventListener('click', e => {
     const b = e.target.closest('[data-pp-try]');
     if (!b) return;
+    document.querySelector('.pp-mode[data-pp-mode="code"]:not(.active)')?.click();
     const box = document.getElementById('pp-code');
     box.value = b.dataset.ppTry;
     box.removeAttribute('aria-invalid');
@@ -9423,6 +9585,7 @@ async function _ppShowPaper({ code, yy, session, component }) {
     const viewerDocs = JSON.stringify(shown.filter(d => found[d.key].available).map(d => ({ key: d.key, file: found[d.key].file })));
     const sessionExists = found.gt.available || found.er.available;
 
+    const seq = ++_ppTipSeq;
     let hint = '';
     if (!found.qp.available && found.ms.available) {
         hint = 'The question paper isn\'t in the archive for this one, but the mark scheme and examiner report are still worth working through.';
@@ -9450,13 +9613,26 @@ async function _ppShowPaper({ code, yy, session, component }) {
                     <span class="badge badge-warning">${why}</span></div>`;
             }).join('')}
         </div>
-        ${hint ? `<p class="section-description pp-hint">${hint}</p>` : ''}
+        ${hint ? `<p class="section-description pp-hint" id="pp-result-hint">${hint}</p>` : ''}
         <div class="pp-next">
             <button type="button" class="btn btn-small" data-pp-mark="${code}"><i data-lucide="file-check-2"></i>Mark my answer to this paper</button>
             ${_topicalCodes?.has(code) ? `<button type="button" class="btn btn-small" data-pp-practise="${code}"><i data-lucide="list-checks"></i>Practise topical questions</button>` : ''}
         </div>
     `;
     lucide.createIcons();
+    // No paper and no mark scheme: the archive's list for the subject says which variant, paper or session to try.
+    if (!found.qp.available && !found.ms.available && found.qp.available !== null) {
+        _ppArchiveTip({ reason: 'notfound', code, comp: component.replace(/^0/, ''), session, year: 2000 + Number(yy) }).then(tip => {
+            const hintEl = document.getElementById('pp-result-hint');
+            if (!tip || seq !== _ppTipSeq || !hintEl) return;
+            const box = document.createElement('p');
+            box.className = 'pp-tip'; box.setAttribute('role', 'status');
+            // Under the title, above the "Not available" cards, where it's seen first.
+            hintEl.remove();
+            document.querySelector('#pp-results .pp-results-heading')?.after(box);
+            _ppRenderTip(box, tip);
+        });
+    }
 }
 
 // From a paper to the next step: Scripted with the exam and subject chosen, or topical practice for it.

@@ -76,7 +76,7 @@ A step-by-step guide to every page is in **[`docs/FEATURE_GUIDE.md`](docs/FEATUR
 
 | Feature | What it does |
 |---|---|
-| **Past Papers** | Question papers, mark schemes, examiner reports and grade thresholds for 106 O Level and AS &amp; A Level subjects, back to 2002. Search by the code printed on the paper (a code typed in another order gets a one-click correction), browse with tick-box filters, and read papers in an in-site viewer. |
+| **Past Papers** | Question papers, mark schemes, examiner reports and grade thresholds for 106 O Level and AS &amp; A Level subjects, back to 2002. Search by the code printed on the paper (a code with a wrong variant, paper, session or order gets a tip with the right code, checked against the archive), browse with tick-box filters, and read papers in an in-site viewer. |
 | **Test Yourself** | Topical practice questions written in the Cambridge style (O Level Physics 5054 so far; not past-paper questions), saved after every answer; AI-generated tests aimed at the topics a student keeps getting wrong; and full timed mock papers with AI marking of written answers (shown only once the bank has one). |
 | **Scripted** | Upload a photo of a handwritten exam answer, optionally with the mark scheme. The AI gives marks where the paper or mark scheme shows them, the marking points earned and missed, and separates concept gaps from missing keywords. |
 | **Notes → Questions** | Photograph up to four pages of handwritten notes and get an original practice quiz (multiple choice and short answer), with the short answers marked by AI. |

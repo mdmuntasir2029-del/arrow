@@ -247,9 +247,23 @@ top of the page.
 | `9702_s23_qp_22` | File names work too |
 
 Sessions are **M/J** (May/June), **O/N** (Oct/Nov) and **F/M** (Feb/March). If a code can't be read, Arrow says
-exactly which part to fix. If the parts are all there but in another order (`5090/M/J/42/26`), a tip under the box gives
-the code in the cover order (**Try 5090/42/M/J/26 instead**); click it to open that paper. Search (**Ctrl K**)
-offers the same correction. The last five codes that found a paper appear under the box as **Recent** (kept in that
+exactly which part to fix. When Arrow can tell what was meant, a tip
+offers the right code as a button that opens it. Some tips come from the code itself; the rest read the archive's
+own list of files for the subject, so they only offer papers that exist.
+
+| You type | The tip |
+|---|---|
+| `5090/M/J/42/26` | Parts in another order: try 5090/42/M/J/26 |
+| `5090/42/J/26`, `5090/42/N/O/25` | A session written another way: try 5090/42/M/J/26, 5090/42/O/N/25 |
+| `5009/42/M/J/25` | A subject code a digit off: did you mean Biology (5090)? |
+| `5090/4/M/J/25`, `5090/45/M/J/25` | The variants that paper came as that session (41 and 42) |
+| `5090/72/M/J/25` | No Paper 7 that session: the papers that were sat |
+| `5090/42/F/M/25` | Not sat that session: the sessions it was sat in that year |
+| `9702/22/O/N/26` | Not in the archive yet: the year's earlier sessions |
+| `5090/42/M/J/27` | A year with no papers yet: the newest ones |
+| `5090/42/25`, `5090/42/M/J`, `5090/M/J/25` | A missing session, year or paper number, filled in from what was sat |
+
+Search (**Ctrl K**) offers the corrections that need only the code. The last five codes that found a paper appear under the box as **Recent** (kept in that
 browser); click one to open it again.
 
 **2. Browse with filters.** For working through many papers at once.
