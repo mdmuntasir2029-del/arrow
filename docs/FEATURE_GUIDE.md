@@ -247,7 +247,9 @@ top of the page.
 | `9702_s23_qp_22` | File names work too |
 
 Sessions are **M/J** (May/June), **O/N** (Oct/Nov) and **F/M** (Feb/March). If a code can't be read, Arrow says
-exactly which part to fix. The last five codes that found a paper appear under the box as **Recent** (kept in that
+exactly which part to fix. If the parts are all there but in another order (`5090/M/J/42/26`), a tip under the box gives
+the code in the cover order (**Try 5090/42/M/J/26 instead**); click it to open that paper. Search (**Ctrl K**)
+offers the same correction. The last five codes that found a paper appear under the box as **Recent** (kept in that
 browser); click one to open it again.
 
 **2. Browse with filters.** For working through many papers at once.

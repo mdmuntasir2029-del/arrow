@@ -1084,8 +1084,11 @@ function _searchQueryItems(q) {
     const looksLikePaper = /^\d{4}\s*[\/_ ]/.test(q) || /^\d{4}_[smw]\d{2}/i.test(q);
     if (looksLikePaper) {
         const parsed = _ppParseCode(q);
-        const subj = [...PP_SUBJECTS.O, ...PP_SUBJECTS.A].find(([c]) => c === q.slice(0, 4));
-        out.push(typeof parsed === 'string'
+        const better = typeof parsed === 'string' ? _ppSuggestCode(q) : null;
+        const subj = [...PP_SUBJECTS.O, ...PP_SUBJECTS.A].find(([c]) => c === (better || q).slice(0, 4));
+        out.push(better
+            ? { label: `Open paper ${better}`, hint: `Past Papers · the parts of ${q} in the cover order${subj ? ` · ${subj[1]}` : ''}`, run: () => _ppOpenCode(better) }
+            : typeof parsed === 'string'
             ? { label: `Find paper ${q}`, hint: `Past Papers · ${parsed}`, run: () => _ppOpenCode(q) }
             : { label: `Open paper ${q.toUpperCase()}`, hint: `Past Papers${subj ? ` · ${subj[1]}` : ''}`, run: () => _ppOpenCode(q) });
     }
@@ -9249,6 +9252,29 @@ function _ppParseCode(raw) {
     return { code: t[0], session, yy: String(year).slice(-2), component: t[1] };
 }
 
+// A code with its parts in another order (5090/M/J/42/26, 42/5090/MJ/26, MJ26 5090 42): the same parts in the
+// cover order (subject, paper, session, year), when one ordering is a real code for a subject Arrow lists.
+// Where two orderings work (5090/MJ/22/23), the student's own order of the two numbers wins.
+function _ppSuggestCode(raw) {
+    const s = raw.trim().toLowerCase().replace(/\.pdf$/, '');
+    if (!s || /^\d{4}_[smw]\d{2}_/.test(s)) return null;
+    const t = s.split(/[\s/_.,\-]+/).filter(Boolean)
+        .flatMap(tok => tok.match(/^([a-z]+)(\d{2,4})$/)?.slice(1) || tok.match(/^(\d{1,4})([a-z]+)$/)?.slice(1) || [tok]);
+    const words = t.filter(x => /^[a-z]+$/.test(x)), nums = t.filter(x => /^\d+$/.test(x));
+    if (words.length + nums.length !== t.length || nums.length !== 3) return null;
+    const session = PP_SESSION_WORDS[words.join('')];
+    if (!session) return null;
+    for (const i of [0, 1, 2]) {
+        const subject = nums[i], [a, b] = nums.filter((_, k) => k !== i);
+        if (!_ppSubject(subject) && !/^0\d{3}$/.test(subject)) continue;
+        for (const [paper, year] of [[a, b], [b, a]]) {
+            const p = _ppParseCode(`${subject}/${paper}/${PP_SESSION_CODES[session]}/${year}`);
+            if (typeof p === 'object') return `${p.code}/${p.component}/${PP_SESSION_CODES[p.session]}/${p.yy}`;
+        }
+    }
+    return null;
+}
+
 // ── Recent papers: the last five codes that found something, as chips under the code box ──
 function _ppRecent() { try { return JSON.parse(localStorage.getItem('arrow_pp_recent') || '[]'); } catch (e) { return []; } }
 function _ppRemember(code, name) {
@@ -9299,13 +9325,27 @@ document.getElementById('pp-code')?.addEventListener('input', () => {
 
 function findPastPaperByCode() {
     const errEl = document.getElementById('pp-code-error');
+    const tip = document.getElementById('pp-code-tip');
     const parsed = _ppParseCode(document.getElementById('pp-code').value);
     const codeBox = document.getElementById('pp-code');
+    tip.hidden = true;
     if (typeof parsed === 'string') {
-        errEl.textContent = parsed;
-        codeBox.setAttribute('aria-invalid', 'true');
-        codeBox.setAttribute('aria-errormessage', 'pp-code-error');
-        codeBox.addEventListener('input', () => { codeBox.removeAttribute('aria-invalid'); errEl.textContent = ''; }, { once: true });
+        // The parts are all there but in another order: offer the code in the cover order instead of the error.
+        const better = _ppSuggestCode(codeBox.value);
+        if (better) {
+            errEl.textContent = '';
+            tip.innerHTML = `<i data-lucide="lightbulb" aria-hidden="true"></i><span>Cambridge codes go subject, paper, session, year. Try <button type="button" class="pp-tip__code" data-pp-try="${_esc(better)}">${_esc(better)}</button> instead.</span>`;
+            tip.hidden = false;
+            lucide.createIcons();
+        } else {
+            errEl.textContent = parsed;
+        }
+        // A tip isn't an error: the box keeps its normal outline, and the tip is announced as a status.
+        if (!better) {
+            codeBox.setAttribute('aria-invalid', 'true');
+            codeBox.setAttribute('aria-errormessage', 'pp-code-error');
+        }
+        codeBox.addEventListener('input', () => { codeBox.removeAttribute('aria-invalid'); errEl.textContent = ''; tip.hidden = true; }, { once: true });
         const res = document.getElementById('pp-results');
         res.innerHTML = ''; res.style.display = 'none';
         return;
@@ -9321,6 +9361,16 @@ function findPastPaperByCode() {
     errEl.textContent = '';
     _ppShowPaper(parsed);
 }
+
+document.getElementById('pp-code-tip')?.addEventListener('click', e => {
+    const b = e.target.closest('[data-pp-try]');
+    if (!b) return;
+    const box = document.getElementById('pp-code');
+    box.value = b.dataset.ppTry;
+    box.removeAttribute('aria-invalid');
+    findPastPaperByCode();
+    box.focus();
+});
 
 function findPastPaper() {
     const paper = document.getElementById('pp-paper').value;
