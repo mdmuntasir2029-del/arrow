@@ -3213,7 +3213,7 @@ async function handleTranscriptFile(file) {
         }
 
         if (isSimulated) {
-            infoEl.innerHTML = `<span style="color:var(--warn-ink);">&#9888; Demo mode — set ANTHROPIC_API_KEY for real extraction. Showing ${count} sample grades.</span>`;
+            infoEl.innerHTML = `<span style="color:var(--warn-ink);">&#9888; Arrow couldn't read the sheet just now, so these ${count} grades are examples, not yours. Change them to your own grades.</span>`;
         } else {
             infoEl.innerHTML = `<span style="color:var(--ok-ink);">&#10003; Extracted ${count} subjects from ${file.name} (confidence: ${(result.confidence * 100).toFixed(0)}%)</span>`;
         }
@@ -4416,7 +4416,7 @@ async function handleAlTranscriptFile(file) {
         document.getElementById('al-history-grades-body').innerHTML = '';
         for (const [subject, grade] of Object.entries(subjects)) addAlHistoryRow(subject, grade);
         infoEl.innerHTML = isSimulated
-            ? `<span style="color:var(--warn-ink);">&#9888; Demo mode — set ANTHROPIC_API_KEY for real extraction. ${count} sample grades.</span>`
+            ? `<span style="color:var(--warn-ink);">&#9888; Arrow couldn't read the sheet just now, so these ${count} grades are examples, not yours. Change them to your own grades.</span>`
             : `<span style="color:var(--ok-ink);">&#10003; Extracted ${count} subjects (confidence: ${(result.confidence*100).toFixed(0)}%)</span>`;
     } else {
         infoEl.innerHTML = `<span style="color:var(--danger-ink);">&#10007; Could not extract. Fill in manually.</span>`;

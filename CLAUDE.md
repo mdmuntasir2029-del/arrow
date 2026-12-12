@@ -34,6 +34,8 @@ What they keep in this repo stays where each tool looks for it:
 - `.claude/agents/`: subagents: `arrow-researcher` and `arrow-evidence-reviewer` (on Sonnet) and impeccable's four
   (ignored, like the rest of `.claude/`).
 - `frontend/assets/`: design-taste-frontend's kit, cut down to the files the marketing pages load (don't edit).
+- `.claude/skills/arrow-release-check/`: the pre-release checklist (ignored, local only). Run it before every push of
+  `staging` to `main`; it reports, and the push still needs the owner's go-ahead.
 
 ## Run, check, test
 
@@ -174,7 +176,8 @@ Tesseract OCR is the fallback when the vision API fails. Blank images are filter
 **AI daily allowance:** each AI endpoint signs the user in with `Depends(ai_quota("<feature>"))` instead of
 `Depends(get_current_user)` (`backend/app/services/ai_quota_service.py`, `AI_DAILY_LIMIT = 10`). The allowance is
 per account, per feature, and lasts 24 hours from the first use; it isn't a calendar day.
-- **Every new AI endpoint** must use this dependency.
+- **Every new AI endpoint** must use this dependency. Admin-only endpoints (the question import) are exempt for
+  now (owner, Dec 2026).
 - **Responses** carry `X-AI-Limit`, `X-AI-Remaining` and `X-AI-Reset`. Once the allowance is used up, the endpoint
   answers 429.
 - **Frontend:** `_aiQuotaWarn` and `_showAiLimitReached` in `app.js` read those headers. They're called from
