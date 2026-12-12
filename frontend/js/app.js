@@ -9244,6 +9244,7 @@ function _ppParseCode(raw) {
     if (!/^\d{1,2}$/.test(t[1] || '')) return 'Add the paper number after the subject code, e.g. 9702/22/M/J/23.';
     if (!/^(?:[1-9]|[1-9][1-5]|0[1-9])$/.test(t[1])) return `"${t[1]}" isn't a paper number. It's the paper, then its variant (1 to 5), like 22 for Paper 2, variant 2, or just 2.`;
     const yearTok = t[t.length - 1];
+    if (t.length === 3 && /^(\d{2}|\d{4})$/.test(yearTok)) return 'Add the session before the year: M/J (May/June), O/N (Oct/Nov) or F/M (Feb/March).';
     if (t.length < 4 || !/^(\d{2}|\d{4})$/.test(yearTok)) return 'End with the year, e.g. 9702/22/M/J/23.';
     const session = PP_SESSION_WORDS[t.slice(2, -1).join('')];
     if (!session) return 'Use M/J (May/June), O/N (Oct/Nov) or F/M (Feb/March) for the session.';
@@ -9303,7 +9304,7 @@ function _ppQuickTip(raw) {
         const better = _ppTryOrders(L.code, L.rest, L.session);
         const t = L.tokens;
         const inOrder = t[0] === L.code && /^\d+$/.test(t[1]) && /^\d+$/.test(t[t.length - 1]) && t.slice(2, -1).every(x => /^[a-z]+$/.test(x));
-        if (better && L.guessed) return { text: 'Sessions are written M/J (May/June), O/N (Oct/Nov) or F/M (Feb/March).', codes: [better] };
+        if (better && L.guessed) return { text: '', codes: [better] };
         if (better && !inOrder) return { text: 'Cambridge codes go subject, paper, session, year.', codes: [better] };
         return null;
     }
@@ -9316,7 +9317,7 @@ function _ppQuickTip(raw) {
     });
     const picks = near.map(([c, name]) => ({ name, code: _ppTryOrders(c, L.rest, L.session) })).filter(p => p.code).slice(0, 3);
     if (!picks.length) return null;
-    return { text: `Arrow doesn't list a subject ${typed}. Did you mean ${_ppListText(picks.map(p => `${p.name} (${p.code.slice(0, 4)})`), 'or')}?`, codes: picks.map(p => p.code) };
+    return { text: `Did you mean ${_ppListText(picks.map(p => `${p.name} (${p.code.slice(0, 4)})`), 'or')}?`, codes: picks.map(p => p.code) };
 }
 
 // What to ask the archive about a code that can't be read as it is, or null.
@@ -9390,17 +9391,17 @@ async function _ppArchiveTip(t) {
 
     if (t.reason === 'nosession') {
         const sat = inCalendar(bySitting(samePaper.filter(p => p.year === t.year)));
-        return tip(`Add the session. ${name} Paper ${P} was sat in ${_ppListText(sat.map(p => PP_SESSION_LABELS[p.session]))} ${t.year}.`, sat, false);
+        return tip(`${name} Paper ${P} was sat in ${_ppListText(sat.map(p => PP_SESSION_LABELS[p.session]))} ${t.year}.`, sat, false);
     }
     if (t.reason === 'noyear') {
         const sat = bySitting(samePaper.filter(p => p.session === t.session));
-        return sat.length ? tip(`Add the year. The newest ${name} Paper ${P} for ${PP_SESSION_LABELS[t.session]} is ${sat[0].year}.`, sat.slice(0, 2), false) : null;
+        return sat.length ? tip(`The newest ${name} Paper ${P} for ${PP_SESSION_LABELS[t.session]} is ${sat[0].year}.`, sat.slice(0, 2), false) : null;
     }
     if (t.reason === 'nopaper') {
         const inSitting = papers.filter(p => p.session === t.session && p.year === t.year);
         const per = groups(inSitting, p => paperOf(p.component)).sort((a, b) => a.component.localeCompare(b.component));
         const nums = per.map(p => paperOf(p.component));
-        return tip(`Add the paper number. ${name} had ${nums.length > 1 ? 'Papers' : 'Paper'} ${_ppListText(nums)} in ${when(t.session, t.year)}.`, per, false);
+        return tip(`${name} had ${nums.length > 1 ? 'Papers' : 'Paper'} ${_ppListText(nums)} in ${when(t.session, t.year)}.`, per, false);
     }
     if (t.reason === 'future') {
         const sat = bySitting(samePaper.filter(p => p.session === t.session));
@@ -9414,7 +9415,7 @@ async function _ppArchiveTip(t) {
         if (variants.length) {
             const came = `${name} Paper ${P} came as ${variants.length > 1 ? 'variants ' : ''}${_ppListText(variants.map(p => p.component))} in ${when(t.session, t.year)}.`;
             if (t.comp.length === 1) return tip(`Add the variant. ${came}`, variants, false);
-            return tip(`${t.reason === 'badvariant' ? `"${t.comp}" isn't a paper Cambridge sat.` : `There was no ${t.comp}.`} ${came}`, variants);
+            return tip(t.reason === 'badvariant' ? came : `There was no ${t.comp}. ${came}`, variants);
         }
         const per = groups(inSitting, p => paperOf(p.component)).sort((a, b) => a.component.localeCompare(b.component));
         return tip(`${name} had no Paper ${P} in ${when(t.session, t.year)}. Its papers that session were ${_ppListText(per.map(p => paperOf(p.component)))}.`, per);
@@ -9435,7 +9436,7 @@ async function _ppArchiveTip(t) {
 
 function _ppRenderTip(el, tip) {
     const buttons = tip.codes.map(c => `<button type="button" class="pp-tip__code" data-pp-try="${_esc(c)}">${_esc(c)}</button>`);
-    el.innerHTML = `<i data-lucide="lightbulb" aria-hidden="true"></i><span>${_esc(tip.text)} Try ${_ppListText(buttons, 'or')}${tip.instead === false ? '' : ' instead'}.</span>`;
+    el.innerHTML = `<i data-lucide="lightbulb" aria-hidden="true"></i><span>${tip.text ? `${_esc(tip.text)} ` : ''}Try ${_ppListText(buttons, 'or')}${tip.instead === false ? '' : ' instead'}.</span>`;
     el.hidden = false;
     lucide.createIcons();
 }
@@ -9503,22 +9504,23 @@ function findPastPaperByCode() {
         codeBox.setAttribute('aria-invalid', 'true');
         codeBox.setAttribute('aria-errormessage', 'pp-code-error');
     };
-    // A tip isn't an error: the box keeps its normal outline, and the tip is announced as a status.
-    const showTip = tip => { errEl.textContent = ''; codeBox.removeAttribute('aria-invalid'); _ppRenderTip(tipEl, tip); };
+    // The tip goes under the error, which stays (owner, Dec 2026): what's wrong, then the code to try.
+    const showTip = tip => _ppRenderTip(tipEl, tip);
     codeBox.addEventListener('input', () => { codeBox.removeAttribute('aria-invalid'); errEl.textContent = ''; tipEl.hidden = true; }, { once: true });
 
     const unknownSubject = typeof parsed === 'object' && !_ppKnownCode(parsed.code);
     if (typeof parsed === 'string' || unknownSubject) {
         clearResults();
+        showError(unknownSubject ? `Arrow doesn't list a subject with code ${parsed.code}. Check the four-digit code at the top of the paper.` : parsed);
         const quick = _ppQuickTip(raw);
         if (quick) { showTip(quick); return; }
-        showError(unknownSubject ? `Arrow doesn't list a subject with code ${parsed.code}. Check the four-digit code at the top of the paper.` : parsed);
         // The archive may know what was meant (a missing session, year or paper; a variant or year that wasn't sat).
         const target = !unknownSubject && _ppArchiveTarget(raw);
         if (target) _ppArchiveTip(target).then(tip => { if (tip && seq === _ppTipSeq && codeBox.value === raw) showTip(tip); });
         return;
     }
     errEl.textContent = '';
+    codeBox.removeAttribute('aria-invalid');
     _ppShowPaper(parsed);
 }
 
