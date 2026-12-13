@@ -169,6 +169,10 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
   staging and local runs answer with `noindex` and a robots.txt that shuts everything (`_search_indexable`;
   `SEARCH_INDEX=on/off` overrides). Profile and the admin panel are `noindex` everywhere. The homepage carries
   JSON-LD (WebSite, Organization, WebApplication), built after the live wording swap.
+  **Google Search Console** verifies `https://myarrow.study/` (a URL-prefix property) by the
+  `google-site-verification` meta tag in `landing.html`'s `<head>`. Keep that tag through any homepage rebuild, or
+  Search Console loses the site. A DNS (Domain property) check can't work: `myarrow.study` is a CNAME to Railway, so
+  it can't also hold a TXT record. The sitemap was submitted there in Dec 2026.
 - **Signing in or out without a reload:** `authUpdateUI()` refreshes every lock screen (`PROTECTED_TABS`) and reruns
   the open page's setup, because a locked page skips its account-only setup when it opens. A new account-only page
   goes in `PROTECTED_TABS`.
