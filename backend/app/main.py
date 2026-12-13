@@ -338,6 +338,19 @@ ALLOWED_ORIGINS = [
     "http://127.0.0.1:8000",
 ]
 @app.middleware("http")
+async def _www_to_bare_domain(request: Request, call_next):
+    """www.myarrow.study sends every request on to myarrow.study, path and query kept. The browser keeps a
+    sign-in, theme and answer pads per exact address, so one address means one set of them; it also gives
+    search engines a single site. 301 for page loads, 308 for anything else so a POST stays a POST."""
+    host = (request.headers.get("host") or "").lower()
+    if host.startswith("www."):
+        from fastapi.responses import RedirectResponse
+        target = f"https://{host[4:]}{request.url.path}" + (f"?{request.url.query}" if request.url.query else "")
+        return RedirectResponse(target, status_code=301 if request.method in ("GET", "HEAD") else 308)
+    return await call_next(request)
+
+
+@app.middleware("http")
 async def _security_headers(request: Request, call_next):
     """Standard protective headers on every response. Arrow's pages may frame only themselves."""
     response = await call_next(request)

@@ -9,7 +9,9 @@ An AI academic platform for Cambridge O Level / AS & A Level students and Bangla
 advisors, past papers, practice tests, script and notes analysis, university matching and scholarships.
 - **Production:** https://myarrow.study (deployed from `main`; also answers at its Railway address,
   https://arrow-production-a2fd.up.railway.app, but canonical links, share tags and the sitemap name `SITE_URL`,
-  https://myarrow.study)
+  https://myarrow.study). `www.myarrow.study` is a Railway custom domain too, but `_www_to_bare_domain` in `main.py`
+  redirects every request on it to `myarrow.study` (301, or 308 for a POST), because sign-in and saved data live
+  in the browser per exact address.
 - **Staging:** https://arrow-staging.up.railway.app (deployed from `staging`)
 - **Docs:** user-facing features are documented in `README.md` and `docs/FEATURE_GUIDE.md`. Update both when a
   feature changes.
