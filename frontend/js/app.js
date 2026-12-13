@@ -1185,6 +1185,7 @@ document.getElementById('page-help-btn')?.addEventListener('click', () => {
 });
 // More to say on some pages than the Help list carries: the words a student meets in the results.
 const _PAGE_HELP_EXTRA = {
+    'past-papers': '<p><strong>Answer pad</strong>: open a paper (View) and the pad sits beside it on a laptop or desktop. Write with a stylus, your finger or the mouse. Choose <strong>Select</strong> (or hold Shift) and drag a box around one answer, add the question number, then pick <strong>Check my answer</strong> to mark it in Scripted against the paper\'s mark scheme, or <strong>Ask Arrow AI</strong> for help with it. The pad keeps your writing in this browser, one pad for each paper, and sends only the part you select. Ctrl Z undoes.</p>',
     'uni-checker': '<p><strong>UCAS points</strong> turn A Level grades into one number UK universities use: A* is 56, A 48, B 40, C 32, D 24, E 16. Arrow adds up yours and compares them with the grades a course asks for.</p>'
         + '<p><strong>Above their typical offer</strong>: your grades are comfortably above what the course asks for (never a guarantee). <strong>Match</strong>: you meet them. <strong>A little below</strong> or <strong>Well below their grades</strong> (more than two grades short in all): you take every subject they ask for, but a grade is under their minimum. <strong>Missing a subject</strong>: they ask for a subject you don\'t take.</p>',
 };
@@ -3232,6 +3233,7 @@ const _diagSlotFiles = [null, null, null, null];
 
 function _diagSyncState() {
     appState.selectedDiagnosticFiles = _diagSlotFiles.filter(Boolean);
+    _diagSyncPadNote();
 }
 
 function _diagSetSlot(idx, file) {
@@ -3608,7 +3610,11 @@ document.getElementById('run-diagnostic-btn').addEventListener('click', async ()
             btn.innerHTML = `<span class="loader"></span> Marking page ${i + 1} of ${files.length}…`;
             _diagShowProgress(`Marking page ${i + 1} of ${files.length} ${against}. This usually takes 20 to 60 seconds a page.`);
         }
-        const r = await apiUpload('/api/parser/diagnostics', f, params, true, signal);
+        // A page from the answer pad also names its question paper and question, and says it was written on screen.
+        const pad = f._arrowPad;
+        const pageParams = pad ? { ...params, from_answer_pad: 'true',
+            ...(pad.qp ? { question_paper_file: pad.qp } : {}), ...(pad.question ? { question_ref: pad.question } : {}) } : params;
+        const r = await apiUpload('/api/parser/diagnostics', f, pageParams, true, signal);
         if (signal.aborted) break;
         if (!r) {
             // Pages already marked are kept and shown; only this page and the ones after it are missing.
@@ -7295,7 +7301,7 @@ function authClear()    { localStorage.removeItem(AUTH_KEY); }
 const TOUR_STEPS = [
     ['home', 'Overview', 'Your latest results and three places to start. Every tool is also listed under All tools.'],
     ['diagnostics', 'Scripted', 'Photograph a handwritten answer. Scripted marks it against the mark scheme and lists the marking points you earned and missed.'],
-    ['past-papers', 'Past Papers', 'Type the code printed on a Cambridge paper to get its question paper, mark scheme, examiner report and grade thresholds.'],
+    ['past-papers', 'Past Papers', 'Type the code printed on a Cambridge paper to get its question paper, mark scheme, examiner report and grade thresholds. Open a paper to solve it on the answer pad beside it, then check an answer or ask Arrow AI.'],
     ['notes-quiz', 'Notes → Questions', 'Photograph your notes and get a quiz on exactly what is in them, with your short answers marked.'],
     ['mocktests', 'Test Yourself', 'Practice questions by topic, and a weak-topic test on what you keep getting wrong.'],
     ['dashboard', 'Subject Analytics', 'Pass rates and the grade spread for Cambridge O Level and A Level subjects, from Cambridge\'s own results.'],
@@ -9242,7 +9248,18 @@ function _initPastPapers() {
     document.getElementById('pp-viewer-close').addEventListener('click', _ppCloseViewer);
     document.getElementById('pp-viewer').addEventListener('click', e => { if (e.target.id === 'pp-viewer') _ppCloseViewer(); });
     document.addEventListener('keydown', e => {
-        if (e.key === 'Escape' && document.getElementById('pp-viewer').style.display !== 'none') _ppCloseViewer();
+        if (document.getElementById('pp-viewer').style.display === 'none') return;
+        if (document.getElementById('notice-modal')?.style.display === 'flex') return;   // a dialog over the viewer closes first
+        const pop = document.getElementById('pp-pad-pop');
+        if (e.key === 'Escape') {
+            if (!pop.hidden) { _padHidePop(); return; }
+            if (document.getElementById('chat-widget').classList.contains('is-open')) return;   // the chat closes first
+            _ppCloseViewer();
+        } else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !document.getElementById('pp-pad').hidden
+                   && !e.target.closest('input, textarea')) {
+            e.preventDefault();
+            _padUndo();
+        }
     });
 }
 
@@ -9812,8 +9829,11 @@ function _ppOpenViewer(title, docs, activeKey) {
     const active = docs.find(d => d.key === activeKey) || docs[0];
     _ppShowInViewer(active.key, active.file);
     _ppViewerReturn = document.activeElement;
+    _ppViewerLast = { title, docs };
     modal.style.display = 'flex';
     document.body.style.overflow = 'hidden';
+    document.body.classList.add('pp-viewer-open');
+    _padForViewer(docs);
     lucide.createIcons();
     document.getElementById('pp-viewer-close').focus();
     activityLog('past_paper_view', active.file);
@@ -9822,7 +9842,7 @@ function _ppOpenViewer(title, docs, activeKey) {
 let _ppViewerReturn = null;
 document.getElementById('pp-viewer')?.addEventListener('keydown', e => {
     if (e.key !== 'Tab') return;
-    const items = [...e.currentTarget.querySelectorAll('button, a[href], iframe')].filter(el => el.getClientRects().length);
+    const items = [...e.currentTarget.querySelectorAll('button, a[href], input, iframe')].filter(el => el.getClientRects().length);
     if (!items.length) return;
     const first = items[0], last = items[items.length - 1];
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
@@ -9841,9 +9861,396 @@ function _ppCloseViewer() {
     document.getElementById('pp-viewer').style.display = 'none';
     document.getElementById('pp-viewer-frame').src = 'about:blank';
     document.body.style.overflow = '';
+    document.body.classList.remove('pp-viewer-open');
+    _padHidePop();
+    window.closeChatPanel?.();
     if (_ppViewerReturn?.isConnected) _ppViewerReturn.focus();
     _ppViewerReturn = null;
 }
+
+// ── Answer pad ──────────────────────────────────────────────
+// Beside the paper in the viewer. The student writes an answer (stylus, finger or mouse), drags a box around
+// part of it, and sends that part as a PNG: to Scripted ("Check my answer", with the paper's question paper
+// and mark scheme by file name) or to Arrow AI. PapaCambridge's PDF can't be read from the page (it's in a
+// cross-origin frame and Arrow mustn't proxy it), so the question travels as its paper's file name instead.
+// Strokes are kept per question paper in localStorage (arrow_pad_<qp file>), in units of a 1000-wide sheet,
+// so they redraw at any width. Nothing is sent until the student picks an action.
+const PAD_W = 1000, PAD_PAGE_H = 1400, PAD_MORE_H = 700, PAD_PEN_W = 3.6, PAD_ERASE_R = 14, PAD_RULE = 56, PAD_KEEP = 30;
+const _pad = { paper: null, strokes: [], height: PAD_PAGE_H, undo: [], tool: 'pen', penSeen: false,
+    drawing: null, selRect: null, scale: 1, dpr: 1, ink: '#14201f', lastWidth: 0 };
+var _ppViewerLast = null;   // the viewer's last paper, for Scripted's "Back to the paper"
+const _padEl = id => document.getElementById(id);
+
+function _ppFileTitle(file) {
+    const m = /^(\d{4})_([smw])(\d{2})_qp_(\d{1,2})\.pdf$/.exec(file || '');
+    return m ? `${m[1]}/${m[4]}/${PP_SESSION_CODES[m[2]]}/${m[3]}` : file;
+}
+
+// Called by _ppOpenViewer: the pad belongs to the paper's question paper, so it shows only when there is one.
+function _padForViewer(docs) {
+    const qp = docs.find(d => d.key === 'qp');
+    const toggle = _padEl('pp-pad-toggle'), pad = _padEl('pp-pad');
+    toggle.hidden = !qp;
+    if (!qp) { pad.hidden = true; _pad.paper = null; return; }
+    const ms = docs.find(d => d.key === 'ms');
+    _pad.paper = { qp: qp.file, ms: ms ? ms.file : '', code: qp.file.slice(0, 4), title: _ppFileTitle(qp.file) };
+    _padLoad(qp.file);
+    let want = true;
+    try { want = localStorage.getItem('arrow_pad_open') !== '0'; } catch (_) {}
+    _padShow(want && window.innerWidth >= 900);
+}
+
+function _padShow(on) {
+    const pad = _padEl('pp-pad');
+    pad.hidden = !on;
+    _padEl('pp-pad-toggle').setAttribute('aria-pressed', String(on));
+    if (!on) { _padHidePop(); return; }
+    _pad.ink = getComputedStyle(_padEl('pp-pad-sheet')).getPropertyValue('--text-primary').trim() || '#14201f';
+    let seen = false;
+    try { seen = localStorage.getItem('arrow_pad_guide_seen') === '1'; } catch (_) {}
+    _padGuide(!seen);
+    requestAnimationFrame(_padResize);
+}
+
+function _padGuide(open) {
+    _padEl('pp-pad-guide').hidden = !open;
+    _padEl('pp-pad-guide-btn').setAttribute('aria-expanded', String(open));
+}
+
+function _padLoad(file) {
+    _pad.strokes = []; _pad.height = PAD_PAGE_H; _pad.undo = []; _pad.lastWidth = 0;
+    try {
+        const saved = JSON.parse(localStorage.getItem(`arrow_pad_${file}`) || 'null');
+        if (saved && Array.isArray(saved.s)) {
+            _pad.strokes = saved.s.filter(s => Array.isArray(s.p) && s.p.length >= 2);
+            _pad.height = Math.max(PAD_PAGE_H, Number(saved.h) || PAD_PAGE_H);
+        }
+    } catch (_) {}
+    _padHidePop();
+    _padSetTool('pen');
+    _padSyncButtons();
+}
+
+function _padSave() {
+    const file = _pad.paper?.qp;
+    if (!file) return;
+    const key = `arrow_pad_${file}`;
+    try {
+        let index = JSON.parse(localStorage.getItem('arrow_pad_index') || '[]').filter(f => f !== file);
+        if (!_pad.strokes.length) { localStorage.removeItem(key); }
+        else {
+            index.unshift(file);
+            index.splice(PAD_KEEP).forEach(f => localStorage.removeItem(`arrow_pad_${f}`));   // keep the latest pads only
+            const data = JSON.stringify({ h: _pad.height, s: _pad.strokes });
+            try { localStorage.setItem(key, data); }
+            catch (_) {   // storage full: drop the oldest pads and try once more
+                index.splice(5).forEach(f => localStorage.removeItem(`arrow_pad_${f}`));
+                localStorage.setItem(key, data);
+            }
+        }
+        localStorage.setItem('arrow_pad_index', JSON.stringify(index));
+    } catch (_) {}
+}
+
+function _padResize() {
+    const sheet = _padEl('pp-pad-sheet'), canvas = _padEl('pp-pad-canvas');
+    const cssW = sheet.clientWidth;
+    if (!cssW) return;
+    _pad.lastWidth = cssW;
+    _pad.scale = cssW / PAD_W;
+    _pad.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const cssH = Math.round(_pad.height * _pad.scale);
+    canvas.style.height = `${cssH}px`;
+    canvas.width = Math.round(cssW * _pad.dpr);
+    canvas.height = Math.round(cssH * _pad.dpr);
+    sheet.style.setProperty('--pad-rule', `${(PAD_RULE * _pad.scale).toFixed(2)}px`);
+    _padRedraw();
+    if (_pad.selRect && !_padEl('pp-pad-pop').hidden) _padPlaceSelection();
+}
+
+function _padStrokePath(g, s) {
+    const p = s.p, n = p.length;
+    g.lineWidth = s.w;
+    if (n <= 2) { g.beginPath(); g.arc(p[0], p[1], s.w / 2, 0, Math.PI * 2); g.fill(); return; }
+    g.beginPath();
+    g.moveTo(p[0], p[1]);
+    for (let i = 2; i < n - 2; i += 2) g.quadraticCurveTo(p[i], p[i + 1], (p[i] + p[i + 2]) / 2, (p[i + 1] + p[i + 3]) / 2);
+    g.lineTo(p[n - 2], p[n - 1]);
+    g.stroke();
+}
+function _padPaint(g, k, dx = 0, dy = 0) {
+    g.setTransform(k, 0, 0, k, dx, dy);
+    g.strokeStyle = g.fillStyle = _pad.ink;
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    _pad.strokes.forEach(s => _padStrokePath(g, s));
+}
+function _padRedraw() {
+    const c = _padEl('pp-pad-canvas'), g = c.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, c.width, c.height);
+    _padPaint(g, _pad.scale * _pad.dpr);
+}
+
+function _padPoint(e) {
+    const r = _padEl('pp-pad-canvas').getBoundingClientRect();
+    const x = (e.clientX - r.left) / _pad.scale, y = (e.clientY - r.top) / _pad.scale;
+    return { x: Math.round(Math.max(0, Math.min(PAD_W, x)) * 10) / 10, y: Math.round(Math.max(0, Math.min(_pad.height, y)) * 10) / 10 };
+}
+
+function _padPushUndo() {
+    _pad.undo.push({ strokes: _pad.strokes.slice(), height: _pad.height });
+    if (_pad.undo.length > 60) _pad.undo.shift();
+}
+function _padUndo() {
+    const prev = _pad.undo.pop();
+    if (!prev) return;
+    _pad.strokes = prev.strokes; _pad.height = prev.height;
+    _padHidePop(); _padResize(); _padSave(); _padSyncButtons();
+}
+function _padSyncButtons() {
+    _padEl('pp-pad-undo').disabled = !_pad.undo.length;
+    _padEl('pp-pad-clear').disabled = !_pad.strokes.length;
+}
+function _padSetTool(tool) {
+    _pad.tool = tool;
+    _padEl('pp-pad').dataset.tool = tool;
+    document.querySelectorAll('[data-pad-tool]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.padTool === tool)));
+    _padHidePop();
+}
+
+function _padEraseAt(pt) {
+    const r2 = PAD_ERASE_R * PAD_ERASE_R;
+    const keep = _pad.strokes.filter(s => {
+        for (let i = 0; i < s.p.length; i += 2) { const dx = s.p[i] - pt.x, dy = s.p[i + 1] - pt.y; if (dx * dx + dy * dy <= r2) return false; }
+        return true;
+    });
+    if (keep.length === _pad.strokes.length) return false;
+    _pad.strokes = keep;
+    _padRedraw();
+    return true;
+}
+
+function _padInRect(s, r) {
+    for (let i = 0; i < s.p.length; i += 2) {
+        if (s.p[i] >= r.x && s.p[i] <= r.x + r.w && s.p[i + 1] >= r.y && s.p[i + 1] <= r.y + r.h) return true;
+    }
+    return false;
+}
+
+function _padPlaceSelection() {
+    const r = _pad.selRect, k = _pad.scale, box = _padEl('pp-pad-marquee');
+    Object.assign(box.style, { left: `${r.x * k}px`, top: `${r.y * k}px`, width: `${r.w * k}px`, height: `${r.h * k}px` });
+    box.hidden = false;
+    const pop = _padEl('pp-pad-pop');
+    if (pop.hidden) return;
+    const sheetW = _padEl('pp-pad-sheet').clientWidth;
+    const pw = pop.offsetWidth, ph = pop.offsetHeight;
+    let top = r.y * k - ph - 8;
+    if (top < 4) top = (r.y + r.h) * k + 8;   // no room above the box: show it below
+    const left = Math.max(8, Math.min(r.x * k, sheetW - pw - 8));
+    Object.assign(pop.style, { left: `${left}px`, top: `${top}px` });
+}
+
+function _padShowPop(hit, pointerType) {
+    const pop = _padEl('pp-pad-pop');
+    pop.classList.toggle('is-empty', !hit);
+    _padEl('pp-pad-pop-msg').textContent = hit ? '' : 'There\'s no writing in that box. Drag it over your answer.';
+    pop.hidden = false;
+    _padPlaceSelection();
+    // Focus moves into the popup for mouse and keyboard users; a stylus or finger would pop up the on-screen keyboard.
+    if (hit && pointerType === 'mouse') _padEl('pp-pad-q').value ? _padEl('pp-pad-check').focus() : _padEl('pp-pad-q').focus();
+    if (hit) _announce('Selected. Check my answer, or Ask Arrow AI.');
+}
+function _padHidePop() {
+    const pop = _padEl('pp-pad-pop');
+    if (!pop) return;
+    pop.hidden = true;
+    _padEl('pp-pad-marquee').hidden = true;
+    _pad.selRect = null;
+}
+
+function _padCropBlob() {
+    const r = _pad.selRect, m = 12;
+    const x0 = Math.max(0, r.x - m), y0 = Math.max(0, r.y - m);
+    const w = Math.min(PAD_W, r.x + r.w + m) - x0, h = Math.min(_pad.height, r.y + r.h + m) - y0;
+    const k = Math.min(1.6, 1600 / Math.max(w, h));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+    const g = c.getContext('2d');
+    g.fillStyle = 'white';
+    g.fillRect(0, 0, c.width, c.height);   // a plain white page, without the sheet's rules
+    _padPaint(g, k, -x0 * k, -y0 * k);
+    return new Promise(res => c.toBlob(res, 'image/png'));
+}
+
+function _padQuestion() {
+    const box = _padEl('pp-pad-q');
+    const q = box.value.trim();
+    if (q && !/^[0-9A-Za-z()., -]{1,20}$/.test(q)) { showFieldError(box, 'Write the question number as it\'s printed, such as 3(b).'); return null; }
+    return q;
+}
+
+function _padNeedSignIn() {
+    showNoticeModal('Checking an answer and asking Arrow AI use your account. Your writing stays on the pad while you sign in.',
+        'Sign in first', { cancel: true, actions: [{ label: 'Sign in', run: () => { _ppCloseViewer(); openModal('login'); } }] });
+}
+
+async function _padCheck() {
+    if (!authLoad()) return _padNeedSignIn();
+    const q = _padQuestion();
+    if (q === null) return;
+    const blob = await _padCropBlob();
+    if (!blob) return;
+    const { qp, ms, code, title } = _pad.paper;
+    const name = `answer-pad-${title.replace(/\//g, '-')}${q ? `-q${q.replace(/[^0-9A-Za-z]/g, '')}` : ''}.png`;
+    const file = new File([blob], name, { type: 'image/png' });
+    file._arrowPad = { qp, question: q, title };
+    activityLog('answer_pad_check', `${qp}${q ? ` q${q}` : ''}`);
+    _ppCloseViewer();
+    _ppMarkAnswer(code, ms, title);
+    for (let i = 0; i < _diagSlotFiles.length; i++) if (_diagSlotFiles[i]) _diagClearSlot(i);   // this answer replaces pages left from before
+    _diagSetSlot(0, file);
+    if (document.getElementById('cambridge-subject-select').value) document.getElementById('run-diagnostic-btn').click();
+}
+
+async function _padAsk() {
+    if (!authLoad()) return _padNeedSignIn();
+    const q = _padQuestion();
+    if (q === null) return;
+    const blob = await _padCropBlob();
+    if (!blob) return;
+    const dataUrl = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(blob); });
+    const { qp, title } = _pad.paper;
+    _padHidePop();
+    activityLog('answer_pad_ask', `${qp}${q ? ` q${q}` : ''}`);
+    window.arrowChatAttach?.({ dataUrl, paperFile: qp, question: q, title,
+        label: q ? `Question ${q} of ${title}` : `Your working on ${title}` });
+}
+
+// Scripted shows where an answer-pad page came from, with the way back to the paper.
+function _diagSyncPadNote() {
+    const note = document.getElementById('diag-pad-note');
+    if (!note) return;
+    const pad = _diagSlotFiles.find(f => f?._arrowPad)?._arrowPad;
+    note.hidden = !pad;
+    if (!pad) { note.innerHTML = ''; return; }
+    note.innerHTML = `From the answer pad: ${pad.question ? `question <span class="mono">${_esc(pad.question)}</span> of ` : ''}`
+        + `<span class="mono">${_esc(pad.title)}</span>, marked with that paper in front of Arrow. `
+        + (_ppViewerLast ? '<button type="button" id="diag-pad-back">Back to the paper</button>' : '');
+    document.getElementById('diag-pad-back')?.addEventListener('click', () => {
+        const v = _ppViewerLast;
+        if (v) _ppOpenViewer(v.title, v.docs, 'qp');
+    });
+}
+
+(function _wireAnswerPad() {
+    const canvas = _padEl('pp-pad-canvas');
+    if (!canvas) return;
+    _padEl('pp-pad-toggle').addEventListener('click', () => {
+        const on = _padEl('pp-pad').hidden;
+        try { localStorage.setItem('arrow_pad_open', on ? '1' : '0'); } catch (_) {}
+        _padShow(on);
+    });
+    _padEl('pp-pad-guide-btn').addEventListener('click', () => _padGuide(_padEl('pp-pad-guide').hidden));
+    _padEl('pp-pad-guide-close').addEventListener('click', () => {
+        try { localStorage.setItem('arrow_pad_guide_seen', '1'); } catch (_) {}
+        _padGuide(false);
+        _padEl('pp-pad-guide-btn').focus();
+    });
+    document.querySelectorAll('[data-pad-tool]').forEach(b => b.addEventListener('click', () => _padSetTool(b.dataset.padTool)));
+    _padEl('pp-pad-undo').addEventListener('click', _padUndo);
+    _padEl('pp-pad-clear').addEventListener('click', () => {
+        if (!_pad.strokes.length) return;
+        _padPushUndo();
+        _pad.strokes = [];
+        _padHidePop(); _padRedraw(); _padSave(); _padSyncButtons();
+        _announce('Pad cleared. Undo brings it back.');
+    });
+    _padEl('pp-pad-more').addEventListener('click', () => {
+        _padPushUndo();
+        _pad.height += PAD_MORE_H;
+        _padResize(); _padSave(); _padSyncButtons();
+        const sc = _padEl('pp-pad-scroll');
+        sc.scrollTo({ top: sc.scrollTop + PAD_MORE_H * _pad.scale * 0.6, behavior: _smooth() });
+    });
+    _padEl('pp-pad-check').addEventListener('click', _padCheck);
+    _padEl('pp-pad-ask').addEventListener('click', _padAsk);
+    _padEl('pp-pad-q').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); _padCheck(); } });
+    new ResizeObserver(() => {
+        const w = _padEl('pp-pad-sheet').clientWidth;
+        if (w && w !== _pad.lastWidth) _padResize();
+    }).observe(_padEl('pp-pad-sheet'));
+
+    canvas.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (e.pointerType === 'pen') _pad.penSeen = true;
+        if (e.pointerType === 'touch' && _pad.penSeen) return;   // a palm resting on the screen while writing with a stylus
+        e.preventDefault();
+        _padHidePop();
+        const pt = _padPoint(e);
+        let mode = (e.shiftKey || _pad.tool === 'select') ? 'select' : _pad.tool;
+        if (e.pointerType === 'pen' && (e.buttons & 32)) mode = 'eraser';   // the stylus's eraser end
+        canvas.setPointerCapture(e.pointerId);
+        _pad.drawing = { id: e.pointerId, type: e.pointerType, mode, start: pt, stroke: null, erased: false };
+        if (mode === 'pen') {
+            _padPushUndo();
+            _pad.drawing.stroke = { w: PAD_PEN_W, p: [pt.x, pt.y] };
+            _pad.strokes.push(_pad.drawing.stroke);
+            _padRedraw();
+        } else if (mode === 'eraser') {
+            _padPushUndo();
+            _pad.drawing.erased = _padEraseAt(pt);
+        } else {
+            _pad.selRect = { x: pt.x, y: pt.y, w: 0, h: 0 };
+            _padPlaceSelection();
+        }
+    });
+    canvas.addEventListener('pointermove', e => {
+        const d = _pad.drawing;
+        if (!d || d.id !== e.pointerId) return;
+        const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+        if (d.mode === 'pen') {
+            const p = d.stroke.p, g = canvas.getContext('2d');
+            for (const ev of (events.length ? events : [e])) {
+                const pt = _padPoint(ev);
+                const lx = p[p.length - 2], ly = p[p.length - 1];
+                if (Math.abs(pt.x - lx) + Math.abs(pt.y - ly) < 0.8) continue;
+                p.push(pt.x, pt.y);
+                const k = _pad.scale * _pad.dpr;   // draw just the new piece; the stroke is smoothed on release
+                g.setTransform(k, 0, 0, k, 0, 0);
+                g.strokeStyle = _pad.ink; g.lineWidth = d.stroke.w; g.lineCap = 'round';
+                g.beginPath(); g.moveTo(lx, ly); g.lineTo(pt.x, pt.y); g.stroke();
+            }
+        } else if (d.mode === 'eraser') {
+            for (const ev of (events.length ? events : [e])) d.erased = _padEraseAt(_padPoint(ev)) || d.erased;
+        } else {
+            const pt = _padPoint(e);
+            _pad.selRect = { x: Math.min(d.start.x, pt.x), y: Math.min(d.start.y, pt.y), w: Math.abs(pt.x - d.start.x), h: Math.abs(pt.y - d.start.y) };
+            _padPlaceSelection();
+        }
+    });
+    const end = e => {
+        const d = _pad.drawing;
+        if (!d || d.id !== e.pointerId) return;
+        _pad.drawing = null;
+        if (d.mode === 'pen') {
+            const bottom = Math.max(...d.stroke.p.filter((_, i) => i % 2));
+            if (bottom > _pad.height - 160) { _pad.height += PAD_MORE_H; _padResize(); }   // writing near the end: more paper
+            else _padRedraw();
+            _padSave();
+        } else if (d.mode === 'eraser') {
+            if (d.erased) _padSave(); else _pad.undo.pop();
+        } else {
+            const r = _pad.selRect;
+            if (!r || r.w < 8 || r.h < 8) { _padHidePop(); return; }
+            _padShowPop(_pad.strokes.some(s => _padInRect(s, r)), d.type);
+        }
+        _padSyncButtons();
+    };
+    canvas.addEventListener('pointerup', end);
+    canvas.addEventListener('pointercancel', end);
+})();
+
 
 
 // ============================================================
@@ -9921,6 +10328,29 @@ document.addEventListener('DOMContentLoaded', async () => {
     const authNote  = document.getElementById('chat-auth-notice');
     const inputRow  = document.getElementById('chat-input-row');
     const clearBtn  = document.getElementById('chat-clear-btn');
+    const attachEl  = document.getElementById('chat-attach');
+
+    // A picture of the student's working from Past Papers' answer pad, sent with the next message only.
+    let _attach = null;   // { dataUrl, paperFile, question, title, label }
+    function _setAttach(a) {
+        _attach = a || null;
+        attachEl.hidden = !_attach;
+        document.getElementById('chat-attach-img').src = _attach ? _attach.dataUrl : '';
+        document.getElementById('chat-attach-img').alt = _attach ? 'Your selected working' : '';
+        document.getElementById('chat-attach-text').textContent = _attach ? _attach.label : '';
+    }
+    document.getElementById('chat-attach-remove').addEventListener('click', () => { _setAttach(null); input.focus(); });
+    window.arrowChatAttach = function (a) {
+        _setAttach(a);
+        if (!chatOpen) openChatPanel();
+        if (!input.value.trim()) {
+            input.value = a.question ? `I'm stuck on question ${a.question}. Can you help me with the next step?`
+                : "I'm stuck on this. Can you help me with the next step?";
+            input.dispatchEvent(new Event('input'));
+        }
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+    };
 
     function openChatPanel() {
         chatOpen = true;
@@ -10033,13 +10463,20 @@ document.addEventListener('DOMContentLoaded', async () => {
         return s;
     }
 
-    function _appendMsg(role, text) {
+    function _appendMsg(role, text, picUrl) {
         const div = document.createElement('div');
         div.className = `chat-msg ${role}`;
         if (role === 'assistant') {
             div.innerHTML = _mdToHtml(text);
         } else {
             div.textContent = text;
+        }
+        if (picUrl) {
+            const img = document.createElement('img');
+            img.className = 'chat-msg-pic';
+            img.src = picUrl;
+            img.alt = 'Your working, sent with this message';
+            div.prepend(img);
         }
         messages.appendChild(div);
         messages.scrollTop = messages.scrollHeight;
@@ -10056,8 +10493,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         input.style.height = 'auto';
         sendBtn.disabled = true;
 
-        _appendMsg('user', text);
+        const att = _attach;
+        _setAttach(null);
+        _appendMsg('user', text, att?.dataUrl);
         const thinkingEl = _appendMsg('thinking', 'Thinking…');
+        const payload = { message: text, history: chatHistory };
+        if (att) {
+            payload.image = att.dataUrl.split(',')[1];
+            if (att.paperFile) payload.paper_file = att.paperFile;
+            if (att.question) payload.question = att.question;
+        }
 
         try {
             const res = await fetch(`${API_BASE}/api/chat`, {
@@ -10066,8 +10511,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${auth.token}`,
                 },
-                body: JSON.stringify({ message: text, history: chatHistory }),
+                body: JSON.stringify(payload),
             });
+            if (!res.ok && att) _setAttach(att);   // not answered: keep the picture for the next try
             if (res.status === 429) {
                 thinkingEl.textContent = await _aiLimitMessage(res);
                 thinkingEl.style.fontStyle = 'normal';
@@ -10079,11 +10525,14 @@ document.addEventListener('DOMContentLoaded', async () => {
             const reply = data.reply || (data.detail ? `Error: ${data.detail}` : 'Sorry, something went wrong.');
             thinkingEl.remove();
             _appendMsg('assistant', reply);
-            chatHistory.push({ role: 'user', content: text });
+            // The picture goes once; the history remembers that it was shared.
+            chatHistory.push({ role: 'user', content: att
+                ? `[Shared a picture of their working${att.question ? ` for question ${att.question}` : ''} of ${att.title}] ${text}` : text });
             chatHistory.push({ role: 'assistant', content: reply });
             if (chatHistory.length > 20) chatHistory = chatHistory.slice(-20);
             activityLog('chat_message', text.slice(0, 80));
         } catch (err) {
+            if (att) _setAttach(att);
             thinkingEl.textContent = 'Network error — please try again.';
             thinkingEl.style.fontStyle = 'normal';
         }

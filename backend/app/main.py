@@ -483,6 +483,9 @@ async def upload_diagnostics(
     subject_hint: str = Form(""),
     mark_scheme: Optional[UploadFile] = File(None),
     mark_scheme_file: str = Form(""),
+    question_paper_file: str = Form(""),
+    question_ref: str = Form(""),
+    from_answer_pad: bool = Form(False),
     db: Session = Depends(get_db),
     current_user: User = Depends(ai_quota("scripted")),
 ):
@@ -496,6 +499,8 @@ async def upload_diagnostics(
     of relying only on its own general subject knowledge.
     mark_scheme_file: or a PapaCambridge mark scheme's file name (9702_s23_ms_22.pdf), sent by Past Papers'
     "Mark my answer to this paper". The AI service fetches it from PapaCambridge; Arrow never downloads it.
+    question_paper_file / question_ref: from Past Papers' answer pad, the question paper (fetched the same way)
+    and the question the answer is for. from_answer_pad: the page was written on screen, not photographed.
     """
     is_pdf = file.content_type == "application/pdf"
     if not (is_pdf or file.content_type.startswith("image/")):
@@ -515,6 +520,15 @@ async def upload_diagnostics(
             raise HTTPException(status_code=400, detail="That mark scheme can't be used. Add it as a file instead.")
         mark_scheme_url = f"{PAST_PAPER_BASE_URL}/{mark_scheme_file}"
 
+    question_paper_url = None
+    if question_paper_file:
+        if not _QUESTION_PAPER_FILE_RE.fullmatch(question_paper_file):
+            raise HTTPException(status_code=400, detail="That question paper can't be used. Mark the answer without it.")
+        question_paper_url = f"{PAST_PAPER_BASE_URL}/{question_paper_file}"
+    question_ref = question_ref.strip()
+    if question_ref and not _QUESTION_REF_RE.fullmatch(question_ref):
+        raise HTTPException(status_code=400, detail="Write the question number as it's printed, such as 3(b).")
+
     contents = await file.read()
     if not contents:
         raise HTTPException(status_code=400, detail="This file is empty. Add the photo or PDF of the page again.")
@@ -529,6 +543,9 @@ async def upload_diagnostics(
             mark_scheme_filename=mark_scheme.filename if mark_scheme else None,
             mark_scheme_content_type=mark_scheme.content_type if mark_scheme else None,
             mark_scheme_url=mark_scheme_url,
+            question_paper_url=question_paper_url,
+            question_ref=question_ref,
+            from_answer_pad=from_answer_pad,
         )
         return analysis
     except NoHandwritingDetectedError as e:
@@ -883,6 +900,10 @@ PAST_PAPER_BASE_URL = "https://pastpapers.papacambridge.com/directories/CAIE/CAI
 # er (examiner report) and gt (grade thresholds) cover the whole session.
 # A mark scheme only: the one kind of past-paper file Scripted may be pointed at by name.
 _MARK_SCHEME_FILE_RE = re.compile(r"\d{4}_[smw]\d{2}_ms_\d{1,2}\.pdf")
+# A question paper: sent by the answer pad, so Scripted and Arrow AI can read the question being answered.
+_QUESTION_PAPER_FILE_RE = re.compile(r"\d{4}_[smw]\d{2}_qp_\d{1,2}\.pdf")
+# A question number as printed on a paper: 3, 3(b), 3(b)(ii), 12 a.
+_QUESTION_REF_RE = re.compile(r"[0-9A-Za-z()., -]{1,20}")
 _PAST_PAPER_FILE_RE = re.compile(r"^\d{4}_[smw]\d{2}_(?:(?:qp|ms|in|ci)_\d{1,2}|gt|er)\.pdf$")
 _past_paper_cache: Dict[str, tuple] = {}  # filename → (available, checked_at_unix)
 PAST_PAPER_CACHE_TTL_FOUND = 7 * 24 * 3600
@@ -1951,7 +1972,25 @@ def chat(
     current_user: User = Depends(ai_quota("chat")),
 ):
     history = [{"role": t.role, "content": t.content} for t in body.history]
-    reply = chat_with_llm(body.message, history, live_site=not _verdict_tools_on(request))
+    image_png = None
+    if body.image:
+        import base64, binascii
+        try:
+            image_png = base64.b64decode(body.image, validate=True)
+        except (binascii.Error, ValueError):
+            raise HTTPException(status_code=400, detail="That picture of your working couldn't be read. Select it again.")
+        if not image_png.startswith(b"\x89PNG\r\n\x1a\n") or len(image_png) > 2 * 1024 * 1024:
+            raise HTTPException(status_code=400, detail="That picture of your working couldn't be read. Select a smaller part.")
+    paper_url = None
+    if body.paper_file:
+        if not _QUESTION_PAPER_FILE_RE.fullmatch(body.paper_file):
+            raise HTTPException(status_code=400, detail="That question paper can't be used.")
+        paper_url = f"{PAST_PAPER_BASE_URL}/{body.paper_file}"
+    question = (body.question or "").strip()
+    if question and not _QUESTION_REF_RE.fullmatch(question):
+        raise HTTPException(status_code=400, detail="Write the question number as it's printed, such as 3(b).")
+    reply = chat_with_llm(body.message, history, live_site=not _verdict_tools_on(request),
+                          image_png=image_png, paper_url=paper_url, question=question)
     return ChatResponse(reply=reply)
 
 

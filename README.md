@@ -76,7 +76,7 @@ A step-by-step guide to every page is in **[`docs/FEATURE_GUIDE.md`](docs/FEATUR
 
 | Feature | What it does |
 |---|---|
-| **Past Papers** | Question papers, mark schemes, examiner reports and grade thresholds for 106 O Level and AS &amp; A Level subjects, back to 2002. Search by the code printed on the paper (a code with a wrong variant, paper, session or order gets a tip with the right code, checked against the archive), browse with tick-box filters, and read papers in an in-site viewer. |
+| **Past Papers** | Question papers, mark schemes, examiner reports and grade thresholds for 106 O Level and AS &amp; A Level subjects, back to 2002. Search by the code printed on the paper (a code with a wrong variant, paper, session or order gets a tip with the right code, checked against the archive), browse with tick-box filters, and read papers in an in-site viewer with an answer pad beside the paper: write an answer, select it, and have it marked in Scripted or ask Arrow AI about it. |
 | **Test Yourself** | Topical practice questions written in the Cambridge style (O Level Physics 5054 so far; not past-paper questions), saved after every answer; AI-generated tests aimed at the topics a student keeps getting wrong; and full timed mock papers with AI marking of written answers (shown only once the bank has one). |
 | **Scripted** | Upload a photo of a handwritten exam answer, optionally with the mark scheme. The AI gives marks where the paper or mark scheme shows them, the marking points earned and missed, and separates concept gaps from missing keywords. |
 | **Notes → Questions** | Photograph up to four pages of handwritten notes and get an original practice quiz (multiple choice and short answer), with the short answers marked by AI. |
@@ -319,6 +319,7 @@ The loading-screen font (DM Serif Display Italic) is self-hosted in `frontend/fo
 | Upload size | 10 MB per file | — | `MAX_UPLOAD_BYTES` |
 | Notes → Questions | up to 4 pages per quiz | — | frontend |
 | Chat memory | last 20 messages, cleared on reload | — | frontend |
+| Answer pad | a picture of up to 2 MB sent to Arrow AI; pads kept for the latest 30 papers, in the browser | — | `main.py` (`/api/chat`), `app.js` (`PAD_KEEP`) |
 | Past-paper check | up to 16 files per request | — | `main.py` |
 | Past-paper browse | up to 36 sessions per request | — | `main.py` |
 

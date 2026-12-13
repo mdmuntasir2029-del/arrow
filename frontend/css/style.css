@@ -6123,3 +6123,103 @@ html:not(.has-mock) [data-needs-mock] { display: none !important; }
 .pp-tip__code { font: 500 0.875rem/1.3 var(--font-mono); color: var(--accent-strong); background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px; padding: 1px 6px; cursor: pointer; }
 .pp-tip__code:hover { border-color: var(--accent-primary); }
 .pp-tip__code:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+
+/* ── Answer pad (Past Papers viewer, Dec 2026) ─────────────────────────────
+   The paper on the left, a white writing sheet on the right. The sheet stays paper-white in dark mode
+   (.keep-light), like the PDF beside it. Only laptops and desktops get the viewer, so no phone layout. */
+.pp-viewer:has(.pp-pad:not([hidden])) { max-width: 1680px; }
+.pp-viewer-body { flex: 1; display: flex; min-height: 0; }
+.pp-viewer-paper { flex: 1 1 58%; display: flex; flex-direction: column; min-width: 0; }
+.pp-pad-toggle[aria-pressed="true"] { border-color: var(--accent-primary); background: var(--accent-tint); color: var(--text-primary); }
+.pp-pad {
+    flex: 0 0 42%; max-width: 680px; min-width: 340px;
+    display: flex; flex-direction: column; min-height: 0;
+    border-left: 1px solid var(--border-color); background: var(--bg-secondary, var(--bg-card));
+}
+.pp-pad[hidden] { display: none; }
+.pp-pad-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px 0; }
+.pp-pad-title { margin: 0; font-size: 0.95rem; font-weight: 600; color: var(--text-primary); }
+.pp-pad-guide-btn {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+    border: 1px solid var(--border-color); border-radius: 999px; background: var(--bg-card);
+    color: var(--text-primary); font: 500 0.8125rem var(--font-primary); cursor: pointer;
+}
+.pp-pad-guide-btn svg { width: 14px; height: 14px; color: var(--accent-strong); }
+.pp-pad-guide-btn:hover, .pp-pad-guide-btn[aria-expanded="true"] { border-color: var(--accent-primary); }
+.pp-pad-guide { display: block; margin: 10px 14px 0; }
+.pp-pad-guide[hidden] { display: none; }
+.pp-pad-guide ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.pp-pad-guide p { margin: 8px 0 0; color: var(--text-secondary); }
+.pp-pad-guide kbd { font: 500 0.75rem var(--font-mono); padding: 0 5px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-card); }
+.pp-pad-guide-close {
+    margin-top: 8px; padding: 0; border: 0; background: none; color: var(--accent-strong);
+    font: 600 0.8125rem var(--font-primary); text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.pp-pad-tools { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid var(--border-color); }
+.pp-pad-tool {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 6px 10px;
+    border: 1px solid transparent; border-radius: var(--radius-sm); background: none;
+    color: var(--text-secondary); font: 500 0.8125rem var(--font-primary); cursor: pointer;
+}
+.pp-pad-tool svg { width: 16px; height: 16px; }
+.pp-pad-tool:hover:not(:disabled) { background: var(--bg-tertiary); color: var(--text-primary); }
+.pp-pad-tool[aria-pressed="true"] { border-color: var(--accent-primary); background: var(--accent-tint); color: var(--text-primary); }
+.pp-pad-tool:disabled { opacity: .45; cursor: default; }
+.pp-pad-tool:focus-visible, .pp-pad-guide-btn:focus-visible, .pp-pad-more:focus-visible, .pp-pad-guide-close:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+.pp-pad-sep { width: 1px; height: 20px; margin: 0 4px; background: var(--border-color); }
+.pp-pad-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; }
+.pp-pad-sheet {
+    position: relative; border: 1px solid var(--border-color); border-radius: var(--radius-sm);
+    background-color: var(--bg-card);
+    /* faint rules, spaced with the writing (--pad-rule, set by the script), like lined paper; the picture that's sent leaves them out */
+    background-image: repeating-linear-gradient(to bottom, transparent 0 calc(var(--pad-rule, 40px) - 1px), rgb(var(--ink-rgb) / .07) calc(var(--pad-rule, 40px) - 1px) var(--pad-rule, 40px));
+}
+#pp-pad-canvas { display: block; width: 100%; touch-action: none; cursor: crosshair; }
+.pp-pad[data-tool="eraser"] #pp-pad-canvas { cursor: cell; }
+.pp-pad-marquee { position: absolute; border: 1.5px dashed var(--accent-primary); background: color-mix(in srgb, var(--accent-tint) 60%, transparent); border-radius: 4px; pointer-events: none; }
+.pp-pad-marquee[hidden], .pp-pad-pop[hidden] { display: none; }
+.pp-pad-pop {
+    position: absolute; z-index: 2; width: max-content; max-width: min(360px, calc(100% - 16px));
+    padding: 10px; border: 1px solid var(--border-color); border-radius: var(--radius-md);
+    background: var(--bg-card); color: var(--text-primary); box-shadow: var(--shadow-lg);
+}
+.pp-pad-q { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 0.8125rem; color: var(--text-secondary); }
+.pp-pad-q input {
+    width: 90px; padding: 5px 8px; border: 1px solid var(--border-color); border-radius: 6px;
+    background: var(--bg-card); color: var(--text-primary); font: 500 0.875rem var(--font-mono);
+}
+.pp-pad-q input:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 1px; }
+.pp-pad-pop-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.pp-pad-pop-actions .btn svg { width: 14px; height: 14px; }
+.pp-pad-pop-msg { margin: 0; font-size: 0.8125rem; color: var(--text-secondary); }
+.pp-pad-pop-msg:empty { display: none; }
+.pp-pad-pop-actions:not(:empty) + .pp-pad-pop-msg:not(:empty) { margin-top: 8px; }
+.pp-pad-pop.is-empty .pp-pad-q, .pp-pad-pop.is-empty .pp-pad-pop-actions { display: none; }
+.pp-pad-more {
+    display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 10px; padding: 8px;
+    border: 1px dashed var(--border-color); border-radius: var(--radius-sm); background: none;
+    color: var(--text-secondary); font: 500 0.8125rem var(--font-primary); cursor: pointer;
+}
+.pp-pad-more svg { width: 14px; height: 14px; }
+.pp-pad-more:hover { border-color: var(--accent-primary); color: var(--text-primary); }
+@media (max-width: 1100px) { .pp-pad { min-width: 300px; flex-basis: 46%; } }
+
+/* Arrow AI, opened from the answer pad: above the viewer, on the paper's side, so the pad stays in view. */
+body.pp-viewer-open #chat-widget { z-index: 1001; left: 24px; right: auto; align-items: flex-start; }
+body.pp-viewer-open #chat-widget:not(.is-open) { display: none; }
+.chat-attach {
+    display: flex; align-items: center; gap: 10px; margin: 0 12px; padding: 8px;
+    border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-tertiary);
+    font-size: 0.8125rem; color: var(--text-primary);
+}
+.chat-attach[hidden] { display: none; }
+.chat-attach img { width: 56px; height: 40px; object-fit: contain; border-radius: 4px; background: white; border: 1px solid var(--border-color); }
+.chat-attach span { flex: 1; min-width: 0; }
+.chat-attach button { border: 0; background: none; color: var(--text-secondary); font: 500 0.8125rem var(--font-primary); text-decoration: underline; cursor: pointer; }
+.chat-msg.user .chat-msg-pic { display: block; max-width: 100%; max-height: 140px; margin-bottom: 6px; border-radius: 6px; background: white; }
+
+/* Scripted: where a page from the answer pad came from */
+.diag-pad-note { margin: 10px 0 0; font-size: 0.875rem; color: var(--text-secondary); }
+.diag-pad-note[hidden] { display: none; }
+.diag-pad-note .mono { font-family: var(--font-mono); color: var(--text-primary); }
+.diag-pad-note button { padding: 0; border: 0; background: none; color: var(--accent-strong); font: 600 0.875rem var(--font-primary); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

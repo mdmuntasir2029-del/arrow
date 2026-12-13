@@ -36,7 +36,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7.6.0/css/flag-icons.min.css" integrity="sha384-8olrmTcwXL3OYMeB+2ok8jx9/U/FZxeLnoRWdu1Pyi+lakrkqoI7hfysfQF5Q1Xx" crossorigin="anonymous">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="/css/style.css?v=122">
+    <link rel="stylesheet" href="/css/style.css?v=123">
     <link rel="stylesheet" href="/css/feedback.css?v=1">
 </head>
 <body>
@@ -514,7 +514,8 @@
                         <li class="help-tool" id="help-past-papers">
                             <div class="help-tool__head"><button type="button" class="help-tool__name" data-help-open="past-papers">Past Papers</button></div>
                             <p>Finds any Cambridge O Level or A Level paper with its mark scheme, examiner report and grade thresholds. Papers open from PapaCambridge.</p>
-                            <p class="help-tool__need"><span>You need</span> A paper code such as 9702/22/M/J/23, or a subject and year.</p>
+                            <p>On a laptop or desktop, a paper opens with an <strong>answer pad</strong> beside it. Write your answer with a stylus, your finger or the mouse, drag a box around it with <strong>Select</strong>, then <strong>Check my answer</strong> (marked in Scripted against the paper's mark scheme) or <strong>Ask Arrow AI</strong>. Its <strong>Quick guide</strong> shows how.</p>
+                            <p class="help-tool__need"><span>You need</span> A paper code such as 9702/22/M/J/23, or a subject and year. An account to check an answer or ask Arrow AI.</p>
                         </li>
                         <li class="help-tool" id="help-mocktests">
                             <div class="help-tool__head"><button type="button" class="help-tool__name" data-help-open="mocktests">Test Yourself</button><span class="help-tag">Account</span></div>
@@ -1656,6 +1657,7 @@
                                 <button class="diag-slot-clear" id="diag-slot-clear-3" data-slot="3" style="display:none" aria-label="Remove page 4">×</button>
                             </div>
                         </div>
+                        <p class="diag-pad-note" id="diag-pad-note" hidden></p>
                         <div class="diag-camera-trigger">
                             <button class="btn btn-secondary btn-block" id="diag-camera-btn" type="button">
                                 <i data-lucide="camera"></i>
@@ -3092,6 +3094,11 @@
                 <p>Sign in to chat with Arrow AI.</p>
                 <button class="btn btn-primary" onclick="openModal('login');closeChatPanel()">Sign in</button>
             </div>
+            <div class="chat-attach" id="chat-attach" hidden>
+                <img id="chat-attach-img" alt="">
+                <span id="chat-attach-text"></span>
+                <button type="button" id="chat-attach-remove">Remove</button>
+            </div>
             <div id="chat-input-row">
                 <textarea id="chat-input" aria-label="Message to Arrow" placeholder="Ask Arrow anything…" rows="1" maxlength="2000"></textarea>
                 <button id="chat-send-btn" title="Send" aria-label="Send message">
@@ -3110,11 +3117,56 @@
             <div class="pp-viewer-bar">
                 <strong id="pp-viewer-title"></strong>
                 <div class="pp-viewer-docs" id="pp-viewer-docs"></div>
+                <button type="button" class="btn btn-secondary btn-small pp-pad-toggle" id="pp-pad-toggle" aria-pressed="true" aria-controls="pp-pad" hidden><i data-lucide="pen-line"></i>&nbsp;Answer pad</button>
                 <a class="btn btn-secondary btn-small" id="pp-viewer-newtab" target="_blank" rel="noopener noreferrer"><i data-lucide="external-link"></i>&nbsp;New tab</a>
                 <button type="button" class="pp-viewer-close" id="pp-viewer-close" aria-label="Close viewer"><i data-lucide="x"></i></button>
             </div>
-            <iframe id="pp-viewer-frame" title="Past paper PDF" referrerpolicy="no-referrer"></iframe>
-            <p class="pp-viewer-hint">Blank or not loading? <a id="pp-viewer-fallback" target="_blank" rel="noopener noreferrer">Open it in a new tab<span class="sr-only"> (opens in a new tab)</span></a>.</p>
+            <div class="pp-viewer-body">
+                <div class="pp-viewer-paper">
+                    <iframe id="pp-viewer-frame" title="Past paper PDF" referrerpolicy="no-referrer"></iframe>
+                    <p class="pp-viewer-hint">Blank or not loading? <a id="pp-viewer-fallback" target="_blank" rel="noopener noreferrer">Open it in a new tab<span class="sr-only"> (opens in a new tab)</span></a>.</p>
+                </div>
+                <!-- Answer pad: write the answer beside the paper, select part of it, and mark it in Scripted or ask
+                     Arrow AI. Only the selected part is sent, as a picture. The writing stays in this browser. -->
+                <aside class="pp-pad" id="pp-pad" aria-labelledby="pp-pad-title" hidden>
+                    <div class="pp-pad-head">
+                        <h2 class="pp-pad-title" id="pp-pad-title">Answer pad</h2>
+                        <button type="button" class="pp-pad-guide-btn" id="pp-pad-guide-btn" aria-expanded="false" aria-controls="pp-pad-guide"><i data-lucide="lightbulb"></i>Quick guide</button>
+                    </div>
+                    <div class="pp-tip pp-pad-guide" id="pp-pad-guide" hidden>
+                        <ol>
+                            <li>Write your answer here with a stylus, your finger or the mouse.</li>
+                            <li>Choose <strong>Select</strong> (or hold <kbd>Shift</kbd>) and drag a box around one answer.</li>
+                            <li>Pick <strong>Check my answer</strong> to have Scripted mark it against this paper's mark scheme, or <strong>Ask Arrow AI</strong> if you're stuck.</li>
+                        </ol>
+                        <p>Your writing stays in this browser, one pad for each paper. Only the part you select is sent, as a picture.</p>
+                        <button type="button" class="pp-pad-guide-close" id="pp-pad-guide-close">Got it</button>
+                    </div>
+                    <div class="pp-pad-tools" role="toolbar" aria-label="Answer pad tools">
+                        <button type="button" class="pp-pad-tool" data-pad-tool="pen" aria-pressed="true"><i data-lucide="pen-line"></i><span>Pen</span></button>
+                        <button type="button" class="pp-pad-tool" data-pad-tool="eraser" aria-pressed="false"><i data-lucide="eraser"></i><span>Eraser</span></button>
+                        <button type="button" class="pp-pad-tool" data-pad-tool="select" aria-pressed="false"><i data-lucide="scan"></i><span>Select</span></button>
+                        <span class="pp-pad-sep" aria-hidden="true"></span>
+                        <button type="button" class="pp-pad-tool" id="pp-pad-undo" aria-label="Undo" disabled><i data-lucide="undo-2"></i></button>
+                        <button type="button" class="pp-pad-tool" id="pp-pad-clear" disabled><i data-lucide="trash-2"></i><span>Clear</span></button>
+                    </div>
+                    <div class="pp-pad-scroll" id="pp-pad-scroll">
+                        <div class="pp-pad-sheet keep-light" id="pp-pad-sheet">
+                            <canvas id="pp-pad-canvas" role="img" aria-label="Your handwritten working. Write with a stylus, your finger or the mouse."></canvas>
+                            <div class="pp-pad-marquee" id="pp-pad-marquee" hidden></div>
+                            <div class="pp-pad-pop" id="pp-pad-pop" role="group" aria-label="Send the selected working" hidden>
+                                <label class="pp-pad-q"><span>Question</span><input type="text" id="pp-pad-q" maxlength="20" placeholder="3(b)" autocomplete="off" spellcheck="false"></label>
+                                <div class="pp-pad-pop-actions">
+                                    <button type="button" class="btn btn-primary btn-small" id="pp-pad-check"><i data-lucide="check-check"></i>&nbsp;Check my answer</button>
+                                    <button type="button" class="btn btn-secondary btn-small" id="pp-pad-ask"><i data-lucide="message-circle"></i>&nbsp;Ask Arrow AI</button>
+                                </div>
+                                <p class="pp-pad-pop-msg" id="pp-pad-pop-msg" role="status"></p>
+                            </div>
+                        </div>
+                        <button type="button" class="pp-pad-more" id="pp-pad-more"><i data-lucide="plus"></i>More space</button>
+                    </div>
+                </aside>
+            </div>
         </div>
     </div>
 
@@ -3155,7 +3207,7 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=158"></script>
+    <script src="/js/app.js?v=159"></script>
     <script src="/js/feedback.js?v=1" defer></script>
 </body>
 </html>

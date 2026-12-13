@@ -1,3 +1,4 @@
+import base64
 import os
 import logging
 from typing import List, Dict
@@ -50,11 +51,15 @@ You should:
 You do NOT have access to the student's grades or profile unless they share them in the conversation."""
 
 
-def chat_with_llm(message: str, history: List[Dict], live_site: bool = False) -> str:
+def chat_with_llm(message: str, history: List[Dict], live_site: bool = False,
+                  image_png: bytes = None, paper_url: str = None, question: str = "") -> str:
     """
     Send a message to Claude and return the assistant reply.
     history is a list of {role: "user"|"assistant", content: str} dicts.
     live_site: the advice tools are hidden here, so the assistant only knows the tools that are shown.
+    image_png / paper_url / question: from Past Papers' answer pad, on this message only: a picture of the
+    student's working, the question paper as a URL document (Claude's API fetches it; Arrow never downloads
+    it) and the question it's for. A paper the API can't open is left out rather than failing the reply.
     A reply that couldn't come from the AI gives the day's use back (note_ai_fallback).
     """
     if not ANTHROPIC_API_KEY:
@@ -73,14 +78,39 @@ def chat_with_llm(message: str, history: List[Dict], live_site: bool = False) ->
             content = str(turn.get("content", ""))
             if role in ("user", "assistant") and content:
                 messages.append({"role": role, "content": content})
-        messages.append({"role": "user", "content": message})
+        def _ask(with_paper: bool):
+            content = message
+            if image_png or (paper_url and with_paper) or question:
+                where = f"question {question}" if question else "a question"
+                content = []
+                if paper_url and with_paper:
+                    content += [
+                        {"type": "text", "text": f"The student is working on {where} of this Cambridge question paper:"},
+                        {"type": "document", "source": {"type": "url", "url": paper_url}},
+                    ]
+                if image_png:
+                    content += [
+                        {"type": "text", "text": f"This is their own handwritten working for {where}, written on "
+                                                 "Arrow's answer pad. Read it, then help them with it. Guide them "
+                                                 "towards the answer step by step rather than only giving it."},
+                        {"type": "image", "source": {"type": "base64", "media_type": "image/png",
+                                                     "data": base64.b64encode(image_png).decode()}},
+                    ]
+                content.append({"type": "text", "text": message})
+            return client.messages.create(
+                model="claude-haiku-4-5-20251001",
+                max_tokens=1024,
+                system=_LIVE_SYSTEM_PROMPT if live_site else _SYSTEM_PROMPT,
+                messages=messages + [{"role": "user", "content": content}],
+            )
 
-        resp = client.messages.create(
-            model="claude-haiku-4-5-20251001",
-            max_tokens=1024,
-            system=_LIVE_SYSTEM_PROMPT if live_site else _SYSTEM_PROMPT,
-            messages=messages,
-        )
+        try:
+            resp = _ask(True)
+        except anthropic.BadRequestError:
+            if not paper_url:
+                raise
+            logger.warning("Chat: the question paper couldn't be fetched (%s); answering without it", paper_url)
+            resp = _ask(False)
         return resp.content[0].text
     except Exception:
         logger.exception("Chat LLM error")

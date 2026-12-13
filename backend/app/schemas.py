@@ -625,6 +625,11 @@ class ChatTurn(BaseModel):
 class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=2000)
     history: List[ChatTurn] = []
+    # From Past Papers' answer pad ("Ask Arrow AI"), on this message only: a PNG of the student's working
+    # (base64), the question paper's PapaCambridge file name and the question it's for.
+    image: Optional[str] = Field(None, max_length=2_800_000)
+    paper_file: Optional[str] = Field(None, max_length=40)
+    question: Optional[str] = Field(None, max_length=20)
 
 class ChatResponse(BaseModel):
     reply: str

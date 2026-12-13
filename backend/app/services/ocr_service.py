@@ -862,6 +862,9 @@ def diagnose_handwritten_script_with_llm(
     mark_scheme_filename: str = None,
     mark_scheme_content_type: str = None,
     mark_scheme_url: str = None,
+    question_paper_url: str = None,
+    question_ref: str = "",
+    from_answer_pad: bool = False,
 ) -> Dict[str, Any]:
     """
     Analyzes a photographed (or scanned/PDF) handwritten exam page.
@@ -880,6 +883,10 @@ def diagnose_handwritten_script_with_llm(
     mark_scheme_url (a PapaCambridge mark scheme, from Past Papers' "Mark my answer to this paper") is sent as a
     URL document: Claude's API fetches the PDF itself, so Arrow never downloads or relays it. If it can't be
     opened, the page is marked without it and mark_scheme_note says so.
+
+    question_paper_url / question_ref (from Past Papers' answer pad): the question paper, sent the same way, and
+    the question the answer is for, so only that question is marked. If the API can't open a paper by address,
+    the page is marked without the URL documents. from_answer_pad: written on screen with a stylus or mouse.
     """
     client = _get_client()
     board = board_system if board_system in _BOARD_SYSTEM_PROMPTS else "cambridge_ol"
@@ -915,9 +922,24 @@ def diagnose_handwritten_script_with_llm(
         elif mark_scheme_url:
             mark_scheme_block = {"type": "document", "source": {"type": "url", "url": mark_scheme_url}}
 
-        def _ask(with_mark_scheme: bool):
+        which = f"question {question_ref}" if question_ref else "the question(s) answered on the page"
+        question_block = None
+        if question_paper_url:
+            question_block = {"type": "document", "source": {"type": "url", "url": question_paper_url}}
+
+        def _ask(with_urls: bool):
             content = [content_block]
-            if with_mark_scheme and mark_scheme_block:
+            if from_answer_pad:
+                content.append({"type": "text", "text": (
+                    "The page above was written by hand on screen, on Arrow's answer pad (a stylus, finger or "
+                    "mouse). Treat it as the student's handwriting.")})
+            if question_block and with_urls:
+                content += [{"type": "text", "text": (
+                    f"The document below is the QUESTION PAPER this answer belongs to. Read {which} in it to see "
+                    "exactly what was asked and the marks printed for it, and mark only that.")}, question_block]
+            elif question_ref:
+                content.append({"type": "text", "text": f"The student's answer above is to question {question_ref}."})
+            if mark_scheme_block and (with_urls or mark_scheme_bytes):
                 content += [{"type": "text", "text": _MARK_SCHEME_INSTRUCTION}, mark_scheme_block]
             content.append({"type": "text", "text": prompt})
             return client.messages.create(
@@ -931,13 +953,15 @@ def diagnose_handwritten_script_with_llm(
         try:
             response = _ask(True)
         except anthropic.BadRequestError as url_err:
-            # A mark scheme by address that the API couldn't fetch: mark the page without it rather than fail.
-            if not (mark_scheme_url and not mark_scheme_bytes):
+            # A paper by address that the API couldn't fetch: mark the page without it rather than fail.
+            ms_by_url = bool(mark_scheme_url and not mark_scheme_bytes)
+            if not (ms_by_url or question_block):
                 raise
-            logger.warning(f"Mark scheme URL couldn't be used ({mark_scheme_url}): {url_err}")
-            mark_scheme_note = ("Arrow couldn't open the mark scheme from PapaCambridge just now, so this page was "
-                                "marked from what Arrow knows of the syllabus. To mark against the scheme, download it "
-                                "from Past Papers and add it under Mark scheme.")
+            logger.warning(f"Past paper URL couldn't be used ({mark_scheme_url}, {question_paper_url}): {url_err}")
+            if ms_by_url:
+                mark_scheme_note = ("Arrow couldn't open the mark scheme from PapaCambridge just now, so this page was "
+                                    "marked from what Arrow knows of the syllabus. To mark against the scheme, download it "
+                                    "from Past Papers and add it under Mark scheme.")
             response = _ask(False)
 
         raw = response.content[0].text.strip()

@@ -102,6 +102,14 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
   `DELETE /api/auth/account`, password required, not for admin addresses) both go through `_erase_user` in `main.py`,
   which clears every table that points at the user explicitly (SQLite ignores cascades; weak-topic questions have
   none) and logs the deletion in `deleted_accounts`. A new table with a `user_id` goes in that list.
+- **Answer pad (Dec 2026):** Past Papers' viewer has a canvas pad beside the paper (`_pad`, `_wireAnswerPad` in
+  `app.js`; shown only when the paper has a question paper). Strokes are kept per paper in
+  `localStorage.arrow_pad_<qp file>` (latest 30). A selection is sent as a PNG crop, never the PDF (it's a
+  cross-origin gview frame, and Arrow mustn't proxy papers): **Check my answer** puts it in Scripted's first slot
+  (`file._arrowPad` adds `question_paper_file`, `question_ref`, `from_answer_pad` to that page's upload), and
+  **Ask Arrow AI** attaches it to the chat (`window.arrowChatAttach`; `/api/chat` takes `image`, `paper_file`,
+  `question` for that message only). Both send the question paper as a Claude URL document, and retry without it
+  if it can't be fetched.
 - **Help page:** `/help` (tab `help`, opened from the Help button beside Dark mode). It lists every tool, what it
   needs and whether it needs an account, plus the keyboard shortcuts. Update it when a tool is added or renamed.
 - **Step-by-step tools:** the HSC Advisor, SSC Advisor and University Checker are wizards like the O Level Advisor:

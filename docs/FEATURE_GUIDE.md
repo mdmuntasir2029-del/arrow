@@ -290,6 +290,27 @@ between that paper's question paper, mark scheme, insert, examiner report and gr
 PDF on its own, and Esc closes the viewer. On phones, papers open in a new tab, because mobile browsers can't show
 a multi-page PDF inside a page.
 
+**Answer pad.** When the viewer shows a paper, an **answer pad** sits beside it: a lined sheet to solve the paper
+on. **Answer pad** in the viewer's bar hides or shows it (Arrow remembers which), and **Quick guide** above it
+explains it in three steps (open by itself the first time).
+
+1. Write with a stylus, your finger or the mouse (**Pen**). **Eraser** removes a whole stroke, **Undo** (or
+   Ctrl Z) takes back the last change, and **Clear** empties the pad (Undo brings it back). The sheet grows as you
+   near the end, or press **More space**. A stylus's eraser end erases, and once a stylus is used, a resting palm
+   doesn't draw.
+2. Choose **Select** (or hold **Shift**) and drag a box around one answer. A small box appears above it.
+3. Optionally type the **question** number as printed (such as `3(b)`), then:
+   - **Check my answer**: Scripted opens with the subject and the paper's mark scheme chosen, your selection as
+     page 1 (replacing any pages already there), and marks it straight away. The question paper goes with it, so
+     only that question is marked. A line under the pages says where it came from, with **Back to the paper**.
+   - **Ask Arrow AI**: the chat opens on the paper's side of the viewer with your selection attached and a message
+     ready to send. Arrow AI reads the question paper and your working, and guides you to the next step.
+
+Only the part you select is sent, as a picture (PNG). The pad itself stays in that browser, one per paper (the
+latest 30 papers are kept). Checking and asking need an account and use that tool's daily allowance; signed out,
+the box offers **Sign in** and the pad keeps your writing. Arrow never downloads the paper: Scripted and Arrow AI
+are given its PapaCambridge address, and if it can't be fetched the answer is marked or answered without it.
+
 Papers are provided by PapaCambridge, a third-party archive. Arrow links to their copies and doesn't host any
 papers itself. PapaCambridge doesn't allow its files to be shown inside other sites, so the viewer shows them
 through Google's document viewer; if a paper doesn't load there, **Open it in a new tab** below it opens the PDF
@@ -344,6 +365,9 @@ Feedback on a handwritten exam answer, the way an examiner would read it.
    a paper in Past Papers (**Mark my answer to this paper**), its mark scheme is already added, with the subject
    chosen; **View** opens it and **Remove** takes it off. A file you add replaces it.
 4. Submit.
+
+Answers written on Past Papers' **answer pad** arrive here by themselves (see Past Papers above) and are marked as
+soon as they arrive.
 
 While it marks, the results panel says which page it's on (usually 20 to 60 seconds a page).
 
@@ -455,6 +479,9 @@ are still sent.
 The round chat button in the bottom-right corner of every page opens **Arrow AI**, an assistant for study
 questions, explanations and help using the platform. It keeps the conversation going while the page is open (the
 last 20 messages); reloading the page or pressing clear starts afresh. You need to be signed in to use it.
+
+From Past Papers' answer pad, **Ask Arrow AI** opens the chat with a picture of your selected working attached
+(**Remove** takes it off). The picture and the question paper go with that one message only.
 
 ### Send us a message
 
