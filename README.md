@@ -246,9 +246,11 @@ uvicorn app.main:app --app-dir backend --reload
 Open **http://localhost:8000**. The first run creates and seeds a local SQLite database (subjects, statistics,
 universities, scholarships and sample questions). No separate setup step is needed.
 
-To run the backend tests (no keys or network needed; they use their own throwaway database):
+To run the backend tests, install the test tools too (no keys or network needed; the tests use their own
+throwaway database):
 
 ```bash
+pip install -r requirements-dev.txt
 python -m pytest
 ```
 
@@ -522,8 +524,9 @@ Other figures:
 
 **Backend and deployment**
 - **Postgres driver:** `DATABASE_URL` is rewritten to `postgresql+psycopg2://` because SQLAlchemy 2.1+ defaults to
-  psycopg3, which isn't installed. An unpinned rebuild once took production down this way. `requirements.txt` is
-  mostly unpinned (`fastapi>=0.100.0`, …), so any rebuild can pick up new major versions.
+  psycopg3, which isn't installed. An unpinned rebuild once took production down this way, so `requirements.txt`
+  now pins every package to the version production runs. Upgrade on purpose: change the pin, run the tests, and
+  try it on staging first. Test tools are in `requirements-dev.txt`.
 - **Migrations:** `create_all` never alters existing tables. New columns go in `_run_column_migrations()`, in both
   the Postgres and the SQLite list, and must be safe to run on every startup.
 - **NULL handling:** production is Postgres, so `!=` and `NOT IN` filters silently drop NULL rows. Add explicit
@@ -555,7 +558,7 @@ There are two environments, one per branch:
 
 Pushing to a branch redeploys its environment. Database schema changes are applied automatically on startup by
 idempotent migrations, so a deploy needs no manual database step. GitHub Actions runs a compile check on the
-backend and a syntax check on `app.js` for every push and pull request to `main`.
+backend, the backend tests and a syntax check on `app.js` for every push and pull request to `staging` and `main`.
 
 ## Project structure
 

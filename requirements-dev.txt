@@ -1,0 +1,4 @@
+# Everything the app needs, plus the tools for its tests. Install this one to run `python -m pytest`; production
+# installs requirements.txt only.
+-r requirements.txt
+pytest==9.2.0

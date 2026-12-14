@@ -349,11 +349,15 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
 
 - **Build:** Nixpacks (`railway.toml`, `nixpacks.toml`, which installs Tesseract). Start command:
   `uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port $PORT`. Each environment has its own Postgres.
-- **Dependencies:** the root `requirements.txt` is the only list (Railway, CI and the README install from it).
-  `backend/requirements.txt` is just `-r ../requirements.txt`. The two once drifted and a deploy crashed on a
-  missing `groq`, so add packages to the root file only.
+- **Dependencies:** the root `requirements.txt` is the only runtime list (Railway installs it; CI and local test
+  runs install `requirements-dev.txt`, which adds pytest). `backend/requirements.txt` is just `-r ../requirements.txt`.
+  The two once drifted and a deploy crashed on a missing `groq`, so add packages to the root file only. Every
+  package is pinned (`==`) to the version production runs; production is Python 3.12, as is CI. Upgrade on
+  purpose: change the pin, run the tests, try it on staging. The local venv may be older or newer than the pins,
+  so reinstall from `requirements-dev.txt` when a test behaves differently here than in CI.
 - **Postgres driver:** `DATABASE_URL` is rewritten to `postgresql+psycopg2://` in `core/database.py`, because
   SQLAlchemy ≥2.1 defaults to psycopg3, which isn't installed. An unpinned rebuild once took production down this way.
 - **Deploys can be slow or not start at all,** especially on staging. Confirm a deploy by fetching the site and
   checking that it serves the new `app.js?v=N`. There's no Railway CLI here; if a deploy doesn't appear, ask the
   owner to check the Railway dashboard (Deployments → Deploy latest commit).
+

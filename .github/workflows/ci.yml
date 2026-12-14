@@ -1,27 +1,35 @@
 name: CI
 
-# No automated test suite exists yet (see TODO in README) — this workflow is
-# a lightweight sanity check: every backend file must actually compile, and
-# the frontend's app.js must be syntactically valid, on every push/PR.
+# Runs on every push and pull request to staging and main (work lands on staging first).
+# - backend-compile-check: every backend module must compile, and the backend tests (tests/, pytest) must pass. They use a
+#   throwaway SQLite database and never call the AI providers, email or the network, so no secrets are needed.
+#   Tesseract isn't installed: no test needs the OCR fallback.
+# - frontend-syntax-check: app.js must be syntactically valid (there are no frontend tests).
 
 on:
   push:
-    branches: [main]
+    branches: [staging, main]
   pull_request:
-    branches: [main]
+    branches: [staging, main]
 
 jobs:
-  backend-compile-check:
+  backend-compile-check:  # name kept, in case a branch rule requires this check; it also runs the tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.12"  # the version Railway builds production with
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: pip install -r requirements-dev.txt
       - name: Compile-check every backend module
         run: python -m compileall -q backend/app
+      - name: Run the backend tests
+        run: python -m pytest
 
   frontend-syntax-check:
     runs-on: ubuntu-latest
