@@ -244,6 +244,12 @@ uvicorn app.main:app --app-dir backend --reload
 Open **http://localhost:8000**. The first run creates and seeds a local SQLite database (subjects, statistics,
 universities, scholarships and sample questions). No separate setup step is needed.
 
+To run the backend tests (no keys or network needed; they use their own throwaway database):
+
+```bash
+python -m pytest
+```
+
 ## Configuration
 
 Every environment variable is documented in [`.env.example`](.env.example). The app degrades gracefully
@@ -527,7 +533,9 @@ Other figures:
 - **`ENABLE_API_DOCS`:** set it to serve the interactive API docs at `/docs`; they're off otherwise.
 - **Deploys:** Railway deploys are sometimes slow or don't start, especially on staging. Check that the site serves
   the new `app.js?v=N`; if it doesn't, use *Deployments → Deploy latest commit* in the dashboard.
-- **Testing:** there's no test suite. CI only runs `compileall` on the backend and `node --check` on `app.js`.
+- **Testing:** the backend tests in `tests/` (pytest) cover sign-in and sign-up codes, who may call what, the hidden
+  advice tools, the AI allowance, account deletion, and the public pages and headers. They use a throwaway SQLite
+  database and never call the AI providers or send email. There are no frontend tests.
 - **Line endings:** the working copy is CRLF (`core.autocrlf=true`). Scripted edits must keep CRLF or the whole
   file shows as changed.
 
@@ -585,6 +593,7 @@ frontend/
   img/, fonts/            # Logo, favicons, self-hosted loading-screen font
 docs/
   FEATURE_GUIDE.md        # Full guide to every page
+tests/                    # Backend tests (pytest), run from the repo root
 ```
 
 ## License

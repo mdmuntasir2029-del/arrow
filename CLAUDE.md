@@ -49,15 +49,26 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
 ```
 - Locally, the app uses SQLite (`arrow.db`, created and seeded on first run) unless `DATABASE_URL` is set. To test
   without touching that file, point `DATABASE_URL=sqlite:///<some temp path>.db` at a throwaway database.
-- **There is no test suite.** CI (`.github/workflows/ci.yml`, on pushes and pull requests to `main`) only runs:
+- **Checks to run before every push** (CI, `.github/workflows/ci.yml`, runs the same):
   - `python -m compileall -q backend/app`
   - `node --check frontend/js/app.js`
-
-  Run both before every push.
-- **Backend:** test with `fastapi.testclient.TestClient(app)`. Create users with
+  - `python -m pytest` (from the repo root; `pytest.ini` puts `backend/` on the path)
+- **Backend tests** live in `tests/`, one file per area (auth, authorization, the hidden advice tools, the AI
+  allowance, account deletion, public pages and headers). `tests/conftest.py` sets a throwaway SQLite
+  `DATABASE_URL` and blank AI and email keys *before* importing `app.main`, refuses real network calls, and resets
+  the rate limiter, the code stores and the AI allowance before each test. Its fixtures: `client` (one
+  `TestClient(app)` per run, so the seed runs once), `make_user` (returns `(user, token)`), `admin` (a proved
+  `ADMIN_EMAILS` address), `outbox` (captures emailed codes) and `db`. Requests with `headers=LIVE` act as the
+  live site (advice tools hidden); TestClient's own host counts as a local run. Mock every AI call by patching the
+  name `main` imported (`monkeypatch.setattr(main, "check_short_answer", ...)`) or `llama_service.ask_json`.
+  A test that shows a real bug is marked `xfail(strict=True)` with the reason, and the product fix is its own
+  commit (it then flips to a pass, and strict makes that fail until the mark comes off).
+- **Writing your own checks:** use `fastapi.testclient.TestClient(app)`. Create users with
   `User(name=..., email=..., password_hash=hash_password(...))` and tokens with `create_token(user.id)`
   (`app.services.auth_service`). An admin test user also needs `email_verified=True`: admin rights need an
   address proved by an emailed code (`_is_admin` in `main.py`), and emails are stored lower-case.
+- **A new table with a `user_id`** goes in `_erase_user` and in `USER_ROWS` in `tests/test_account_deletion.py`;
+  a test fails until both know it.
 - **Frontend:** Playwright isn't installed and pip has failed with SSL errors here. Drive headless Edge
   (`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe --headless=new --remote-debugging-port=N`)
   over the DevTools protocol using the `websockets` package that's already in the venv. Headless Edge can't render
