@@ -361,3 +361,15 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
   checking that it serves the new `app.js?v=N`. There's no Railway CLI here; if a deploy doesn't appear, ask the
   owner to check the Railway dashboard (Deployments → Deploy latest commit).
 
+## Releasing
+
+- **Versions** follow Semantic Versioning, recorded in `CHANGELOG.md` (Keep a Changelog). Major: something students
+  or their data rely on breaks or goes away. Minor: a new tool or feature, or a hidden tool going live. Patch: fixes,
+  copy, design and work behind the scenes.
+- **As you work:** add each change to `CHANGELOG.md` under `[Unreleased]`, in the commit that makes it.
+- **Releasing:** when the owner says to promote `staging` to `main`, first move `[Unreleased]` into a new version
+  heading with the date and update the compare links at the foot, commit that on `staging`, run the release check,
+  then `git push origin staging:main`.
+- **Tag after it's live:** once production serves the new `app.js?v=N`, tag that commit on `main`
+  (`git tag -a vX.Y.Z -m "..."`, then `git push origin vX.Y.Z`). Pushing a tag is a push, so it needs the owner's
+  go-ahead like any other; so does a GitHub release. Tags are the rollback points.

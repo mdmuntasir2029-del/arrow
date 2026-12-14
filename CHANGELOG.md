@@ -1,0 +1,58 @@
+# Changelog
+
+All notable changes to Arrow are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html):
+
+- **Major:** a change that breaks something students or data rely on (a removed tool, saved data that no longer
+  loads, an address that stops working).
+- **Minor:** a new tool or feature, or a hidden tool going live.
+- **Patch:** fixes, copy, design polish and work behind the scenes.
+
+A version is tagged on `main` once that release is live (see "Releasing" in `CLAUDE.md`).
+
+## [Unreleased]
+
+### Added
+- Backend test suite (`tests/`, pytest): sign-up and sign-in codes and their attempt limits, password reset,
+  sign-out, who may call what (signed-in pages, the admin API, unproved admin addresses, banned and suspended
+  accounts), the hidden advice tools on the live site, the AI daily allowance, account deletion, public pages,
+  protective headers, the upload size cap and search indexing. It runs without keys or network access.
+- CI runs the tests, and now runs on pushes and pull requests to `staging` as well as `main`.
+- `requirements-dev.txt` for the test tools; `requirements.txt` pins every package to the version production runs.
+- `SECURITY.md`: how to report a vulnerability.
+- This changelog.
+
+### Fixed
+- `.env.example` described an insecure fallback for `SECRET_KEY` that no longer exists.
+
+## [1.0.0] - not yet tagged
+
+The live site at https://myarrow.study as of commit `0342d4a` (14 December 2026), the first numbered release.
+
+### Live tools
+- **Past Papers:** question papers, mark schemes, examiner reports and grade thresholds for 106 Cambridge O Level
+  and AS & A Level subjects back to 2002, linked from PapaCambridge (never hosted). Search by paper code, with tips
+  for a mistyped code, browse with filters, read in the in-site viewer, and write on the answer pad beside the paper
+  to have an answer marked in Scripted or explained by Arrow AI.
+- **Scripted:** a photographed handwritten answer marked against the mark scheme: marks where the paper shows them,
+  the marking points earned and missed, and concept gaps separated from missing keywords.
+- **Notes → Questions:** up to four pages of handwritten notes turned into a practice quiz, with short answers
+  marked by AI.
+- **Test Yourself:** topical questions in the Cambridge style (O Level Physics 5054), saved after every answer,
+  and AI-written practice on the topics a student keeps getting wrong.
+- **Subject Analytics:** Cambridge grade distributions and entry trends for every subject.
+
+### Across the platform
+- Accounts with a confirmed sign-up, two-factor sign-in by emailed code, password reset, and **Delete my account**.
+- Overview dashboard, My Profile, Arrow AI chat on every page, download as image, the Help page and quick tour,
+  keyboard shortcuts and search, a page address for every tool, light and dark modes, and "Send us a message".
+- Admin panel: users, messages, the question bank, the university-requirements editor and usage analytics.
+- A daily allowance on every AI feature, rate limits on sign-in and past papers, and a Content-Security-Policy.
+
+### On staging only
+- O Level, A Level, SSC and HSC Advisors, University Checker and Scholarship Finder, hidden on the live site while
+  they're redesigned from verdicts into comparisons.
+
+[Unreleased]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.0...staging
+[1.0.0]: https://github.com/mdmuntasir2029-del/arrow/tree/0342d4a
