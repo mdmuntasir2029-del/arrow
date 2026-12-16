@@ -122,7 +122,7 @@
                         <li><b>A code by email</b><span>Each sign-in is confirmed with a 6-digit code.</span></li>
                     </ul>
                 </div>
-                <p class="auth-page__foot"><span data-verdict-tool>Past Papers, Subject Analytics and the O Level, A Level, SSC and HSC Advisors work without an account.</span><span data-verdict-live>Past Papers and Subject Analytics work without an account.</span></p>
+                <p class="auth-page__foot"><span data-verdict-tool>Past Papers, Subject Analytics and the O Level and A Level Advisors work without an account.</span><span data-verdict-live>Past Papers works without an account.</span></p>
             </aside>
             <div class="auth-page__main">
             <button class="auth-page__back" id="auth-modal-close" type="button"><i data-lucide="arrow-left"></i><span>Back</span></button>
@@ -354,7 +354,7 @@
                 </button>
 
                 <div class="nav-group-label">Cambridge (O / A Level)</div>
-                <button class="nav-btn" data-tab="dashboard">
+                <button data-verdict-tool class="nav-btn" data-tab="dashboard">
                     <i data-lucide="bar-chart-2"></i>
                     <span>Subject Analytics</span>
                 </button>
@@ -381,16 +381,6 @@
                 <button class="nav-btn" data-tab="mocktests">
                     <i data-lucide="brain-circuit"></i>
                     <span>Test Yourself</span>
-                </button>
-
-                <div data-verdict-tool class="nav-group-label">Bangladesh (SSC / HSC)</div>
-                <button data-verdict-tool class="nav-btn" data-tab="new-ssc-advisor">
-                    <span class="nav-letter" aria-hidden="true">S</span>
-                    <span>SSC Advisor</span>
-                </button>
-                <button data-verdict-tool class="nav-btn" data-tab="ssc-advisor">
-                    <span class="nav-letter" aria-hidden="true">H</span>
-                    <span>HSC Advisor</span>
                 </button>
 
                 <div data-verdict-tool class="nav-group-label">Tools</div>
@@ -486,7 +476,7 @@
                 <div class="glass-card help-group">
                     <h3>Cambridge (O / A Level)</h3>
                     <ul class="help-tools">
-                        <li class="help-tool" id="help-dashboard">
+                        <li data-verdict-tool class="help-tool" id="help-dashboard">
                             <div class="help-tool__head"><button type="button" class="help-tool__name" data-help-open="dashboard">Subject Analytics</button></div>
                             <p>How students did in each Cambridge O Level and A Level subject: grade spreads and pass rates, so you can see how hard a subject is.</p>
                             <p class="help-tool__need"><span>You need</span> Nothing. Pick a subject.</p>
@@ -525,27 +515,12 @@
                     </ul>
                 </div>
                 <div data-verdict-tool class="glass-card help-group">
-                    <h3>Bangladesh (SSC / HSC)</h3>
-                    <ul class="help-tools">
-                        <li data-verdict-tool class="help-tool" id="help-new-ssc-advisor">
-                            <div class="help-tool__head"><button type="button" class="help-tool__name" data-help-open="new-ssc-advisor">SSC Advisor</button></div>
-                            <p>Works out your Class 8 GPA and the SSC stream that suits it.</p>
-                            <p class="help-tool__need"><span>You need</span> Your 8th grade grades, typed or from a photo of your result sheet.</p>
-                        </li>
-                        <li data-verdict-tool class="help-tool" id="help-ssc-advisor">
-                            <div class="help-tool__head"><button type="button" class="help-tool__name" data-help-open="ssc-advisor">HSC Advisor</button></div>
-                            <p>Works out your SSC GPA, the HSC stream that suits it and the colleges you can apply to.</p>
-                            <p class="help-tool__need"><span>You need</span> Your SSC grades, typed or from a photo of your result sheet.</p>
-                        </li>
-                    </ul>
-                </div>
-                <div data-verdict-tool class="glass-card help-group">
                     <h3>Universities</h3>
                     <ul class="help-tools">
                         <li data-verdict-tool class="help-tool" id="help-uni-checker">
                             <div class="help-tool__head"><button type="button" class="help-tool__name" data-help-open="uni-checker">University Checker</button><span class="help-tag">Account</span></div>
                             <p>Compares your grades with the entry requirements of universities ranked by QS.</p>
-                            <p class="help-tool__need"><span>You need</span> Your A Level or HSC grades.</p>
+                            <p class="help-tool__need"><span>You need</span> Your A Level grades.</p>
                         </li>
                         <li data-verdict-tool class="help-tool" id="help-scholarships">
                             <div class="help-tool__head"><button type="button" class="help-tool__name" data-help-open="scholarships">Scholarship Finder</button><span class="help-tag">Account</span></div>
@@ -575,15 +550,13 @@
                             <div><dt><kbd>?</kbd></dt><dd>This help page</dd></div>
                             <div class="help-keys__note"><dt><kbd>g</kbd> then</dt><dd>a letter opens a tool:</dd></div>
                             <div><dt><kbd>o</kbd></dt><dd>Overview</dd></div>
-                            <div><dt><kbd>d</kbd></dt><dd>Subject Analytics</dd></div>
+                            <div data-verdict-tool><dt><kbd>d</kbd></dt><dd>Subject Analytics</dd></div>
                             <div data-verdict-tool><dt><kbd>l</kbd></dt><dd>O Level Advisor</dd></div>
                             <div data-verdict-tool><dt><kbd>a</kbd></dt><dd>A Level Advisor</dd></div>
                             <div><dt><kbd>s</kbd></dt><dd>Scripted</dd></div>
                             <div><dt><kbd>n</kbd></dt><dd>Notes → Questions</dd></div>
                             <div><dt><kbd>p</kbd></dt><dd>Past Papers</dd></div>
                             <div><dt><kbd>t</kbd></dt><dd>Test Yourself</dd></div>
-                            <div data-verdict-tool><dt><kbd>j</kbd></dt><dd>SSC Advisor</dd></div>
-                            <div data-verdict-tool><dt><kbd>h</kbd></dt><dd>HSC Advisor</dd></div>
                             <div data-verdict-tool><dt><kbd>u</kbd></dt><dd>University Checker</dd></div>
                             <div data-verdict-tool><dt><kbd>f</kbd></dt><dd>Scholarship Finder</dd></div>
                             <div><dt><kbd>m</kbd></dt><dd>My profile</dd></div>
@@ -896,11 +869,6 @@
                             <button type="button" class="btn btn-small" data-reopen="scholarships">See all matches</button>
                             <button type="button" class="btn btn-small" data-goto-tab="scholarships" data-empty-action hidden>Find my scholarships</button>
                         </div>
-                        <div data-verdict-tool class="glass-card home-result" id="overview-card-gpa" hidden>
-                            <h3 class="home-result__label">Your GPA</h3>
-                            <div class="home-result__body" id="overview-gpa-body"></div>
-                            <button type="button" data-verdict-tool class="btn btn-small" id="overview-gpa-btn" data-goto-tab="ssc-advisor">Open the HSC Advisor</button>
-                        </div>
                     </div>
                 </div>
 
@@ -926,12 +894,6 @@
                             <span class="home-start__line">Practice questions one at a time, with the answer and its working after each.</span>
                             <span class="home-start__go">Start <i data-lucide="arrow-right"></i></span>
                         </button>
-    <button type="button" data-verdict-tool class="home-start__card" data-goto-tab="new-ssc-advisor">
-                            <span class="tool-row__icon"><span class="nav-letter" aria-hidden="true">S</span></span>
-                            <span class="home-start__name">Choose an SSC or HSC stream</span>
-                            <span class="home-start__line">Enter your class 8 or SSC results. Arrow suggests the stream that fits, then the colleges and universities it opens.</span>
-                            <span class="home-start__go">Start <i data-lucide="arrow-right"></i></span>
-                        </button>
                     </div>
                 </div>
 
@@ -945,7 +907,7 @@
                         <li><button type="button" class="tool-row" data-goto-tab="past-papers"><span class="tool-row__icon"><i data-lucide="library"></i></span><span class="tool-row__text"><span class="tool-row__name">Past Papers</span><span class="tool-row__line">Question papers, mark schemes and examiner reports by paper code.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
                         <li><button type="button" class="tool-row" data-goto-tab="mocktests"><span class="tool-row__icon"><i data-lucide="brain-circuit"></i></span><span class="tool-row__text"><span class="tool-row__name">Test Yourself<span class="tool-row__tag">Account</span></span><span class="tool-row__line">Topical questions and weak-topic practice<span data-needs-mock>, plus timed mock papers</span>.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
                         <li><button type="button" class="tool-row" data-goto-tab="notes-quiz"><span class="tool-row__icon"><i data-lucide="notebook-pen"></i></span><span class="tool-row__text"><span class="tool-row__name">Notes → Questions<span class="tool-row__tag">Account</span></span><span class="tool-row__line">Turn photos of your notes into a quiz with marked short answers.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
-                        <li><button type="button" class="tool-row" data-goto-tab="dashboard"><span class="tool-row__icon"><i data-lucide="bar-chart-2"></i></span><span class="tool-row__text"><span class="tool-row__name">Subject Analytics</span><span class="tool-row__line">Grade distributions and entry trends for Cambridge subjects.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
+                        <li data-verdict-tool><button type="button" class="tool-row" data-goto-tab="dashboard"><span class="tool-row__icon"><i data-lucide="bar-chart-2"></i></span><span class="tool-row__text"><span class="tool-row__name">Subject Analytics</span><span class="tool-row__line">Grade distributions and entry trends for Cambridge subjects.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
                         </ul>
                     </div>
                     <div data-verdict-tool class="tool-group">
@@ -953,8 +915,6 @@
                         <ul class="tool-list">
                         <li data-verdict-tool><button type="button" class="tool-row" data-goto-tab="advisor"><span class="tool-row__icon"><span class="nav-letter" aria-hidden="true">O</span></span><span class="tool-row__text"><span class="tool-row__name">O Level Advisor</span><span class="tool-row__line">Check a subject choice against the degree you want.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
                         <li data-verdict-tool><button type="button" class="tool-row" data-goto-tab="al-advisor"><span class="tool-row__icon"><span class="nav-letter" aria-hidden="true">A</span></span><span class="tool-row__text"><span class="tool-row__name">A Level Advisor</span><span class="tool-row__line">From your O Level results to A Levels and universities.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
-                        <li data-verdict-tool><button type="button" class="tool-row" data-goto-tab="new-ssc-advisor"><span class="tool-row__icon"><span class="nav-letter" aria-hidden="true">S</span></span><span class="tool-row__text"><span class="tool-row__name">SSC Advisor</span><span class="tool-row__line">Your 8th grade results and the SSC stream that fits them.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
-                        <li data-verdict-tool><button type="button" class="tool-row" data-goto-tab="ssc-advisor"><span class="tool-row__icon"><span class="nav-letter" aria-hidden="true">H</span></span><span class="tool-row__text"><span class="tool-row__name">HSC Advisor</span><span class="tool-row__line">Your SSC GPA and the HSC streams and colleges it opens.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
                         <li data-verdict-tool><button type="button" class="tool-row" data-goto-tab="uni-checker"><span class="tool-row__icon"><i data-lucide="building-2"></i></span><span class="tool-row__text"><span class="tool-row__name">University Checker<span class="tool-row__tag">Account</span></span><span class="tool-row__line">Your grades against universities ranked by QS.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
                         <li data-verdict-tool><button type="button" class="tool-row" data-goto-tab="scholarships"><span class="tool-row__icon"><i data-lucide="graduation-cap"></i></span><span class="tool-row__text"><span class="tool-row__name">Scholarship Finder<span class="tool-row__tag">Account</span></span><span class="tool-row__line">Real scholarships ranked by fit, with deadline reminders.</span></span><i data-lucide="arrow-right" class="tool-row__go"></i></button></li>
                         </ul>
@@ -1803,7 +1763,7 @@
                 </div>
             </section>
 
-            <!-- TAB: SSC ADVISOR -->
+            <!-- TAB: PAST PAPERS -->
             <section id="tab-past-papers" class="tab-section">
                 <div class="glass-card" style="margin-bottom:20px">
                     <h3>Find a past paper</h3>
@@ -1936,155 +1896,6 @@
                 </div>
 
                 <div id="pp-results" class="pp-results" style="display:none"></div>
-            </section>
-
-            <section id="tab-ssc-advisor" class="tab-section">
-                <div class="wizard-container" data-wizard>
-                    <div class="wizard-steps-header" role="group" aria-label="Steps">
-                        <button type="button" class="step-indicator active" data-step="1">1. Your stream</button>
-                        <button type="button" class="step-indicator" data-step="2">2. Your SSC grades</button>
-                        <button type="button" class="step-indicator" data-step="3">3. Your HSC options</button>
-                    </div>
-
-                    <div class="wizard-step active" data-wstep="1">
-                        <h3>Your stream</h3>
-                        <p class="step-description">The stream you took for SSC decides which subjects Arrow asks about.</p>
-                        <div class="form-group">
-                            <p class="form-label" id="ssc-stream-label">Your SSC stream</p>
-                            <div class="bd-stream-pills" id="ssc-stream-pills" role="group" aria-labelledby="ssc-stream-label">
-                                <button class="bd-stream-pill active" data-stream="Science">Science</button>
-                                <button class="bd-stream-pill" data-stream="Business Studies">Business Studies</button>
-                                <button class="bd-stream-pill" data-stream="Humanities">Humanities</button>
-                            </div>
-                            </div>
-                        <div class="wizard-actions">
-                            <button type="button" class="btn btn-primary" data-wiz-go="2">Next <i data-lucide="chevron-right"></i></button>
-                        </div>
-                    </div>
-
-                    <div class="wizard-step" data-wstep="2">
-                        <h3>Your SSC grades</h3>
-                        <p class="step-description">Upload your result sheet to fill them in, or choose each grade yourself.</p>
-                        <div class="form-group" style="margin-bottom:18px">
-                            <label for="hsc-file-input" class="form-label" style="margin-bottom:6px;display:block">Your SSC result sheet <span class="form-label__note">optional, fills the grades in for you</span></label>
-                            <div class="upload-dropzone" id="hsc-dropzone">
-                                <i data-lucide="upload-cloud" class="dropzone-icon"></i>
-                                <p>Drop a photo or PDF here, or <span>choose a file</span></p>
-                                <input type="file" id="hsc-file-input" accept="image/*,application/pdf" style="display:none">
-                                <span class="file-info" id="hsc-file-info" role="status"></span>
-                            </div>
-                            </div>
-                        <div class="bd-grade-table-wrap">
-                            <table class="bd-grade-table grade-table">
-                                <thead><tr><th>Subject</th><th>Grade</th><th>4th subject</th></tr></thead>
-                                <tbody id="ssc-grade-body"></tbody>
-                            </table>
-                            </div>
-                        <div class="wizard-actions">
-                            <button type="button" class="btn btn-secondary" data-wiz-go="1"><i data-lucide="chevron-left"></i> Back</button>
-                            <button type="button" class="btn btn-primary" id="ssc-calculate-btn">Check my HSC options <i data-lucide="chevron-right"></i></button>
-                        </div>
-                    </div>
-
-                    <div class="wizard-step" data-wstep="3">
-                        <h3>Your HSC options</h3>
-                        <p class="step-description">Your SSC GPA, the HSC stream that suits it and the colleges you can apply to. Check each college's own requirements before you apply.</p>
-                        <div class="bd-results-panel" id="ssc-results-panel">
-                            <div class="glass-card bd-gpa-card">
-                                <div class="bd-gpa-display">
-                                    <div class="bd-gpa-number" id="ssc-gpa-value">0.00</div>
-                                    <div class="bd-gpa-label">SSC GPA <span class="form-label__note">out of 5.00</span></div>
-                                </div>
-                                <div class="bd-gpa-bar-wrap">
-                                    <div class="bd-gpa-bar-fill" id="ssc-gpa-bar"></div>
-                                </div>
-                                <p class="bd-gpa-verdict" id="ssc-gpa-verdict"></p>
-                            </div>
-                            <div class="glass-card bd-result-card">
-                                <h4>Your HSC stream</h4>
-                                <div id="ssc-stream-recommendation" class="bd-rec"></div>
-                                <div id="ssc-stream-comparison" class="bd-eligibility-list bd-compare"></div>
-                            </div>
-                            <div class="glass-card bd-result-card">
-                                <h4>Colleges and their minimums</h4>
-                                <div id="ssc-eligibility-list" class="bd-eligibility-list"></div>
-                            </div>
-                            <details class="glass-card bd-result-card bd-grades-echo">
-                                <summary>Your grades</summary>
-                                <div id="ssc-subject-breakdown" class="bd-subject-breakdown"></div>
-                            </details>
-                        </div>
-                        <div class="wizard-actions">
-                            <button type="button" class="btn btn-secondary" data-wiz-go="2"><i data-lucide="chevron-left"></i> Change my grades</button>
-                            <button type="button" class="btn btn-text-sm" data-wiz-reset>Start over</button>
-                            <button type="button" class="btn btn-primary" data-next-tool="uc-national">Check universities with this GPA <i data-lucide="chevron-right"></i></button>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- TAB: NEW SSC ADVISOR (8th grade → SSC stream) -->
-            <section id="tab-new-ssc-advisor" class="tab-section">
-                <div class="wizard-container" data-wizard>
-                    <div class="wizard-steps-header" role="group" aria-label="Steps">
-                        <button type="button" class="step-indicator active" data-step="1">1. Your 8th grade grades</button>
-                        <button type="button" class="step-indicator" data-step="2">2. Your SSC stream</button>
-                    </div>
-
-                    <div class="wizard-step active" data-wstep="1">
-                        <h3>Your 8th grade grades</h3>
-                        <p class="step-description">Your Class 8 final results. Upload your result sheet to fill them in, or choose each grade yourself.</p>
-                        <div class="form-group" style="margin-bottom:18px">
-                            <label for="jsc-file-input" class="form-label" style="margin-bottom:6px;display:block">Your result sheet <span class="form-label__note">optional, fills the grades in for you</span></label>
-                            <div class="upload-dropzone" id="jsc-dropzone">
-                                <i data-lucide="upload-cloud" class="dropzone-icon"></i>
-                                <p>Drop a photo or PDF here, or <span>choose a file</span></p>
-                                <input type="file" id="jsc-file-input" accept="image/*,application/pdf" style="display:none">
-                                <span class="file-info" id="jsc-file-info" role="status"></span>
-                            </div>
-                            </div>
-                        <div class="bd-grade-table-wrap">
-                            <table class="bd-grade-table grade-table">
-                                <thead><tr><th>Subject</th><th>Grade</th></tr></thead>
-                                <tbody id="jsc-grade-body"></tbody>
-                            </table>
-                            </div>
-                        <div class="wizard-actions">
-                            <button type="button" class="btn btn-primary" id="jsc-calculate-btn">Find my SSC stream <i data-lucide="chevron-right"></i></button>
-                        </div>
-                    </div>
-
-                    <div class="wizard-step" data-wstep="2">
-                        <h3>Your SSC stream</h3>
-                        <p class="step-description">Your 8th grade GPA, the SSC stream your grades suit best, and how the other streams compare.</p>
-                        <div class="bd-results-panel" id="jsc-results-panel">
-                            <div class="glass-card bd-gpa-card">
-                                <div class="bd-gpa-display">
-                                    <div class="bd-gpa-number" id="jsc-gpa-value">0.00</div>
-                                    <div class="bd-gpa-label">8th grade GPA <span class="form-label__note">out of 5.00</span></div>
-                                </div>
-                                <div class="bd-gpa-bar-wrap">
-                                    <div class="bd-gpa-bar-fill" id="jsc-gpa-bar"></div>
-                                </div>
-                                <p class="bd-gpa-verdict" id="jsc-gpa-verdict"></p>
-                            </div>
-                            <div class="glass-card bd-result-card">
-                                <h4>Your SSC stream</h4>
-                                <div id="jsc-stream-rec" class="bd-rec"></div>
-                                <div id="jsc-stream-comparison" class="bd-eligibility-list bd-compare"></div>
-                            </div>
-                            <details class="glass-card bd-result-card bd-grades-echo">
-                                <summary>Your grades</summary>
-                                <div id="jsc-strength-breakdown" class="bd-subject-breakdown"></div>
-                            </details>
-                        </div>
-                        <div class="wizard-actions">
-                            <button type="button" class="btn btn-secondary" data-wiz-go="1"><i data-lucide="chevron-left"></i> Change my grades</button>
-                            <button type="button" class="btn btn-text-sm" data-wiz-reset>Start over</button>
-                            <button type="button" class="btn btn-primary" data-next-tool="hsc">Look ahead: the HSC Advisor <i data-lucide="chevron-right"></i></button>
-                        </div>
-                    </div>
-                </div>
             </section>
 
             <!-- TAB: ADMIN PANEL -->
@@ -2287,8 +2098,8 @@
                         <h3>University Checker needs a free account</h3>
                         <p>See which universities your grades meet, from their published entry requirements.</p>
                         <ul class="auth-wall-list">
-                            <li>Cambridge A Levels or Bangladesh HSC</li>
-                            <li>A Levels: universities grouped as Above their typical offer, Match, A little below or Well below their grades, and Missing a subject. HSC: by whether you meet the GPA and subject grades each one asks for</li>
+                            <li>Cambridge A Levels</li>
+                            <li>Universities grouped as Above their typical offer, Match, A little below or Well below their grades, and Missing a subject</li>
                             <li>What you would still need, in plain words</li>
                         </ul>
                         <p class="auth-wall-free">Free. Each AI tool can be used 10 times a day.</p>
@@ -2302,8 +2113,8 @@
                 <div class="wizard-container uc-wizard" data-wizard data-mode="">
                     <div class="wizard-steps-header" role="group" aria-label="Steps">
                         <button type="button" class="step-indicator active" data-step="1">1. Your exams</button>
-                        <button type="button" class="step-indicator" data-step="2" data-label-cambridge="2. Your A Level grades" data-label-national="2. Your SSC results">2. Your grades</button>
-                        <button type="button" class="step-indicator" data-step="3" data-label-cambridge="3. Where you're heading" data-label-national="3. Your HSC grades">3. Your plans</button>
+                        <button type="button" class="step-indicator" data-step="2" data-label-cambridge="2. Your A Level grades">2. Your grades</button>
+                        <button type="button" class="step-indicator" data-step="3" data-label-cambridge="3. Where you're heading">3. Your plans</button>
                         <button type="button" class="step-indicator" data-step="4">4. Your universities</button>
                     </div>
 
@@ -2315,11 +2126,6 @@
                             <i data-lucide="globe-2" style="width:20px;height:20px"></i>
                             <span class="uc-curric-name">Cambridge A Levels</span>
                             <span class="uc-curric-desc">Your A Level grades against universities worldwide</span>
-                        </button>
-                        <button class="uc-curric-pill" id="btn-curric-national">
-                            <i data-lucide="landmark" style="width:20px;height:20px"></i>
-                            <span class="uc-curric-name">Bangladesh HSC</span>
-                            <span class="uc-curric-desc">Your SSC and HSC GPA against universities in Bangladesh</span>
                         </button>
                     </div>
                     <button type="button" class="btn btn-secondary uc-dir-toggle" id="uc-dir-toggle" aria-expanded="false" aria-controls="qs-directory-card"><i data-lucide="list"></i> Or browse every ranked university</button>
@@ -2458,90 +2264,6 @@
                         <div id="uc-scholarship-body" class="scholarship-list"></div>
                     </div>
                 </div>
-                        <div class="wizard-actions">
-                            <button type="button" class="btn btn-secondary" data-wiz-go="3"><i data-lucide="chevron-left"></i> Back</button>
-                            <button type="button" class="btn btn-secondary" data-uc-switch>Check other exams</button>
-                            <button type="button" class="btn btn-primary" data-next-tool="scholarships">Find scholarships <i data-lucide="chevron-right"></i></button>
-                        </div>
-                    </div>
-                    </div>
-
-                    <!-- Bangladesh HSC -->
-                    <div id="uc-national-mode" data-wmode="national" style="display:none">
-                    <div class="wizard-step" data-wstep="2">
-                        <h3>Your SSC results</h3>
-                        <p class="step-description">Universities in Bangladesh add your SSC and HSC GPAs together, so Arrow needs both.</p>
-                        <div class="form-group" style="margin-bottom:16px">
-                                <label for="uc-hsc-ssc-gpa" class="form-label">SSC GPA (out of 5.00)</label>
-                                <input type="number" id="uc-hsc-ssc-gpa" class="form-select" min="0" max="5" step="0.01" placeholder="e.g. 4.75" style="max-width:180px">
-                            </div>
-                        <div class="form-group" style="margin-bottom:20px">
-                                <p class="form-label" id="uc-hsc-stream-label">HSC stream</p>
-                                <div class="bd-stream-pills" id="uc-hsc-stream-pills" role="group" aria-labelledby="uc-hsc-stream-label">
-                                    <button class="bd-stream-pill active" data-stream="Science">Science</button>
-                                    <button class="bd-stream-pill" data-stream="Business Studies">Business Studies</button>
-                                    <button class="bd-stream-pill" data-stream="Humanities">Humanities</button>
-                                </div>
-                            </div>
-                        <div class="wizard-actions">
-                            <button type="button" class="btn btn-secondary" data-uc-switch><i data-lucide="chevron-left"></i> Back</button>
-                            <button type="button" class="btn btn-primary" data-wiz-go="3" data-wiz-check="uc-ssc-gpa">Next <i data-lucide="chevron-right"></i></button>
-                        </div>
-                    </div>
-                    <div class="wizard-step" data-wstep="3">
-                        <h3>Your HSC grades</h3>
-                        <p class="step-description">Choose a grade for each subject. Saved grades are filled in for you.</p>
-                        <div class="bd-grade-table-wrap">
-                                <table class="bd-grade-table grade-table">
-                                    <thead><tr><th>Subject</th><th>Grade</th><th>4th subject</th></tr></thead>
-                                    <tbody id="uc-hsc-grade-body"></tbody>
-                                </table>
-                            </div>
-                        <div class="wizard-actions">
-                            <button type="button" class="btn btn-secondary" data-wiz-go="2"><i data-lucide="chevron-left"></i> Back</button>
-                            <button type="button" class="btn btn-primary" id="uc-hsc-calculate-btn">Check universities <i data-lucide="chevron-right"></i></button>
-                        </div>
-                    </div>
-                    <div class="wizard-step" data-wstep="4">
-                        <h3>Your universities</h3>
-                        <p class="step-description">Your combined GPA and the universities in Bangladesh it meets. Check each university's admission notice before you apply.</p>
-                        <div class="bd-results-panel" id="uc-hsc-results-panel">
-                            <div class="glass-card bd-gpa-card">
-                                <div class="bd-combined-row">
-                                    <div class="bd-combined-item">
-                                        <div class="bd-gpa-number" id="uc-hsc-gpa-value">0.00</div>
-                                        <div class="bd-gpa-label">HSC GPA / 5.00</div>
-                                    </div>
-                                    <div class="bd-combined-plus">+</div>
-                                    <div class="bd-combined-item">
-                                        <div class="bd-gpa-number" id="uc-hsc-ssc-display">0.00</div>
-                                        <div class="bd-gpa-label">SSC GPA / 5.00</div>
-                                    </div>
-                                    <div class="bd-combined-plus">=</div>
-                                    <div class="bd-combined-item bd-combined-total">
-                                        <div class="bd-gpa-number" id="uc-hsc-combined-value">0.00</div>
-                                        <div class="bd-gpa-label">Combined / 10.00</div>
-                                    </div>
-                                </div>
-                                <div class="bd-gpa-bar-wrap" style="margin-top:14px">
-                                    <div class="bd-gpa-bar-fill" id="uc-hsc-combined-bar"></div>
-                                </div>
-                                <p class="bd-gpa-verdict" id="uc-hsc-gpa-verdict"></p>
-                            </div>
-
-                            <div class="glass-card">
-                                <h4 style="margin-bottom:6px">Universities in Bangladesh</h4>
-                                <div id="uc-hsc-uni-eligibility" class="bd-uni-eligibility"></div>
-                            </div>
-
-                            <div class="glass-card explanation-banner">
-                                <div class="ai-header">
-                                    <i data-lucide="message-square"></i>
-                                    <h4>Advisor note</h4>
-                                </div>
-                                <p id="uc-hsc-advisor-note"></p>
-                            </div>
-                        </div>
                         <div class="wizard-actions">
                             <button type="button" class="btn btn-secondary" data-wiz-go="3"><i data-lucide="chevron-left"></i> Back</button>
                             <button type="button" class="btn btn-secondary" data-uc-switch>Check other exams</button>
@@ -3207,7 +2929,7 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=159"></script>
+    <script src="/js/app.js?v=160"></script>
     <script src="/js/feedback.js?v=1" defer></script>
 </body>
 </html>

@@ -5,7 +5,7 @@ from app import main
 from conftest import LIVE, STAGING, bearer
 
 
-@pytest.mark.parametrize("path", ["/api/subjects", "/api/stats", "/api/mocktests/availability"])
+@pytest.mark.parametrize("path", ["/api/subjects", "/api/mocktests/availability"])
 def test_public_api_endpoints_answer_signed_out(client, path):
     res = client.get(path)
     assert res.status_code == 200

@@ -539,7 +539,7 @@ _GRADE_RE = r"^(A\*|A\+|A-|[A-GU]|[1-9])$"
 
 
 class AcademicRecordItem(BaseModel):
-    level: str = Field(..., pattern=r"^[MOAJSH]$")   # "M" (middle school) | "O" (O-Level) | "A" (A-Level) | "J" (8th grade) | "S" (SSC) | "H" (HSC)
+    level: str = Field(..., pattern=r"^[MOA]$")   # "M" (middle school) | "O" (O-Level) | "A" (A-Level)
     subject_name: str = Field(..., min_length=1, max_length=80)
     subject_code: Optional[str] = Field(None, max_length=10)
     grade: str = Field(..., pattern=_GRADE_RE)
@@ -553,7 +553,7 @@ class AcademicProfileResponse(BaseModel):
     records: List[AcademicRecordItem]
 
 class AcademicProfileReplaceRequest(BaseModel):
-    level: str = Field(..., pattern=r"^[MOAJSH]$")   # scopes the replace to just this bucket
+    level: str = Field(..., pattern=r"^[MOA]$")   # scopes the replace to just this bucket
     records: List[AcademicRecordItem] = Field(..., max_length=40)
 
 class GradesOverviewResponse(BaseModel):

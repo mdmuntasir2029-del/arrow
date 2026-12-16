@@ -443,7 +443,7 @@ def get_subjects(level: Optional[str] = None, db: Session = Depends(get_db)):
         q = q.filter(Subject.level == level.upper())
     return q.all()
 
-@app.get("/api/stats", response_model=List[SubjectStatsSchema])
+@app.get("/api/stats", response_model=List[SubjectStatsSchema], dependencies=[Depends(_verdict_only)])
 def get_stats(
     subject_code: Optional[str] = None,
     region: str = "Global",
@@ -463,7 +463,6 @@ def get_stats(
 @app.post("/api/parser/transcript", dependencies=[Depends(_verdict_only)])
 async def upload_transcript(
     file: UploadFile = File(...),
-    scale: str = Form("cambridge"),
     db: Session = Depends(get_db),
     _: User = Depends(ai_quota("transcript")),
 ):
@@ -477,7 +476,7 @@ async def upload_transcript(
         contents = await file.read()
         if len(contents) > MAX_UPLOAD_BYTES:
             raise HTTPException(status_code=413, detail=UPLOAD_TOO_LARGE_DETAIL)
-        parsed_grades, confidence = parse_transcript_with_llm(contents, file.filename, content_type=file.content_type, scale="bd" if scale == "bd" else "cambridge")
+        parsed_grades, confidence = parse_transcript_with_llm(contents, file.filename, content_type=file.content_type)
         return {
             "success": True,
             "filename": file.filename,
@@ -848,13 +847,6 @@ def get_recommendation(
 
 
 # ── QS World University Rankings directory ─────────────────────────────────────
-@app.get("/api/bd/admissions", dependencies=[Depends(_verdict_only)])
-def bd_admissions():
-    """Bangladesh Class XI colleges and HSC university rules, each with its official source."""
-    from app.services.bd_admissions import CLASS_XI_POLICY, COLLEGES, HSC_UNIVERSITIES
-    return {"policy": CLASS_XI_POLICY, "colleges": COLLEGES, "universities": HSC_UNIVERSITIES}
-
-
 @app.get("/api/universities/names", dependencies=[Depends(_verdict_only)])
 def university_names(career: str, country: str, db: Session = Depends(get_db)):
     """The universities University Checker has entries for in one subject area and country (its target list)."""
@@ -1313,15 +1305,16 @@ def delete_own_account(request: Request, body: DeleteAccountRequest, token: str 
 # These used to share "O" between M and O-Level-results, which meant editing one
 # tab's grades silently overwrote what another tab showed — split apart per
 # explicit user feedback that this was wrong, not the intended design.
-# M/O/A: Cambridge (middle school, O Level, A Level). J/S/H: Bangladesh (8th grade JSC/JDC, SSC, HSC).
-ACADEMIC_PROFILE_LEVELS = ("M", "O", "A", "J", "S", "H")
+# M/O/A: Cambridge (middle school, O Level, A Level). Rows saved under an older level are left out of every read.
+ACADEMIC_PROFILE_LEVELS = ("M", "O", "A")
 
 
 @app.get("/api/profile/academic", response_model=AcademicProfileResponse)
 def get_academic_profile(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Returns the user's saved subject+grade records across all three buckets,
     entered once and reused across the O/A Level Advisors and University Checker."""
-    records = db.query(AcademicRecord).filter(AcademicRecord.user_id == current_user.id).all()
+    records = db.query(AcademicRecord).filter(AcademicRecord.user_id == current_user.id,
+                                              AcademicRecord.level.in_(ACADEMIC_PROFILE_LEVELS)).all()
     return AcademicProfileResponse(records=[
         AcademicRecordItem(level=r.level, subject_name=r.subject_name, subject_code=r.subject_code, grade=r.grade)
         for r in records
@@ -1346,7 +1339,8 @@ def replace_academic_profile(body: AcademicProfileReplaceRequest, db: Session = 
             grade=item.grade,
         ))
     db.commit()
-    records = db.query(AcademicRecord).filter(AcademicRecord.user_id == current_user.id).all()
+    records = db.query(AcademicRecord).filter(AcademicRecord.user_id == current_user.id,
+                                              AcademicRecord.level.in_(ACADEMIC_PROFILE_LEVELS)).all()
     return AcademicProfileResponse(records=[
         AcademicRecordItem(level=r.level, subject_name=r.subject_name, subject_code=r.subject_code, grade=r.grade)
         for r in records
@@ -2084,7 +2078,7 @@ _FEATURE_EVENTS = {
     "uni_checker_search": ("University Checker", "searches"),
     "mock_test_submitted": ("Test Yourself", "tests submitted"),
 }
-# Tab ids don't match the visible names (ssc-advisor is the HSC Advisor, for one).
+# Tab ids don't match the visible names (diagnostics is Scripted, for one).
 _FEATURE_TABS = {
     "dashboard": "Subject Analytics",
     "subject-detail": "Subject Analytics",
@@ -2093,8 +2087,6 @@ _FEATURE_TABS = {
     "diagnostics": "Scripted",
     "notes-quiz": "Notes → Questions",
     "past-papers": "Past Papers",
-    "ssc-advisor": "HSC Advisor",
-    "new-ssc-advisor": "SSC Advisor",
     "uni-checker": "University Checker",
     "scholarships": "Scholarship Finder",
     "mocktests": "Test Yourself",
@@ -2308,25 +2300,21 @@ def get_visit_analytics(db: Session = Depends(get_db), _: User = Depends(verify_
 _NO_CACHE = {"Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "no-cache"}
 
 
-# The advice tools (O Level, A Level, SSC and HSC Advisors, University Checker, Scholarship Finder) are being
+# The advice tools (O Level and A Level Advisors, University Checker, Scholarship Finder) are being
 # redesigned (owner, Nov 2026): they stay on staging and local runs, and are hidden on the live site. VERDICT_TOOLS
 # ("on"/"off") overrides; otherwise they're on only for a staging or local address.
 def _verdict_tools_on(request: Request) -> bool:
-    setting = (os.getenv("VERDICT_TOOLS") or "").strip().lower()
-    if setting in ("on", "off"):
-        return setting == "on"
-    host = (request.headers.get("x-forwarded-host") or request.headers.get("host") or "").lower()
-    return "staging" in host or host.startswith(("localhost", "127.0.0.1", "testserver"))
+    # hackathon-works: the study space is the whole app, so the advice tools and Subject Analytics are hidden on
+    # every address (staging and local runs too) unless VERDICT_TOOLS=on.
+    return (os.getenv("VERDICT_TOOLS") or "").strip().lower() == "on"
 
 
 # A page's <head> (description and share tags) can't be hidden with CSS, so where it names the hidden tools the
 # live site is sent this wording instead. Visible copy uses data-verdict-tool / data-verdict-live pairs.
 _LIVE_HEAD_TEXT = (
-    ("Study tools for O Level, A Level, SSC and HSC", "Study tools for Cambridge O Level and A Level"),
-    ("study tools for O Level, A Level, SSC and HSC", "study tools for Cambridge O Level and A Level"),
     ("practice on your weak topics, and advice on subjects, universities and scholarships.",
      "practice on your weak topics, and the results statistics for each subject."),
-    ("Scripted, Past Papers, Notes to Questions, Test Yourself, Subject Analytics, the O Level, A Level, SSC and HSC Advisors, "
+    ("Scripted, Past Papers, Notes to Questions, Test Yourself, Subject Analytics, the O Level and A Level Advisors, "
      "University Checker and Scholarship Finder, each running live.",
      "Scripted, Past Papers, Notes to Questions, Test Yourself and Subject Analytics, each running live."),
 )
@@ -2375,8 +2363,6 @@ _APP_PAGE_HEAD = {
     "/create-account": ("Create an account", "Create a free Arrow account to mark your answers, turn notes into questions and practise your weak topics."),
     "/o-level-advisor": ("O Level Advisor", "Check your O Level subject choice against the degree you want."),
     "/a-level-advisor": ("A Level Advisor", "From your O Level results to the A Levels that suit you."),
-    "/ssc-advisor": ("SSC Advisor", "Your 8th grade results and the SSC stream that fits them."),
-    "/hsc-advisor": ("HSC Advisor", "Your SSC GPA and the HSC streams and colleges it opens."),
     "/university-checker": ("University Checker", "Your grades against real university entry requirements."),
     "/scholarship-finder": ("Scholarship Finder", "Real international undergraduate scholarships, ranked by how well you fit."),
     "/profile": ("My profile", "Your activity, files and details on Arrow."),
@@ -2388,7 +2374,7 @@ AUTH_PAGE_PATHS = {"/sign-in", "/create-account"}
 # search engines can read that).
 _NOINDEX_PATHS = {"/profile", "/profile/account", "/admin-panel"}
 # The public pages listed in sitemap.xml (the hidden advice tools are added where they're on).
-_SITEMAP_PATHS = ("/", "/features", "/overview", "/past-papers", "/subject-analytics", "/scripted",
+_SITEMAP_PATHS = ("/", "/features", "/overview", "/past-papers", "/scripted",
                   "/notes-to-questions", "/test-yourself", "/help", "/create-account")
 
 
@@ -2492,7 +2478,7 @@ def _not_found_page():
 
 
 # The hidden tools' own pages (TAB_PATHS in app.js): on the live site they don't exist, so the 404 page answers.
-_VERDICT_PAGE_PATHS = {"/o-level-advisor", "/a-level-advisor", "/hsc-advisor", "/ssc-advisor", "/university-checker", "/scholarship-finder"}
+_VERDICT_PAGE_PATHS = {"/o-level-advisor", "/a-level-advisor", "/university-checker", "/scholarship-finder", "/subject-analytics"}
 
 
 def _serve_app_shell(request: Request):
@@ -2543,7 +2529,7 @@ def read_features(request: Request):
 # are never shadowed. Keep in sync with TAB_PATHS.
 APP_PAGE_PATHS = (
     "/overview", "/subject-analytics", "/o-level-advisor", "/a-level-advisor", "/scripted",
-    "/notes-to-questions", "/past-papers", "/hsc-advisor", "/ssc-advisor", "/university-checker",
+    "/notes-to-questions", "/past-papers", "/university-checker",
     "/scholarship-finder", "/test-yourself", "/admin-panel", "/profile", "/profile/account", "/help",
     "/sign-in", "/create-account",  # the auth pages, drawn by app.js over the app shell
     # Test Yourself's three modes (TY_MODE_PATHS in app.js)

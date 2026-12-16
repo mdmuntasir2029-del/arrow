@@ -5,8 +5,14 @@ on it safely and the decisions that aren't visible in the code.
 
 ## What Arrow is
 
-An AI academic platform for Cambridge O Level / AS & A Level students and Bangladesh's SSC/HSC curriculum: subject
-advisors, past papers, practice tests, script and notes analysis, university matching and scholarships.
+An AI academic platform for Cambridge O Level / AS & A Level students: past papers, practice tests, script and notes
+analysis, plus subject advisors, university matching and scholarships (hidden for now).
+
+**This is the `hackathon-works` branch** (GlenTech AI Hackathon, due 19 Dec 2026). It was cut from `main` and turns
+Arrow into one connected study space. SSC and HSC were removed here, and the advice tools and Subject Analytics are
+hidden on every address, staging and local runs included (only `VERDICT_TOOLS=on` shows them). The approved design
+plan is the doc "Arrow hackathon: design plan" (claude.ai artifact UMmtfagRUsRoiou7VSWpkz). Don't merge this branch
+into `staging` or `main` without the owner's say-so: the SSC/HSC removal would have to be unpicked first.
 - **Production:** https://myarrow.study (deployed from `main`; also answers at its Railway address,
   https://arrow-production-a2fd.up.railway.app, but canonical links, share tags and the sitemap name `SITE_URL`,
   https://myarrow.study). `www.myarrow.study` is a Railway custom domain too, but `_www_to_bare_domain` in `main.py`
@@ -125,13 +131,13 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
   if it can't be fetched.
 - **Help page:** `/help` (tab `help`, opened from the Help button beside Dark mode). It lists every tool, what it
   needs and whether it needs an account, plus the keyboard shortcuts. Update it when a tool is added or renamed.
-- **Step-by-step tools:** the HSC Advisor, SSC Advisor and University Checker are wizards like the O Level Advisor:
+- **Step-by-step tools:** University Checker is a wizard like the O Level Advisor:
   a `[data-wizard]` with a step bar and `.wizard-step[data-wstep]` panels, moved by `_wizGo()`. Buttons with
   `data-wiz-go="n"` change step, after the `_WIZ_CHECKS` test named in `data-wiz-check`. University Checker has two
-  sets of steps 2–4 (`[data-wmode]`), chosen by the wizard's `data-mode`; the step labels come from
-  `data-label-cambridge` / `data-label-national`. Each tool's calculate handler calls `_wizGo` to its last step.
-- **Results lead on:** each wizard's last step ends in a primary `[data-next-tool]` button (SSC → HSC Advisor →
-  University Checker's HSC mode with the SSC GPA filled in → Scholarship Finder). Fit and eligibility words use
+  sets of steps 2–4 (`[data-wmode]`; only the Cambridge set is left), chosen by the wizard's `data-mode`; the step
+  labels come from `data-label-cambridge`. Each tool's calculate handler calls `_wizGo` to its last step.
+- **Results lead on:** each wizard's last step ends in a primary `[data-next-tool]` button (University Checker →
+  Scholarship Finder). Fit and eligibility words use
   the calm ink/teal styles in the "Round 7" CSS block; never red, amber or green.
 - **Phones (≤768px):** the sidebar is an icon strip; its footer (account, Help, Dark mode) opens as a sheet from the
   menu button (`_sidebarSheet`). Nav buttons are named by `aria-label`; the hover/focus tooltip is `#nav-tip`
@@ -161,14 +167,12 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
 
   | Tab id | Visible name |
   |---|---|
-  | `ssc-advisor` | **HSC** Advisor |
-  | `new-ssc-advisor` | **SSC** Advisor |
   | `diagnostics` | Scripted |
   | `mocktests` | Test Yourself |
   | `dashboard` | Subject Analytics |
   | `home` | Overview |
 
-- **Page URLs:** every page has a path (`/past-papers`, `/hsc-advisor`, `/help`, …). Two lists must stay in sync:
+- **Page URLs:** every page has a path (`/past-papers`, `/scripted`, `/help`, …). Two lists must stay in sync:
   `TAB_PATHS` in `app.js` and `APP_PAGE_PATHS` in `main.py` (which serves the app shell for each path, plus its
   trailing-slash form). Add a new page to both. Test Yourself's three modes have paths too (`TY_MODE_PATHS` in
   `app.js`, also listed in `APP_PAGE_PATHS`), and so does Profile's Account tab (`/profile/account`,
@@ -225,13 +229,14 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
 
 ## Decisions already made (don't undo without asking)
 
-- **Advice tools hidden on the live site (owner, Nov 2026):** the O Level, A Level, SSC and HSC Advisors, University
-  Checker and Scholarship Finder are being redesigned from verdicts into comparisons. They stay on staging and local
-  runs and are hidden on the live site: the server adds `data-verdict="off"` to `<html>` on index, landing and
-  features pages (`_verdict_tools_on` in `main.py`: on for a staging or local address, or set `VERDICT_TOOLS=on/off`),
+- **Advice tools hidden on the live site (owner, Nov 2026):** the O Level and A Level Advisors, University
+  Checker and Scholarship Finder are being redesigned from verdicts into comparisons. On `main` they stay on staging
+  and local runs and are hidden on the live site; on `hackathon-works` they and Subject Analytics are hidden on every
+  address unless `VERDICT_TOOLS=on`: the server adds `data-verdict="off"` to `<html>` on index, landing and
+  features pages (`_verdict_tools_on` in `main.py`),
   CSS hides every `[data-verdict-tool]`, and `_VERDICT_TABS` in `app.js` keeps search (`_SEARCH_EXTRA` entries
   carry a `tab`), shortcuts, the tour and direct addresses away from them. Mark any new entry point to these tools
-  with `data-verdict-tool`. Copy that mentions them (SSC/HSC, tool and board counts) comes in pairs: the
+  with `data-verdict-tool`. Copy that mentions them (tool counts) comes in pairs: the
   `data-verdict-tool` wording beside a `data-verdict-live` one, which shows only on the live site. Text in a page's
   `<head>` can't be hidden, so `_LIVE_HEAD_TEXT` in `main.py` swaps it as the page is served. The chat assistant
   gets `_LIVE_SYSTEM_PROMPT` (`chat_service.py`), which names only the live tools; Profile's Grades overview tab is
@@ -312,13 +317,10 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
 - **Scripted marks:** the prompt (`_MARKS_INSTRUCTION` in `ocr_service.py`) asks for `marks_available`,
   `marks_awarded`, `points_hit` and `points_missed` per question. Marks stay null unless the paper or mark scheme
   shows the total, so the UI never shows a guessed score. Every report carries the "AI marking can be wrong" line.
-- **Result-sheet uploads:** `/api/parser/transcript` converts grades to Cambridge letters unless the form field
-  `scale=bd` is sent; then it keeps Bangladesh letters (A+ … F, `_bd_grade` in `ocr_service.py`). The SSC and HSC
-  Advisors send `scale=bd` (`_wireBdSheetUpload` in `app.js`) and match sheet subjects to table rows loosely
-  (`_BD_SUBJECT_ALIASES`).
-- **Saved grades (`academic_records`):** one bucket per `level`: M, O, A (Cambridge: middle school, O Level, A Level)
-  and J, S, H (Bangladesh: 8th grade, SSC, HSC). Each tool saves its own bucket when the student calculates and
-  fills its table from it (`_hydrateBdTable` for the Bangladesh tables). Scholarship Finder's academic strength comes
+- **Result-sheet uploads:** `/api/parser/transcript` converts grades to Cambridge letters.
+- **Saved grades (`academic_records`):** one bucket per `level`: M, O, A (Cambridge: middle school, O Level, A Level;
+  rows under the old Bangladesh levels J, S, H are left out of every read). Each tool saves its own bucket when the
+  student calculates and fills its table from it. Scholarship Finder's academic strength comes
   from them too (`_tierFromSavedGrades`). Add a new grade tool to `ACADEMIC_PROFILE_LEVELS` in `main.py`.
 - **University data (University Checker):** `backend/app/services/university_data.py` holds every entry, checked
   against each university's own admissions page in Nov 2026 (`source_url`). `al_req` lists only subjects a course
@@ -331,11 +333,6 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
   The seed rewrites requirements, programme, notes, admission and source on every start, so **edits made in the
   admin panel's university editor are replaced by this file on the next restart**. Taken-out entries go in
   `REMOVED_UNIVERSITY_ENTRIES`, which the seed deletes. Don't add a requirement without an official source.
-- **Bangladesh admissions (HSC Advisor colleges, University Checker's HSC mode):** `backend/app/services/bd_admissions.py`,
-  served at `/api/bd/admissions`, checked against each college's or university's official 2026-27 notice in Nov 2026
-  (`source_url`, `session`, `verdict`; unverified ones show without a verdict). GPA follows the boards' rule in
-  `_bdResult` (`app.js`): an F in a counted subject is a fail with no GPA, the 4th subject adds its points above 2.
-  Groups are Science, Business Studies, Humanities (no "Commerce", no "General").
 - **Fit and workload are advice, not grades:** no red. `_compatibilityColor`, `_fitWords` and `_workloadLabel`
   (Light, Moderate, Demanding, Heavy) word them calmly. The API still returns Low/Medium/High/Critical.
 - **One name per tool:** `TAB_NAMES` / `TAB_SUBTITLES` in `app.js` feed the page header, browser title and profile

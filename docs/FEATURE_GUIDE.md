@@ -4,7 +4,7 @@ A walkthrough of every page on [Arrow](https://myarrow.study/): what it's for, h
 use it, and what you get back. For the technical overview, see the [README](../README.md).
 
 > **On the live site today (Dec 2026):** Overview, Subject Analytics, Past Papers, Test Yourself, Scripted,
-> Notes → Questions, the Arrow AI chat, My Profile and Help. The advice tools (the O Level, A Level, HSC and SSC
+> Notes → Questions, the Arrow AI chat, My Profile and Help. The advice tools (the O Level and A Level
 > Advisors, University Checker and Scholarship Finder) are being redesigned. Until then they're on staging only, and
 > the live site doesn't show them anywhere: not in the sidebar, Overview, Help, search, shortcuts or the tour. Their
 > sections below are marked *staging only*, and so are the parts of other pages that depend on them.
@@ -16,9 +16,7 @@ use it, and what you get back. For the technical overview, see the [README](../R
   [Overview](#overview) ·
   [Subject Analytics](#subject-analytics) ·
   [O Level Advisor](#o-level-advisor) ·
-  [A Level Advisor](#a-level-advisor) ·
-  [HSC Advisor](#hsc-advisor) ·
-  [SSC Advisor](#ssc-advisor)
+  [A Level Advisor](#a-level-advisor)
 - **Practise**
   [Past Papers](#past-papers) ·
   [Test Yourself](#test-yourself) ·
@@ -56,8 +54,8 @@ topic as you type; arrow keys and Enter open it. It also takes a **paper code** 
 statistics). **How this page works** explains the page in a box over it, without leaving; **All of Help** opens the
 full Help page. On University Checker it also explains UCAS points and the result groups.
 
-**Pasting grades** *(staging only, with the tools that use it)*. Every grade table (both advisors, University Checker, SSC and HSC) has **Paste a list of
-grades**: one subject and grade per line (`Mathematics A`, `Physics: B`, `9709 A*`, `Bangla A+`), or a pair of
+**Pasting grades** *(staging only, with the tools that use it)*. Every grade table (both advisors and University Checker) has **Paste a list of
+grades**: one subject and grade per line (`Mathematics A`, `Physics: B`, `9709 A*`), or a pair of
 columns copied from a spreadsheet. Arrow fills the matching rows and says which lines it couldn't place.
 
 **Remembered choices.** Arrow remembers the level you last picked in Past Papers, your exam board in Scripted, and
@@ -67,8 +65,8 @@ recent paper can be undone too, until you type a new code.
 
 **Keyboard shortcuts.** Ctrl K opens search. `/` jumps to the Past Papers code box. `?` opens Help. `g` then a letter opens a tool:
 `o` Overview, `d` Subject Analytics, `l` O Level Advisor, `a` A Level Advisor, `s` Scripted, `n` Notes → Questions,
-`p` Past Papers, `t` Test Yourself, `j` SSC Advisor, `h` HSC Advisor, `u` University Checker, `f` Scholarship
-Finder, `m` My profile. The shortcuts for the advice tools (`l`, `a`, `j`, `h`, `u`, `f`) work only where those tools
+`p` Past Papers, `t` Test Yourself, `u` University Checker, `f` Scholarship
+Finder, `m` My profile. The shortcuts for the advice tools (`d`, `l`, `a`, `u`, `f`) work only where those tools
 are shown. Shortcuts do nothing while you're typing in a box. Hovering over (or tabbing to) a tool in
 the sidebar shows what it does and its shortcut.
 
@@ -76,7 +74,7 @@ the sidebar shows what it does and its shortcut.
 to the page.
 
 **Navigation.** The sidebar lists every tool. On the live site that's one *Cambridge (O / A Level)* list; on staging
-the tools are grouped into *Cambridge (O / A Level)*, *Bangladesh (SSC / HSC)* and *Tools*. Keyboard users can press Tab once for **Skip to content** to jump past the sidebar. Every page has its own address (for example `/past-papers`), so
+the tools are grouped into *Cambridge (O / A Level)* and *Tools*. Keyboard users can press Tab once for **Skip to content** to jump past the sidebar. Every page has its own address (for example `/past-papers`), so
 you can bookmark it, share it, or use the browser's Back and Forward buttons. The **Back** button at the top of
 each page retraces your path through the app, and the logo in the sidebar returns to the landing page.
 On a phone the sidebar becomes a row of icons along the top; the menu button at its end opens your account,
@@ -120,9 +118,9 @@ available again.
 The app's home page.
 - **Your latest results** (signed in): your latest practice score with **Practise your weak topics**, or **Take a
   topic test** if you haven't practised yet. On staging it also shows your latest subject check (fit and workload)
-  and your top scholarship match, each with a next step, and saved Bangladesh grades add a **Your GPA** card.
+  and your top scholarship match, each with a next step.
 - **Where to start** (**What to do next** once you have results): checking an exam answer with Scripted, finding a
-  past paper by its code and practising a topic (staging adds choosing an SSC or HSC stream).
+  past paper by its code and practising a topic.
 - **All tools**, folded away: *Study and practise* (staging adds *Plan subjects, universities and funding*), with
   an **Account** tag where one is needed (hidden once you're signed in).
 
@@ -187,42 +185,9 @@ count as (HSC equivalence in Bangladesh), the degrees they open and the ones tha
 advisor's reasoning. Universities decide on A Level grades, so the A Level Advisor doesn't judge them from O Levels;
 University Checker does that once you have predicted or final A Level grades.
 
-### HSC Advisor
-
-`/hsc-advisor` · *staging only*
-
-For students on Bangladesh's national curriculum moving from SSC to HSC.
-
-Three steps, shown in the bar at the top (click a finished step to go back to it):
-
-1. **Your group:** **Science, Business Studies** or **Humanities**.
-2. **Your SSC grades:** choose your grade for each subject (subjects you didn't take: *Didn't take*), mark your
-   **4th subject** in the last column (or *No 4th subject*), or upload a photo or PDF of your SSC result sheet to fill
-   them in (signed in). If any are still empty, **Check my HSC options** says how many and marks them in the table.
-3. **Your HSC options:** your SSC GPA, worked out the way the boards do it (an F in any subject is a fail with no
-   GPA; the 4th subject adds only its points above 2), the HSC group that suits you (Humanities and Business Studies
-   students choose between those two: the Class XI policy keeps HSC Science for SSC Science students), and each
-   listed college's own published minimum for your group, linked to its 2026-27 admission notice. A fail says so
-   and what to do next. **Check
-   universities with this GPA** opens University Checker's HSC mode with your SSC GPA filled in; **Change my
-   grades** goes back a step.
-
-### SSC Advisor
-
-`/ssc-advisor` · *staging only*
-
-One stage earlier: from Class 8 final results to the SSC stream that suits you best, in two steps.
-
-1. **Your Class 8 grades:** choose them, or upload a photo or PDF of your result sheet to fill them in
-   (signed in). Grades are kept as printed (A+, A, A- …), and Arrow says how many subjects it filled.
-2. **Your SSC stream:** press **Find my SSC stream** for your GPA, the stream your grades suit best and how the
-   other streams compare (one ranking decides both). **Look ahead: the HSC Advisor** is the next step.
-
-**Grades are entered once** *(staging only)*. When you're signed in, the grades you calculate with in the SSC Advisor, the HSC
-Advisor and University Checker's HSC mode are saved to your profile. Next time those tables are filled in already,
-the HSC mode works out your SSC GPA for you, and Scholarship Finder uses them for your academic strength. The O Level
-and A Level Advisors and University Checker do the same with Cambridge grades. **My profile → Grades Overview** shows
-them all.
+**Grades are entered once** *(staging only)*. When you're signed in, the O Level and A Level Advisors and
+University Checker save the grades you calculate with to your profile and fill their tables from it next time;
+Scholarship Finder uses them for your academic strength. **My profile → Grades Overview** shows them all.
 
 ---
 
@@ -414,17 +379,14 @@ Shows where your grades can take you.
 
 Four steps, shown in the bar at the top (click a finished step to go back to it):
 
-1. **Your exams:** **Cambridge A Levels** or **Bangladesh HSC**. *Back* on the next step, or *Check other exams* at
+1. **Your exams:** **Cambridge A Levels**. *Back* on the next step, or *Check other exams* at
    the end, returns here.
-2. **Cambridge:** your A Level subjects and grades. **HSC:** your SSC GPA (out of 5.00) and your HSC group.
-3. **Cambridge:** a **career interest** (Engineering, Medicine, Computer Science, Business, Law or
+2. Your A Level subjects and grades.
+3. A **career interest** (Engineering, Medicine, Computer Science, Business, Law or
    General/Undecided) and a **target country** (the United Kingdom to start with); you can also name one
    university to see it marked in the results (the country list shows only countries with checked entries for that
    subject area). A **Work after you graduate** card gives the country's post-study work rule for bachelor's
-   graduates, linked to the government's page. **HSC:** your HSC
-   grades and your 4th subject. Each university or unit's own minimum (SSC, HSC and combined GPA, and grade points in
-   the subjects it names, such as BUET's 5.00 in Higher Mathematics, Physics and Chemistry) is checked, linked to its
-   admission notice; ones Arrow couldn't confirm this year are listed as *Not confirmed*.
+   graduates, linked to the government's page.
 4. **Your universities:** press **Check universities** to see them, grouped as *Above their typical offer* (above every published requirement, with no admissions test or selection of its own; never a guarantee), *Match*,
    *A little below* or *Well below their grades* (more than two grades short in all), *Missing a subject* and *No set subjects* (universities that don't name A Level subjects: they look at
    the whole application, take graduates only, or publish no requirement; each card says which). Each card shows

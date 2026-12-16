@@ -277,46 +277,12 @@ Example: {"Mathematics": "A*", "English Language": "B", "Physics": "A", "Chemist
 """
 
 
-# Bangladesh result sheets (JSC/JDC, SSC, HSC) keep their own letter grades, so the SSC and HSC Advisor tables
-# can be filled as printed. Replaces the prompt's Cambridge conversion and output steps.
-_BD_GRADE_STEPS = """## STEP 6 — KEEP BANGLADESH LETTER GRADES
-  Report each subject's letter grade exactly on the Bangladesh scale: A+, A, A-, B, C, D or F.
-  Grade points (5.0 scale): 5.00 → A+ | 4.00–4.99 → A | 3.50–3.99 → A- | 3.00–3.49 → B
-                            2.00–2.99 → C | 1.00–1.99 → D | below 1.00 → F
-  Marks out of 100:         80+ → A+ | 70–79 → A | 60–69 → A- | 50–59 → B | 40–49 → C | 33–39 → D | <33 → F
-
-## OUTPUT FORMAT
-Return ONLY a valid JSON object — no markdown fences, no explanation — where each key is the
-English subject name and each value is the Bangladesh letter grade (A+, A, A-, B, C, D or F).
-Example: {"Bangla": "A+", "English": "A", "Mathematics": "A+", "Physics": "A-"}
-"""
-_BD_GRADES = ("A+", "A", "A-", "B", "C", "D", "F")
-
-
-def _bd_grade(raw) -> str:
-    """Map a grade string to a Bangladesh letter (A+ … F), or '' when it isn't one."""
-    s = str(raw).strip().upper().replace(" ", "")
-    if s in _BD_GRADES:
-        return s
-    if s in ("A*", "5", "5.0", "5.00"):
-        return "A+"
-    try:
-        v = float(s)
-    except ValueError:
-        return ""
-    if 0 <= v <= 5:
-        return "A+" if v >= 5 else "A" if v >= 4 else "A-" if v >= 3.5 else "B" if v >= 3 else "C" if v >= 2 else "D" if v >= 1 else "F"
-    return ""
-
-
-def parse_transcript_with_llm(image_bytes: bytes, filename: str, content_type: str = "", scale: str = "cambridge") -> Tuple[Dict[str, str], float]:
+def parse_transcript_with_llm(image_bytes: bytes, filename: str, content_type: str = "") -> Tuple[Dict[str, str], float]:
     """
     Parses a photo, scan, or PDF of a school transcript/report card.
-    Returns (subject_name -> grade) dict and a confidence float. scale="bd" keeps Bangladesh letter grades
-    (A+ … F) instead of converting to Cambridge letters.
+    Returns (subject_name -> grade) dict and a confidence float, grades converted to Cambridge letters.
     """
-    bd = scale == "bd"
-    prompt = _TRANSCRIPT_PROMPT.split("## STEP 6")[0] + _BD_GRADE_STEPS if bd else _TRANSCRIPT_PROMPT
+    prompt = _TRANSCRIPT_PROMPT
     client = _get_client()
 
     if client is None:
@@ -353,10 +319,7 @@ def parse_transcript_with_llm(image_bytes: bytes, filename: str, content_type: s
             raw = m.group(0)
         parsed = json.loads(raw)
         # Normalise all grades through our map; drop any empty keys
-        if bd:
-            result = {k.strip(): g for k, v in parsed.items() if k and v and (g := _bd_grade(v))}
-        else:
-            result = {k.strip(): _normalise_grade(v) for k, v in parsed.items() if k and v}
+        result = {k.strip(): _normalise_grade(v) for k, v in parsed.items() if k and v}
         logger.info(f"Transcript parse: extracted {len(result)} subjects from {filename}")
         return result, 0.97
 

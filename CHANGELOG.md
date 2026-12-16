@@ -13,6 +13,17 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
 
 ## [Unreleased]
 
+### Removed (hackathon-works)
+- The SSC and HSC Advisors, University Checker's Bangladesh HSC mode, the Overview's "Your GPA" card, the
+  `/api/bd/admissions` route and its data file, and the result-sheet parser's Bangladesh grade mode. The study space
+  built for the GlenTech AI Hackathon is for Cambridge O Level and A Level students only. Grades saved under the old
+  Bangladesh levels stay in the database but are left out of every read.
+
+### Changed (hackathon-works)
+- The O Level and A Level Advisors, University Checker, Scholarship Finder and Subject Analytics are hidden on every
+  address, staging and local runs included, unless `VERDICT_TOOLS=on`: they're outside the hackathon brief. Subject
+  Analytics' page and `/api/stats` now answer 404 like the other hidden tools.
+
 ### Added
 - Backend test suite (`tests/`, pytest): sign-up and sign-in codes and their attempt limits, password reset,
   sign-out, who may call what (signed-in pages, the admin API, unproved admin addresses, banned and suspended

@@ -5,8 +5,8 @@
 <h3 align="center">the direction you needed.</h3>
 
 <p align="center">
-  An AI-native academic platform for Cambridge O Level and AS &amp; A Level students, and for Bangladesh's
-  national SSC/HSC curriculum: subject advice, practice, past papers, university matching and scholarships in one place.
+  An AI-native study space for Cambridge O Level and AS &amp; A Level students: past papers, practice, marking and
+  study planning in one place.
 </p>
 
 <p align="center">
@@ -54,7 +54,7 @@ so what a student enters in one place carries through to the next.
 
 > **What's on the live site today (Dec 2026).** The study tools are live: Overview, Subject Analytics, Past Papers,
 > Test Yourself, Scripted, Notes → Questions, the Arrow AI chat, My Profile and Help. The advice tools (the O Level,
-> A Level, SSC and HSC Advisors, University Checker and Scholarship Finder) are being redesigned from verdicts into
+> A Level Advisors, University Checker and Scholarship Finder) are being redesigned from verdicts into
 > comparisons. Until then they run only on staging and local copies; on the live site their pages, links and API
 > routes don't exist (see [The hidden advice tools](#the-hidden-advice-tools)). They're marked *staging only* below.
 
@@ -69,8 +69,6 @@ A step-by-step guide to every page is in **[`docs/FEATURE_GUIDE.md`](docs/FEATUR
 | **O Level Advisor** *(staging only)* | Four steps (your school grades, what you enjoy, where you're heading, your O Levels) and a results step with a fit score, a workload score, prerequisite alerts and the reasoning behind them. |
 | **A Level Advisor** *(staging only)* | The same flow from O Level results: fit, workload, HSC equivalence and the degrees your A Levels open. Universities are University Checker's job. |
 | **Subject Analytics** | Official Cambridge grade distributions and entry trends for every subject, with a detail page per subject. |
-| **HSC Advisor** *(staging only)* | For Bangladesh's national curriculum: enter SSC results, or upload the result sheet, to get a GPA, an HSC stream recommendation and each college's published minimum (2026-27 notices). |
-| **SSC Advisor** *(staging only)* | Enter Class 8 final results, or upload the result sheet, to find the best-fitting SSC stream. |
 
 ### Practise
 
@@ -85,14 +83,14 @@ A step-by-step guide to every page is in **[`docs/FEATURE_GUIDE.md`](docs/FEATUR
 
 | Feature | What it does |
 |---|---|
-| **University Checker** *(staging only)* | Checks Cambridge A Level or national HSC grades against university requirements, each checked against the university's own admissions page (Nov 2026), and a browsable directory of 1,501 QS-ranked universities. |
+| **University Checker** *(staging only)* | Checks Cambridge A Level grades against university requirements, each checked against the university's own admissions page (Nov 2026), and a browsable directory of 1,501 QS-ranked universities. |
 | **Scholarship Finder** *(staging only)* | Matches a student's profile against a curated directory of real, named international undergraduate scholarships, and emails a reminder 14 days before a chosen deadline. |
 
 ### Across the platform
 
 - **Overview dashboard:** the student's latest practice result with a next step, where to start (check an answer,
   find a paper, practise a topic) and every tool one click away. On staging it also shows the latest subject check,
-  the top scholarship match and saved Bangladesh GPAs.
+  the top scholarship match.
 - **Arrow AI chat:** an assistant available on every page for signed-in students. On the live site it's told only
   about the live tools (`_LIVE_SYSTEM_PROMPT`).
 - **My Profile:** uploaded files, an Account tab (change name, change password with an emailed code, address
@@ -126,8 +124,6 @@ A step-by-step guide to every page is in **[`docs/FEATURE_GUIDE.md`](docs/FEATUR
 | Admin Panel | `/admin-panel` | Admin only | Yes |
 | O Level Advisor | `/o-level-advisor` | — | Staging only |
 | A Level Advisor | `/a-level-advisor` | — | Staging only |
-| HSC Advisor | `/hsc-advisor` | — | Staging only |
-| SSC Advisor | `/ssc-advisor` | — | Staging only |
 | University Checker | `/university-checker` | Required | Staging only |
 | Scholarship Finder | `/scholarship-finder` | Required | Staging only |
 
@@ -193,7 +189,6 @@ Blank uploads are detected locally first, so they never use an API call.
 | Subject grade distributions and entry statistics | Cambridge International's published results statistics |
 | University rankings | QS World University Rankings (1,501 universities, bundled in `backend/app/data/qs_rankings.json`) |
 | University admission requirements | `backend/app/services/university_data.py`: every entry checked against the university's own admissions page (Nov 2026, `source_url`). The seed rewrites them on every start, so edits made in the admin editor don't survive a restart |
-| Bangladesh college and university minimums | `backend/app/services/bd_admissions.py`, checked against each institution's 2026-27 admission notice |
 | Scholarships | A curated directory of real, named international undergraduate scholarships |
 | Practice questions | Written for Arrow in the Cambridge style (O Level Physics 5054, one chapter so far), refreshed from `backend/app/data` on every start |
 | Past papers | Linked from [PapaCambridge](https://pastpapers.papacambridge.com/). Arrow hosts no papers and isn't affiliated with Cambridge International. |
@@ -400,8 +395,6 @@ Small things that are easy to trip over.
 
   | Page id | Name users see |
   |---|---|
-  | `ssc-advisor` | **HSC** Advisor |
-  | `new-ssc-advisor` | **SSC** Advisor |
   | `diagnostics` | Scripted |
   | `mocktests` | Test Yourself |
   | `dashboard` | Subject Analytics |
@@ -508,7 +501,7 @@ Other figures:
 - **Events can be faked:** `/api/analytics/event` accepts events without signing in, and the visitor ID isn't verified.
   This only affects the analytics, not anyone's permissions.
 - **Feature usage** adds up page opens and actions, so features that log actions score higher for the same traffic. The
-  HSC, SSC and A Level Advisors, Subject Analytics and the Scholarship Finder only log page opens; A Level transcript
+  A Level Advisor, Subject Analytics and the Scholarship Finder only log page opens; A Level transcript
   uploads aren't logged. Site visits, opens of Overview, Profile and the Admin Panel, and `uni_search` aren't counted as
   feature use. An event type with no name in `_FEATURE_EVENTS` (`main.py`) still appears, with a name made from its ID.
 - **Pie colours follow rank,** so a feature can change colour when you switch audience. The top five get a colour and
@@ -574,7 +567,6 @@ backend/
     services/             # Business logic, one module per feature area
       recommendation.py         # Advisors: compatibility, prerequisites, pathways, universities
       university_data.py        # Checked university requirements (rewritten into the database on every start)
-      bd_admissions.py          # Bangladesh college and university minimums (2026-27 notices)
       ocr_service.py            # Transcript reading and Scripted diagnosis (Claude + Tesseract)
       notes_service.py          # Notes → Questions
       mock_test_service.py      # Topical training, mock tests, weakness tests, marking

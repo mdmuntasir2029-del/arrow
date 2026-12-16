@@ -11,8 +11,7 @@ logger = logging.getLogger(__name__)
 
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
 
-_BUCKET_LABELS = {"M": "School grades before O Level", "O": "O Level results", "A": "A Level results",
-                  "J": "8th Grade (JSC/JDC) Results", "S": "SSC Results", "H": "HSC Results"}
+_BUCKET_LABELS = {"M": "School grades before O Level", "O": "O Level results", "A": "A Level results"}
 
 _SYSTEM_PROMPT = """You are an encouraging, specific Cambridge O/A Level academic advisor writing a short \
 commentary on a student's grade record for a read-only report they'll keep or share with a parent/guardian. \
@@ -33,7 +32,8 @@ def _fingerprint(records: list[AcademicRecord]) -> str:
 def commentary_due(db: Session, user_id: int) -> bool:
     """True when opening the overview would ask the AI for a new commentary: there are grades, and they changed
     since the last one. Only then does the request count against the daily allowance."""
-    records = db.query(AcademicRecord).filter(AcademicRecord.user_id == user_id).all()
+    records = db.query(AcademicRecord).filter(AcademicRecord.user_id == user_id,
+                                              AcademicRecord.level.in_(tuple(_BUCKET_LABELS))).all()
     if not records:
         return False
     cache = db.query(GradesCommentaryCache).filter(GradesCommentaryCache.user_id == user_id).first()
@@ -77,7 +77,8 @@ def get_grades_overview(db: Session, user_id: int, use_ai: bool = True) -> dict:
     requirement. With use_ai False (the day's allowance is used up) the grades
     come back with the last commentary, or a note, and nothing is generated.
     """
-    records = db.query(AcademicRecord).filter(AcademicRecord.user_id == user_id).all()
+    records = db.query(AcademicRecord).filter(AcademicRecord.user_id == user_id,
+                                              AcademicRecord.level.in_(tuple(_BUCKET_LABELS))).all()
     fp = _fingerprint(records)
 
     cache = db.query(GradesCommentaryCache).filter(GradesCommentaryCache.user_id == user_id).first()
