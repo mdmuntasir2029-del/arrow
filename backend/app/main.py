@@ -263,6 +263,13 @@ REMINDER_WINDOW_DAYS = 14
 REMINDER_CHECK_INTERVAL_SECONDS = 24 * 3600
 
 
+def _reminder_emails_on() -> bool:
+    """Scholarship deadline reminders go out only where REMINDER_EMAILS=on, which is set on production alone.
+    Staging, demo copies and local runs share real students' addresses only by accident (a copied database, a
+    test account on a real address), so they never email a reminder."""
+    return (os.getenv("REMINDER_EMAILS") or "").strip().lower() == "on"
+
+
 def _as_aware_utc(dt: datetime) -> datetime:
     """SQLite drops tzinfo on read (Postgres doesn't) — normalize either case
     to an aware UTC datetime so comparisons never raise naive-vs-aware errors."""
@@ -325,7 +332,10 @@ async def on_startup():
     _run_column_migrations()
     seed_database()
     _run_data_migrations()
-    asyncio.create_task(_scholarship_reminder_loop())
+    if _reminder_emails_on():
+        asyncio.create_task(_scholarship_reminder_loop())
+    else:
+        logger.info("Scholarship reminder emails are off here (REMINDER_EMAILS is not 'on').")
 
 # CORS — pinned to the actual frontend origins (production + local dev), not a wildcard.
 # The frontend is normally served from the same origin as this API, so this mostly matters

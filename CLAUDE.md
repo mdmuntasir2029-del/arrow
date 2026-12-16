@@ -343,7 +343,8 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
 - **Email** is sent in only four cases: the sign-up code (owner-approved, Nov 2026: an account is created, and a
   token issued, only once the code is entered, so nobody can claim an address they can't read), the sign-in 2FA code,
   the password-reset code, and scholarship deadline
-  reminders (a daily check, 14 days before the deadline). Don't add others without asking.
+  reminders (a daily check, 14 days before the deadline; only where `REMINDER_EMAILS=on`, which is set on production
+  alone, so staging and demo copies never email them). Don't add others without asking.
 
 ## Deployment (Railway)
 

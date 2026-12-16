@@ -23,6 +23,11 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
 - `SECURITY.md`: how to report a vulnerability.
 - This changelog.
 
+### Changed
+- Scholarship deadline reminders are emailed only where `REMINDER_EMAILS=on`, which production sets. Staging,
+  demo copies and local runs no longer start the reminder check, so they can't email a real student by accident.
+  **Set `REMINDER_EMAILS=on` on production before this release goes live,** or its reminders stop.
+
 ### Fixed
 - `.env.example` described an insecure fallback for `SECRET_KEY` that no longer exists.
 

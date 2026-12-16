@@ -23,7 +23,7 @@ os.environ["DATABASE_URL"] = f"sqlite:///{(_TMP_DIR / 'test.db').as_posix()}"
 os.environ["SECRET_KEY"] = "test-only-secret-key-not-used-anywhere-else"
 for _key in ("ANTHROPIC_API_KEY", "GROQ_API_KEY", "BREVO_API_KEY", "SENDGRID_API_KEY", "SMTP_USER", "SMTP_PASS"):
     os.environ[_key] = ""  # blank, not missing, so a stray load_dotenv() can't fill them in either
-for _key in ("VERDICT_TOOLS", "SEARCH_INDEX", "SITE_URL", "ENABLE_API_DOCS"):
+for _key in ("VERDICT_TOOLS", "SEARCH_INDEX", "SITE_URL", "ENABLE_API_DOCS", "REMINDER_EMAILS"):
     os.environ.pop(_key, None)
 
 import httpx  # noqa: E402
@@ -73,7 +73,7 @@ def _fresh_state(monkeypatch):
     for store in (main._otp_store, main._login_otp_store, main._register_otp_store):
         store.clear()
     ai_quota_service._windows.clear()
-    for key in ("VERDICT_TOOLS", "SEARCH_INDEX"):
+    for key in ("VERDICT_TOOLS", "SEARCH_INDEX", "REMINDER_EMAILS"):
         monkeypatch.delenv(key, raising=False)
     yield
 

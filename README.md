@@ -171,7 +171,7 @@ turns them on for a staging or local address, or as `VERDICT_TOOLS=on/off` says.
   their results are 404, and Profile leaves out their activity, files and the Grades overview tab;
 - the chat assistant uses `_LIVE_SYSTEM_PROMPT`, which names only the live tools.
 
-Scholarship deadline reminders that students already asked for are still emailed.
+Scholarship deadline reminders that students already asked for are still emailed (production sets `REMINDER_EMAILS=on`).
 
 ## AI model routing
 
@@ -266,6 +266,7 @@ without most of them:
 | `ANTHROPIC_API_KEY` | Claude features (image/document reading, chat, grades overview) | Those features return an error; OCR falls back to Tesseract where it can |
 | `GROQ_API_KEY` | Llama features (scoring, matching, marking, question generation) | Rule-based fallbacks are used where they exist |
 | `BREVO_API_KEY` / `SENDGRID_API_KEY` / `SMTP_*` / `FROM_EMAIL` | Sign-up and sign-in codes, password resets and scholarship reminders | Emails are printed to the server log instead of being sent |
+| `REMINDER_EMAILS` | `on` lets scholarship deadline reminders be emailed. **Set it on production only** | No reminders are emailed (staging, demo copies and local runs) |
 | `VERDICT_TOOLS` | `on` or `off` forces the advice tools on or off | On for staging and local addresses, off everywhere else (see [The hidden advice tools](#the-hidden-advice-tools)) |
 | `ENABLE_API_DOCS` | Serving the interactive API docs at `/docs` | No API docs |
 
