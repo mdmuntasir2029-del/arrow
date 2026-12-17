@@ -257,7 +257,7 @@ def submit_mock_test(request: MockSubmitRequest, db: Session) -> MockSubmitRespo
                 id=q.id, question_text=q.question_text, student_answer=ans, correct_answer=q.correct_answer,
                 explanation=q.explanation, marks=q.marks, marks_awarded=awarded,
                 verdict=_verdict_from_marks(awarded, q.marks) if g else "Not marked", feedback=feedback,
-                topic=q.topic or "General",
+                topic=q.topic or "General", marked_by_ai=bool(g),
             ))
 
     results.sort(key=lambda r: r.id)

@@ -103,6 +103,11 @@ without signing in. Scripted, Notes → Questions, Test Yourself, My Subjects, M
 University Checker and Scholarship Finder) need a free account. Opening one of them while signed out shows a sign-in
 prompt.
 
+**The AI notice.** Everything the AI writes carries one line: "Arrow's AI can make mistakes. Check anything
+important against the mark scheme or with your teacher." Its **How this works** link explains that feature's rule.
+It appears under the chat's first reply, Scripted reports, Notes → Questions quizzes, written answers marked in
+Test Yourself (not multiple choice, which is marked exactly), the weak-topic test and the grades commentary.
+
 **Usage limits.** Each AI feature can be used up to 10 times a day per account: chat messages, Scripted
 uploads, notes quizzes, short-answer checks, mock-test marking and weakness tests, and on staging also advisor and
 University Checker results, transcript uploads, scholarship matching and the Grades Overview. Each feature has its own allowance,
@@ -383,7 +388,7 @@ A **page score** comes first, such as *3 / 5 marks, marks lost on Q4(b)*. A ques
 with what earned the marks, and sections with nothing to say are left out. Signed out, the page shows an **example
 report** next to the sign-up buttons, so you can see what you'd get.
 
-Every report reminds you that AI marking can be wrong, so check it against the mark scheme. A blank or unreadable
+Every report carries the AI notice (see Getting started), so check it against the mark scheme. A blank or unreadable
 page is detected and rejected before any analysis runs.
 
 ### Notes → Questions

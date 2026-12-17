@@ -94,6 +94,7 @@ def test_multiple_choice_marking_does_not_use_the_allowance(client, make_user, d
     assert res.status_code == 200
     assert "X-AI-Limit" not in res.headers
     assert (user.id, "mock_marking") not in ai_quota_service._windows
+    assert not any(r["marked_by_ai"] for r in res.json()["results"])   # no AI notice for code-marked answers
 
 
 def test_written_answers_use_the_allowance(client, make_user, db, monkeypatch):
@@ -112,6 +113,7 @@ def test_written_answers_use_the_allowance(client, make_user, db, monkeypatch):
         assert res.status_code == 200
         assert res.headers["X-AI-Remaining"] == str(ai_quota_service.AI_DAILY_LIMIT - 1)
         assert ai_quota_service._windows[(user.id, "mock_marking")][1] == 1
+        assert res.json()["results"][0]["marked_by_ai"] is True   # the page shows the AI notice
     finally:
         db.delete(question)
         db.commit()

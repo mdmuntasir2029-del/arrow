@@ -370,6 +370,7 @@ class MockQuestionResult(BaseModel):
     verdict: str             # "Correct" | "Partially Correct" | "Incorrect" | "Not Answered" | "Not marked"
     feedback: str
     topic: str = ""
+    marked_by_ai: bool = False   # a structured answer the AI marked (shows the AI notice); MCQs are marked in code
 
 class MockSubmitResponse(BaseModel):
     subject_code: Optional[str] = None   # so a saved snapshot can be attributed to a subject for performance aggregation

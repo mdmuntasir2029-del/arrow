@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="assets/ui/cards.css">
 <link rel="stylesheet" href="assets/motion/motion.css">
 <link rel="stylesheet" href="assets/layout/layout.css">
-<link rel="stylesheet" href="css/demos.css?v=2">
+<link rel="stylesheet" href="css/demos.css?v=3">
 <link rel="stylesheet" href="css/feedback.css?v=1">
 <link rel="modulepreload" href="assets/moments/moments.js">
 <link rel="modulepreload" href="assets/moments/lib.js">
@@ -211,7 +211,7 @@ html:not([data-verdict="off"]) [data-verdict-live] { display: none !important; }
 
   <section class="section jobs" id="jobs" aria-labelledby="jobs-h">
     <div class="wrap">
-      <div class="section-head"><h2 id="jobs-h"><span data-verdict-tool>Revise, practise and plan in one place</span><span data-verdict-live>Revise and practise in one place</span></h2><p>One free account, from the first past paper to the last revision session.</p></div>
+      <div class="section-head"><h2 id="jobs-h"><span data-verdict-tool>Revise, practise and plan in one place</span><span data-verdict-live>Plan, revise and practise in one place</span></h2><p>One free account, from the first past paper to the last revision session.</p></div>
       <div class="grid">
         <a class="card card--open span-4" href="/features#past-papers">
           <div class="dm" data-loop="3.8"><div class="dw"><div class="dw__bar"><span class="dw__dots" aria-hidden="true"><i></i><i></i><i></i></span><span aria-hidden="true"><b>Past Papers</b></span></div><div class="dw__body" role="img" aria-label="Past Papers finding a paper by its code"><span class="dw-field dw-mono"><span data-type data-at=".3" data-dur="1">9702/22/M/J/23</span></span>
@@ -224,6 +224,12 @@ html:not([data-verdict="off"]) [data-verdict-live] { display: none !important; }
 <ul class="dw-points"><li class="ok" data-at=".8"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Names both forces</span></li><li class="no" data-at="1.3"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg><span>Resultant force is zero</span></li></ul></div></div></div>
           <h3>See where the marks went</h3>
           <p>Scripted marks a photo of your handwritten answer against the mark scheme and lists each marking point you earned and missed.</p>
+        </a>
+        <a data-verdict-live class="card card--open span-4" href="/features#plan">
+          <div class="dm" data-loop="3.8"><div class="dw"><div class="dw__bar"><span class="dw__dots" aria-hidden="true"><i></i><i></i><i></i></span><span aria-hidden="true"><b>Today</b></span></div><div class="dw__body" role="img" aria-label="Today ticking off a worksheet and counting down to a Physics exam"><ul class="dw-list"><li data-on=".9"><span class="dw-tick"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span><span class="dw-row dw-row--between"><span>Forces worksheet</span><span class="dw-faint">Due Saturday</span></span></li></ul>
+<div class="dw-row dw-row--between" data-at="1.4"><span>Physics 5054 exam</span><b class="dw-num"><span data-count="154" data-at="1.4" data-dur=".8">154</span> days</b></div></div></div></div>
+          <h3>Know what to do today</h3>
+          <p>Add your subjects, exam dates and homework. Today shows what's due this week and counts down to every exam.</p>
         </a>
         <a data-verdict-tool class="card card--open span-4" href="/features#o-level">
           <div class="dm" data-loop="3.6"><div class="dw"><div class="dw__bar"><span class="dw__dots" aria-hidden="true"><i></i><i></i><i></i></span><span aria-hidden="true"><b>O Level Advisor</b></span></div><div class="dw__body" role="img" aria-label="The O Level Advisor showing how well a set of subjects fits Engineering"><div class="dw-row dw-row--between"><span>Fit for Engineering</span><b class="dw-num" data-count="82" data-at=".3" data-suffix="%">82%</b></div>
@@ -244,7 +250,7 @@ html:not([data-verdict="off"]) [data-verdict-live] { display: none !important; }
         <div><b>106</b><span>Cambridge subjects in Past Papers, back to 2002</span></div>
         <div><b>2</b><span>Cambridge levels: O Level and AS &amp; A Level</span></div>
         <div data-verdict-tool><b>13</b><span>tools on one free account</span></div>
-        <div data-verdict-live><b>5</b><span>tools on one free account</span></div>
+        <div data-verdict-live><b>8</b><span>tools on one free account</span></div>
         <div><b>10</b><span>uses of each AI tool every 24 hours</span></div>
       </div>
     </div>
@@ -274,6 +280,7 @@ html:not([data-verdict="off"]) [data-verdict-live] { display: none !important; }
         </div>
         <div class="span-2 footer__col"><h3>Arrow</h3><ul><li><a href="/">What Arrow is</a></li><li><a href="/features">Every tool</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Study</h3><ul><li><a href="/features#scripted">Scripted</a></li><li><a href="/features#past-papers">Past Papers</a></li><li><a href="/features#topical">Test Yourself</a></li></ul></div>
+        <div data-verdict-live class="span-2 footer__col"><h3>Plan</h3><ul><li><a href="/features#plan">Today</a></li><li><a href="/features#plan">My Subjects and My Work</a></li><li><a href="/features#learning">My Learning</a></li></ul></div>
         <div data-verdict-tool class="span-2 footer__col"><h3>Plan</h3><ul><li><a href="/features#o-level">Advisors</a></li><li><a href="/features#universities">University Checker</a></li><li><a href="/features#scholarships">Scholarship Finder</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Account</h3><ul><li><a href="/sign-in">Sign in</a></li><li><a href="/create-account">Create an account</a></li></ul></div>
       </div>

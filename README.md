@@ -97,6 +97,9 @@ A step-by-step guide to every page is in **[`docs/FEATURE_GUIDE.md`](docs/FEATUR
   subject filter, and add, edit, tick off and delete.
 - **My Learning:** a row per subject linking to Past Papers, practice questions, the weak-topic test, Notes →
   Questions and Scripted, each opened on that subject.
+- **AI notice:** every AI output carries "Arrow's AI can make mistakes…" with a **How this works** link to that
+  feature's rule (`_aiNotice` / `_AI_RULES` in `app.js`). Marked test results flag AI-marked answers with
+  `marked_by_ai`.
 - **Arrow AI chat:** an assistant available on every page for signed-in students. On the live site it's told only
   about the live tools (`_LIVE_SYSTEM_PROMPT`).
 - **My Profile:** uploaded files, an Account tab (change name, change password with an emailed code, address

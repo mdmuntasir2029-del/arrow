@@ -23,7 +23,7 @@
 <link rel="stylesheet" href="assets/ui/cards.css">
 <link rel="stylesheet" href="assets/motion/motion.css">
 <link rel="stylesheet" href="assets/layout/layout.css">
-<link rel="stylesheet" href="css/demos.css?v=2">
+<link rel="stylesheet" href="css/demos.css?v=3">
 <link rel="stylesheet" href="css/feedback.css?v=1">
 <style>
 :root {
@@ -122,9 +122,47 @@ html:not(.has-mock) [data-needs-mock] { display: none !important; }
           <a class="btn btn--secondary" href="/sign-in?tour=1" data-signed-out>Sign in to go on a quick tour</a>
           <a class="btn btn--primary" href="/today" data-signed-in hidden>Open Arrow</a>
         </div>
-        <nav class="toolbar" aria-label="Jump to a tool"><a href="#scripted">Scripted</a><a href="#past-papers">Past Papers</a><a href="#notes">Notes → Questions</a><a href="#topical">Topical questions</a><a href="#weak-topics">Weak-topic test</a><a data-needs-mock href="#mock-papers">Mock papers</a><a data-verdict-tool href="#analytics">Subject Analytics</a><a data-verdict-tool href="#o-level">O Level Advisor</a><a data-verdict-tool href="#a-level">A Level Advisor</a><a data-verdict-tool href="#universities">University Checker</a><a data-verdict-tool href="#scholarships">Scholarship Finder</a></nav>
+        <nav class="toolbar" aria-label="Jump to a tool"><a href="#plan">Today, My Subjects and My Work</a><a href="#learning">My Learning</a><a href="#scripted">Scripted</a><a href="#past-papers">Past Papers</a><a href="#notes">Notes → Questions</a><a href="#topical">Topical questions</a><a href="#weak-topics">Weak-topic test</a><a data-needs-mock href="#mock-papers">Mock papers</a><a data-verdict-tool href="#analytics">Subject Analytics</a><a data-verdict-tool href="#o-level">O Level Advisor</a><a data-verdict-tool href="#a-level">A Level Advisor</a><a data-verdict-tool href="#universities">University Checker</a><a data-verdict-tool href="#scholarships">Scholarship Finder</a></nav>
       </div>
     </div></div>
+  </section>
+
+  <section class="section feat" id="plan" aria-labelledby="plan-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-5">
+          <h2 id="plan-h">Today shows what's due and how long until each exam</h2>
+          <p class="t-lead">Add the subjects you take, with exam dates and the grade you're at now, and log homework, tests and revision as they come. Today puts this week's work first and counts down to every exam. Tick work off when it's done.</p>
+          <ul class="feat__facts"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Start here sets up your subjects and a first task in three steps</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>My Work sorts tasks into overdue, this week and later</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>My Subjects keeps each subject's grades, latest paper score and links together</span></li></ul>
+          <a class="link" href="/today">Open Today</a>
+        </div>
+        <div class="span-6 start-7 feat__demo">
+          <div class="dm" data-loop="8"><div class="dw"><div class="dw__bar"><span class="dw__dots" aria-hidden="true"><i></i><i></i><i></i></span><span aria-hidden="true"><b>Today</b></span><span class="dw__sp"></span><button class="dm-pause" type="button" aria-pressed="false" aria-label="Pause the demo"><svg class="dm-pause__pp" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5v7M8.5 2.5v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><svg class="dm-pause__play" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.2 9.5 6l-6 3.8z" fill="currentColor"/></svg><span class="dm-pause__label">Pause</span></button></div><div class="dw__body" role="img" aria-label="Today listing two tasks due this week, ticking one off, then counting down to two exams"><div class="dw-label">Due this week</div>
+<ul class="dw-list"><li data-at=".3" data-on="2.2"><span class="dw-tick"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span><span class="dw-row dw-row--between"><span>Forces worksheet · Physics</span><span class="dw-faint">Due Saturday</span></span></li><li data-at=".6"><span class="dw-tick"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span><span class="dw-row dw-row--between"><span>Algebra test · Mathematics</span><span class="dw-faint">Due Monday</span></span></li></ul>
+<div class="dw-label" data-at="3">Exam countdowns</div>
+<div class="dw-card" data-at="3.2"><div class="dw-row dw-row--between"><span>Physics 5054</span><span class="dw-big"><span data-count="154" data-at="3.2" data-dur=".8">154</span> <small>days</small></span></div><div class="dw-row dw-row--between" data-at="3.8"><span>Mathematics D 4024</span><span class="dw-num"><b>161</b> days</span></div></div></div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section feat" id="learning" aria-labelledby="learning-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-5">
+          <h2 id="learning-h">My Learning opens every tool on your subject</h2>
+          <p class="t-lead">Each of your subjects gets a row: its past papers, practice questions and weak-topic test, a quiz from your notes, and an answer checker, each already set to that subject.</p>
+          <ul class="feat__facts"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>One click from a subject to its papers</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Practice appears where the question bank has the subject</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Past papers and notes quizzes work for all 106 subjects</span></li></ul>
+          <a class="link" href="/learning">Open My Learning</a>
+        </div>
+        <div class="span-6 start-7 feat__demo">
+          <div class="dm" data-loop="6"><div class="dw"><div class="dw__bar"><span class="dw__dots" aria-hidden="true"><i></i><i></i><i></i></span><span aria-hidden="true"><b>My Learning</b></span><span class="dw__sp"></span><button class="dm-pause" type="button" aria-pressed="false" aria-label="Pause the demo"><svg class="dm-pause__pp" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.5v7M8.5 2.5v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><svg class="dm-pause__play" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.2 9.5 6l-6 3.8z" fill="currentColor"/></svg><span class="dm-pause__label">Pause</span></button></div><div class="dw__body" role="img" aria-label="My Learning showing a row of study tools for Physics and for Chemistry"><div class="dw-card" data-at=".3"><div class="dw-row dw-row--between"><b>Physics 5054</b><span class="dw-faint">O Level</span></div>
+<div class="dw-row" style="flex-wrap:wrap"><span class="dw-chip" data-at=".6">Past papers</span><span class="dw-chip" data-at=".8">Practice questions</span><span class="dw-chip" data-at="1">Weak-topic test</span><span class="dw-chip" data-at="1.2">Notes → Questions</span><span class="dw-chip" data-at="1.4">Check an answer</span></div></div>
+<div class="dw-card" data-at="1.9"><div class="dw-row dw-row--between"><b>Chemistry 5070</b><span class="dw-faint">O Level</span></div>
+<div class="dw-row" style="flex-wrap:wrap"><span class="dw-chip" data-at="2.2">Past papers</span><span class="dw-chip" data-at="2.4">Notes → Questions</span><span class="dw-chip" data-at="2.6">Check an answer</span></div></div></div></div></div>
+        </div>
+      </div>
+    </div>
   </section>
 
   <section class="section feat" id="scripted" aria-labelledby="scripted-h">
@@ -133,7 +171,7 @@ html:not(.has-mock) [data-needs-mock] { display: none !important; }
         <div class="span-5 stack-5">
           <h2 id="scripted-h">Scripted marks your answer against the mark scheme</h2>
           <p class="t-lead">Photograph up to four pages of a handwritten answer. Scripted gives the marks for each question, the marking points you earned and missed, and how to get the rest.</p>
-          <ul class="feat__facts"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Marks shown only where the paper or mark scheme gives the total</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Add the mark scheme for the closest marking</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>It says when AI marking might be wrong</span></li></ul>
+          <ul class="feat__facts"><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Marks shown only where the paper or mark scheme gives the total</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Add the mark scheme for the closest marking</span></li><li><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span>Every AI result says it can be wrong, with how it works</span></li></ul>
           <a class="link" href="/scripted">Open Scripted</a>
         </div>
         <div class="span-6 start-7 feat__demo">

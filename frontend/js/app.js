@@ -3694,7 +3694,26 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // Shown on every Scripted result: the marking is the AI's reading, not an examiner's.
-const _SCRIPTED_CAUTION = '<p class="scripted-note scripted-note--caution"><i data-lucide="info" aria-hidden="true"></i><span>AI marking can be wrong. Check it against the mark scheme before you rely on it.</span></p>';
+// The AI notice: one line under every AI output, with "How this works" for that feature's rule.
+const _AI_RULES = {
+    chat: ['The chat assistant', 'Arrow AI answers from what it learned in training and from the picture or paper you share. It doesn\'t look anything up, and it can sound sure when it is wrong. For marks, use the mark scheme; for anything about your exams or school, ask your teacher.'],
+    scripted: ['How Scripted marks', 'Scripted reads your photo, then compares each answer with the mark scheme (the paper\'s own when you came from Past Papers). It gives a mark only when the paper or mark scheme shows the total; otherwise it lists the points you made and missed. Handwriting it misreads leads to wrong feedback, so check each point against the mark scheme.'],
+    notes: ['How Notes → Questions works', 'The questions are written from the text Arrow reads in your photos, so they are only as good as that reading. Short answers are marked by comparing yours with the model answer, which can miss a correct answer worded differently.'],
+    marking: ['How written answers are marked', 'Multiple-choice answers are marked exactly against the key. Written answers are marked by AI against the model answer and the marks for the question, and it can be too strict or too generous. Compare yours with the model answer shown under each question.'],
+    weakness: ['How the weak-topic test is made', 'Arrow picks the topics where you scored under 70% across at least 5 answers, then AI writes new questions on them. The topics come from your results; the questions and their answers are written by AI, so check any answer that looks wrong.'],
+    plan: ['How today\'s plan is made', 'Arrow ranks what to study in code: overdue and due-soon work, near exams, your weak topics and the subjects you have spent least time on. AI then arranges the top items into blocks for the time you have. Arrow checks the plan only uses items from your list; if the AI fails, Arrow builds the plan itself.'],
+    commentary: ['How the commentary is written', 'AI reads the grades saved to your profile and writes a short comment on them. It sees only those grades, not your school, your effort or how the exams went.'],
+};
+function _aiNotice(feature) {
+    return `<p class="ai-notice"><i data-lucide="info" aria-hidden="true"></i><span>Arrow's AI can make mistakes. Check anything important against the mark scheme or with your teacher. <button type="button" class="btn-text-sm" data-ai-how="${feature}">How this works</button></span></p>`;
+}
+document.addEventListener('click', e => {
+    const b = e.target.closest('[data-ai-how]');
+    if (!b) return;
+    const [title, text] = _AI_RULES[b.dataset.aiHow] || _AI_RULES.chat;
+    showNoticeModal(text, title);
+});
+const _SCRIPTED_CAUTION = _aiNotice('scripted');
 
 // The Scripted subject is written like "Physics 5054": the four digits are the Cambridge syllabus code.
 function _scriptedSubjectCode() {
@@ -4045,7 +4064,7 @@ function renderNotesQuiz(result) {
     document.getElementById('notes-quiz-count-badge').textContent = `${questions.length} Q`;
 
     const block = document.getElementById('notes-quiz-block');
-    block.innerHTML = questions.map((q, i) => {
+    block.innerHTML = _aiNotice('notes') + questions.map((q, i) => {
         const isMCQ = (q.question_type || '').toLowerCase().includes('mcq') && q.options;
         if (isMCQ) {
             return `
@@ -5510,6 +5529,7 @@ function _beginTestSession(result, origin, titleSuffix) {
     _mockTestState.origin = origin;
 
     _renderMockQuestions();
+    if (origin === 'weakness') document.getElementById('mock-questions-list').insertAdjacentHTML('afterbegin', _aiNotice('weakness'));
     document.getElementById('mock-inprogress-title').textContent = `${result.subject_name} — ${titleSuffix}`;
 
     document.getElementById('mocktests-inprogress-panel').classList.remove('hidden');
@@ -6109,7 +6129,7 @@ function _renderMockResults(result) {
     _renderMockResultsDashboard(result.results);
 
     const listEl = document.getElementById('mock-results-list');
-    listEl.innerHTML = result.results.map((r, i) => {
+    listEl.innerHTML = (result.results.some(r => r.marked_by_ai) ? _aiNotice('marking') : '') + result.results.map((r, i) => {
         const verdictClass = r.verdict === 'Correct' ? 'notes-verdict-correct'
             : (r.verdict === 'Incorrect' || r.verdict === 'Not Answered') ? 'notes-verdict-incorrect' : 'notes-verdict-partial';
         return `
@@ -7541,7 +7561,7 @@ async function renderProfileGradesOverview() {
         <div style="margin-top:20px;padding:16px;background:var(--bg-secondary);border-radius:10px;border:1px solid var(--border-color)">
             <h5 style="font-size:.78rem;color:var(--text-accent);margin:0 0 8px">Arrow's take</h5>
             <p style="font-size:.88rem;line-height:1.6;margin:0;color:var(--text-primary)">${_esc(data.commentary)}</p>
-        </div>`;
+        </div>${_aiNotice('commentary')}`;
 }
 
 async function _downloadGradesOverviewImage(data) {
@@ -9873,7 +9893,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             const data = await res.json().catch(() => ({}));
             const reply = data.reply || (data.detail ? `Error: ${data.detail}` : 'Sorry, something went wrong.');
             thinkingEl.remove();
-            _appendMsg('assistant', reply);
+            const replyEl = _appendMsg('assistant', reply);
+            if (res.ok && !messages.querySelector('.ai-notice')) {
+                replyEl.insertAdjacentHTML('afterend', _aiNotice('chat'));
+                lucide.createIcons();
+            }
             // The picture goes once; the history remembers that it was shared.
             chatHistory.push({ role: 'user', content: att
                 ? `[Shared a picture of their working${att.question ? ` for question ${att.question}` : ''} of ${att.title}] ${text}` : text });
