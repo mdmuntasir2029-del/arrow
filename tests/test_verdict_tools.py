@@ -56,8 +56,8 @@ def test_live_site_answers_the_advice_tool_pages_with_the_404_page(client, path)
 
 
 def test_live_site_marks_pages_with_verdict_off(client):
-    assert 'data-verdict="off"' in client.get("/overview", headers=LIVE).text
-    assert 'data-verdict="off"' in client.get("/overview", headers=STAGING).text
+    assert 'data-verdict="off"' in client.get("/today", headers=LIVE).text
+    assert 'data-verdict="off"' in client.get("/today", headers=STAGING).text
 
 
 def test_share_links_to_advice_results_are_404_on_the_live_site(client, make_user, db):

@@ -36,7 +36,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7.6.0/css/flag-icons.min.css" integrity="sha384-8olrmTcwXL3OYMeB+2ok8jx9/U/FZxeLnoRWdu1Pyi+lakrkqoI7hfysfQF5Q1Xx" crossorigin="anonymous">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="/css/style.css?v=123">
+    <link rel="stylesheet" href="/css/style.css?v=124">
     <link rel="stylesheet" href="/css/feedback.css?v=1">
 </head>
 <body>
@@ -349,11 +349,43 @@
             
             <nav class="nav-menu">
                 <button class="nav-btn active" data-tab="home">
-                    <i data-lucide="layout-dashboard"></i>
-                    <span>Overview</span>
+                    <i data-lucide="sun"></i>
+                    <span>Today</span>
                 </button>
 
-                <div class="nav-group-label">Cambridge (O / A Level)</div>
+                <div class="nav-group-label">Plan</div>
+                <button class="nav-btn" data-tab="subjects">
+                    <i data-lucide="book-open"></i>
+                    <span>My Subjects</span>
+                </button>
+                <button class="nav-btn" data-tab="work">
+                    <i data-lucide="list-checks"></i>
+                    <span>My Work</span>
+                </button>
+
+                <div class="nav-group-label">Learn</div>
+                <button class="nav-btn" data-tab="learning">
+                    <i data-lucide="compass"></i>
+                    <span>My Learning</span>
+                </button>
+                <button class="nav-btn" data-tab="past-papers">
+                    <i data-lucide="library"></i>
+                    <span>Past Papers</span>
+                </button>
+                <button class="nav-btn" data-tab="mocktests">
+                    <i data-lucide="brain-circuit"></i>
+                    <span>Test Yourself</span>
+                </button>
+                <button class="nav-btn" data-tab="diagnostics">
+                    <i data-lucide="file-check-2"></i>
+                    <span>Scripted</span>
+                </button>
+                <button class="nav-btn" data-tab="notes-quiz">
+                    <i data-lucide="notebook-pen"></i>
+                    <span>Notes → Questions</span>
+                </button>
+
+                <div data-verdict-tool class="nav-group-label">Advice</div>
                 <button data-verdict-tool class="nav-btn" data-tab="dashboard">
                     <i data-lucide="bar-chart-2"></i>
                     <span>Subject Analytics</span>
@@ -366,24 +398,6 @@
                     <span class="nav-letter" aria-hidden="true">A</span>
                     <span>A Level Advisor</span>
                 </button>
-                <button class="nav-btn" data-tab="diagnostics">
-                    <i data-lucide="file-check-2"></i>
-                    <span>Scripted</span>
-                </button>
-                <button class="nav-btn" data-tab="notes-quiz">
-                    <i data-lucide="notebook-pen"></i>
-                    <span>Notes → Questions</span>
-                </button>
-                <button class="nav-btn" data-tab="past-papers">
-                    <i data-lucide="library"></i>
-                    <span>Past Papers</span>
-                </button>
-                <button class="nav-btn" data-tab="mocktests">
-                    <i data-lucide="brain-circuit"></i>
-                    <span>Test Yourself</span>
-                </button>
-
-                <div data-verdict-tool class="nav-group-label">Tools</div>
                 <button data-verdict-tool class="nav-btn nav-btn--uni" data-tab="uni-checker">
                     <i data-lucide="building-2"></i>
                     <span>University Checker</span>
@@ -467,15 +481,35 @@
                     <h2 class="help-group__title">Start here</h2>
                     <ul class="help-tools">
                         <li class="help-tool" id="help-home">
-                            <div class="help-tool__head"><button type="button" class="help-tool__name" data-help-open="home">Overview</button></div>
-                            <p>Where to start, and once you've used the tools, your latest result from each one with a button that reopens it.</p>
-                            <p class="help-tool__need"><span>You need</span> Nothing. It fills in as you use the tools.</p>
+                            <div class="help-tool__head"><button type="button" class="help-tool__name" data-help-open="home">Today</button></div>
+                            <p>Your day: a plan for the time you have, what's due this week and a countdown to each exam. The first time, Start here sets up your subjects.</p>
+                            <p class="help-tool__need"><span>You need</span> An account for your plan. Signed out it says what Arrow does.</p>
                         </li>
                     </ul>
                 </div>
                 <div class="glass-card help-group">
-                    <h3>Cambridge (O / A Level)</h3>
+                    <h3>Plan</h3>
                     <ul class="help-tools">
+                        <li class="help-tool" id="help-subjects">
+                            <div class="help-tool__head"><button type="button" class="help-tool__name" data-help-open="subjects">My Subjects</button><span class="help-tag">Account</span></div>
+                            <p>A card for each subject you take: the exam countdown, your current and target grades, your latest past-paper score and open tasks, with links to that subject's papers and practice.</p>
+                            <p class="help-tool__need"><span>You need</span> Your subjects. Exam dates and grades are optional.</p>
+                        </li>
+                        <li class="help-tool" id="help-work">
+                            <div class="help-tool__head"><button type="button" class="help-tool__name" data-help-open="work">My Work</button><span class="help-tag">Account</span></div>
+                            <p>Homework, tests, exams and revision in one list: overdue first, then this week, then later. Tick work off when it's done.</p>
+                            <p class="help-tool__need"><span>You need</span> A name for each task. A subject, due date and note are optional.</p>
+                        </li>
+                    </ul>
+                </div>
+                <div class="glass-card help-group">
+                    <h3>Learn</h3>
+                    <ul class="help-tools">
+                        <li class="help-tool" id="help-learning">
+                            <div class="help-tool__head"><button type="button" class="help-tool__name" data-help-open="learning">My Learning</button><span class="help-tag">Account</span></div>
+                            <p>A row for each of your subjects with its past papers, practice questions, Notes → Questions and Scripted, each opened on that subject.</p>
+                            <p class="help-tool__need"><span>You need</span> Your subjects in My Subjects.</p>
+                        </li>
                         <li data-verdict-tool class="help-tool" id="help-dashboard">
                             <div class="help-tool__head"><button type="button" class="help-tool__name" data-help-open="dashboard">Subject Analytics</button></div>
                             <p>How students did in each Cambridge O Level and A Level subject: grade spreads and pass rates, so you can see how hard a subject is.</p>
@@ -549,7 +583,10 @@
                             <div><dt><kbd>/</kbd></dt><dd>Find a past paper by its code</dd></div>
                             <div><dt><kbd>?</kbd></dt><dd>This help page</dd></div>
                             <div class="help-keys__note"><dt><kbd>g</kbd> then</dt><dd>a letter opens a tool:</dd></div>
-                            <div><dt><kbd>o</kbd></dt><dd>Overview</dd></div>
+                            <div><dt><kbd>h</kbd></dt><dd>Today</dd></div>
+                            <div><dt><kbd>b</kbd></dt><dd>My Subjects</dd></div>
+                            <div><dt><kbd>w</kbd></dt><dd>My Work</dd></div>
+                            <div><dt><kbd>e</kbd></dt><dd>My Learning</dd></div>
                             <div data-verdict-tool><dt><kbd>d</kbd></dt><dd>Subject Analytics</dd></div>
                             <div data-verdict-tool><dt><kbd>l</kbd></dt><dd>O Level Advisor</dd></div>
                             <div data-verdict-tool><dt><kbd>a</kbd></dt><dd>A Level Advisor</dd></div>
@@ -847,6 +884,79 @@
             <!-- TAB: OVERVIEW (formerly Home) — the marketing hero now lives only on the
                  landing page; this in-app tab is purely functional. -->
             <section id="tab-home" class="tab-section active">
+                <!-- Signed out: what Arrow does, in three lines -->
+                <div class="today-intro glass-card" id="today-signed-out">
+                    <h2 class="tool-group__title">One place to plan and study for Cambridge exams</h2>
+                    <ul class="today-intro__list">
+                        <li>Add your subjects and exam dates, and log homework, tests and revision as it comes.</li>
+                        <li>Each day Arrow suggests what to study first, from what's due and the topics you find hardest.</li>
+                        <li>Practise with past papers and questions, then watch your scores and predicted grade move.</li>
+                    </ul>
+                    <div class="today-intro__btns">
+                        <button type="button" class="btn btn-primary" onclick="openModal('register')">Create a free account</button>
+                        <button type="button" class="btn btn-secondary" onclick="openModal('login')">Sign in</button>
+                    </div>
+                    <p class="today-intro__note">Past Papers works without an account.</p>
+                </div>
+
+                <!-- Signed in, no subjects yet: Start here -->
+                <div class="today-setup glass-card" id="today-setup" hidden>
+                    <div class="wizard-container" data-wizard>
+                        <div class="wizard-steps-header" role="group" aria-label="Steps">
+                            <button type="button" class="step-indicator active" data-step="1">1. Your subjects</button>
+                            <button type="button" class="step-indicator" data-step="2">2. A first task</button>
+                            <button type="button" class="step-indicator" data-step="3">3. Your first plan</button>
+                        </div>
+                        <div class="wizard-step active" data-wstep="1">
+                            <h3>Start here: your subjects</h3>
+                            <p class="step-description">Add the subjects you're taking. An exam date and the grade you think you're at now are optional, and help Arrow plan.</p>
+                            <div class="subject-picker" id="setup-subject-picker"></div>
+                            <ul class="subject-chips" id="setup-subject-list" aria-live="polite"></ul>
+                            <div class="wizard-actions">
+                                <button type="button" class="btn btn-primary" data-wiz-go="2" data-wiz-check="setup-subjects">Next <i data-lucide="arrow-right"></i></button>
+                            </div>
+                        </div>
+                        <div class="wizard-step" data-wstep="2">
+                            <h3>Add a first task</h3>
+                            <p class="step-description">Homework, a test or a revision goal with a due date. You can skip this and add work later in My Work.</p>
+                            <form class="task-form" id="setup-task-form" data-task-form></form>
+                            <div class="wizard-actions">
+                                <button type="button" class="btn btn-secondary" data-wiz-go="1">Back</button>
+                                <button type="button" class="btn btn-secondary" data-wiz-go="3">Skip for now</button>
+                            </div>
+                        </div>
+                        <div class="wizard-step" data-wstep="3">
+                            <h3>Your first plan</h3>
+                            <p class="step-description" id="setup-done-line">You're set up. Today shows what's due, your exam countdowns and a plan for the time you have.</p>
+                            <div class="wizard-actions">
+                                <button type="button" class="btn btn-secondary" data-wiz-go="2">Back</button>
+                                <button type="button" class="btn btn-primary" id="setup-finish-btn">Go to Today <i data-lucide="arrow-right"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Signed in with subjects: the day -->
+                <div class="today-board" id="today-board" hidden>
+                    <div class="glass-card today-card today-card--plan" id="today-plan-card" hidden>
+                        <div class="today-card__head"><h2 class="tool-group__title">Today's plan</h2></div>
+                        <div id="today-plan-body"><p class="today-empty">Your plan for today will appear here.</p></div>
+                    </div>
+                    <div class="glass-card today-card" id="today-due-card">
+                        <div class="today-card__head">
+                            <h2 class="tool-group__title">Due this week</h2>
+                            <button type="button" class="btn btn-small" data-goto-tab="work">All my work</button>
+                        </div>
+                        <ul class="task-list" id="today-due-list"></ul>
+                    </div>
+                    <div class="glass-card today-card" id="today-exams-card">
+                        <div class="today-card__head">
+                            <h2 class="tool-group__title">Exam countdowns</h2>
+                            <button type="button" class="btn btn-small" data-goto-tab="subjects">My subjects</button>
+                        </div>
+                        <ul class="exam-list" id="today-exam-list"></ul>
+                    </div>
+                </div>
                 <!-- Your latest results: signed-in users with at least one result -->
                 <div id="home-overview-section" class="home-results" style="display:none">
                     <h2 class="tool-group__title">Your latest results</h2>
@@ -922,6 +1032,81 @@
                 </div>
                 <p class="tool-index__note"><span class="tool-index__acct">Tools marked Account need a free account. </span>Each AI tool can be used 10 times in 24 hours.</p>
                 </details>
+            </section>
+
+            <!-- TAB: MY SUBJECTS -->
+            <section id="tab-subjects" class="tab-section">
+                <div class="auth-wall" id="subjects-auth-wall">
+                    <div class="auth-wall-inner">
+                        <h3>My Subjects needs a free account</h3>
+                        <p>Keep your subjects, exam dates and grades in one place.</p>
+                        <ul class="auth-wall-list">
+                            <li>A countdown to each exam</li>
+                            <li>Your current grade, and a predicted range once you log full past papers</li>
+                            <li>Each subject's papers, practice and tasks one click away</li>
+                        </ul>
+                        <div class="auth-wall-btns">
+                            <button class="btn btn-primary" onclick="openModal('register')">Create a free account</button>
+                            <button class="btn btn-secondary" onclick="openModal('login')">Sign in</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="glass-card study-add">
+                    <h2 class="tool-group__title">Add a subject</h2>
+                    <div class="subject-picker" id="subjects-picker"></div>
+                </div>
+                <div class="subject-grid" id="subject-grid" aria-live="polite"></div>
+            </section>
+
+            <!-- TAB: MY WORK -->
+            <section id="tab-work" class="tab-section">
+                <div class="auth-wall" id="work-auth-wall">
+                    <div class="auth-wall-inner">
+                        <h3>My Work needs a free account</h3>
+                        <p>Homework, tests, exams and revision, with due dates, in one list.</p>
+                        <ul class="auth-wall-list">
+                            <li>Overdue and this week's work at the top</li>
+                            <li>Ticked-off work kept, so you can see what you've done</li>
+                            <li>What's due feeds your daily plan</li>
+                        </ul>
+                        <div class="auth-wall-btns">
+                            <button class="btn btn-primary" onclick="openModal('register')">Create a free account</button>
+                            <button class="btn btn-secondary" onclick="openModal('login')">Sign in</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="work-layout">
+                    <div class="glass-card study-add">
+                        <h2 class="tool-group__title" id="work-form-title">Add a task</h2>
+                        <form class="task-form" id="work-task-form" data-task-form></form>
+                    </div>
+                    <div class="work-lists">
+                        <div class="work-filter">
+                            <label class="form-label" for="work-subject-filter">Show</label>
+                            <select id="work-subject-filter" class="styled-select"><option value="">All subjects</option></select>
+                        </div>
+                        <div id="work-groups" aria-live="polite"></div>
+                        <details class="work-done" id="work-done">
+                            <summary>Done</summary>
+                            <ul class="task-list" id="work-done-list"></ul>
+                        </details>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB: MY LEARNING -->
+            <section id="tab-learning" class="tab-section">
+                <div class="auth-wall" id="learning-auth-wall">
+                    <div class="auth-wall-inner">
+                        <h3>My Learning needs a free account</h3>
+                        <p>Every study tool for each of your subjects, in one row.</p>
+                        <div class="auth-wall-btns">
+                            <button class="btn btn-primary" onclick="openModal('register')">Create a free account</button>
+                            <button class="btn btn-secondary" onclick="openModal('login')">Sign in</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="learning-list" id="learning-list"></div>
             </section>
 
             <!-- TAB: DASHBOARD -->
@@ -2929,7 +3114,7 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=160"></script>
+    <script src="/js/app.js?v=161"></script>
     <script src="/js/feedback.js?v=1" defer></script>
 </body>
 </html>

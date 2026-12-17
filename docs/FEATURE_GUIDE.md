@@ -12,8 +12,12 @@ use it, and what you get back. For the technical overview, see the [README](../R
 ## Contents
 
 - [Getting started](#getting-started)
+- **Plan**
+  [Today](#today) ·
+  [My Subjects](#my-subjects) ·
+  [My Work](#my-work) ·
+  [My Learning](#my-learning)
 - **Advise**
-  [Overview](#overview) ·
   [Subject Analytics](#subject-analytics) ·
   [O Level Advisor](#o-level-advisor) ·
   [A Level Advisor](#a-level-advisor)
@@ -64,7 +68,7 @@ form (not your saved grades) and leaves an **Undo** at the top of step 1 until y
 recent paper can be undone too, until you type a new code.
 
 **Keyboard shortcuts.** Ctrl K opens search. `/` jumps to the Past Papers code box. `?` opens Help. `g` then a letter opens a tool:
-`o` Overview, `d` Subject Analytics, `l` O Level Advisor, `a` A Level Advisor, `s` Scripted, `n` Notes → Questions,
+`h` Today, `b` My Subjects, `w` My Work, `e` My Learning, `d` Subject Analytics, `l` O Level Advisor, `a` A Level Advisor, `s` Scripted, `n` Notes → Questions,
 `p` Past Papers, `t` Test Yourself, `u` University Checker, `f` Scholarship
 Finder, `m` My profile. The shortcuts for the advice tools (`d`, `l`, `a`, `u`, `f`) work only where those tools
 are shown. Shortcuts do nothing while you're typing in a box. Hovering over (or tabbing to) a tool in
@@ -94,8 +98,8 @@ light so they print well.
   6-digit code that is valid for 10 minutes. Enter it to finish signing in; *Resend code* sends a new one.
 - **Forgot password** emails a reset code (valid for 15 minutes) that lets you choose a new password.
 
-**What needs an account.** Overview, Subject Analytics, Past Papers and Help (and, on staging, the advisors) work
-without signing in. Scripted, Notes → Questions, Test Yourself, the AI chat and My Profile (and, on staging,
+**What needs an account.** Today, Subject Analytics, Past Papers and Help (and, on staging, the advisors) work
+without signing in. Scripted, Notes → Questions, Test Yourself, My Subjects, My Work, My Learning, the AI chat and My Profile (and, on staging,
 University Checker and Scholarship Finder) need a free account. Opening one of them while signed out shows a sign-in
 prompt.
 
@@ -109,20 +113,49 @@ available again.
 
 ---
 
-## Advise
+## Plan
 
-### Overview
+### Today
 
-`/overview`
+`/today` (the old `/overview` address redirects here)
 
 The app's home page.
-- **Your latest results** (signed in): your latest practice score with **Practise your weak topics**, or **Take a
-  topic test** if you haven't practised yet. On staging it also shows your latest subject check (fit and workload)
-  and your top scholarship match, each with a next step.
-- **Where to start** (**What to do next** once you have results): checking an exam answer with Scripted, finding a
-  past paper by its code and practising a topic.
-- **All tools**, folded away: *Study and practise* (staging adds *Plan subjects, universities and funding*), with
-  an **Account** tag where one is needed (hidden once you're signed in).
+- **Signed out:** three lines on what Arrow does, **Create a free account** and **Sign in**, then **Where to start**:
+  checking an exam answer with Scripted, finding a past paper by its code and practising a topic.
+- **Start here** (a new account with no subjects): three steps. 1, pick your subjects by level, each with an optional
+  exam date and the grade you think you're at now. 2, add a first task, or skip. 3, go to Today.
+- **Your day** (signed in): **Due this week** lists open work due in the next seven days, overdue first; tick a task to
+  mark it done. **Exam countdowns** counts the days to each exam date. **Your latest results** shows your latest
+  practice score with a next step, and **All tools** lists everything, folded away.
+
+### My Subjects
+
+`/subjects` · needs an account
+
+Add a subject by level and code (only the 106 Cambridge subjects Arrow knows), with an optional exam date and
+current grade. Each subject's card shows the exam countdown, your grade now and the grade you're aiming for, your
+latest full past-paper score, and how many tasks are open, with **Past papers**, **Practise** (where practice
+questions exist) and **Add a task**. **Edit** changes the date and grades; **Remove** takes the subject off your list
+but keeps its tasks and scores. Up to 15 subjects.
+
+### My Work
+
+`/work` · needs an account
+
+Add a task: what it is, its kind (homework, test, exam or revision), a subject, a due date and a note; only the name
+is needed. Open work is grouped **Overdue**, **This week** and **Later** (later or no date). Tick a task when it's
+done; **Done** lists what you've finished, newest first, and unticking moves it back. **Edit** fills the form with
+the task; **Delete** asks first. **Show** filters by subject.
+
+### My Learning
+
+`/learning` · needs an account
+
+One row per subject, with buttons that open each tool on it: **Past papers** (browse that subject),
+**Practice questions** and **Weak-topic test** (where the question bank has the subject), **Notes → Questions** and
+**Check an answer** (Scripted, with the subject chosen).
+
+## Advise
 
 ### Subject Analytics
 

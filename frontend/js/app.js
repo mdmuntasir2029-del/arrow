@@ -428,7 +428,10 @@ document.getElementById('page-back-btn').addEventListener('click', goBack);
 // in main.py, which serves the app shell for each of these paths.
 // ============================================================
 const TAB_PATHS = {
-    home: '/overview',
+    home: '/today',
+    subjects: '/subjects',
+    work: '/work',
+    learning: '/learning',
     dashboard: '/subject-analytics',
     advisor: '/o-level-advisor',
     'al-advisor': '/a-level-advisor',
@@ -444,7 +447,10 @@ const TAB_PATHS = {
 };
 // The visible name of each tool: the sidebar, page header, browser tab and profile log all use these.
 const TAB_NAMES = {
-    home: 'Overview',
+    home: 'Today',
+    subjects: 'My Subjects',
+    work: 'My Work',
+    learning: 'My Learning',
     dashboard: 'Subject Analytics',
     advisor: 'O Level Advisor',
     'al-advisor': 'A Level Advisor',
@@ -459,7 +465,10 @@ const TAB_NAMES = {
     help: 'Help and shortcuts',
 };
 const TAB_SUBTITLES = {
-    home: 'Your latest results, and every tool in one place',
+    home: 'What Arrow does, and where to start',
+    subjects: 'Your subjects, exam dates and grades',
+    work: 'Homework, tests, exams and revision, by when they are due',
+    learning: 'Every study tool for each of your subjects',
     dashboard: 'Grade distributions and pass rates for Cambridge O Level and A Level subjects',
     advisor: 'Check your O Level subject choice against the degree you want',
     'al-advisor': 'From your O Level results to the A Levels that suit you',
@@ -474,8 +483,9 @@ const TAB_SUBTITLES = {
     help: 'What each tool does, what it needs, and the keyboard shortcuts',
 };
 // Pages that need an account: signed out they show a lock screen and skip their own setup.
-const PROTECTED_TABS = ['uni-checker', 'diagnostics', 'notes-quiz', 'scholarships', 'mocktests'];
+const PROTECTED_TABS = ['uni-checker', 'diagnostics', 'notes-quiz', 'scholarships', 'mocktests', 'subjects', 'work', 'learning'];
 const PATH_TABS = Object.fromEntries(Object.entries(TAB_PATHS).map(([tab, path]) => [path, tab]));
+PATH_TABS['/overview'] = 'home';   // Today's old address, kept so bookmarks still work
 let _routingFromHistory = false;  // true while applying a Back/Forward step — don't push it again
 
 const PROFILE_ACCOUNT_PATH = '/profile/account';   // Profile's Account tab has an address of its own
@@ -616,6 +626,9 @@ function _switchTabImmediate(tabName) {
     // used to share one "O" bucket, which meant editing one silently changed
     // the other; now genuinely separate.
     if (tabName === 'past-papers') _initPastPapers();
+    if (tabName === 'subjects') loadMySubjects();
+    if (tabName === 'work') loadMyWork();
+    if (tabName === 'learning') loadMyLearning();
 
     if (tabName === 'advisor') hydrateHistoryTable('history-grades-body', 'M');
     if (tabName === 'al-advisor') hydrateHistoryTable('al-history-grades-body', 'O');
@@ -756,6 +769,7 @@ function _shortDate(iso) {
 }
 
 async function loadHomeOverview() {
+    loadToday();
     const section = document.getElementById('home-overview-section');
     const auth = authLoad();
     if (!auth?.token) { section.style.display = 'none'; return; }
@@ -829,7 +843,7 @@ async function loadHomeOverview() {
 }
 // The Overview's subtitle only promises results to someone who can have them.
 function _homeSubtitle() {
-    TAB_SUBTITLES.home = authLoad()?.token ? 'Your latest results, and every tool in one place' : 'Where to start, and every tool in one place';
+    TAB_SUBTITLES.home = authLoad()?.token ? 'What\'s due, your exam countdowns and a plan for today' : 'What Arrow does, and where to start';
     if (appState.currentTab === 'home') document.getElementById('page-subtitle').textContent = TAB_SUBTITLES.home;
 }
 
@@ -1166,7 +1180,7 @@ const _PAGE_HELP_EXTRA = {
 
 // ── Keyboard shortcuts (listed on the help page). Ignored while typing, with a modifier held, or while a
 // dialog, the sign-in page or the tour is open, so they never steal a key from something else. ──
-const _SHORTCUT_TABS = { o: 'home', d: 'dashboard', l: 'advisor', a: 'al-advisor', s: 'diagnostics', n: 'notes-quiz', p: 'past-papers', t: 'mocktests', u: 'uni-checker', f: 'scholarships', m: 'profile' };
+const _SHORTCUT_TABS = { o: 'home', h: 'home', b: 'subjects', w: 'work', e: 'learning', d: 'dashboard', l: 'advisor', a: 'al-advisor', s: 'diagnostics', n: 'notes-quiz', p: 'past-papers', t: 'mocktests', u: 'uni-checker', f: 'scholarships', m: 'profile' };
 const _TAB_SHORTCUT = Object.fromEntries(Object.entries(_SHORTCUT_TABS).map(([k, t]) => [t, k]));
 let _shortcutG = 0;
 document.addEventListener('keydown', e => {
@@ -2464,7 +2478,7 @@ document.addEventListener('change', e => {
 });
 
 // The phone icon strip shows a short name under each icon, so no name is cut off.
-const _NAV_SHORT = { home: 'Overview', dashboard: 'Analytics', advisor: 'O Level', 'al-advisor': 'A Level', diagnostics: 'Scripted',
+const _NAV_SHORT = { home: 'Today', subjects: 'Subjects', work: 'Work', learning: 'Learn', dashboard: 'Analytics', advisor: 'O Level', 'al-advisor': 'A Level', diagnostics: 'Scripted',
     'notes-quiz': 'Notes', 'past-papers': 'Papers', mocktests: 'Tests',
     'uni-checker': 'Universities', scholarships: 'Scholarships', admin: 'Admin' };
 document.querySelectorAll('.sidebar .nav-btn[data-tab]').forEach(b => { if (_NAV_SHORT[b.dataset.tab]) b.dataset.short = _NAV_SHORT[b.dataset.tab]; });
@@ -5404,7 +5418,7 @@ function _showTyourselfMode(mode) {
     } else if (mode === 'topical') {
         return loadTopicalSubjects();
     } else if (mode === 'weakness') {
-        loadWeaknessView();
+        return loadWeaknessView();
     }
 }
 
@@ -6640,7 +6654,10 @@ function authClear()    { localStorage.removeItem(AUTH_KEY); }
 // Back/Next, the arrow keys and Escape work. Steps change the page in place, without filling the history.
 // ============================================================
 const TOUR_STEPS = [
-    ['home', 'Overview', 'Your latest results and three places to start. Every tool is also listed under All tools.'],
+    ['home', 'Today', 'Your day in one place: what is due this week, a countdown to each exam, and a plan for the time you have.'],
+    ['subjects', 'My Subjects', 'A card for each subject you take, with its exam date, your grade now and your latest past-paper score.'],
+    ['work', 'My Work', 'Homework, tests, exams and revision, sorted by when they are due. Tick work off as you finish it.'],
+    ['learning', 'My Learning', 'Each of your subjects with its past papers, practice questions, notes quiz and answer checker, one click away.'],
     ['diagnostics', 'Scripted', 'Photograph a handwritten answer. Scripted marks it against the mark scheme and lists the marking points you earned and missed.'],
     ['past-papers', 'Past Papers', 'Type the code printed on a Cambridge paper to get its question paper, mark scheme, examiner report and grade thresholds. Open a paper to solve it on the answer pad beside it, then check an answer or ask Arrow AI.'],
     ['notes-quiz', 'Notes → Questions', 'Photograph your notes and get a quiz on exactly what is in them, with your short answers marked.'],
@@ -9589,8 +9606,7 @@ function _diagSyncPadNote() {
 // ============================================================
 // Initialize
 // ============================================================
-// The landing page's "Sign in" and "Create a free account" link to /overview#sign-in and
-// /overview#create-account; open the matching panel of the auth modal, then drop the hash.
+// Old links to /overview#sign-in and /overview#create-account (now redirected to /today, hash kept); open the matching panel of the auth modal, then drop the hash.
 // Read before the router's replaceState, which drops the hash.
 function _openAuthFromHash(hash) {
     const panel = { '#sign-in': 'login', '#create-account': 'register' }[hash];
@@ -9905,3 +9921,492 @@ document.addEventListener('DOMContentLoaded', async () => {
         }, 150);
     };
 })();
+
+// ============================================================
+// Study space (hackathon-works): Today, My Subjects, My Work, My Learning.
+// The data is the student's own (/api/subjects/mine, /api/tasks, /api/paper-scores); see study_service.py.
+// ============================================================
+async function _studyApi(method, path, body) {
+    const auth = authLoad();
+    if (!auth?.token) return { ok: false, status: 401, data: null };
+    try {
+        const res = await fetch(`${API_BASE}${path}`, {
+            method,
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${auth.token}` },
+            body: body === undefined ? undefined : JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => null);
+        if (res.status === 403) _showAccountStatusModal(data?.detail || 'Access denied. Please contact the admin.');
+        return { ok: res.ok, status: res.status, data };
+    } catch (e) {
+        return { ok: false, status: 0, data: null };
+    }
+}
+function _studyError(r, fallback) {
+    const d = r?.data?.detail;
+    if (typeof d === 'string') return d;
+    return r?.status === 0 ? 'Arrow couldn\'t be reached. Check your connection and try again.' : fallback;
+}
+
+const _study = { subjects: null, setupOpen: false };
+async function _studySubjects(force) {
+    if (!_study.subjects || force) {
+        const r = await _studyApi('GET', '/api/subjects/mine');
+        _study.subjects = r.ok ? r.data : (_study.subjects || []);
+    }
+    return _study.subjects;
+}
+async function _studyTasks(includeDone = false) {
+    const r = await _studyApi('GET', `/api/tasks${includeDone ? '?include_done=true' : ''}`);
+    return r.ok ? r.data : [];
+}
+
+// ── Dates: due dates and exam dates are calendar days, read in the student's own time zone ──
+function _ymd(d = new Date()) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function _isoToLocal(iso) { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); }
+function _daysUntil(iso) {
+    const t = new Date();
+    return Math.round((_isoToLocal(iso) - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 86400000);
+}
+function _dayLabel(iso) {
+    const d = _isoToLocal(iso);
+    const opts = { day: 'numeric', month: 'short' };
+    if (d.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric';
+    return d.toLocaleDateString('en-GB', opts);
+}
+function _dueWords(iso) {
+    if (!iso) return 'No due date';
+    const n = _daysUntil(iso);
+    if (n < -1) return `${-n} days overdue`;
+    if (n === -1) return 'Due yesterday';
+    if (n === 0) return 'Due today';
+    if (n === 1) return 'Due tomorrow';
+    if (n < 7) return `Due ${_isoToLocal(iso).toLocaleDateString('en-GB', { weekday: 'long' })}`;
+    return `Due ${_dayLabel(iso)}`;
+}
+function _examWords(iso) {
+    if (!iso) return 'No exam date yet';
+    const n = _daysUntil(iso);
+    if (n < 0) return `Sat on ${_dayLabel(iso)}`;
+    if (n === 0) return 'Today';
+    return `${n} day${n === 1 ? '' : 's'} · ${_dayLabel(iso)}`;
+}
+
+const _GRADES = ['A*', 'A', 'B', 'C', 'D', 'E', 'U'];
+function _gradeOptions(blank, value) {
+    return `<option value="">${_esc(blank)}</option>` + _GRADES.map(g => `<option value="${g}"${g === value ? ' selected' : ''}>${g}</option>`).join('');
+}
+const _TASK_KINDS = { homework: 'Homework', test: 'Test', exam: 'Exam', revision: 'Revision' };
+function _subjectName(code) { return _ppSubject(code)?.name || code; }
+
+// ── Subject picker (Start here and My Subjects) ──
+function _mountSubjectPicker(el, onAdded) {
+    const id = el.id;
+    el.innerHTML = `
+        <div class="subject-picker__row">
+            <div class="form-group"><label class="form-label" for="${id}-level">Level</label>
+                <select id="${id}-level" class="styled-select"><option value="O">O Level</option><option value="A">A Level</option></select></div>
+            <div class="form-group subject-picker__subject"><label class="form-label" for="${id}-code">Subject</label>
+                <select id="${id}-code" class="styled-select"></select></div>
+            <div class="form-group"><label class="form-label" for="${id}-date">Exam date <span class="form-label__note">optional</span></label>
+                <input type="date" id="${id}-date" class="form-input"></div>
+            <div class="form-group"><label class="form-label" for="${id}-grade">Grade now <span class="form-label__note">optional</span></label>
+                <select id="${id}-grade" class="styled-select">${_gradeOptions('Not sure')}</select></div>
+            <button type="button" class="btn btn-primary subject-picker__add" id="${id}-add"><i data-lucide="plus"></i> Add subject</button>
+        </div>`;
+    const level = el.querySelector(`#${id}-level`), code = el.querySelector(`#${id}-code`);
+    el._fill = () => {
+        const have = new Set((_study.subjects || []).map(s => s.code));
+        code.innerHTML = '<option value="">Choose a subject</option>' + PP_SUBJECTS[level.value]
+            .map(([c, n]) => `<option value="${c}"${have.has(c) ? ' disabled' : ''}>${_esc(n)} (${c})${have.has(c) ? ', added' : ''}</option>`).join('');
+    };
+    level.addEventListener('change', el._fill);
+    el._fill();
+    el.querySelector(`#${id}-add`).addEventListener('click', async () => {
+        if (!code.value) { showFieldError(code, 'Choose a subject first.'); return; }
+        const body = { code: code.value };
+        const date = el.querySelector(`#${id}-date`).value, grade = el.querySelector(`#${id}-grade`).value;
+        if (date) body.exam_date = date;
+        if (grade) body.current_grade = grade;
+        const r = await _studyApi('POST', '/api/subjects/mine', body);
+        if (!r.ok) { showFieldError(code, _studyError(r, 'That subject couldn\'t be added. Try again.')); return; }
+        _study.subjects = [...(_study.subjects || []), r.data];
+        code.value = ''; el.querySelector(`#${id}-date`).value = ''; el.querySelector(`#${id}-grade`).value = '';
+        el._fill();
+        _announce(`${r.data.name} added.`);
+        onAdded?.(r.data);
+    });
+    lucide.createIcons();
+}
+
+// ── Task form (Start here and My Work) ──
+function _mountTaskForm(form, { onSaved, submitLabel = 'Add task' } = {}) {
+    const id = form.id;
+    form.innerHTML = `
+        <div class="form-group"><label class="form-label" for="${id}-title">What is it?</label>
+            <input type="text" id="${id}-title" class="form-input" maxlength="200" placeholder="e.g. Physics worksheet on forces" autocomplete="off"></div>
+        <div class="task-form__row">
+            <div class="form-group"><label class="form-label" for="${id}-kind">Kind</label>
+                <select id="${id}-kind" class="styled-select">${Object.entries(_TASK_KINDS).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></div>
+            <div class="form-group"><label class="form-label" for="${id}-subject">Subject</label>
+                <select id="${id}-subject" class="styled-select"></select></div>
+            <div class="form-group"><label class="form-label" for="${id}-due">Due <span class="form-label__note">optional</span></label>
+                <input type="date" id="${id}-due" class="form-input"></div>
+        </div>
+        <div class="form-group"><label class="form-label" for="${id}-notes">Note <span class="form-label__note">optional</span></label>
+            <textarea id="${id}-notes" class="form-input" rows="2" maxlength="2000"></textarea></div>
+        <div class="task-form__btns">
+            <button type="submit" class="btn btn-primary" id="${id}-submit">${submitLabel}</button>
+            <button type="button" class="btn btn-secondary" id="${id}-cancel" hidden>Cancel</button>
+        </div>`;
+    const $ = s => form.querySelector(`#${id}-${s}`);
+    form._fillSubjects = () => {
+        const keep = $('subject').value;
+        $('subject').innerHTML = '<option value="">No subject</option>' + (_study.subjects || [])
+            .map(s => `<option value="${s.code}">${_esc(s.name)} (${s.code})</option>`).join('');
+        $('subject').value = [...$('subject').options].some(o => o.value === keep) ? keep : '';
+    };
+    form._reset = () => {
+        form._editing = null;
+        $('title').value = ''; $('kind').value = 'homework'; $('subject').value = ''; $('due').value = ''; $('notes').value = '';
+        $('submit').textContent = submitLabel;
+        $('cancel').hidden = true;
+        form.dispatchEvent(new CustomEvent('taskform:mode', { detail: { editing: false } }));
+    };
+    form._edit = t => {
+        form._fillSubjects();
+        form._editing = t.id;
+        $('title').value = t.title; $('kind').value = t.kind; $('subject').value = t.subject_code || '';
+        $('due').value = t.due_date || ''; $('notes').value = t.notes || '';
+        $('submit').textContent = 'Save changes';
+        $('cancel').hidden = false;
+        form.dispatchEvent(new CustomEvent('taskform:mode', { detail: { editing: true } }));
+        $('title').focus();
+    };
+    $('cancel').addEventListener('click', () => form._reset());
+    form.addEventListener('submit', async e => {
+        e.preventDefault();
+        const title = $('title').value.trim();
+        if (!title) { showFieldError($('title'), 'Give the task a name.'); return; }
+        const body = { title, kind: $('kind').value, subject_code: $('subject').value || null,
+                       due_date: $('due').value || null, notes: $('notes').value.trim() };
+        const editing = form._editing;
+        const r = editing ? await _studyApi('PATCH', `/api/tasks/${editing}`, body) : await _studyApi('POST', '/api/tasks', body);
+        if (!r.ok) { showFieldError($('title'), _studyError(r, 'That task couldn\'t be saved. Try again.')); return; }
+        form._reset();
+        _announce(editing ? 'Task saved.' : `${title} added.`);
+        onSaved?.(r.data);
+    });
+    form._fillSubjects();
+}
+
+function _taskRow(t, prefix, { editable = false } = {}) {
+    const overdue = !t.done && t.due_date && _daysUntil(t.due_date) < 0;
+    const cid = `${prefix}-task-${t.id}`;
+    const when = t.done ? `Done${t.done_at ? ` ${_dayLabel(t.done_at.slice(0, 10))}` : ''}` : _dueWords(t.due_date);
+    return `<li class="task-row${t.done ? ' task-row--done' : ''}${overdue ? ' task-row--overdue' : ''}" data-task-id="${t.id}">
+        <input type="checkbox" class="task-row__check" id="${cid}"${t.done ? ' checked' : ''}>
+        <div class="task-row__text">
+            <label for="${cid}" class="task-row__title">${_esc(t.title)}</label>
+            <span class="task-row__meta"><span class="task-chip">${_TASK_KINDS[t.kind] || 'Task'}</span>${t.subject_code ? `<span>${_esc(_subjectName(t.subject_code))}</span>` : ''}<span class="task-row__due">${when}</span></span>
+            ${t.notes ? `<span class="task-row__note">${_esc(t.notes)}</span>` : ''}
+        </div>
+        ${editable ? `<span class="task-row__actions">
+            ${t.done ? '' : `<button type="button" class="btn-text-sm" data-task-edit aria-label="Edit ${_esc(t.title)}">Edit</button>`}
+            <button type="button" class="btn-text-sm" data-task-delete aria-label="Delete ${_esc(t.title)}">Delete</button></span>` : ''}
+    </li>`;
+}
+
+// Ticking a task off (anywhere) saves it, then redraws the page it's on.
+document.addEventListener('change', async e => {
+    const box = e.target.closest?.('.task-row__check');
+    if (!box) return;
+    const id = box.closest('[data-task-id]').dataset.taskId;
+    box.disabled = true;
+    const r = await _studyApi('PATCH', `/api/tasks/${id}`, { done: box.checked });
+    box.disabled = false;
+    if (!r.ok) { box.checked = !box.checked; showNoticeModal(_studyError(r, 'That task couldn\'t be updated. Try again.'), 'Not saved'); return; }
+    _announce(r.data.done ? `${r.data.title} done.` : `${r.data.title} moved back to your list.`);
+    _refreshStudyPage();
+});
+function _refreshStudyPage() {
+    const tab = appState.currentTab;
+    if (tab === 'home') loadToday();
+    else if (tab === 'work') loadMyWork();
+    else if (tab === 'subjects') loadMySubjects();
+}
+
+// ── Today ──
+async function loadToday() {
+    const signedIn = !!authLoad()?.token;
+    const home = document.getElementById('tab-home');
+    document.getElementById('today-signed-out').hidden = signedIn;
+    if (!signedIn) {
+        _study.subjects = null; _study.setupOpen = false;
+        document.getElementById('today-setup').hidden = true;
+        document.getElementById('today-board').hidden = true;
+        home.classList.remove('is-setup');
+        return;
+    }
+    const subjects = await _studySubjects(true);
+    if (!subjects.length) _study.setupOpen = true;
+    document.getElementById('today-setup').hidden = !_study.setupOpen;
+    home.classList.toggle('is-setup', _study.setupOpen);
+    document.getElementById('today-board').hidden = _study.setupOpen;
+    if (_study.setupOpen) { _renderSetup(); return; }
+
+    const tasks = await _studyTasks();
+    const due = tasks.filter(t => t.due_date && _daysUntil(t.due_date) <= 6);
+    document.getElementById('today-due-list').innerHTML = due.length
+        ? due.map(t => _taskRow(t, 'today')).join('')
+        : `<li class="today-empty">Nothing due in the next seven days.${tasks.length ? '' : ' Add homework, tests and revision in My Work.'}</li>`;
+    const exams = subjects.filter(s => s.exam_date && _daysUntil(s.exam_date) >= 0);
+    document.getElementById('today-exam-list').innerHTML = exams.length
+        ? exams.map(s => {
+            const n = _daysUntil(s.exam_date);
+            return `<li class="exam-row"><span class="exam-row__name">${_esc(s.name)} <span class="mono">${s.code}</span></span>
+                <span class="exam-row__count"><strong class="mono">${n}</strong> ${n === 1 ? 'day' : 'days'}</span>
+                <span class="exam-row__date">${_dayLabel(s.exam_date)}</span></li>`;
+        }).join('')
+        : '<li class="today-empty">Add exam dates in My Subjects to count down to them.</li>';
+}
+
+function _renderSetup() {
+    const picker = document.getElementById('setup-subject-picker');
+    if (!picker._fill) _mountSubjectPicker(picker, () => _renderSetupChips());
+    else picker._fill();
+    const form = document.getElementById('setup-task-form');
+    if (!form._reset) _mountTaskForm(form, { onSaved: () => _wizGo('#tab-home', 3) });
+    _renderSetupChips();
+}
+function _renderSetupChips() {
+    const list = document.getElementById('setup-subject-list');
+    list.innerHTML = (_study.subjects || []).map(s => `<li class="subject-chip">${_esc(s.name)} <span class="mono">${s.code}</span>${s.exam_date ? ` · ${_dayLabel(s.exam_date)}` : ''}
+        <button type="button" class="subject-chip__remove" data-remove-subject="${s.code}" aria-label="Remove ${_esc(s.name)}"><i data-lucide="x"></i></button></li>`).join('');
+    document.getElementById('setup-task-form')._fillSubjects?.();
+    lucide.createIcons();
+}
+document.getElementById('setup-subject-list').addEventListener('click', async e => {
+    const b = e.target.closest('[data-remove-subject]');
+    if (!b) return;
+    const r = await _studyApi('DELETE', `/api/subjects/mine/${b.dataset.removeSubject}`);
+    if (!r.ok) { showNoticeModal(_studyError(r, 'That subject couldn\'t be removed.'), 'Not removed'); return; }
+    _study.subjects = (_study.subjects || []).filter(s => s.code !== b.dataset.removeSubject);
+    document.getElementById('setup-subject-picker')._fill?.();
+    _renderSetupChips();
+});
+_WIZ_CHECKS['setup-subjects'] = () => {
+    const ok = !!(_study.subjects || []).length;
+    if (!ok) showFieldError(document.getElementById('setup-subject-picker-code'), 'Add at least one subject first.');
+    return ok;
+};
+document.getElementById('setup-finish-btn').addEventListener('click', () => {
+    _study.setupOpen = false;
+    loadToday();
+    _announce('Set up. Here is your day.');
+});
+
+// ── My Subjects ──
+async function loadMySubjects() {
+    const picker = document.getElementById('subjects-picker');
+    const [subjects, tasks, scores] = await Promise.all([
+        _studySubjects(true), _studyTasks(), _studyApi('GET', '/api/paper-scores').then(r => r.ok ? r.data : []),
+    ]);
+    if (!picker._fill) _mountSubjectPicker(picker, () => loadMySubjects());
+    else picker._fill();
+    if (_topicalCodes === null) await _loadQuestionAvailability();
+    const grid = document.getElementById('subject-grid');
+    if (!subjects.length) {
+        grid.innerHTML = '<p class="today-empty">No subjects yet. Add the ones you\'re taking above.</p>';
+        return;
+    }
+    grid.innerHTML = subjects.map(s => {
+        const open = tasks.filter(t => t.subject_code === s.code).length;
+        const mine = scores.filter(p => p.subject_code === s.code);
+        const last = mine[mine.length - 1];
+        return `<article class="glass-card subject-card" data-subject="${s.code}">
+            <header class="subject-card__head"><h3>${_esc(s.name)}</h3><span class="subject-card__code mono">${s.code} · ${s.level === 'A' ? 'A Level' : 'O Level'}</span></header>
+            <dl class="subject-card__facts">
+                <div><dt>Exam</dt><dd>${_examWords(s.exam_date)}</dd></div>
+                <div><dt>Grade now</dt><dd>${s.current_grade ? `<span class="mono">${s.current_grade}</span>` : 'Not set'}${s.target_grade ? ` <span class="subject-card__target">aiming for <span class="mono">${s.target_grade}</span></span>` : ''}</dd></div>
+                <div><dt>Latest full paper</dt><dd>${last ? `<span class="mono">${last.marks}/${last.total}</span> (${Math.round(last.percent)}%) · ${_dayLabel(last.sat_on)}` : 'None logged yet'}</dd></div>
+                <div><dt>Open tasks</dt><dd>${open ? `<button type="button" class="btn-text-sm" data-subject-tasks>${open} open</button>` : 'None'}</dd></div>
+            </dl>
+            <div class="subject-card__links">
+                <button type="button" class="btn btn-small" data-subject-papers>Past papers</button>
+                ${_topicalCodes?.has(s.code) ? '<button type="button" class="btn btn-small" data-subject-practise>Practise</button>' : ''}
+                <button type="button" class="btn btn-small" data-subject-addtask>Add a task</button>
+            </div>
+            <form class="subject-card__form" hidden>
+                <div class="form-group"><label class="form-label" for="sc-${s.code}-date">Exam date</label><input type="date" class="form-input" id="sc-${s.code}-date" value="${s.exam_date || ''}"></div>
+                <div class="form-group"><label class="form-label" for="sc-${s.code}-grade">Grade now</label><select class="styled-select" id="sc-${s.code}-grade">${_gradeOptions('Not set', s.current_grade)}</select></div>
+                <div class="form-group"><label class="form-label" for="sc-${s.code}-target">Aiming for</label><select class="styled-select" id="sc-${s.code}-target">${_gradeOptions('Not set', s.target_grade)}</select></div>
+                <div class="subject-card__btns"><button type="submit" class="btn btn-primary btn-small">Save</button><button type="button" class="btn btn-secondary btn-small" data-subject-cancel>Cancel</button></div>
+            </form>
+            <div class="subject-card__manage">
+                <button type="button" class="btn-text-sm" data-subject-edit>Edit</button>
+                <button type="button" class="btn-text-sm" data-subject-remove>Remove</button>
+            </div>
+        </article>`;
+    }).join('');
+    lucide.createIcons();
+}
+document.getElementById('subject-grid').addEventListener('click', async e => {
+    const card = e.target.closest('[data-subject]');
+    if (!card) return;
+    const code = card.dataset.subject, s = (_study.subjects || []).find(x => x.code === code);
+    if (!s) return;
+    if (e.target.closest('[data-subject-papers]')) _ppOpenSubject(s.level, code);
+    else if (e.target.closest('[data-subject-practise]')) _ppPractise(code);
+    else if (e.target.closest('[data-subject-tasks]')) _openWorkFor(code);
+    else if (e.target.closest('[data-subject-addtask]')) _openWorkFor(code, true);
+    else if (e.target.closest('[data-subject-edit]')) {
+        card.querySelector('.subject-card__form').hidden = false;
+        card.querySelector('.subject-card__manage').hidden = true;
+        card.querySelector('input[type="date"]').focus();
+    } else if (e.target.closest('[data-subject-cancel]')) {
+        card.querySelector('.subject-card__form').hidden = true;
+        card.querySelector('.subject-card__manage').hidden = false;
+    } else if (e.target.closest('[data-subject-remove]')) {
+        const yes = await _askConfirm(`Remove ${s.name}?`, 'It leaves your subject list. Tasks and scores you logged for it are kept.', 'Remove', { danger: true });
+        if (!yes) return;
+        const r = await _studyApi('DELETE', `/api/subjects/mine/${code}`);
+        if (!r.ok) { showNoticeModal(_studyError(r, 'That subject couldn\'t be removed.'), 'Not removed'); return; }
+        _announce(`${s.name} removed.`);
+        loadMySubjects();
+    }
+});
+document.getElementById('subject-grid').addEventListener('submit', async e => {
+    e.preventDefault();
+    const card = e.target.closest('[data-subject]'), code = card.dataset.subject;
+    const r = await _studyApi('PATCH', `/api/subjects/mine/${code}`, {
+        exam_date: card.querySelector(`#sc-${code}-date`).value || null,
+        current_grade: card.querySelector(`#sc-${code}-grade`).value || null,
+        target_grade: card.querySelector(`#sc-${code}-target`).value || null,
+    });
+    if (!r.ok) { showFieldError(card.querySelector(`#sc-${code}-date`), _studyError(r, 'That couldn\'t be saved. Try again.')); return; }
+    _announce(`${r.data.name} saved.`);
+    loadMySubjects();
+});
+
+// ── My Work ──
+function _openWorkFor(code, adding = false) {
+    document.getElementById('work-subject-filter').dataset.want = adding ? '' : code;
+    if (adding) document.getElementById('work-task-form').dataset.wantSubject = code;
+    switchTab('work');
+}
+async function loadMyWork() {
+    const form = document.getElementById('work-task-form');
+    await _studySubjects(true);
+    if (!form._reset) {
+        _mountTaskForm(form, { onSaved: () => loadMyWork() });
+        form.addEventListener('taskform:mode', e => {
+            document.getElementById('work-form-title').textContent = e.detail.editing ? 'Edit the task' : 'Add a task';
+        });
+    } else form._fillSubjects();
+    if (form.dataset.wantSubject) {
+        document.getElementById('work-task-form-subject').value = form.dataset.wantSubject;
+        delete form.dataset.wantSubject;
+        document.getElementById('work-task-form-title').focus();
+    }
+    const filter = document.getElementById('work-subject-filter');
+    const want = filter.dataset.want ?? filter.value;
+    delete filter.dataset.want;
+    filter.innerHTML = '<option value="">All subjects</option>' + (_study.subjects || [])
+        .map(s => `<option value="${s.code}">${_esc(s.name)}</option>`).join('');
+    filter.value = [...filter.options].some(o => o.value === want) ? want : '';
+
+    const open = (await _studyTasks()).filter(t => !filter.value || t.subject_code === filter.value);
+    const groups = [
+        ['Overdue', open.filter(t => t.due_date && _daysUntil(t.due_date) < 0)],
+        ['This week', open.filter(t => t.due_date && _daysUntil(t.due_date) >= 0 && _daysUntil(t.due_date) <= 6)],
+        ['Later', open.filter(t => !t.due_date || _daysUntil(t.due_date) > 6)],
+    ];
+    document.getElementById('work-groups').innerHTML = open.length
+        ? groups.filter(([, list]) => list.length).map(([name, list]) => `<div class="work-group">
+            <h2 class="work-group__title">${name} <span class="mono">${list.length}</span></h2>
+            <ul class="task-list">${list.map(t => _taskRow(t, 'work', { editable: true })).join('')}</ul></div>`).join('')
+        : `<p class="today-empty">${filter.value ? 'No open work for this subject.' : 'No open work. Add homework, a test or a revision goal.'}</p>`;
+    if (document.getElementById('work-done').open) _loadDoneWork();
+}
+async function _loadDoneWork() {
+    const filter = document.getElementById('work-subject-filter').value;
+    const done = (await _studyTasks(true)).filter(t => t.done && (!filter || t.subject_code === filter))
+        .sort((a, b) => (b.done_at || '').localeCompare(a.done_at || ''));
+    document.getElementById('work-done-list').innerHTML = done.length
+        ? done.map(t => _taskRow(t, 'done', { editable: true })).join('')
+        : '<li class="today-empty">Nothing ticked off yet.</li>';
+}
+document.getElementById('work-done').addEventListener('toggle', e => { if (e.target.open) _loadDoneWork(); });
+document.getElementById('work-subject-filter').addEventListener('change', () => loadMyWork());
+document.getElementById('tab-work').addEventListener('click', async e => {
+    const row = e.target.closest('[data-task-id]');
+    if (!row) return;
+    const id = Number(row.dataset.taskId);
+    if (e.target.closest('[data-task-edit]')) {
+        const t = (await _studyTasks()).find(x => x.id === id);
+        if (t) {
+            const form = document.getElementById('work-task-form');
+            form._edit(t);
+            form.scrollIntoView({ behavior: _smooth(), block: 'nearest' });
+        }
+    } else if (e.target.closest('[data-task-delete]')) {
+        const title = row.querySelector('.task-row__title').textContent;
+        const yes = await _askConfirm('Delete this task?', `"${title}" will be deleted. This can't be undone.`, 'Delete', { danger: true });
+        if (!yes) return;
+        const r = await _studyApi('DELETE', `/api/tasks/${id}`);
+        if (!r.ok) { showNoticeModal(_studyError(r, 'That task couldn\'t be deleted.'), 'Not deleted'); return; }
+        _announce('Task deleted.');
+        loadMyWork();
+    }
+});
+
+// ── My Learning: every study tool for each subject, opened on it ──
+async function loadMyLearning() {
+    const [subjects] = await Promise.all([_studySubjects(true), _topicalCodes === null ? _loadQuestionAvailability() : null]);
+    const list = document.getElementById('learning-list');
+    if (!subjects.length) {
+        list.innerHTML = `<div class="glass-card learning-empty"><p>Add your subjects first, and each gets a row of tools here.</p>
+            <button type="button" class="btn btn-primary" data-learn-add>Add my subjects</button></div>`;
+        return;
+    }
+    list.innerHTML = subjects.map(s => {
+        const practice = _topicalCodes?.has(s.code);
+        return `<div class="glass-card learning-row" data-subject="${s.code}">
+            <div class="learning-row__name"><h2>${_esc(s.name)}</h2><span class="mono">${s.code} · ${s.level === 'A' ? 'A Level' : 'O Level'}</span></div>
+            <div class="learning-row__links">
+                <button type="button" class="learning-link" data-learn="papers"><i data-lucide="library"></i>Past papers</button>
+                ${practice ? `<button type="button" class="learning-link" data-learn="topical"><i data-lucide="layers"></i>Practice questions</button>
+                <button type="button" class="learning-link" data-learn="weak"><i data-lucide="target"></i>Weak-topic test</button>` : ''}
+                <button type="button" class="learning-link" data-learn="notes"><i data-lucide="notebook-pen"></i>Notes → Questions</button>
+                <button type="button" class="learning-link" data-learn="scripted"><i data-lucide="file-check-2"></i>Check an answer</button>
+            </div>
+            ${practice ? '' : '<p class="learning-row__note">Practice questions aren\'t ready for this subject yet. Past papers and your own notes work for every subject.</p>'}
+        </div>`;
+    }).join('');
+    lucide.createIcons();
+}
+document.getElementById('learning-list').addEventListener('click', async e => {
+    if (e.target.closest('[data-learn-add]')) { switchTab('subjects'); return; }
+    const b = e.target.closest('[data-learn]');
+    if (!b) return;
+    const code = b.closest('[data-subject]').dataset.subject;
+    const s = (_study.subjects || []).find(x => x.code === code);
+    const what = b.dataset.learn;
+    if (what === 'papers') _ppOpenSubject(s?.level || 'O', code);
+    else if (what === 'topical') _ppPractise(code);
+    else if (what === 'scripted') _ppMarkAnswer(code);
+    else if (what === 'weak') {
+        switchTab('mocktests');
+        await _showTyourselfMode('weakness');
+        const sel = document.getElementById('weakness-subject-select');
+        if (sel && [...sel.options].some(o => o.value === code)) { sel.value = code; sel.dispatchEvent(new Event('change')); }
+    } else if (what === 'notes') {
+        switchTab('notes-quiz');
+        const sel = document.getElementById('notes-subject-input');
+        const opt = [...sel.options].find(o => o.value.includes(code));
+        if (opt) sel.value = opt.value;
+    }
+});

@@ -22,7 +22,8 @@ def test_availability_lists_the_seeded_question_bank(client):
     assert {"subject_code": "5054", "subject_name": "Physics"} in topical
 
 
-@pytest.mark.parametrize("path", ["/", "/features", "/overview", "/past-papers", "/help", "/sign-in"])
+@pytest.mark.parametrize("path", ["/", "/features", "/today", "/subjects", "/work", "/learning", "/past-papers", "/help",
+                                  "/sign-in"])
 def test_pages_are_served(client, path):
     res = client.get(path, headers=LIVE)
     assert res.status_code == 200
@@ -37,7 +38,7 @@ def test_an_unknown_address_gets_the_404_page(client):
 
 def test_page_files_redirect_to_their_real_addresses(client):
     res = client.get("/index.html", follow_redirects=False)
-    assert res.status_code == 301 and res.headers["location"] == "/overview"
+    assert res.status_code == 301 and res.headers["location"] == "/today"
 
 
 def test_www_redirects_to_the_bare_domain(client):
@@ -67,8 +68,8 @@ def test_api_responses_carry_nosniff_too(client):
 def test_only_the_live_site_is_indexable(client):
     assert "Disallow: /\n" not in client.get("/robots.txt", headers=LIVE).text
     assert "Disallow: /" in client.get("/robots.txt", headers=STAGING).text
-    assert "noindex" not in client.get("/overview", headers=LIVE).text.split("</head>")[0]
-    assert "noindex" in client.get("/overview", headers=STAGING).text.split("</head>")[0]
+    assert "noindex" not in client.get("/today", headers=LIVE).text.split("</head>")[0]
+    assert "noindex" in client.get("/today", headers=STAGING).text.split("</head>")[0]
 
 
 def test_api_docs_are_off_by_default(client):
@@ -122,3 +123,9 @@ def test_feedback_from_a_bot_is_not_stored(client, db):
     res = client.post("/api/feedback", json={"message": "Buy cheap watches today", "website": "http://spam.example"})
     assert res.status_code == 201
     assert db.query(FeedbackMessage).count() == before
+
+
+def test_overview_moved_to_today(client):
+    res = client.get("/overview?x=1", follow_redirects=False)
+    assert res.status_code == 301 and res.headers["location"] == "/today?x=1"
+    assert client.get("/overview/", follow_redirects=False).headers["location"] == "/today"

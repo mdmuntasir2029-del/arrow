@@ -109,6 +109,11 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
     The features page's "Sign in to go on a quick tour" (`/sign-in?tour=1`) shows only signed out.
   - **Links into the app:** "Create a free account" and "Sign in" go to `/create-account` and `/sign-in`. Leaving
     the app (sidebar logo, Back to `/`) is a full page load to `/`.
+- **Study space (hackathon-works, Dec 2026):** Today (`home`, `/today`), My Subjects (`subjects`), My Work (`work`)
+  and My Learning (`learning`) read and write the student's own data through `_studyApi` (the "Study space" block at
+  the end of `app.js`; backend in `services/study_service.py`). Subject codes are checked against
+  `backend/app/data/cambridge_subjects.py`, generated from `PP_SUBJECTS`: keep the two in step. Paper scores take only
+  `*_qp_*` file names, so only complete past papers reach the Grade Tracker.
 - **Quick tour:** `TOUR_STEPS` / `startTour()` in `app.js` walk every tool. `?tour=1` (or the Help page button, signed
   out) sets `sessionStorage.arrow_tour = 'pending'`, and `authUpdateUI` starts the tour once the user is signed in.
   Steps switch tabs with `replaceState`, so the tour doesn't fill the Back history. A new tool needs a tour step.
@@ -162,7 +167,8 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
 - **Sign in / Create account pages:** `/sign-in` and `/create-account` (in `APP_PAGE_PATHS`) serve the app shell;
   `openModal(panel)` in `app.js` shows `#auth-modal` as a full page over the app and puts its path in the address bar
   (`AUTH_PATHS`), `closeModal()` returns to the page underneath, and the popstate handler keeps Back/Forward in step.
-  The old `/overview#sign-in` and `#create-account` links still work (`_openAuthFromHash`).
+  The old `/overview#sign-in` and `#create-account` links still work: `/overview` 301s to `/today` and the browser
+  keeps the hash (`_openAuthFromHash`).
 - **Tab ids don't match the visible names:**
 
   | Tab id | Visible name |
@@ -170,7 +176,7 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
   | `diagnostics` | Scripted |
   | `mocktests` | Test Yourself |
   | `dashboard` | Subject Analytics |
-  | `home` | Overview |
+  | `home` | Today (was Overview) |
 
 - **Page URLs:** every page has a path (`/past-papers`, `/scripted`, `/help`, …). Two lists must stay in sync:
   `TAB_PATHS` in `app.js` and `APP_PAGE_PATHS` in `main.py` (which serves the app shell for each path, plus its

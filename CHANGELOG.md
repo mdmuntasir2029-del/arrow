@@ -26,6 +26,11 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
   `focus_sessions`, `paper_scores`, `guardian_links` and `guardian_invites`; new columns `users.role` and
   `mock_questions.difficulty`. Deleting an account clears all of them.
 
+- Today, My Subjects, My Work and My Learning, with the sidebar in two groups, Plan and Learn. Overview is now
+  Today at `/today` (`/overview` redirects there): signed out it says what Arrow does; a new account gets Start
+  here (subjects, a first task, then Today); after that it shows what's due this week and exam countdowns. New
+  shortcuts `g h`, `g b`, `g w`, `g e`; the tour, Help and search know the new pages.
+
 ### Changed (hackathon-works)
 - The O Level and A Level Advisors, University Checker, Scholarship Finder and Subject Analytics are hidden on every
   address, staging and local runs included, unless `VERDICT_TOOLS=on`: they're outside the hackathon brief. Subject

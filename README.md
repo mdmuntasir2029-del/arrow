@@ -88,9 +88,15 @@ A step-by-step guide to every page is in **[`docs/FEATURE_GUIDE.md`](docs/FEATUR
 
 ### Across the platform
 
-- **Overview dashboard:** the student's latest practice result with a next step, where to start (check an answer,
-  find a paper, practise a topic) and every tool one click away. On staging it also shows the latest subject check,
-  the top scholarship match.
+- **Today** (`/today`, once Overview): signed out, three lines on what Arrow does. A new account gets **Start here**:
+  pick subjects (with exam dates and current grades), add a first task, see the first plan. After that, Today shows
+  what's due this week (tick it off there), exam countdowns and the latest practice result.
+- **My Subjects:** a card per subject (Cambridge codes only): exam countdown, grade now and target, latest full-paper
+  score, open tasks, and links to that subject's past papers, practice and tasks. Add, edit and remove.
+- **My Work:** homework, tests, exams and revision, grouped Overdue, This week and Later, with a Done list, a
+  subject filter, and add, edit, tick off and delete.
+- **My Learning:** a row per subject linking to Past Papers, practice questions, the weak-topic test, Notes →
+  Questions and Scripted, each opened on that subject.
 - **Arrow AI chat:** an assistant available on every page for signed-in students. On the live site it's told only
   about the live tools (`_LIVE_SYSTEM_PROMPT`).
 - **My Profile:** uploaded files, an Account tab (change name, change password with an emailed code, address
@@ -113,7 +119,10 @@ A step-by-step guide to every page is in **[`docs/FEATURE_GUIDE.md`](docs/FEATUR
 | Homepage | `/` | — | Yes |
 | Features (every tool, with live demos) | `/features` | — | Yes |
 | Sign in, Create account | `/sign-in`, `/create-account` | — | Yes |
-| Overview | `/overview` | — | Yes |
+| Today (was Overview; `/overview` redirects here) | `/today` | — | Yes |
+| My Subjects | `/subjects` | Required | Yes |
+| My Work | `/work` | Required | Yes |
+| My Learning | `/learning` | Required | Yes |
 | Help and shortcuts | `/help` | — | Yes |
 | Subject Analytics | `/subject-analytics` | — | Yes |
 | Past Papers | `/past-papers` | — | Yes |
@@ -398,7 +407,7 @@ Small things that are easy to trip over.
   | `diagnostics` | Scripted |
   | `mocktests` | Test Yourself |
   | `dashboard` | Subject Analytics |
-  | `home` | Overview |
+  | `home` | Today |
 - **Cache busting:** `index.html` loads `style.css?v=N` and `app.js?v=N`. Bump `N` on every change to either,
   or returning users keep the old file.
 - **Page paths:** a new page path must be added to both `TAB_PATHS` (`app.js`) and `APP_PAGE_PATHS` (`main.py`).

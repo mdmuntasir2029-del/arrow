@@ -2450,7 +2450,10 @@ def _search_indexable(request: Request) -> bool:
 # "Arrow" and an empty heading on all of them. Each path gets its own title (as app.js sets it), description
 # and heading as it's served. Titles follow TAB_NAMES / TY_MODE_NAMES in app.js; keep them in step.
 _APP_PAGE_HEAD = {
-    "/overview": ("Overview", "Your latest results and every Arrow tool in one place: Cambridge past papers with mark schemes, answers marked against the mark scheme, practice on weak topics and subject statistics."),
+    "/today": ("Today", "Your study day for Cambridge O Level and A Level: what's due this week, a countdown to each exam and a plan for the time you have."),
+    "/subjects": ("My Subjects", "Your Cambridge subjects in one place: exam dates, your grade now, your latest past-paper score and each subject's papers and practice."),
+    "/work": ("My Work", "Homework, tests, exams and revision in one list, sorted by when they are due."),
+    "/learning": ("My Learning", "Every Arrow study tool for each of your Cambridge subjects: past papers, practice questions, notes quizzes and answer marking."),
     "/past-papers": ("Past Papers", "Any Cambridge O Level or A Level past paper, found by its code or subject and opened beside its mark scheme. Free, no account needed."),
     "/subject-analytics": ("Subject Analytics", "Grade distributions and pass rates for Cambridge O Level and A Level subjects. Free, no account needed."),
     "/scripted": ("Scripted", "Photograph your answer to an exam question and see which marking points it earned and which it missed, checked against the mark scheme."),
@@ -2475,7 +2478,7 @@ AUTH_PAGE_PATHS = {"/sign-in", "/create-account"}
 # search engines can read that).
 _NOINDEX_PATHS = {"/profile", "/profile/account", "/admin-panel"}
 # The public pages listed in sitemap.xml (the hidden advice tools are added where they're on).
-_SITEMAP_PATHS = ("/", "/features", "/overview", "/past-papers", "/scripted",
+_SITEMAP_PATHS = ("/", "/features", "/today", "/past-papers", "/scripted",
                   "/notes-to-questions", "/test-yourself", "/help", "/create-account")
 
 
@@ -2532,7 +2535,7 @@ def _serve_page(path, request: Request):
                  "inLanguage": "en", "publisher": {"@id": f"{origin}/#organization"}},
                 {"@type": "Organization", "@id": f"{origin}/#organization", "name": "Arrow", "url": f"{origin}/",
                  "logo": f"{origin}/img/apple-touch-icon.png"},
-                {"@type": "WebApplication", "name": "Arrow", "url": f"{origin}/overview",
+                {"@type": "WebApplication", "name": "Arrow", "url": f"{origin}/today",
                  "applicationCategory": "EducationalApplication", "operatingSystem": "Any web browser",
                  "description": html_unescape(description.group(1)) if description else "",
                  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
@@ -2601,7 +2604,7 @@ def read_root(request: Request):
 
 # The page files by their own names would come straight from the static mount, without the live site's
 # data-verdict="off" (so the hidden tools would show): send them to their real addresses instead.
-_PAGE_FILE_ADDRESSES = {"/index.html": "/overview", "/landing.html": "/", "/features.html": "/features"}
+_PAGE_FILE_ADDRESSES = {"/index.html": "/today", "/landing.html": "/", "/features.html": "/features"}
 
 
 def _page_file_redirect(request: Request):
@@ -2629,7 +2632,7 @@ def read_features(request: Request):
 # explicitly rather than as a catch-all so real static files (/favicon.ico, /img/…)
 # are never shadowed. Keep in sync with TAB_PATHS.
 APP_PAGE_PATHS = (
-    "/overview", "/subject-analytics", "/o-level-advisor", "/a-level-advisor", "/scripted",
+    "/today", "/subjects", "/work", "/learning", "/subject-analytics", "/o-level-advisor", "/a-level-advisor", "/scripted",
     "/notes-to-questions", "/past-papers", "/university-checker",
     "/scholarship-finder", "/test-yourself", "/admin-panel", "/profile", "/profile/account", "/help",
     "/sign-in", "/create-account",  # the auth pages, drawn by app.js over the app shell
@@ -2643,6 +2646,17 @@ def serve_app_page(request: Request):
         return _not_found_page()
     return _serve_app_shell(request)
 
+
+def _overview_redirect(request: Request):
+    """Today was called Overview, at /overview: old links and bookmarks move to /today (a fragment such as
+    #sign-in stays on in the browser)."""
+    from fastapi.responses import RedirectResponse
+    query = f"?{request.url.query}" if request.url.query else ""
+    return RedirectResponse(f"/today{query}", status_code=301)
+
+
+for _p in ("/overview", "/overview/"):
+    app.add_api_route(_p, _overview_redirect, methods=["GET", "HEAD"], include_in_schema=False)
 
 for _page_path in APP_PAGE_PATHS:
     # trailing-slash form too: the static mount below would otherwise 404 it before any redirect
