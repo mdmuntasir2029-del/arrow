@@ -1,5 +1,6 @@
 from pydantic import BaseModel, Field, EmailStr, field_validator
 from typing import List, Dict, Optional
+from datetime import date
 
 # Passwords people pick first, refused whatever their length (kept in step with _COMMON_PASSWORDS in app.js).
 _COMMON_PASSWORDS = {
@@ -649,3 +650,64 @@ class FeedbackRequest(BaseModel):
         if len(v) < 3:
             raise ValueError("Write a few words first.")
         return v
+
+
+# ── Study space (hackathon-works): My Subjects, My Work, Focus, paper scores ──
+_GRADE = r"^(A\*|[A-EU])$"
+_TASK_KINDS = r"^(homework|test|exam|revision)$"
+
+
+class StudentSubjectCreate(BaseModel):
+    code: str = Field(..., pattern=r"^\d{4}$")
+    exam_date: Optional[date] = None
+    current_grade: Optional[str] = Field(None, pattern=_GRADE)
+    target_grade: Optional[str] = Field(None, pattern=_GRADE)
+
+
+class StudentSubjectUpdate(BaseModel):
+    exam_date: Optional[date] = None
+    current_grade: Optional[str] = Field(None, pattern=_GRADE)
+    target_grade: Optional[str] = Field(None, pattern=_GRADE)
+
+
+class TaskCreate(BaseModel):
+    title: str = Field(..., min_length=1, max_length=200)
+    kind: str = Field("homework", pattern=_TASK_KINDS)
+    subject_code: Optional[str] = Field(None, pattern=r"^\d{4}$")
+    due_date: Optional[date] = None
+    notes: str = Field("", max_length=2000)
+
+    @field_validator("title")
+    @classmethod
+    def _title(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("Give the task a name.")
+        return v
+
+
+class TaskUpdate(BaseModel):
+    title: Optional[str] = Field(None, min_length=1, max_length=200)
+    kind: Optional[str] = Field(None, pattern=_TASK_KINDS)
+    subject_code: Optional[str] = Field(None, pattern=r"^\d{4}$")
+    due_date: Optional[date] = None
+    notes: Optional[str] = Field(None, max_length=2000)
+    done: Optional[bool] = None
+
+
+class FocusStartRequest(BaseModel):
+    subject_code: Optional[str] = Field(None, pattern=r"^\d{4}$")
+    task_id: Optional[int] = None
+    planned_minutes: int = Field(25, ge=5, le=120)
+
+
+class FocusFinishRequest(BaseModel):
+    minutes: int = Field(..., ge=0, le=180)
+
+
+class PaperScoreCreate(BaseModel):
+    paper_file: str = Field(..., max_length=80)
+    marks: int = Field(..., ge=0, le=500)
+    total: int = Field(..., ge=1, le=500)
+    sat_on: Optional[date] = None
+    source: str = Field("logged", pattern=r"^(logged|scripted)$")

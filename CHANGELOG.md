@@ -19,6 +19,13 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
   built for the GlenTech AI Hackathon is for Cambridge O Level and A Level students only. Grades saved under the old
   Bangladesh levels stay in the database but are left out of every read.
 
+### Added (hackathon-works)
+- The study space's data and API: a student's subjects (Cambridge codes only, with exam date and current grade),
+  tasks (homework, tests, exams, revision), Focus Mode sittings (timed on the server, so minutes can't exceed the
+  time that passed) and marks logged for complete past papers. New tables `student_subjects`, `tasks`,
+  `focus_sessions`, `paper_scores`, `guardian_links` and `guardian_invites`; new columns `users.role` and
+  `mock_questions.difficulty`. Deleting an account clears all of them.
+
 ### Changed (hackathon-works)
 - The O Level and A Level Advisors, University Checker, Scholarship Finder and Subject Analytics are hidden on every
   address, staging and local runs included, unless `VERDICT_TOOLS=on`: they're outside the hackathon brief. Subject

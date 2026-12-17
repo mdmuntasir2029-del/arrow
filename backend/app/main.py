@@ -25,7 +25,11 @@ logger = logging.getLogger(__name__)
 
 from app.core.database import get_db, Base, engine, DATABASE_URL, SessionLocal
 from app.models import Subject, SubjectStats, UniversityEntry, User, ActivityLog, QsUniversity, Scholarship, MockQuestion, AcademicRecord, SavedResult, ScholarshipReminder, MigrationFlag, DeletedAccount, FeedbackMessage, GradesCommentaryCache
+from app.models import StudentSubject, Task, FocusSession, PaperScore, GuardianLink, GuardianInvite
+from app.services import study_service
 from app.schemas import FeedbackRequest, DeleteAccountRequest
+from app.schemas import (StudentSubjectCreate, StudentSubjectUpdate, TaskCreate, TaskUpdate, FocusStartRequest,
+                         FocusFinishRequest, PaperScoreCreate)
 from app.schemas import (
     SubjectSchema, SubjectStatsSchema, RecommendationRequest,
     RecommendationResponse, DiagnosticResult,
@@ -160,6 +164,8 @@ def _run_column_migrations():
             "ALTER TABLE mock_questions ADD COLUMN IF NOT EXISTS kind VARCHAR(20) NOT NULL DEFAULT 'topical'",
             "ALTER TABLE mock_questions ADD COLUMN IF NOT EXISTS owner_user_id INTEGER",
             "ALTER TABLE activity_logs ADD COLUMN IF NOT EXISTS visitor_id VARCHAR(64)",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(20) NOT NULL DEFAULT 'student'",
+            "ALTER TABLE mock_questions ADD COLUMN IF NOT EXISTS difficulty INTEGER NOT NULL DEFAULT 1",
             "CREATE INDEX IF NOT EXISTS ix_activity_logs_visitor_id ON activity_logs (visitor_id)",
         ]
         if pg
@@ -182,6 +188,8 @@ def _run_column_migrations():
             "ALTER TABLE mock_questions ADD COLUMN kind TEXT NOT NULL DEFAULT 'topical'",
             "ALTER TABLE mock_questions ADD COLUMN owner_user_id INTEGER",
             "ALTER TABLE activity_logs ADD COLUMN visitor_id TEXT",
+            "ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'student'",
+            "ALTER TABLE mock_questions ADD COLUMN difficulty INTEGER NOT NULL DEFAULT 1",
             "CREATE INDEX IF NOT EXISTS ix_activity_logs_visitor_id ON activity_logs (visitor_id)",
         ]
     )
@@ -1573,11 +1581,104 @@ def _erase_user(db: Session, user: User, deleted_by: str):
     for model, column in ((ActivityLog, ActivityLog.user_id), (FeedbackMessage, FeedbackMessage.user_id),
                           (AcademicRecord, AcademicRecord.user_id), (SavedResult, SavedResult.user_id),
                           (ScholarshipReminder, ScholarshipReminder.user_id), (GradesCommentaryCache, GradesCommentaryCache.user_id),
-                          (MockQuestion, MockQuestion.owner_user_id)):
+                          (MockQuestion, MockQuestion.owner_user_id),
+                          (StudentSubject, StudentSubject.user_id), (Task, Task.user_id),
+                          (FocusSession, FocusSession.user_id), (PaperScore, PaperScore.user_id),
+                          (GuardianLink, GuardianLink.guardian_id), (GuardianLink, GuardianLink.student_id),
+                          (GuardianInvite, GuardianInvite.student_id)):
         db.query(model).filter(column == uid).delete(synchronize_session=False)
     db.add(DeletedAccount(former_user_id=uid, joined_at=user.created_at, deleted_by=deleted_by))
     db.delete(user)
     db.commit()
+
+
+# ── Study space (hackathon-works): My Subjects, My Work, Focus Mode, paper scores ─
+@app.get("/api/subjects/catalog")
+def subjects_catalog():
+    """Every Cambridge subject My Subjects accepts (public: the picker needs it before sign-in too)."""
+    return study_service.catalog()
+
+
+@app.get("/api/subjects/mine")
+def my_subjects(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return study_service.list_subjects(db, current_user.id)
+
+
+@app.post("/api/subjects/mine", status_code=201)
+def add_my_subject(body: StudentSubjectCreate, db: Session = Depends(get_db),
+                   current_user: User = Depends(get_current_user)):
+    return study_service.add_subject(db, current_user.id, body.model_dump())
+
+
+@app.patch("/api/subjects/mine/{code}")
+def update_my_subject(code: str, body: StudentSubjectUpdate, db: Session = Depends(get_db),
+                      current_user: User = Depends(get_current_user)):
+    return study_service.update_subject(db, current_user.id, code, body.model_dump(exclude_unset=True))
+
+
+@app.delete("/api/subjects/mine/{code}")
+def remove_my_subject(code: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    study_service.remove_subject(db, current_user.id, code)
+    return {"message": "Subject removed."}
+
+
+@app.get("/api/tasks")
+def my_tasks(include_done: bool = False, db: Session = Depends(get_db),
+             current_user: User = Depends(get_current_user)):
+    return study_service.list_tasks(db, current_user.id, include_done)
+
+
+@app.post("/api/tasks", status_code=201)
+def add_my_task(body: TaskCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return study_service.add_task(db, current_user.id, body.model_dump())
+
+
+@app.patch("/api/tasks/{task_id}")
+def update_my_task(task_id: int, body: TaskUpdate, db: Session = Depends(get_db),
+                   current_user: User = Depends(get_current_user)):
+    return study_service.update_task(db, current_user.id, task_id, body.model_dump(exclude_unset=True))
+
+
+@app.delete("/api/tasks/{task_id}")
+def remove_my_task(task_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    study_service.remove_task(db, current_user.id, task_id)
+    return {"message": "Task deleted."}
+
+
+@app.post("/api/focus", status_code=201)
+def start_focus(body: FocusStartRequest, db: Session = Depends(get_db),
+                current_user: User = Depends(get_current_user)):
+    return study_service.start_focus(db, current_user.id, body.model_dump())
+
+
+@app.post("/api/focus/{session_id}/finish")
+def finish_focus(session_id: int, body: FocusFinishRequest, db: Session = Depends(get_db),
+                 current_user: User = Depends(get_current_user)):
+    return study_service.finish_focus(db, current_user.id, session_id, body.minutes)
+
+
+@app.get("/api/focus")
+def my_focus(days: int = 7, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return study_service.list_focus(db, current_user.id, max(1, min(days, 120)))
+
+
+@app.get("/api/paper-scores")
+def my_paper_scores(subject: Optional[str] = None, db: Session = Depends(get_db),
+                    current_user: User = Depends(get_current_user)):
+    return study_service.list_scores(db, current_user.id, subject)
+
+
+@app.post("/api/paper-scores", status_code=201)
+def add_my_paper_score(body: PaperScoreCreate, db: Session = Depends(get_db),
+                       current_user: User = Depends(get_current_user)):
+    return study_service.add_score(db, current_user.id, body.model_dump())
+
+
+@app.delete("/api/paper-scores/{score_id}")
+def remove_my_paper_score(score_id: int, db: Session = Depends(get_db),
+                          current_user: User = Depends(get_current_user)):
+    study_service.remove_score(db, current_user.id, score_id)
+    return {"message": "Score deleted."}
 
 
 # ── Feedback: "Send us a message" in every footer ─────────────────────────────

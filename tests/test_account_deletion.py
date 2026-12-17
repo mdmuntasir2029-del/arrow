@@ -1,11 +1,15 @@
 """Deleting an account (_erase_user): a student's own Delete my account and the admin panel's Delete both clear
 every row that points at the user and log the deletion."""
+from datetime import datetime, timezone
+
 from app.core.database import Base
 from app.models import (AcademicRecord, ActivityLog, DeletedAccount, FeedbackMessage, GradesCommentaryCache,
-                        MockQuestion, SavedResult, Scholarship, ScholarshipReminder, User)
+                        FocusSession, GuardianInvite, GuardianLink, MockQuestion, PaperScore, SavedResult, Scholarship,
+                        ScholarshipReminder, StudentSubject, Task, User)
+from app.services.auth_service import hash_password
 from conftest import PASSWORD, bearer
 
-# Every table with a column pointing at users.id, and that column. _erase_user must clear each one.
+# Every column pointing at users.id, as "table" or "table.column" when a table has two. _erase_user must clear each.
 USER_ROWS = {
     "activity_logs": (ActivityLog, "user_id"),
     "feedback_messages": (FeedbackMessage, "user_id"),
@@ -14,19 +18,37 @@ USER_ROWS = {
     "scholarship_reminders": (ScholarshipReminder, "user_id"),
     "grades_commentary_cache": (GradesCommentaryCache, "user_id"),
     "mock_questions": (MockQuestion, "owner_user_id"),
+    "student_subjects": (StudentSubject, "user_id"),
+    "tasks": (Task, "user_id"),
+    "focus_sessions": (FocusSession, "user_id"),
+    "paper_scores": (PaperScore, "user_id"),
+    "guardian_links.guardian_id": (GuardianLink, "guardian_id"),
+    "guardian_links.student_id": (GuardianLink, "student_id"),
+    "guardian_invites": (GuardianInvite, "student_id"),
 }
 
 
 def test_every_table_that_points_at_users_is_known_here():
     """A new table with a user_id must be added to _erase_user in main.py, and then to USER_ROWS above."""
-    pointing_at_users = {fk.parent.table.name for table in Base.metadata.sorted_tables
+    pointing_at_users = {(fk.parent.table.name, fk.parent.name) for table in Base.metadata.sorted_tables
                          for fk in table.foreign_keys if fk.column.table.name == "users"}
-    assert pointing_at_users == set(USER_ROWS)
+    assert pointing_at_users == {(model.__tablename__, column) for model, column in USER_ROWS.values()}
 
 
 def _fill_every_table(db, user):
     scholarship = db.query(Scholarship).first()
+    other = User(name="Other", email=f"other{user.id}@example.com", password_hash=hash_password("x"))
+    db.add(other)
+    db.flush()
     db.add_all([
+        StudentSubject(user_id=user.id, code="5054", level="O", name="Physics"),
+        Task(user_id=user.id, title="Read chapter 3"),
+        FocusSession(user_id=user.id, planned_minutes=25),
+        PaperScore(user_id=user.id, subject_code="5054", paper_file="5054_s23_qp_12.pdf", component="12",
+                   session="s23", marks=30, total=40),
+        GuardianLink(guardian_id=user.id, student_id=other.id),
+        GuardianLink(guardian_id=other.id, student_id=user.id),
+        GuardianInvite(student_id=user.id, code="ABCD2345", expires_at=datetime.now(timezone.utc)),
         ActivityLog(user_id=user.id, event_type="site_visit"),
         FeedbackMessage(user_id=user.id, message="The past papers page is great."),
         AcademicRecord(user_id=user.id, level="O", subject_name="Physics", grade="A"),

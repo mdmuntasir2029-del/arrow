@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Integer, Float, ForeignKey, Text, Boolean, DateTime, UniqueConstraint, Index
+from sqlalchemy import Column, String, Integer, Float, ForeignKey, Text, Boolean, DateTime, Date, UniqueConstraint, Index
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.core.database import Base
@@ -152,6 +152,7 @@ class MockQuestion(Base):
     explanation    = Column(Text, nullable=False, default="")
     marks          = Column(Integer, nullable=False, default=1)
     source         = Column(String(200), nullable=False, default="")   # e.g. "4024/12 May/June 2023, Q7"
+    difficulty     = Column(Integer, nullable=False, default=1)        # 1 recall, 2 apply, 3 multi-step (Hard Mode draws 2–3)
 
 
 class DiagnosticExample(Base):
@@ -191,6 +192,8 @@ class User(Base):
     email_verified = Column(Boolean, default=False, nullable=False)
     # Unix time: sign-in tokens issued before this are rejected (see end_all_sessions).
     tokens_valid_after = Column(Integer, nullable=True)
+    # "student" (default) or "guardian": a guardian sees linked students' progress read-only (see GuardianLink).
+    role          = Column(String(20), nullable=False, default="student")
     created_at    = Column(DateTime(timezone=True), server_default=func.now())
 
     activity_logs = relationship("ActivityLog", back_populates="user", cascade="all, delete-orphan")
@@ -350,3 +353,94 @@ class MigrationFlag(Base):
     id         = Column(Integer, primary_key=True, autoincrement=True)
     key        = Column(String(80), nullable=False, unique=True)
     applied_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+# ── Study space (hackathon-works, Dec 2026) ──────────────────────────────────
+
+class StudentSubject(Base):
+    """One subject a student is taking (a Cambridge code from data/cambridge_subjects.py), with the exam date
+    and the grade they think they're at now. Feeds Today, the planner and the Grade Tracker."""
+    __tablename__ = "student_subjects"
+    __table_args__ = (UniqueConstraint("user_id", "code", name="uq_student_subjects_user_code"),)
+
+    id            = Column(Integer, primary_key=True, autoincrement=True)
+    user_id       = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    code          = Column(String(10), nullable=False)
+    level         = Column(String(1), nullable=False)             # "O" or "A"
+    name          = Column(String(120), nullable=False)
+    exam_date     = Column(Date, nullable=True)
+    current_grade = Column(String(2), nullable=True)              # A*, A–E or U, entered by the student
+    target_grade  = Column(String(2), nullable=True)
+    created_at    = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class Task(Base):
+    """Homework, a test, an exam or a revision item with an optional due date (My Work)."""
+    __tablename__ = "tasks"
+
+    id           = Column(Integer, primary_key=True, autoincrement=True)
+    user_id      = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    title        = Column(String(200), nullable=False)
+    kind         = Column(String(20), nullable=False, default="homework")   # homework | test | exam | revision
+    subject_code = Column(String(10), nullable=True)
+    due_date     = Column(Date, nullable=True)
+    notes        = Column(Text, nullable=False, default="")
+    done         = Column(Boolean, nullable=False, default=False)
+    done_at      = Column(DateTime(timezone=True), nullable=True)
+    created_at   = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class FocusSession(Base):
+    """One Focus Mode sitting. Started on the server, so minutes can't be claimed beyond the time that passed."""
+    __tablename__ = "focus_sessions"
+
+    id           = Column(Integer, primary_key=True, autoincrement=True)
+    user_id      = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    subject_code = Column(String(10), nullable=True)
+    task_id      = Column(Integer, nullable=True)
+    planned_minutes = Column(Integer, nullable=False, default=25)
+    minutes      = Column(Integer, nullable=True)                  # set on finish
+    started_at   = Column(DateTime(timezone=True), server_default=func.now())
+    finished_at  = Column(DateTime(timezone=True), nullable=True)
+
+
+class PaperScore(Base):
+    """A mark the student logged for one complete past paper (Past Papers' Log my score, or Scripted).
+    Only these feed the Grade Tracker's thresholds; topical and mixed practice never do."""
+    __tablename__ = "paper_scores"
+
+    id           = Column(Integer, primary_key=True, autoincrement=True)
+    user_id      = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    subject_code = Column(String(10), nullable=False)
+    paper_file   = Column(String(80), nullable=False)              # e.g. 5054_s23_qp_12.pdf
+    component    = Column(String(4), nullable=False)               # e.g. "12"
+    session      = Column(String(4), nullable=False)               # e.g. "s23"
+    marks        = Column(Integer, nullable=False)
+    total        = Column(Integer, nullable=False)
+    sat_on       = Column(Date, nullable=True)
+    source       = Column(String(20), nullable=False, default="logged")   # logged | scripted
+    created_at   = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class GuardianLink(Base):
+    """A read-only link from a guardian account to a student's. Made when the guardian enters the student's
+    invite code; the student can remove it."""
+    __tablename__ = "guardian_links"
+    __table_args__ = (UniqueConstraint("guardian_id", "student_id", name="uq_guardian_links_pair"),)
+
+    id          = Column(Integer, primary_key=True, autoincrement=True)
+    guardian_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    student_id  = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    created_at  = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class GuardianInvite(Base):
+    """An 8-character code a student shares with a guardian; valid 7 days, used once."""
+    __tablename__ = "guardian_invites"
+
+    id          = Column(Integer, primary_key=True, autoincrement=True)
+    student_id  = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    code        = Column(String(12), nullable=False, unique=True)
+    expires_at  = Column(DateTime(timezone=True), nullable=False)
+    used_at     = Column(DateTime(timezone=True), nullable=True)
+    created_at  = Column(DateTime(timezone=True), server_default=func.now())
