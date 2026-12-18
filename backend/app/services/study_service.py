@@ -197,9 +197,12 @@ def list_focus(db: Session, user_id: int, days: int = 7) -> dict:
 # ── Paper scores (only complete past papers; these feed the Grade Tracker) ───
 
 def score_dict(p: PaperScore) -> dict:
+    from app.services.grade_service import paper_grade   # thresholds for complete papers, where Arrow holds them
+    g = paper_grade(p.subject_code, p.session, p.component, p.marks, p.total)
     return {"id": p.id, "subject_code": p.subject_code, "paper_file": p.paper_file, "component": p.component,
             "session": p.session, "marks": p.marks, "total": p.total,
             "percent": round(100 * p.marks / p.total, 1) if p.total else None,
+            "grade": g["grade"] if g else None, "grade_point": g["point"] if g else None,
             "sat_on": _iso(p.sat_on), "source": p.source, "created_at": _iso(p.created_at)}
 
 

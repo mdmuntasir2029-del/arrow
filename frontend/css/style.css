@@ -5123,7 +5123,7 @@ html[data-theme="dark"] :is(.pp-mode.active, .board-pill.active, .board-pill:has
 .home-result__date { color: var(--text-muted); font-size: 0.8125rem; margin-top: 2px !important; }
 
 /* ── Signed out: the sidebar marks the tools that need an account ── */
-html[data-auth="out"] .nav-btn:is([data-tab="diagnostics"], [data-tab="notes-quiz"], [data-tab="mocktests"], [data-tab="uni-checker"], [data-tab="scholarships"], [data-tab="subjects"], [data-tab="work"], [data-tab="learning"])::after {
+html[data-auth="out"] .nav-btn:is([data-tab="diagnostics"], [data-tab="notes-quiz"], [data-tab="mocktests"], [data-tab="uni-checker"], [data-tab="scholarships"], [data-tab="subjects"], [data-tab="work"], [data-tab="progress"], [data-tab="learning"])::after {
     content: "Account"; margin-left: auto; flex: none; font-size: 0.6875rem; font-weight: 500; color: var(--text-muted); background: var(--chip); border-radius: 99px; padding: 1px 7px;
 }
 /* the icon never gives way to the tag; a long name shortens instead */
@@ -5377,7 +5377,7 @@ html[data-theme="dark"] .wizard-steps-header .step-indicator.active { background
 html[data-theme="dark"] :is(.upload-dropzone p span, .qs-all-countries-btn, .btn-text-sm, .uc-uni__why summary) { color: var(--accent-primary); }
 
 /* Signed out, account-only tools carry a small lock, not a word, so their names fit */
-html[data-auth="out"] .nav-btn:is([data-tab="diagnostics"], [data-tab="notes-quiz"], [data-tab="mocktests"], [data-tab="uni-checker"], [data-tab="scholarships"], [data-tab="subjects"], [data-tab="work"], [data-tab="learning"])::after {
+html[data-auth="out"] .nav-btn:is([data-tab="diagnostics"], [data-tab="notes-quiz"], [data-tab="mocktests"], [data-tab="uni-checker"], [data-tab="scholarships"], [data-tab="subjects"], [data-tab="work"], [data-tab="progress"], [data-tab="learning"])::after {
     content: ""; width: 12px; height: 12px; padding: 0; background: var(--text-muted); border-radius: 0;
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center / contain no-repeat;
             mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center / contain no-repeat;
@@ -6368,4 +6368,25 @@ html[data-auth="in"] #tab-home .home-start { display: none; }
 @media (max-width: 768px) {
     .plan-block { grid-template-columns: 52px minmax(0, 1fr); }
     .plan-block__go { grid-column: 2; justify-self: start; }
+}
+
+/* ── Progress (hackathon-works, Dec 2026) ── */
+.progress-page { display: flex; flex-direction: column; gap: 20px; }
+.progress-card .today-card__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.table-scroll { overflow-x: auto; }
+.progress-tracker th[scope="row"] { font-weight: 500; text-align: left; }
+.progress-tracker td { vertical-align: top; }
+.progress-muted { color: var(--text-secondary); }
+.progress-note { display: block; margin-top: 6px; font-size: .82rem; color: var(--text-secondary); line-height: 1.45; }
+.progress-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.progress-grid[hidden] { display: none; }
+.progress-chart { margin: 0; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.progress-chart--wide { grid-column: 1 / -1; }
+.progress-chart__box { position: relative; height: 260px; }
+.progress-chart--wide .progress-chart__box { height: 300px; }
+.progress-chart__summary { margin: 0; font-size: .9rem; color: var(--text-secondary); line-height: 1.5; }
+.notice-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 768px) {
+    .progress-grid { grid-template-columns: minmax(0, 1fr); }
+    .progress-chart__box, .progress-chart--wide .progress-chart__box { height: 240px; }
 }

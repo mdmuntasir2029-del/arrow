@@ -36,7 +36,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7.6.0/css/flag-icons.min.css" integrity="sha384-8olrmTcwXL3OYMeB+2ok8jx9/U/FZxeLnoRWdu1Pyi+lakrkqoI7hfysfQF5Q1Xx" crossorigin="anonymous">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="/css/style.css?v=126">
+    <link rel="stylesheet" href="/css/style.css?v=127">
     <link rel="stylesheet" href="/css/feedback.css?v=1">
 </head>
 <body>
@@ -362,6 +362,10 @@
                     <i data-lucide="list-checks"></i>
                     <span>My Work</span>
                 </button>
+                <button class="nav-btn" data-tab="progress">
+                    <i data-lucide="trending-up"></i>
+                    <span>Progress</span>
+                </button>
 
                 <div class="nav-group-label">Learn</div>
                 <button class="nav-btn" data-tab="learning">
@@ -500,6 +504,11 @@
                             <p>Homework, tests, exams and revision in one list: overdue first, then this week, then later. Tick work off when it's done.</p>
                             <p class="help-tool__need"><span>You need</span> A name for each task. A subject, due date and note are optional.</p>
                         </li>
+                        <li class="help-tool" id="help-progress">
+                            <div class="help-tool__head"><button type="button" class="help-tool__name" data-help-open="progress">Progress</button><span class="help-tag">Account</span></div>
+                            <p>Your scores over time, topic strength, focus minutes and work done each week, and the Grade Tracker: your grade now, each full paper's grade and, for Physics 5054, an estimated range from your latest papers.</p>
+                            <p class="help-tool__need"><span>You need</span> Some practice, a logged past-paper score or a focus session. Log a score from any question paper in Past Papers.</p>
+                        </li>
                     </ul>
                 </div>
                 <div class="glass-card help-group">
@@ -586,6 +595,7 @@
                             <div><dt><kbd>h</kbd></dt><dd>Today</dd></div>
                             <div><dt><kbd>b</kbd></dt><dd>My Subjects</dd></div>
                             <div><dt><kbd>w</kbd></dt><dd>My Work</dd></div>
+                            <div><dt><kbd>r</kbd></dt><dd>Progress</dd></div>
                             <div><dt><kbd>e</kbd></dt><dd>My Learning</dd></div>
                             <div data-verdict-tool><dt><kbd>d</kbd></dt><dd>Subject Analytics</dd></div>
                             <div data-verdict-tool><dt><kbd>l</kbd></dt><dd>O Level Advisor</dd></div>
@@ -1074,6 +1084,56 @@
             </section>
 
             <!-- TAB: MY WORK -->
+            <section id="tab-progress" class="tab-section">
+                <div class="auth-wall" id="progress-auth-wall">
+                    <div class="auth-wall-inner">
+                        <h3>Progress needs a free account</h3>
+                        <p>Your scores, topics and study time over the weeks, and a grade tracker for each subject.</p>
+                        <ul class="auth-wall-list">
+                            <li>Past-paper and practice scores over time</li>
+                            <li>Your strongest and weakest topics</li>
+                            <li>A grade for each full Physics 5054 paper, and an estimated range</li>
+                        </ul>
+                        <div class="auth-wall-btns">
+                            <button class="btn btn-primary" onclick="openModal('register')">Create a free account</button>
+                            <button class="btn btn-secondary" onclick="openModal('login')">Sign in</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="progress-page">
+                    <div class="glass-card progress-card">
+                        <div class="today-card__head">
+                            <h2 class="tool-group__title">Grade Tracker</h2>
+                            <button type="button" class="btn btn-small" data-goto-tab="past-papers">Log a past-paper score</button>
+                        </div>
+                        <div id="progress-tracker" aria-live="polite"></div>
+                    </div>
+                    <p class="today-empty progress-empty" id="progress-empty" hidden>Nothing to chart yet. Practise in Test Yourself, log a full past paper's score in Past Papers, or tick off work in My Work, and your progress shows here.</p>
+                    <div class="progress-grid" id="progress-grid">
+                        <figure class="glass-card progress-chart progress-chart--wide">
+                            <figcaption class="tool-group__title">Scores over time</figcaption>
+                            <div class="progress-chart__box"><canvas id="progress-scores-chart"></canvas></div>
+                            <p class="progress-chart__summary" id="progress-scores-summary"></p>
+                        </figure>
+                        <figure class="glass-card progress-chart">
+                            <figcaption class="tool-group__title">Topic strength</figcaption>
+                            <div class="progress-chart__box"><canvas id="progress-topics-chart"></canvas></div>
+                            <p class="progress-chart__summary" id="progress-topics-summary"></p>
+                        </figure>
+                        <figure class="glass-card progress-chart">
+                            <figcaption class="tool-group__title">Focus minutes per week</figcaption>
+                            <div class="progress-chart__box"><canvas id="progress-focus-chart"></canvas></div>
+                            <p class="progress-chart__summary" id="progress-focus-summary"></p>
+                        </figure>
+                        <figure class="glass-card progress-chart">
+                            <figcaption class="tool-group__title">Work done per week</figcaption>
+                            <div class="progress-chart__box"><canvas id="progress-tasks-chart"></canvas></div>
+                            <p class="progress-chart__summary" id="progress-tasks-summary"></p>
+                        </figure>
+                    </div>
+                </div>
+            </section>
+
             <section id="tab-work" class="tab-section">
                 <div class="auth-wall" id="work-auth-wall">
                     <div class="auth-wall-inner">
@@ -3129,7 +3189,7 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=163"></script>
+    <script src="/js/app.js?v=164"></script>
     <script src="/js/feedback.js?v=1" defer></script>
 </body>
 </html>

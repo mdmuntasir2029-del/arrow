@@ -100,6 +100,13 @@ A step-by-step guide to every page is in **[`docs/FEATURE_GUIDE.md`](docs/FEATUR
   score, open tasks, and links to that subject's past papers, practice and tasks. Add, edit and remove.
 - **My Work:** homework, tests, exams and revision, grouped Overdue, This week and Later, with a Done list, a
   subject filter, and add, edit, tick off and delete.
+- **Progress:** scores over time (full past papers and practice tests as separate lines, Hard Mode points marked),
+  topic strength weakest first, focus minutes per subject per week, and tasks done per week, each chart with a
+  text summary. The **Grade Tracker** shows each subject's grade now, its full papers, the latest one's grade and an
+  estimated range. Grades come from code only: Cambridge's published thresholds for complete Physics 5054 papers
+  (`grade_thresholds.py`, sessions w22 to s26), and the range is a line fitted to the last 3–5 graded papers,
+  labelled as an estimate. Practice tests show a percentage, never a grade. **Log my score** on a past paper's
+  result card records a full paper's mark (`GET /api/progress`, `GET /api/paper-scores/paper`).
 - **My Learning:** a row per subject linking to Past Papers, practice questions, the weak-topic test, Notes →
   Questions and Scripted, each opened on that subject.
 - **AI notice:** every AI output carries "Arrow's AI can make mistakes…" with a **How this works** link to that
@@ -130,6 +137,7 @@ A step-by-step guide to every page is in **[`docs/FEATURE_GUIDE.md`](docs/FEATUR
 | Today (was Overview; `/overview` redirects here) | `/today` | — | Yes |
 | My Subjects | `/subjects` | Required | Yes |
 | My Work | `/work` | Required | Yes |
+| Progress | `/progress` | Required | Yes |
 | My Learning | `/learning` | Required | Yes |
 | Help and shortcuts | `/help` | — | Yes |
 | Subject Analytics | `/subject-analytics` | — | Yes |

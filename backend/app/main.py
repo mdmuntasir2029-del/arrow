@@ -28,6 +28,8 @@ from app.models import Subject, SubjectStats, UniversityEntry, User, ActivityLog
 from app.models import StudentSubject, Task, FocusSession, PaperScore, GuardianLink, GuardianInvite
 from app.services import study_service
 from app.services import planner_service
+from app.services import progress_service
+from app.services import grade_service
 from app.schemas import FeedbackRequest, DeleteAccountRequest
 from app.schemas import (StudentSubjectCreate, StudentSubjectUpdate, TaskCreate, TaskUpdate, FocusStartRequest,
                          FocusFinishRequest, PaperScoreCreate, PlannerRequest)
@@ -1669,6 +1671,16 @@ def my_paper_scores(subject: Optional[str] = None, db: Session = Depends(get_db)
     return study_service.list_scores(db, current_user.id, subject)
 
 
+@app.get("/api/paper-scores/paper")
+def paper_score_facts(file: str, current_user: User = Depends(get_current_user)):
+    """What Log my score needs about one question paper: its maximum mark, where Arrow can grade it."""
+    m = study_service.PAPER_FILE_RE.match((file or "").strip().lower())
+    if not m:
+        raise HTTPException(422, "That isn't a question paper file name (like 5054_s23_qp_12.pdf).")
+    total = grade_service.paper_maximum(m.group(1), m.group(2), m.group(3))
+    return {"paper_file": m.group(0), "total": total, "graded": total is not None}
+
+
 @app.post("/api/paper-scores", status_code=201)
 def add_my_paper_score(body: PaperScoreCreate, db: Session = Depends(get_db),
                        current_user: User = Depends(get_current_user)):
@@ -1680,6 +1692,13 @@ def remove_my_paper_score(score_id: int, db: Session = Depends(get_db),
                           current_user: User = Depends(get_current_user)):
     study_service.remove_score(db, current_user.id, score_id)
     return {"message": "Score deleted."}
+
+
+# ── Progress: charts and the Grade Tracker, in one call ──────────────────────
+@app.get("/api/progress")
+def get_my_progress(day: Optional[str] = None, db: Session = Depends(get_db),
+                    current_user: User = Depends(get_current_user)):
+    return progress_service.build(db, current_user.id, planner_service.resolve_day(day))
 
 
 # ── Today's plan: ranked in code, arranged by AI (planner_service) ────────────
@@ -2470,6 +2489,7 @@ _APP_PAGE_HEAD = {
     "/today": ("Today", "Your study day for Cambridge O Level and A Level: what's due this week, a countdown to each exam and a plan for the time you have."),
     "/subjects": ("My Subjects", "Your Cambridge subjects in one place: exam dates, your grade now, your latest past-paper score and each subject's papers and practice."),
     "/work": ("My Work", "Homework, tests, exams and revision in one list, sorted by when they are due."),
+    "/progress": ("Progress", "Your past-paper and practice scores over time, topic strength, study time, and a grade tracker for each Cambridge subject."),
     "/learning": ("My Learning", "Every Arrow study tool for each of your Cambridge subjects: past papers, practice questions, notes quizzes and answer marking."),
     "/past-papers": ("Past Papers", "Any Cambridge O Level or A Level past paper, found by its code or subject and opened beside its mark scheme. Free, no account needed."),
     "/subject-analytics": ("Subject Analytics", "Grade distributions and pass rates for Cambridge O Level and A Level subjects. Free, no account needed."),
@@ -2649,7 +2669,7 @@ def read_features(request: Request):
 # explicitly rather than as a catch-all so real static files (/favicon.ico, /img/…)
 # are never shadowed. Keep in sync with TAB_PATHS.
 APP_PAGE_PATHS = (
-    "/today", "/subjects", "/work", "/learning", "/subject-analytics", "/o-level-advisor", "/a-level-advisor", "/scripted",
+    "/today", "/subjects", "/work", "/progress", "/learning", "/subject-analytics", "/o-level-advisor", "/a-level-advisor", "/scripted",
     "/notes-to-questions", "/past-papers", "/university-checker",
     "/scholarship-finder", "/test-yourself", "/admin-panel", "/profile", "/profile/account", "/help",
     "/sign-in", "/create-account",  # the auth pages, drawn by app.js over the app shell

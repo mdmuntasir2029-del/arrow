@@ -16,6 +16,7 @@ use it, and what you get back. For the technical overview, see the [README](../R
   [Today](#today) ·
   [My Subjects](#my-subjects) ·
   [My Work](#my-work) ·
+  [Progress](#progress) ·
   [My Learning](#my-learning)
 - **Advise**
   [Subject Analytics](#subject-analytics) ·
@@ -68,7 +69,7 @@ form (not your saved grades) and leaves an **Undo** at the top of step 1 until y
 recent paper can be undone too, until you type a new code.
 
 **Keyboard shortcuts.** Ctrl K opens search. `/` jumps to the Past Papers code box. `?` opens Help. `g` then a letter opens a tool:
-`h` Today, `b` My Subjects, `w` My Work, `e` My Learning, `d` Subject Analytics, `l` O Level Advisor, `a` A Level Advisor, `s` Scripted, `n` Notes → Questions,
+`h` Today, `b` My Subjects, `w` My Work, `r` Progress, `e` My Learning, `d` Subject Analytics, `l` O Level Advisor, `a` A Level Advisor, `s` Scripted, `n` Notes → Questions,
 `p` Past Papers, `t` Test Yourself, `u` University Checker, `f` Scholarship
 Finder, `m` My profile. The shortcuts for the advice tools (`d`, `l`, `a`, `u`, `f`) work only where those tools
 are shown. Shortcuts do nothing while you're typing in a box. Hovering over (or tabbing to) a tool in
@@ -99,7 +100,7 @@ light so they print well.
 - **Forgot password** emails a reset code (valid for 15 minutes) that lets you choose a new password.
 
 **What needs an account.** Today, Subject Analytics, Past Papers and Help (and, on staging, the advisors) work
-without signing in. Scripted, Notes → Questions, Test Yourself, My Subjects, My Work, My Learning, the AI chat and My Profile (and, on staging,
+without signing in. Scripted, Notes → Questions, Test Yourself, My Subjects, My Work, Progress, My Learning, the AI chat and My Profile (and, on staging,
 University Checker and Scholarship Finder) need a free account. Opening one of them while signed out shows a sign-in
 prompt.
 
@@ -160,6 +161,26 @@ Add a task: what it is, its kind (homework, test, exam or revision), a subject, 
 is needed. Open work is grouped **Overdue**, **This week** and **Later** (later or no date). Tick a task when it's
 done; **Done** lists what you've finished, newest first, and unticking moves it back. **Edit** fills the form with
 the task; **Delete** asks first. **Show** filters by subject.
+
+### Progress
+
+`/progress` · needs an account
+
+The **Grade Tracker** comes first: for each of your subjects, the grade you set, how many full past papers you've
+logged, the latest one's mark and grade, and an **estimated range**. To log a paper, open it in **Past Papers** and
+press **Log my score** on its result card: your mark, the paper's total (filled in where Arrow knows it) and the date.
+
+- **Grades are worked out in code, not by AI.** A full Physics 5054 paper (2022 to 2026) gets the grade from
+  Cambridge's published grade thresholds for that exact paper, so the total must be the paper's full total. Other
+  subjects keep the percentage only, for now.
+- **The estimated range** needs 3 graded papers. It fits a line through your last 3–5 and projects it to your exam
+  date, never more than a grade above your latest. It's labelled "An estimate from your last N papers. It isn't a
+  Cambridge prediction."
+- **Practice tests and topical questions show a percentage and topic strength, never a grade.**
+
+Below it, four charts, each with a sentence that says what it shows: **Scores over time** (full papers solid,
+practice dashed, Hard Mode as triangles), **Topic strength** (weakest first), **Focus minutes per week** by subject,
+and **Work done per week**. My Subjects' cards show the latest grade and the range too.
 
 ### My Learning
 

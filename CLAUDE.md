@@ -119,6 +119,11 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
   ids and caps the time. What a block links to comes from the candidate, never the AI. A failed or unusable AI reply
   falls back to `ranked_blocks` and gives the use back. One `study_plan` saved result per day; the day is the
   student's own date, trusted within a day of the server's (`resolve_day`).
+- **Progress and grades (`progress_service.py`, `grade_service.py`):** one call, `GET /api/progress`, feeds the
+  four charts and the Grade Tracker. Grades are code only: `grade_thresholds.py` holds Cambridge's published
+  component thresholds for 5054 (each session's `source_url` is the Cambridge PDF), applied only when a logged
+  paper's total equals that paper's maximum. The range (`predicted_range`) needs 3 graded papers and is always
+  labelled an estimate. Never grade practice tests. Add a subject's thresholds only from Cambridge's own PDFs.
 - **Quick tour:** `TOUR_STEPS` / `startTour()` in `app.js` walk every tool. `?tour=1` (or the Help page button, signed
   out) sets `sessionStorage.arrow_tour = 'pending'`, and `authUpdateUI` starts the tour once the user is signed in.
   Steps switch tabs with `replaceState`, so the tour doesn't fill the Back history. A new tool needs a tour step.

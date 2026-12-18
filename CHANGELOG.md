@@ -38,6 +38,12 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
   each with why it's there and a line of advice. Code checks the AI's answer and falls back to the ranked list.
   `GET`/`POST /api/planner/today`, the `planner` AI allowance, saved as `study_plan`, one a day. Start here's last
   step makes the first plan.
+- Progress (`/progress`, shortcut `g r`): scores over time, topic strength, focus minutes and work done per week,
+  each chart with a text summary, and the Grade Tracker. Complete Physics 5054 papers get a grade from Cambridge's
+  published thresholds (w22 to s26, `grade_thresholds.py`), and an estimated range is fitted in code to the last
+  3–5 papers and labelled as an estimate; practice shows a percentage only. **Log my score** on a past paper's
+  result card. `GET /api/progress`, `GET /api/paper-scores/paper`; paper scores now carry `grade` and
+  `grade_point`. My Subjects' cards show the latest grade and the range. The homepage counts 9 tools.
 - The homepage and features page show the study space: a Today card and Plan footer column on the homepage (8 tools),
   and Today and My Learning sections with live demos on the features page.
 

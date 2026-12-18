@@ -431,6 +431,7 @@ const TAB_PATHS = {
     home: '/today',
     subjects: '/subjects',
     work: '/work',
+    progress: '/progress',
     learning: '/learning',
     dashboard: '/subject-analytics',
     advisor: '/o-level-advisor',
@@ -450,6 +451,7 @@ const TAB_NAMES = {
     home: 'Today',
     subjects: 'My Subjects',
     work: 'My Work',
+    progress: 'Progress',
     learning: 'My Learning',
     dashboard: 'Subject Analytics',
     advisor: 'O Level Advisor',
@@ -468,6 +470,7 @@ const TAB_SUBTITLES = {
     home: 'What Arrow does, and where to start',
     subjects: 'Your subjects, exam dates and grades',
     work: 'Homework, tests, exams and revision, by when they are due',
+    progress: 'Scores, topics, study time and a grade tracker',
     learning: 'Every study tool for each of your subjects',
     dashboard: 'Grade distributions and pass rates for Cambridge O Level and A Level subjects',
     advisor: 'Check your O Level subject choice against the degree you want',
@@ -483,7 +486,7 @@ const TAB_SUBTITLES = {
     help: 'What each tool does, what it needs, and the keyboard shortcuts',
 };
 // Pages that need an account: signed out they show a lock screen and skip their own setup.
-const PROTECTED_TABS = ['uni-checker', 'diagnostics', 'notes-quiz', 'scholarships', 'mocktests', 'subjects', 'work', 'learning'];
+const PROTECTED_TABS = ['uni-checker', 'diagnostics', 'notes-quiz', 'scholarships', 'mocktests', 'subjects', 'work', 'progress', 'learning'];
 const PATH_TABS = Object.fromEntries(Object.entries(TAB_PATHS).map(([tab, path]) => [path, tab]));
 PATH_TABS['/overview'] = 'home';   // Today's old address, kept so bookmarks still work
 let _routingFromHistory = false;  // true while applying a Back/Forward step — don't push it again
@@ -628,6 +631,7 @@ function _switchTabImmediate(tabName) {
     if (tabName === 'past-papers') _initPastPapers();
     if (tabName === 'subjects') loadMySubjects();
     if (tabName === 'work') loadMyWork();
+    if (tabName === 'progress') loadProgress();
     if (tabName === 'learning') loadMyLearning();
 
     if (tabName === 'advisor') hydrateHistoryTable('history-grades-body', 'M');
@@ -1180,7 +1184,7 @@ const _PAGE_HELP_EXTRA = {
 
 // ── Keyboard shortcuts (listed on the help page). Ignored while typing, with a modifier held, or while a
 // dialog, the sign-in page or the tour is open, so they never steal a key from something else. ──
-const _SHORTCUT_TABS = { o: 'home', h: 'home', b: 'subjects', w: 'work', e: 'learning', d: 'dashboard', l: 'advisor', a: 'al-advisor', s: 'diagnostics', n: 'notes-quiz', p: 'past-papers', t: 'mocktests', u: 'uni-checker', f: 'scholarships', m: 'profile' };
+const _SHORTCUT_TABS = { o: 'home', h: 'home', b: 'subjects', w: 'work', r: 'progress', e: 'learning', d: 'dashboard', l: 'advisor', a: 'al-advisor', s: 'diagnostics', n: 'notes-quiz', p: 'past-papers', t: 'mocktests', u: 'uni-checker', f: 'scholarships', m: 'profile' };
 const _TAB_SHORTCUT = Object.fromEntries(Object.entries(_SHORTCUT_TABS).map(([k, t]) => [t, k]));
 let _shortcutG = 0;
 document.addEventListener('keydown', e => {
@@ -2478,7 +2482,7 @@ document.addEventListener('change', e => {
 });
 
 // The phone icon strip shows a short name under each icon, so no name is cut off.
-const _NAV_SHORT = { home: 'Today', subjects: 'Subjects', work: 'Work', learning: 'Learn', dashboard: 'Analytics', advisor: 'O Level', 'al-advisor': 'A Level', diagnostics: 'Scripted',
+const _NAV_SHORT = { home: 'Today', subjects: 'Subjects', work: 'Work', progress: 'Progress', learning: 'Learn', dashboard: 'Analytics', advisor: 'O Level', 'al-advisor': 'A Level', diagnostics: 'Scripted',
     'notes-quiz': 'Notes', 'past-papers': 'Papers', mocktests: 'Tests',
     'uni-checker': 'Universities', scholarships: 'Scholarships', admin: 'Admin' };
 document.querySelectorAll('.sidebar .nav-btn[data-tab]').forEach(b => { if (_NAV_SHORT[b.dataset.tab]) b.dataset.short = _NAV_SHORT[b.dataset.tab]; });
@@ -6677,6 +6681,7 @@ const TOUR_STEPS = [
     ['home', 'Today', 'Your day in one place: what is due this week, a countdown to each exam, and a plan for the time you have.'],
     ['subjects', 'My Subjects', 'A card for each subject you take, with its exam date, your grade now and your latest past-paper score.'],
     ['work', 'My Work', 'Homework, tests, exams and revision, sorted by when they are due. Tick work off as you finish it.'],
+    ['progress', 'Progress', 'Your scores, weakest topics, study time and work done over the weeks, and a Grade Tracker. Log a full past paper\'s mark in Past Papers and, for Physics 5054, it shows the grade.'],
     ['learning', 'My Learning', 'Each of your subjects with its past papers, practice questions, notes quiz and answer checker, one click away.'],
     ['diagnostics', 'Scripted', 'Photograph a handwritten answer. Scripted marks it against the mark scheme and lists the marking points you earned and missed.'],
     ['past-papers', 'Past Papers', 'Type the code printed on a Cambridge paper to get its question paper, mark scheme, examiner report and grade thresholds. Open a paper to solve it on the answer pad beside it, then check an answer or ask Arrow AI.'],
@@ -9027,6 +9032,7 @@ async function _ppShowPaper({ code, yy, session, component }) {
         ${hint ? `<p class="section-description pp-hint" id="pp-result-hint">${hint}</p>` : ''}
         <div class="pp-next">
             <button type="button" class="btn btn-small" data-pp-mark="${code}" data-pp-ms="${found.ms.available ? _esc(found.ms.file) : ''}" data-pp-title="${_esc(`${code}/${shownComponent}/${PP_SESSION_CODES[session]}/${yy}`)}"><i data-lucide="file-check-2"></i>Mark my answer to this paper</button>
+            ${found.qp.available ? `<button type="button" class="btn btn-small" data-pp-log="${_esc(found.qp.file)}" data-pp-title="${_esc(title)}"><i data-lucide="clipboard-pen"></i>Log my score</button>` : ''}
             ${_topicalCodes?.has(code) ? `<button type="button" class="btn btn-small" data-pp-practise="${code}"><i data-lucide="list-checks"></i>Practise topical questions</button>` : ''}
         </div>
     `;
@@ -10159,6 +10165,7 @@ function _refreshStudyPage() {
     const tab = appState.currentTab;
     if (tab === 'home') loadToday();
     else if (tab === 'work') loadMyWork();
+    else if (tab === 'progress') loadProgress();
     else if (tab === 'subjects') loadMySubjects();
 }
 
@@ -10338,9 +10345,10 @@ document.addEventListener('click', async e => {
 // ── My Subjects ──
 async function loadMySubjects() {
     const picker = document.getElementById('subjects-picker');
-    const [subjects, tasks, scores] = await Promise.all([
-        _studySubjects(true), _studyTasks(), _studyApi('GET', '/api/paper-scores').then(r => r.ok ? r.data : []),
+    const [subjects, tasks, progress] = await Promise.all([
+        _studySubjects(true), _studyTasks(), _studyApi('GET', `/api/progress?day=${_ymd()}`).then(r => r.ok ? r.data : null),
     ]);
+    const scores = progress?.papers || [];
     if (!picker._fill) _mountSubjectPicker(picker, () => loadMySubjects());
     else picker._fill();
     if (_topicalCodes === null) await _loadQuestionAvailability();
@@ -10353,12 +10361,14 @@ async function loadMySubjects() {
         const open = tasks.filter(t => t.subject_code === s.code).length;
         const mine = scores.filter(p => p.subject_code === s.code);
         const last = mine[mine.length - 1];
+        const est = progress?.tracker.find(t => t.code === s.code)?.predicted;
         return `<article class="glass-card subject-card" data-subject="${s.code}">
             <header class="subject-card__head"><h3>${_esc(s.name)}</h3><span class="subject-card__code mono">${s.code} · ${s.level === 'A' ? 'A Level' : 'O Level'}</span></header>
             <dl class="subject-card__facts">
                 <div><dt>Exam</dt><dd>${_examWords(s.exam_date)}</dd></div>
                 <div><dt>Grade now</dt><dd>${s.current_grade ? `<span class="mono">${s.current_grade}</span>` : 'Not set'}${s.target_grade ? ` <span class="subject-card__target">aiming for <span class="mono">${s.target_grade}</span></span>` : ''}</dd></div>
-                <div><dt>Latest full paper</dt><dd>${last ? `<span class="mono">${last.marks}/${last.total}</span> (${Math.round(last.percent)}%) · ${_dayLabel(last.sat_on)}` : 'None logged yet'}</dd></div>
+                <div><dt>Latest full paper</dt><dd>${last ? `<span class="mono">${last.marks}/${last.total}</span> (${Math.round(last.percent)}%)${last.grade ? `, grade <span class="mono">${last.grade}</span>` : ''} · ${_dayLabel(last.sat_on)}` : 'None logged yet'}</dd></div>
+                ${est ? `<div><dt>Estimated range</dt><dd>${est.ready ? `<span class="mono">${_esc(est.text)}</span> <span class="subject-card__target">${_esc(est.label)}</span>` : _esc(est.message)}</dd></div>` : ''}
                 <div><dt>Open tasks</dt><dd>${open ? `<button type="button" class="btn-text-sm" data-subject-tasks>${open} open</button>` : 'None'}</dd></div>
             </dl>
             <div class="subject-card__links">
@@ -10536,4 +10546,188 @@ document.getElementById('learning-list').addEventListener('click', async e => {
         const opt = [...sel.options].find(o => o.value.includes(code));
         if (opt) sel.value = opt.value;
     }
+});
+
+// ── Progress (hackathon-works, Dec 2026): four charts and the Grade Tracker, from GET /api/progress ──
+// Grades come from code only: Cambridge's published thresholds for complete papers (Physics 5054), and a range
+// fitted to the latest papers. Practice tests show a percentage and topic strength, never a grade.
+const _progress = { data: null, charts: {} };
+const _PROGRESS_COLOURS = ['--accent-primary', '--accent-info', '--accent-secondary', '--text-secondary'];
+function _progressColour(i) { return _cssVar(_PROGRESS_COLOURS[i % _PROGRESS_COLOURS.length]) || '#3f8f90'; }
+function _subjectShort(code) {
+    const s = (_study.subjects || []).find(x => x.code === code);
+    if (s) return s.name;
+    const p = Object.values(PP_SUBJECTS).flat().find(x => x[0] === code);
+    return p ? p[1] : (code || 'No subject');
+}
+function _weekLabel(iso) {
+    const d = new Date(`${iso}T00:00:00`);
+    return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+}
+function _progressChart(key, config) {
+    _progress.charts[key]?.destroy();
+    const canvas = document.getElementById(`progress-${key}-chart`);
+    if (!canvas || !window.Chart) return;
+    _applyChartTheme();
+    _progress.charts[key] = new Chart(canvas, config);
+}
+function _setSummary(key, text) {
+    const el = document.getElementById(`progress-${key}-summary`);
+    if (el) el.textContent = text;
+    document.getElementById(`progress-${key}-chart`)?.setAttribute('aria-label', text);
+}
+
+function _drawScores(d) {
+    const days = [...new Set([...d.papers.map(p => p.sat_on), ...d.practice.map(p => p.on)].filter(Boolean))].sort();
+    const codes = [...new Set([...d.papers.map(p => p.subject_code), ...d.practice.map(p => p.subject_code)])];
+    const datasets = [];
+    codes.forEach((code, i) => {
+        const colour = _progressColour(i);
+        const series = (rows, dayKey) => days.map(day => {
+            const hit = rows.filter(r => r.subject_code === code && r[dayKey] === day);
+            return hit.length ? Math.round(hit.reduce((a, r) => a + r.percent, 0) / hit.length) : null;
+        });
+        const full = d.papers.filter(p => p.subject_code === code);
+        const prac = d.practice.filter(p => p.subject_code === code);
+        if (full.length) datasets.push({ label: `${_subjectShort(code)}: full papers`, data: series(full, 'sat_on'), borderColor: colour, backgroundColor: colour, spanGaps: true, tension: 0.2, pointRadius: 4 });
+        if (prac.length) {
+            const hardDays = new Set(prac.filter(p => p.hard).map(p => p.on));
+            datasets.push({ label: `${_subjectShort(code)}: practice`, data: series(prac, 'on'), borderColor: colour, backgroundColor: colour, borderDash: [5, 4], spanGaps: true, tension: 0.2,
+                pointStyle: days.map(day => hardDays.has(day) ? 'triangle' : 'circle'), pointRadius: days.map(day => hardDays.has(day) ? 6 : 3) });
+        }
+    });
+    _progressChart('scores', {
+        type: 'line',
+        data: { labels: days.map(_dayLabel), datasets },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 100, ticks: { callback: v => `${v}%` } } },
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y}%` } } } },
+    });
+    const parts = codes.map(code => {
+        const full = d.papers.filter(p => p.subject_code === code);
+        const prac = d.practice.filter(p => p.subject_code === code);
+        const bits = [];
+        if (full.length) bits.push(`${full.length} full paper${full.length === 1 ? '' : 's'}, latest ${Math.round(full[full.length - 1].percent)}%`);
+        if (prac.length) bits.push(`${prac.length} practice test${prac.length === 1 ? '' : 's'}, latest ${Math.round(prac[prac.length - 1].percent)}%`);
+        return `${_subjectShort(code)}: ${bits.join('; ')}`;
+    });
+    const key = (d.practice.length ? ' Dashed lines are practice tests.' : '') + (d.practice.some(p => p.hard) ? ' Triangles are Hard Mode.' : '');
+    _setSummary('scores', parts.length ? `${parts.join('. ')}.${key}` : 'No scores yet. Log a full past paper in Past Papers, or take a practice test in Test Yourself.');
+}
+
+function _drawTopics(d) {
+    const topics = d.topics;
+    _progressChart('topics', {
+        type: 'bar',
+        data: { labels: topics.map(t => t.topic), datasets: [{ label: 'Correct', data: topics.map(t => Math.round(t.accuracy_pct)), backgroundColor: _progressColour(0), borderRadius: 4 }] },
+        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { min: 0, max: 100, ticks: { callback: v => `${v}%` } } },
+            plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${c.parsed.x}% correct over ${topics[c.dataIndex].attempts} answers` } } } },
+    });
+    if (!topics.length) { _setSummary('topics', 'No practice answers yet. Topics show here once you answer questions in Test Yourself.'); return; }
+    const weak = topics[0], strong = topics[topics.length - 1];
+    _setSummary('topics', topics.length === 1 ? `${weak.topic}: ${Math.round(weak.accuracy_pct)}% correct over ${weak.attempts} answers.`
+        : `Weakest: ${weak.topic}, ${Math.round(weak.accuracy_pct)}% correct. Strongest shown: ${strong.topic}, ${Math.round(strong.accuracy_pct)}%. Weakest first.`);
+}
+
+function _drawFocus(d) {
+    const labels = d.weeks.map(_weekLabel);
+    _progressChart('focus', {
+        type: 'bar',
+        data: { labels, datasets: d.focus.map((f, i) => ({ label: f.subject_code ? f.name : 'No subject', data: f.minutes, backgroundColor: _progressColour(i), borderRadius: 3 })) },
+        options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } },
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y} min` } } } },
+    });
+    const total = d.focus.reduce((a, f) => a + f.minutes.reduce((x, y) => x + y, 0), 0);
+    const thisWeek = d.focus.reduce((a, f) => a + f.minutes[f.minutes.length - 1], 0);
+    _setSummary('focus', total ? `${total} minutes of focused study over 8 weeks, ${thisWeek} this week. Each bar starts on a Monday.` : 'No focus sessions in the last 8 weeks.');
+}
+
+function _drawTasks(d) {
+    _progressChart('tasks', {
+        type: 'bar',
+        data: { labels: d.weeks.map(_weekLabel), datasets: [{ label: 'Done', data: d.tasks_done, backgroundColor: _progressColour(1), borderRadius: 3 }] },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }, plugins: { legend: { display: false } } },
+    });
+    const total = d.tasks_done.reduce((a, b) => a + b, 0);
+    _setSummary('tasks', total ? `${total} task${total === 1 ? '' : 's'} done over 8 weeks, ${d.tasks_done[d.tasks_done.length - 1]} this week.` : 'No tasks ticked off in the last 8 weeks.');
+}
+
+function _predictedWords(t) {
+    const p = t.predicted;
+    if (!p) return '<span class="progress-muted">Grades only for Physics 5054 so far</span>';
+    if (!p.ready) return `<span class="progress-muted">${_esc(p.message)}</span>`;
+    return `<span class="mono">${_esc(p.text)}</span><span class="progress-note">${_esc(p.label)}</span>`;
+}
+function _renderTracker(d) {
+    const box = document.getElementById('progress-tracker');
+    if (!d.tracker.length) {
+        box.innerHTML = '<p class="today-empty">Add your subjects in My Subjects to track a grade for each.</p>';
+        return;
+    }
+    box.innerHTML = `<div class="table-scroll"><table class="grade-table progress-tracker">
+        <thead><tr><th scope="col">Subject</th><th scope="col">Grade now</th><th scope="col">Full papers</th><th scope="col">Latest full paper</th><th scope="col">Estimated range</th></tr></thead>
+        <tbody>${d.tracker.map(t => {
+            const l = t.latest;
+            return `<tr><th scope="row">${_esc(t.name)} <span class="mono progress-muted">${t.code}</span></th>
+                <td>${t.current_grade ? `<span class="mono">${t.current_grade}</span>` : 'Not set'}${t.target_grade ? ` <span class="progress-muted">aiming for <span class="mono">${t.target_grade}</span></span>` : ''}</td>
+                <td class="mono">${t.papers}</td>
+                <td>${l ? `<span class="mono">${l.marks}/${l.total}</span> (${Math.round(l.percent)}%)${l.grade ? ` · grade <span class="mono">${l.grade}</span>` : ''}` : 'None yet'}</td>
+                <td>${_predictedWords(t)}</td></tr>`;
+        }).join('')}</tbody></table></div>
+        <p class="progress-note">A paper's grade uses Cambridge's published grade thresholds for that exact paper, so it needs the full paper's mark out of its full total. Practice tests show a percentage, not a grade.</p>`;
+}
+
+function _drawProgress() {
+    const d = _progress.data;
+    if (!d) return;
+    document.getElementById('progress-empty').hidden = d.has_data;
+    document.getElementById('progress-grid').hidden = !d.has_data;
+    _renderTracker(d);
+    if (!d.has_data) return;
+    _drawScores(d); _drawTopics(d); _drawFocus(d); _drawTasks(d);
+}
+async function loadProgress() {
+    if (!authLoad()?.token) return;
+    await _studySubjects();
+    const r = await _studyApi('GET', `/api/progress?day=${_ymd()}`);
+    if (!r.ok) {
+        document.getElementById('progress-tracker').innerHTML = `<p class="today-empty">${_esc(_studyError(r, 'Your progress couldn\'t be loaded. Try again.'))}</p>`;
+        return;
+    }
+    _progress.data = r.data;
+    _drawProgress();
+}
+// Dataset colours are set when a chart is made, so a theme switch redraws Progress.
+window.addEventListener('arrow:themechange', () => { if (appState.currentTab === 'progress') _drawProgress(); });
+
+// ── Log my score: a complete past paper's mark, from its result card in Past Papers ──
+async function _logPaperScore(file, title) {
+    if (!authLoad()?.token) { openModal('login'); return; }
+    const facts = await _studyApi('GET', `/api/paper-scores/paper?file=${encodeURIComponent(file)}`);
+    const total = facts.ok ? facts.data.total : null;
+    const html = `<p>Log the mark you got on <strong>${_esc(title)}</strong> when you sat it as a full paper. It goes into Progress and the Grade Tracker.</p>
+        <div class="notice-row"><label class="notice-field"><span>Your mark</span><input id="log-marks" type="number" min="0" max="500" inputmode="numeric"></label>
+        <label class="notice-field"><span>Out of</span><input id="log-total" type="number" min="1" max="500" inputmode="numeric" value="${total ?? ''}"></label></div>
+        <label class="notice-field"><span>Date you sat it</span><input id="log-date" type="date" value="${_ymd()}" max="${_ymd()}"></label>
+        <p class="progress-note">${total ? `Arrow holds Cambridge's grade thresholds for this paper, so it will show your grade. Keep the total at ${total}.` : 'Arrow shows a grade only for Physics 5054 papers so far; this one is kept as a percentage.'}</p>`;
+    const val = id => document.getElementById(id);
+    const submit = async () => {
+        const marks = parseInt(val('log-marks').value, 10), outOf = parseInt(val('log-total').value, 10);
+        if (Number.isNaN(marks)) { showFieldError(val('log-marks'), 'Enter your mark.'); return 'x'; }
+        if (Number.isNaN(outOf) || outOf < 1) { showFieldError(val('log-total'), 'Enter the paper\'s total.'); return 'x'; }
+        if (marks > outOf) { showFieldError(val('log-marks'), 'Your mark can\'t be more than the total.'); return 'x'; }
+        const r = await _studyApi('POST', '/api/paper-scores', { paper_file: file, marks, total: outOf, sat_on: val('log-date').value || null });
+        if (!r.ok) { showFieldError(val('log-marks'), _studyError(r, 'That score couldn\'t be saved. Try again.')); return 'x'; }
+        const g = r.data.grade;
+        _announce(`Score logged: ${marks} out of ${outOf}${g ? `, grade ${g}` : ''}.`);
+        setTimeout(() => showNoticeModal('', 'Score logged', { html: `<p><span class="mono">${marks}/${outOf}</span> (${Math.round(r.data.percent)}%)${g ? `, grade <span class="mono">${g}</span> on Cambridge's thresholds for this paper` : ''}.</p>`,
+            actions: [{ label: 'See my progress', run: () => switchTab('progress') }] }), 0);
+        return '';
+    };
+    showNoticeModal('', 'Log my score', { html, cancel: true, actions: [{ label: 'Log score', submit }] });
+    ['log-marks', 'log-total'].forEach(id => val(id).addEventListener('input', () => clearFieldError(val(id))));
+    val('log-marks').focus();
+}
+document.getElementById('pp-results')?.addEventListener('click', e => {
+    const log = e.target.closest('[data-pp-log]');
+    if (log) _logPaperScore(log.dataset.ppLog, log.dataset.ppTitle);
 });
