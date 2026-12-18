@@ -20,6 +20,12 @@ _SECONDS_PER_MARK = 90       # ~1.5 min/mark, a rough Cambridge-paper-style pace
 _MIN_DURATION = 20 * 60
 _MAX_DURATION = 150 * 60
 _FULL_MODE_CAP = 40          # safety cap if a subject's bank grows very large
+# Hard Mode: less time, and only questions tagged difficulty 2 or 3 (one step of working, or several). A test with
+# fewer than HARD_MIN of those is filled up from difficulty 1, and says so.
+_HARD_SECONDS_PER_MARK = 60
+_HARD_MIN_DURATION = 5 * 60
+HARD_MIN = 10
+_HARD_CAP = 20
 
 
 def list_mock_subjects(db: Session, kind: str = "topical") -> List[MockSubjectInfo]:
@@ -123,9 +129,30 @@ def list_mock_bank_subjects(db: Session) -> List[MockSubjectInfo]:
     return sorted(out, key=lambda s: s.subject_name)
 
 
-def _duration_for(questions: List[MockQuestion]) -> int:
+def _duration_for(questions: List[MockQuestion], hard: bool = False) -> int:
     total_marks = sum(q.marks for q in questions) or len(questions)
+    if hard:
+        return max(_HARD_MIN_DURATION, min(_MAX_DURATION, total_marks * _HARD_SECONDS_PER_MARK))
     return max(_MIN_DURATION, min(_MAX_DURATION, total_marks * _SECONDS_PER_MARK))
+
+
+def _hard_pick(questions: List[MockQuestion]) -> tuple:
+    """Hard Mode's questions: difficulty 2-3 first, filled up to HARD_MIN from difficulty 1. Returns the questions
+    and a note when everyday ones were needed (or None)."""
+    hard = [q for q in questions if (q.difficulty or 1) >= 2]
+    easy = [q for q in questions if (q.difficulty or 1) < 2]
+    random.shuffle(hard)
+    random.shuffle(easy)
+    picked = hard[:_HARD_CAP]
+    note = None
+    if len(picked) < HARD_MIN:
+        fill = easy[:HARD_MIN - len(picked)]
+        if fill:
+            note = (f"Only {len(picked)} harder question{'' if len(picked) == 1 else 's'} here so far, "
+                    f"so {len(fill)} everyday one{'' if len(fill) == 1 else 's'} fill{'s' if len(fill) == 1 else ''} the test.")
+        picked += fill
+        random.shuffle(picked)
+    return picked, note
 
 
 def start_mock_test(request: MockStartRequest, db: Session) -> MockStartResponse:
@@ -147,6 +174,9 @@ def start_mock_test(request: MockStartRequest, db: Session) -> MockStartResponse
     if not questions:
         raise ValueError("No mock test questions are available for this subject/topic yet.")
 
+    note = None
+    if request.hard:
+        questions, note = _hard_pick(questions)
     random.shuffle(questions)
     if request.mode == "full" or chapter_selected:
         # A whole chapter can span many narrow topics (and so many more
@@ -155,7 +185,7 @@ def start_mock_test(request: MockStartRequest, db: Session) -> MockStartResponse
         questions = questions[:_FULL_MODE_CAP]
 
     subject = db.query(Subject).filter(Subject.code == request.subject_code).first()
-    duration = _duration_for(questions)
+    duration = _duration_for(questions, request.hard)
 
     return MockStartResponse(
         subject_code=request.subject_code,
@@ -165,6 +195,7 @@ def start_mock_test(request: MockStartRequest, db: Session) -> MockStartResponse
         chapter=request.chapter if chapter_selected else None,
         duration_seconds=duration,
         max_score=sum(q.marks for q in questions),
+        hard=request.hard, note=note,
         questions=[
             MockQuestionPublic(
                 id=q.id, question_type=q.question_type, question_text=q.question_text,
@@ -268,6 +299,7 @@ def submit_mock_test(request: MockSubmitRequest, db: Session) -> MockSubmitRespo
 
     return MockSubmitResponse(
         subject_code=request.subject_code, score=score, max_score=max_score, percentage=percentage, results=results,
+        hard=request.hard,
     )
 
 
@@ -338,7 +370,7 @@ WEAK_MIN_ANSWERS = 5
 WEAK_BELOW_PCT = 70
 
 
-def generate_weakness_test(db: Session, user_id: int, subject_code: str) -> MockStartResponse:
+def generate_weakness_test(db: Session, user_id: int, subject_code: str, hard: bool = False) -> MockStartResponse:
     """
     Looks at a student's past mock-test mistakes for one subject, picks their
     weakest topics, and generates brand-new MCQ practice questions on the
@@ -366,6 +398,8 @@ def generate_weakness_test(db: Session, user_id: int, subject_code: str) -> Mock
         user_prompt = (
             f'Generate {_WEAKNESS_QUESTIONS_PER_TOPIC} original multiple-choice questions for Cambridge '
             f'O Level "{subject_name}", specifically on the topic "{t.topic}".'
+            + (" Make them hard: each should need two or more steps of working or reasoning, like the harder "
+               "questions at the end of a Cambridge paper, not recall of a fact." if hard else "")
         )
         try:
             generated = llama_service.ask_json(_WEAKNESS_SYSTEM_PROMPT, user_prompt, max_tokens=3000)
@@ -378,7 +412,7 @@ def generate_weakness_test(db: Session, user_id: int, subject_code: str) -> Mock
                     chapter="", topic=t.topic, paper="", question_type="MCQ",
                     question_text=item["question_text"], options_json=json.dumps(options),
                     correct_answer=item["correct_answer"], explanation=item.get("explanation", ""),
-                    marks=1, source="ai-generated-weakness",
+                    marks=1, difficulty=3 if hard else 1, source="ai-generated-weakness",
                 ))
         except Exception:
             logger.warning(f"Weakness question generation failed for topic '{t.topic}'", exc_info=True)
@@ -391,11 +425,11 @@ def generate_weakness_test(db: Session, user_id: int, subject_code: str) -> Mock
     for row in new_rows:
         db.refresh(row)
 
-    duration = _duration_for(new_rows)
+    duration = _duration_for(new_rows, hard)
     return MockStartResponse(
         subject_code=subject_code, subject_name=subject_name, mode="weakness",
         topic=None, chapter=None, duration_seconds=duration,
-        max_score=sum(q.marks for q in new_rows),
+        max_score=sum(q.marks for q in new_rows), hard=hard,
         questions=[
             MockQuestionPublic(id=q.id, question_type=q.question_type, question_text=q.question_text,
                                 options=json.loads(q.options_json), marks=q.marks)

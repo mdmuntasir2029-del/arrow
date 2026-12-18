@@ -319,6 +319,7 @@ class MockStartRequest(BaseModel):
     topic: Optional[str] = None
     chapter: Optional[str] = None   # whole-chapter topical test (e.g. "Motion") — set instead of `topic`, not alongside it
     kind: str = "topical"   # which bank to draw from: "topical" (curated, browsable) | "mock" (randomized-only practice) | "weakness" (AI-generated, scoped to the requesting user)
+    hard: bool = False      # Hard Mode: harder questions (difficulty 2-3) and less time
 
 class MockQuestionPublic(BaseModel):
     id: int
@@ -351,6 +352,8 @@ class MockStartResponse(BaseModel):
     duration_seconds: int
     questions: List[MockQuestionPublic]
     max_score: int
+    hard: bool = False
+    note: Optional[str] = None   # Hard Mode: says so when everyday questions filled the test
 
 class MockSubmitRequest(BaseModel):
     subject_code: str
@@ -358,6 +361,7 @@ class MockSubmitRequest(BaseModel):
     # Topical practice is saved as it goes: each save sends the session's answers so far and replaces the
     # result its first save made, so one session is one saved result.
     replaces_result_id: Optional[int] = None
+    hard: bool = False   # taken in Hard Mode; Progress marks it
 
 class MockQuestionResult(BaseModel):
     id: int
@@ -379,6 +383,7 @@ class MockSubmitResponse(BaseModel):
     percentage: float
     results: List[MockQuestionResult]
     saved_result_id: Optional[int] = None
+    hard: bool = False
 
 class MockTopicPerformance(BaseModel):
     topic: str
@@ -393,6 +398,7 @@ class MockPerformanceResponse(BaseModel):
 
 class MockWeaknessTestRequest(BaseModel):
     subject_code: str
+    hard: bool = False
 
 # ── Mock Tests: admin management ────────────────────────────────────────────────
 class MockQuestionSchema(BaseModel):

@@ -5391,7 +5391,25 @@ const _mockTestState = {
     topic: null,
     remainingSeconds: 0,
     timerHandle: null,
+    hard: false,
 };
+
+// Hard Mode (hackathon-works, Dec 2026): one setting, shown as a switch on the hub, the topic list and the weak-topic
+// view, and remembered. Topics then start a timed test of their harder questions (difficulty 2-3) in place of the
+// flashcards, so there's no View answer; the weak-topic test asks for harder questions. Both get 60 s a mark.
+function _hardOn() { return localStorage.getItem('arrow_hard_mode') === 'on'; }
+function _syncHardSwitches() {
+    const on = _hardOn();
+    document.querySelectorAll('[data-hard-switch]').forEach(s => { s.checked = on; });
+    document.querySelectorAll('[data-hard-only]').forEach(el => { el.hidden = !on; });
+}
+document.addEventListener('change', e => {
+    if (!e.target.matches('[data-hard-switch]')) return;
+    if (e.target.checked) localStorage.setItem('arrow_hard_mode', 'on'); else localStorage.removeItem('arrow_hard_mode');
+    _syncHardSwitches();
+    _announce(e.target.checked ? 'Hard Mode on.' : 'Hard Mode off.');
+});
+_syncHardSwitches();
 
 function _resetMockTestPanels() {
     document.getElementById('mocktests-setup-panel').classList.remove('hidden');
@@ -5531,9 +5549,12 @@ function _beginTestSession(result, origin, titleSuffix) {
     _mockTestState.topic = result.topic;
     _mockTestState.remainingSeconds = result.duration_seconds;
     _mockTestState.origin = origin;
+    _mockTestState.hard = !!result.hard;
 
     _renderMockQuestions();
     if (origin === 'weakness') document.getElementById('mock-questions-list').insertAdjacentHTML('afterbegin', _aiNotice('weakness'));
+    if (result.hard) document.getElementById('mock-questions-list').insertAdjacentHTML('afterbegin',
+        `<p class="hard-banner"><strong>Hard Mode</strong> · ${Math.round(result.duration_seconds / 60)} minutes for ${result.max_score} mark${result.max_score === 1 ? '' : 's'}.${result.note ? ` ${_esc(result.note)}` : ''}</p>`);
     document.getElementById('mock-inprogress-title').textContent = `${result.subject_name} — ${titleSuffix}`;
 
     document.getElementById('mocktests-inprogress-panel').classList.remove('hidden');
@@ -5673,9 +5694,19 @@ document.getElementById('topical-tree').addEventListener('click', e => {
     if (leaf) {
         document.querySelectorAll('.topical-tree-leaf.active').forEach(el => el.classList.remove('active'));
         leaf.classList.add('active');
+        if (_hardOn()) { _startHardTopicTest(document.getElementById('topical-subject-select').value, leaf.dataset.topic); return; }
         _loadTopicalFlashcards(document.getElementById('topical-subject-select').value, leaf.dataset.topic, leaf.dataset.type);
     }
 });
+
+async function _startHardTopicTest(subjectCode, topic) {
+    const result = await apiFetch('/api/mocktests/start', {
+        method: 'POST',
+        body: JSON.stringify({ subject_code: subjectCode, mode: 'topical', topic, kind: 'topical', hard: true }),
+    });
+    if (!result) { if (!_apiFailureShown) showNoticeModal("Arrow couldn't start the Hard Mode test. Try again in a minute.", "Couldn't start the test"); return; }
+    _beginTestSession(result, 'topical', `${topic}, Hard Mode`);
+}
 
 function _resetTopicalFlashcardPanel() {
     document.getElementById('topical-flashcard-empty').classList.remove('hidden');
@@ -5983,7 +6014,7 @@ document.getElementById('weakness-generate-btn').addEventListener('click', async
 
     const result = await apiFetch('/api/mocktests/weakness-test', {
         method: 'POST',
-        body: JSON.stringify({ subject_code: subjectCode }),
+        body: JSON.stringify({ subject_code: subjectCode, hard: _hardOn() }),
     });
 
     btn.disabled = false;
@@ -6076,7 +6107,7 @@ async function _submitMockTest() {
 
     const result = await apiFetch('/api/mocktests/submit', {
         method: 'POST',
-        body: JSON.stringify({ subject_code: _mockTestState.subjectCode, answers }),
+        body: JSON.stringify({ subject_code: _mockTestState.subjectCode, answers, hard: _mockTestState.hard }),
     });
 
     btn.disabled = false;

@@ -866,7 +866,7 @@ MOCK_QUESTIONS = [
         "question_type": "MCQ",
         "question_text": q["question_text"], "options": q["options"],
         "correct_answer": q["correct_answer"], "explanation": q.get("explanation", ""),
-        "marks": q.get("marks", 1),
+        "marks": q.get("marks", 1), "difficulty": q.get("difficulty", 1),
         "source": f"O Level Physics Measurement Practice Series, Q{i}",
     }
     for i, q in enumerate(_PHYSICS_5054_MEASUREMENT, start=1)
@@ -886,7 +886,8 @@ def _seed_mock_questions(db):
         if key in existing:
             row = rows.get(key)
             fields = {"question_text": q["question_text"], "options_json": json.dumps(q["options"]) if q.get("options") else None,
-                      "correct_answer": q["correct_answer"], "explanation": q.get("explanation", ""), "marks": q.get("marks", 1)}
+                      "correct_answer": q["correct_answer"], "explanation": q.get("explanation", ""), "marks": q.get("marks", 1),
+                      "difficulty": q.get("difficulty", 1)}
             if row is not None and any(getattr(row, k) != v for k, v in fields.items()):
                 for k, v in fields.items():
                     setattr(row, k, v)
@@ -897,7 +898,7 @@ def _seed_mock_questions(db):
             question_type=q["question_type"], question_text=q["question_text"],
             options_json=json.dumps(q["options"]) if q.get("options") else None,
             correct_answer=q["correct_answer"], explanation=q.get("explanation", ""),
-            marks=q.get("marks", 1), source=q["source"],
+            marks=q.get("marks", 1), difficulty=q.get("difficulty", 1), source=q["source"],
         ))
         existing.add(key)
         added += 1

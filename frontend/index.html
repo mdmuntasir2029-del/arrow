@@ -36,7 +36,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7.6.0/css/flag-icons.min.css" integrity="sha384-8olrmTcwXL3OYMeB+2ok8jx9/U/FZxeLnoRWdu1Pyi+lakrkqoI7hfysfQF5Q1Xx" crossorigin="anonymous">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="/css/style.css?v=127">
+    <link rel="stylesheet" href="/css/style.css?v=128">
     <link rel="stylesheet" href="/css/feedback.css?v=1">
 </head>
 <body>
@@ -552,7 +552,7 @@
                         </li>
                         <li class="help-tool" id="help-mocktests">
                             <div class="help-tool__head"><button type="button" class="help-tool__name" data-help-open="mocktests">Test Yourself</button><span class="help-tag">Account</span></div>
-                            <p>Practice by topic and extra practice on the topics you get wrong.<span data-needs-mock> Timed mock papers too, marked for you.</span></p>
+                            <p>Practice by topic and extra practice on the topics you get wrong.<span data-needs-mock> Timed mock papers too, marked for you.</span> Hard Mode gives harder questions and less time, with no answers until you hand in.</p>
                             <p class="help-tool__need"><span>You need</span> A subject.</p>
                         </li>
                     </ul>
@@ -2815,6 +2815,7 @@
                                 <p>Full papers in random order, timed like the real exam.</p>
                             </button>
                         </div>
+                        <label class="hard-switch"><input type="checkbox" data-hard-switch role="switch"><span class="hard-switch__track" aria-hidden="true"></span><span class="hard-switch__text"><strong>Hard Mode</strong> <span>Harder questions, 60 seconds a mark, no answer until you hand in.</span></span></label>
                     </div>
                     <div class="glass-card" id="tyourself-performance-card" style="display:none">
                         <h3>Your performance</h3>
@@ -2840,6 +2841,8 @@
                         <div class="glass-card topical-tree-panel">
                             <h4 class="topical-tree-title">Practice questions</h4>
                             <select id="topical-subject-select" aria-label="Subject" class="styled-select" style="width:100%;margin-bottom:14px"></select>
+                            <label class="hard-switch"><input type="checkbox" data-hard-switch role="switch"><span class="hard-switch__track" aria-hidden="true"></span><span class="hard-switch__text"><strong>Hard Mode</strong> <span>Harder questions, 60 seconds a mark, no answer until you hand in.</span></span></label>
+                            <p class="hard-hint" data-hard-only hidden>Hard Mode is on: picking a topic starts a timed test on its harder questions.</p>
                             <div id="topical-tree-empty" style="display:none">
                                 <p style="color:var(--text-secondary);font-size:.85rem;padding:12px 0">No topical content is available yet for this subject.</p>
                             </div>
@@ -2924,6 +2927,7 @@
                             <div id="weakness-topics-list"></div>
                         </div>
 
+                        <label class="hard-switch"><input type="checkbox" data-hard-switch role="switch"><span class="hard-switch__track" aria-hidden="true"></span><span class="hard-switch__text"><strong>Hard Mode</strong> <span>Harder questions, 60 seconds a mark, no answer until you hand in.</span></span></label>
                         <div class="diagnostic-actions" style="margin-top:18px">
                             <button class="btn btn-primary btn-block" id="weakness-generate-btn">
                                 <span>Make my weak-topic test</span>
@@ -3189,7 +3193,7 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=164"></script>
+    <script src="/js/app.js?v=165"></script>
     <script src="/js/feedback.js?v=1" defer></script>
 </body>
 </html>

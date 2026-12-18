@@ -6390,3 +6390,17 @@ html[data-auth="in"] #tab-home .home-start { display: none; }
     .progress-grid { grid-template-columns: minmax(0, 1fr); }
     .progress-chart__box, .progress-chart--wide .progress-chart__box { height: 240px; }
 }
+
+/* ── Hard Mode switch (hackathon-works, Dec 2026) ── */
+.hard-switch { display: flex; align-items: flex-start; gap: 12px; margin: 16px 0 4px; cursor: pointer; }
+.hard-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.hard-switch__track { flex: none; position: relative; width: 38px; height: 22px; margin-top: 1px; border-radius: 999px; background: rgb(var(--ink-rgb) / .16); transition: background .15s ease; }
+.hard-switch__track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--bg-card); box-shadow: 0 1px 2px rgb(0 0 0 / .2); transition: transform .15s ease; }
+.hard-switch input:checked + .hard-switch__track { background: var(--accent-primary); }
+.hard-switch input:checked + .hard-switch__track::after { transform: translateX(16px); }
+.hard-switch input:focus-visible + .hard-switch__track { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+.hard-switch__text { font-size: .9rem; line-height: 1.4; }
+.hard-switch__text span { display: block; color: var(--text-secondary); font-size: .82rem; }
+.hard-hint { margin: 4px 0 12px; font-size: .82rem; color: var(--text-secondary); }
+.hard-banner { margin: 0 0 14px; padding: 10px 14px; border: 1px solid var(--border-subtle); border-radius: 10px; font-size: .88rem; }
+@media (prefers-reduced-motion: reduce) { .hard-switch__track, .hard-switch__track::after { transition: none; } }

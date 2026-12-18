@@ -384,6 +384,15 @@ question bank has a mock paper for some subject.
 3. Submit to get your **results**: your score, a mark for every question, and **strengths and weaknesses by topic**.
    Multiple-choice answers are marked instantly and written answers are marked by AI against the expected answer.
 
+**Hard Mode.** A switch on the hub, beside the topic list and on the weak-topic test, remembered on your device.
+- **Topical questions** then start a timed test on the topic's harder questions in place of the one-at-a-time cards,
+  so there's no **View answer**: you see the answers when you hand in. Every question in the bank is tagged 1
+  (recall), 2 (one step of working) or 3 (several steps); Hard Mode draws 2 and 3, up to 20. If a topic has fewer
+  than 10 of those, everyday questions fill the test and the test says so.
+- **The weak-topic test** asks the AI for questions that need two or more steps of working.
+- **Less time:** 60 seconds a mark, at least 5 minutes (normal tests give 90 seconds, at least 20 minutes).
+- Results are saved as Hard Mode, and Progress shows them as triangles.
+
 If you try to leave the page during a mock test, Arrow asks you to confirm first, so a stray click doesn't lose your answers.
 
 ### Scripted

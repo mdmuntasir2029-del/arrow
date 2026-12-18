@@ -44,6 +44,11 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
   3–5 papers and labelled as an estimate; practice shows a percentage only. **Log my score** on a past paper's
   result card. `GET /api/progress`, `GET /api/paper-scores/paper`; paper scores now carry `grade` and
   `grade_point`. My Subjects' cards show the latest grade and the range. The homepage counts 9 tools.
+- Hard Mode on Test Yourself: a remembered switch that turns a topic into a timed test of its harder questions
+  (no View answer), asks the weak-topic test for multi-step questions, and gives 60 seconds a mark with a 5-minute
+  floor. The 99 Physics 5054 questions are tagged difficulty 1–3 in their data file (proposed by a script from
+  marks and working, checked by the owner) and the seed keeps the tags in step. Results carry `hard`, and Progress
+  marks them.
 - The homepage and features page show the study space: a Today card and Plan footer column on the homepage (8 tools),
   and Today and My Learning sections with live demos on the features page.
 

@@ -735,7 +735,7 @@ def get_topical_flashcards_endpoint(
 @app.post("/api/mocktests/weakness-test", response_model=MockStartResponse)
 def generate_weakness_test_endpoint(request: MockWeaknessTestRequest, db: Session = Depends(get_db), current_user: User = Depends(ai_quota("weakness_test"))):
     try:
-        return generate_weakness_test(db, current_user.id, request.subject_code)
+        return generate_weakness_test(db, current_user.id, request.subject_code, request.hard)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
