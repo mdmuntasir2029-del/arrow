@@ -13,6 +13,8 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-18
+
 ### Added
 - Backend test suite (`tests/`, pytest): sign-up and sign-in codes and their attempt limits, password reset,
   sign-out, who may call what (signed-in pages, the admin API, unproved admin addresses, banned and suspended
@@ -62,5 +64,6 @@ The live site at https://myarrow.study as of commit `0342d4a` (14 December 2026)
 - O Level, A Level, SSC and HSC Advisors, University Checker and Scholarship Finder, hidden on the live site while
   they're redesigned from verdicts into comparisons.
 
-[Unreleased]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.0...staging
+[Unreleased]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.1...staging
+[1.0.1]: https://github.com/mdmuntasir2029-del/arrow/compare/0342d4a...v1.0.1
 [1.0.0]: https://github.com/mdmuntasir2029-del/arrow/tree/0342d4a
