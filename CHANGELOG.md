@@ -46,6 +46,10 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
   address, staging and local runs included, unless `VERDICT_TOOLS=on`: they're outside the hackathon brief. Subject
   Analytics' page and `/api/stats` now answer 404 like the other hidden tools.
 
+### Fixed (hackathon-works)
+- The Admin Panel button no longer shows for a moment on every page load: it starts hidden and appears only once
+  sign-in confirms an admin account.
+
 ### Added
 - Backend test suite (`tests/`, pytest): sign-up and sign-in codes and their attempt limits, password reset,
   sign-out, who may call what (signed-in pages, the admin API, unproved admin addresses, banned and suspended
