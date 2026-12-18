@@ -44,6 +44,12 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
   3–5 papers and labelled as an estimate; practice shows a percentage only. **Log my score** on a past paper's
   result card. `GET /api/progress`, `GET /api/paper-scores/paper`; paper scores now carry `grade` and
   `grade_point`. My Subjects' cards show the latest grade and the range. The homepage counts 9 tools.
+- Demo data for the hackathon (`backend/app/demo_seed.py`): a fictional student, "Ayaan Karim (sample student)",
+  with Physics 5054, Chemistry 5070 and Mathematics D 4024, 12 tasks, 18 focus sessions, eight complete papers
+  (5054 rising from C to B) and nine practice results made by the real multiple-choice marking (weak in Moments,
+  Pressure and Mole calculations, strong in Measurement and Algebra), all dated from today, plus an optional
+  fictional parent link. It runs only where `ARROW_ENV=demo` and never in Railway's production environment; the
+  demo environment seeds `DEMO_STUDENT_EMAIL` once at startup (`DEMO_SEED_RESET=on` writes it afresh).
 - Focus Mode (`/focus`, shortcut `g c`): a timer for one subject, task or plan block, for 25, 45, 60 or 5–120
   minutes, with the menu hidden, the time left in the tab title, pause and stop, and a run that survives a reload.
   **Focus** buttons on plan blocks and subject cards fill it in; a finished task can be ticked off. Sittings under a

@@ -337,6 +337,20 @@ A new outside source must also be added to the Content-Security-Policy (`_CSP` i
 
 The loading-screen font (DM Serif Display Italic) is self-hosted in `frontend/fonts/`.
 
+## Hackathon demo data
+
+On `hackathon-works`, `backend/app/demo_seed.py` fills one fictional student, "Ayaan Karim (sample student)", with
+four weeks of history (subjects, tasks, focus sessions, complete papers and practice results, dated from today) and
+can link a fictional parent. It runs only where `ARROW_ENV=demo`:
+
+```bash
+cd backend && ARROW_ENV=demo python -m app.demo_seed --email <a demo inbox> --guardian-email <another> --reset
+```
+
+On the hackathon Railway environment, `ARROW_ENV=demo` and `DEMO_STUDENT_EMAIL` make startup seed it once
+(`DEMO_SEED_RESET=on` rewrites it on every start). A new account gets a random password: set one with
+**Forgot password**, which also proves the inbox. The AI features in the demo still run live.
+
 ## Limits and quotas
 
 ### Arrow's own limits

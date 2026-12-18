@@ -343,6 +343,9 @@ async def on_startup():
     _run_column_migrations()
     seed_database()
     _run_data_migrations()
+    # The hackathon demo environment (ARROW_ENV=demo) seeds its sample student once; elsewhere this does nothing.
+    from app.demo_seed import seed_on_startup
+    seed_on_startup()
     if _reminder_emails_on():
         asyncio.create_task(_scholarship_reminder_loop())
     else:

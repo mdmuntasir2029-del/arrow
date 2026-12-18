@@ -124,6 +124,11 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
   component thresholds for 5054 (each session's `source_url` is the Cambridge PDF), applied only when a logged
   paper's total equals that paper's maximum. The range (`predicted_range`) needs 3 graded papers and is always
   labelled an estimate. Never grade practice tests. Add a subject's thresholds only from Cambridge's own PDFs.
+- **Demo data (`backend/app/demo_seed.py`, hackathon only):** `python -m app.demo_seed --email … [--guardian-email …]
+  [--reset]` from `backend/` with `ARROW_ENV=demo`; it refuses otherwise and in Railway's production environment.
+  The hackathon environment sets `ARROW_ENV=demo` and `DEMO_STUDENT_EMAIL`, so startup seeds that student once
+  (`DEMO_SEED_RESET=on`: afresh on every start). Practice results go through `submit_mock_test`, so they keep the
+  app's own shape; the questions outside the bank are the student's own `kind="weakness"` rows, source `demo-seed`.
 - **Focus Mode (`_focus` in `app.js`, `start_focus`/`finish_focus` in `study_service.py`):** the server times each
   sitting and keeps `min(claimed, elapsed)`; under a minute deletes the row (`logged: false`). The running sitting
   lives in `localStorage.arrow_focus_run`; `html.focus-running` hides the sidebar and chat button only while Focus
