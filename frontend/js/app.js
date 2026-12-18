@@ -10672,11 +10672,21 @@ function _drawScores(d, key = 'scores') {
     _setSummary(key, parts.length ? `${parts.join('. ')}.${legend}` : 'No scores yet. Log a full past paper in Past Papers, or take a practice test in Test Yourself.');
 }
 
+function _wrapLabel(text, width) {
+    const lines = [];
+    (text || '').split(' ').forEach(word => {
+        const last = lines[lines.length - 1];
+        if (last && (last + ' ' + word).length <= width) lines[lines.length - 1] = last + ' ' + word;
+        else lines.push(word);
+    });
+    return lines.length > 1 ? lines : text;
+}
 function _drawTopics(d, key = 'topics') {
     const topics = d.topics;
     _progressChart(key, {
         type: 'bar',
-        data: { labels: topics.map(t => t.topic), datasets: [{ label: 'Correct', data: topics.map(t => Math.round(t.accuracy_pct)), backgroundColor: _progressColour(0), borderRadius: 4 }] },
+        // Long names go on two lines: Chart.js gives a side axis at most a third of the chart and cuts the rest.
+        data: { labels: topics.map(t => _wrapLabel(t.topic, 14)), datasets: [{ label: 'Correct', data: topics.map(t => Math.round(t.accuracy_pct)), backgroundColor: _progressColour(0), borderRadius: 4 }] },
         options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { min: 0, max: 100, ticks: { callback: v => `${v}%` } } },
             plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${c.parsed.x}% correct over ${topics[c.dataIndex].attempts} answers` } } } },
     });

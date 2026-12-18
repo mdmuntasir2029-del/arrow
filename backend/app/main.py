@@ -82,7 +82,9 @@ LOGIN_OTP_TTL_SECONDS = 600  # 10 minutes
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
 UPLOAD_TOO_LARGE_DETAIL = "File must be no higher than 10 MB."
 
-ADMIN_EMAILS = frozenset({"auraboy161@gmail.com", "mdmuntasir.2029@gmail.com"})
+# hackathon-works only: auraboy161@gmail.com is the demo student here, so it isn't an admin on this branch
+# (judges would see an Admin Panel in a student's app). staging and main keep it.
+ADMIN_EMAILS = frozenset({"mdmuntasir.2029@gmail.com"})
 
 
 def _is_admin(user: User) -> bool:

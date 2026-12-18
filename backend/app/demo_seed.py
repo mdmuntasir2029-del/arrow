@@ -152,7 +152,7 @@ _FOCUS = [
 
 # (code, level, name, exam in days, grade now, target)
 _SUBJECTS = [
-    ("5054", "O", "Physics", 150, "C", "A"),
+    ("5054", "O", "Physics", 150, "B", "A"),   # B: in step with the latest full paper and the B-to-A range
     ("5070", "O", "Chemistry", 155, "C", "B"),
     ("4024", "O", "Mathematics D", 160, "B", "A"),
 ]
@@ -163,6 +163,9 @@ def _user(db: Session, email: str, name: str, role: str, password: str = None) -
     email = email.strip().lower()
     user = db.query(User).filter(User.email == email).first()
     if user:
+        if (user.role or "student") != role:   # an account made before the seed: give it the demo role
+            user.role = role
+            db.commit()
         return user
     # No password given: a random one nobody knows. Set a real one with "Forgot password", which proves the inbox.
     user = User(name=name, email=email, password_hash=hash_password(password or secrets.token_urlsafe(24)),

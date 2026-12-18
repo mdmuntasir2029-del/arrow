@@ -19,6 +19,13 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
   built for the GlenTech AI Hackathon is for Cambridge O Level and A Level students only. Grades saved under the old
   Bangladesh levels stay in the database but are left out of every read.
 
+### Fixed (hackathon-works)
+- Before recording the demo: the demo student's address is no longer an admin on this branch (no Admin Panel in
+  the sample student's app); Today's exam countdown no longer runs the day count over the subject name on a narrow
+  card; long topic names on the topic-strength chart wrap instead of being cut off; the demo student's Physics grade
+  now is B, in step with the latest paper and the B-to-A range; the 404 page sends people to Today, not the old
+  Overview.
+
 ### Added (hackathon-works)
 - Parent or teacher accounts and My students (`/students`): Create account asks who the account is for; a student
   shares an 8-character code (7 days, single use) from Profile → Account → Share my progress, and a linked parent or
