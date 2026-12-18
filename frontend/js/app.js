@@ -1043,6 +1043,7 @@ const _SEARCH_EXTRA = [
     { label: 'Take the quick tour', hint: 'Help', keys: 'tour walkthrough guide', run: () => document.getElementById('help-tour-btn')?.click() },
     { label: 'Is there a limit on the AI tools?', hint: 'Help · no daily limit', keys: 'limit quota allowance', run: () => _openHelpAt('help-notes') },
     { label: 'Which tools need an account?', hint: 'Help', keys: 'account sign in lock', run: () => _openHelpAt('help-notes') },
+    { label: 'Bigger text or high contrast', hint: 'Display', keys: 'text size font zoom contrast accessibility display', run: () => { if (!document.getElementById('display-menu-panel').hidden) return; document.getElementById('display-menu-btn').click(); } },
     { label: 'Switch between light and dark mode', hint: 'Appearance', keys: 'theme dark light', run: () => document.querySelector('.sidebar [data-theme-toggle]')?.click() },
 ];
 // Search also takes a paper code ("9702/22/M/J/23", "9702_s23_qp_22") or a subject ("physics", "9709"):
@@ -10965,3 +10966,16 @@ document.addEventListener('click', e => {
     const fromSubject = e.target.closest('[data-subject-focus]');
     if (fromSubject) _focusOpen({ subject_code: fromSubject.closest('[data-subject]').dataset.subject });
 });
+
+// ── Display menu (text size and high contrast; theme.js applies them) ──
+(function () {
+    const btn = document.getElementById('display-menu-btn'), panel = document.getElementById('display-menu-panel');
+    if (!btn || !panel) return;
+    const open = show => { panel.hidden = !show; btn.setAttribute('aria-expanded', String(show)); };
+    btn.addEventListener('click', () => {
+        open(panel.hidden);
+        if (!panel.hidden) panel.querySelector('input:checked, input')?.focus();
+    });
+    document.addEventListener('click', e => { if (!panel.hidden && !e.target.closest('.display-menu')) open(false); });
+    panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); open(false); btn.focus(); } });
+})();

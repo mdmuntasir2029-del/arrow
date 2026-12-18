@@ -91,6 +91,11 @@ homepage's top bar and at the top of the sign-in pages) switches the whole site 
 switches it back. Arrow remembers the choice in that browser, on every page and in other open tabs. Downloaded result cards and PDFs stay
 light so they print well.
 
+**Display.** The **Display** button under Dark mode (and a Display section in Profile → Account) sets the text size
+to 100%, 115% or 130%, and turns on **High contrast**: pure black text in light mode or pure white in dark mode,
+thicker borders, underlined links and a thicker focus ring. Both are remembered in that browser and apply on every
+page and in other open tabs.
+
 **Accounts.** Signing in and creating an account have their own pages, `/sign-in` and `/create-account`. **Back**
 (or the browser's Back button) returns you to the page you were on, and signing in takes you back there too.
 - **Creating an account** takes a name, email and password, then emails a 6-digit code to confirm the address.

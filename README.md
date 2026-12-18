@@ -105,6 +105,8 @@ A step-by-step guide to every page is in **[`docs/FEATURE_GUIDE.md`](docs/FEATUR
   title, and it can be paused or stopped. The server starts the sitting and keeps the smaller of the minutes claimed
   and the time that passed; under a minute isn't logged. A run survives a reload (`localStorage.arrow_focus_run`).
   Plan blocks and subject cards have a **Focus** button that fills it in. Minutes feed Progress and the planner.
+- **Display:** text size (100%, 115% or 130%) and high contrast (black or white text, thicker borders, underlined
+  links), from the Display menu under Dark mode or Profile → Account, remembered in the browser.
 - **Progress:** scores over time (full past papers and practice tests as separate lines, Hard Mode points marked),
   topic strength weakest first, focus minutes per subject per week, and tasks done per week, each chart with a
   text summary. The **Grade Tracker** shows each subject's grade now, its full papers, the latest one's grade and an

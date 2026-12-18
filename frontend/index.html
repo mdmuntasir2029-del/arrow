@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Arrow</title>
     <meta name="description" content="Arrow is one place for the work before an exam: past papers by their code, answers marked against the mark scheme, practice on your weak topics, and advice on subjects, universities and scholarships.">
-    <script src="/js/theme.js?v=4"></script>
+    <script src="/js/theme.js?v=5"></script>
     <script>try { if (sessionStorage.getItem('arrow_intro_seen')) document.documentElement.classList.add('no-intro'); } catch (e) {}</script>
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" href="/img/favicon-32.png">
@@ -36,7 +36,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7.6.0/css/flag-icons.min.css" integrity="sha384-8olrmTcwXL3OYMeB+2ok8jx9/U/FZxeLnoRWdu1Pyi+lakrkqoI7hfysfQF5Q1Xx" crossorigin="anonymous">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="/css/style.css?v=129">
+    <link rel="stylesheet" href="/css/style.css?v=130">
     <link rel="stylesheet" href="/css/feedback.css?v=1">
 </head>
 <body>
@@ -455,6 +455,18 @@
                 <div class="sidebar-utils">
                 <button class="theme-toggle sidebar-help" type="button" data-tab="help" id="nav-help-btn"><i data-lucide="circle-help"></i><span>Help</span></button>
                 <button class="theme-toggle" type="button" data-theme-toggle><svg class="theme-icon--moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="theme-icon--sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><span data-theme-label>Dark mode</span></button>
+                <div class="display-menu">
+                    <button class="theme-toggle" type="button" id="display-menu-btn" aria-expanded="false" aria-controls="display-menu-panel"><i data-lucide="type"></i><span>Display</span></button>
+                    <div class="display-menu__panel" id="display-menu-panel" hidden>
+                        <fieldset class="display-size">
+                            <legend>Text size</legend>
+                            <label><input type="radio" name="text-size-menu" value="100" data-text-size-pick checked><span>100%</span></label>
+                            <label><input type="radio" name="text-size-menu" value="115" data-text-size-pick><span>115%</span></label>
+                            <label><input type="radio" name="text-size-menu" value="130" data-text-size-pick><span>130%</span></label>
+                        </fieldset>
+                        <label class="hard-switch display-contrast"><input type="checkbox" data-contrast-toggle role="switch"><span class="hard-switch__track" aria-hidden="true"></span><span class="hard-switch__text"><strong>High contrast</strong> <span>Black or white text, thicker borders, underlined links.</span></span></label>
+                    </div>
+                </div>
                 </div>
             </div>
         </aside>
@@ -625,6 +637,7 @@
                         <ul class="help-notes" id="help-notes">
                             <li>Tools marked <span class="help-tag">Account</span> need a free account. The others work signed out.</li>
                             <li>There's no daily limit on the AI tools.</li>
+                            <li>Bigger text (115% or 130%) and high contrast are in the Display menu beside Dark mode, and in Profile → Account.</li>
                             <li data-verdict-tool>Grades you enter are saved to your account, so every tool that asks for them fills them in for you.</li>
                             <li>Arrow's AI can make mistakes. Check anything important against the mark scheme or with your teacher. Each AI result has a How this works link.</li>
                         </ul>
@@ -871,6 +884,18 @@
                         </button>
                         <p class="auth-success" id="addr-saved-msg" style="display:none;margin-top:12px">Address saved.</p>
                     </form>
+                    </section>
+
+                    <section class="acct-section" aria-labelledby="acct-display-h">
+                        <h3 class="profile-section-title" id="acct-display-h">Display</h3>
+                        <p class="section-description">Kept on this device. The same settings are in the Display menu beside Dark mode.</p>
+                        <fieldset class="display-size">
+                            <legend>Text size</legend>
+                            <label><input type="radio" name="text-size-profile" value="100" data-text-size-pick checked><span>100%</span></label>
+                            <label><input type="radio" name="text-size-profile" value="115" data-text-size-pick><span>115%</span></label>
+                            <label><input type="radio" name="text-size-profile" value="130" data-text-size-pick><span>130%</span></label>
+                        </fieldset>
+                        <label class="hard-switch display-contrast"><input type="checkbox" data-contrast-toggle role="switch"><span class="hard-switch__track" aria-hidden="true"></span><span class="hard-switch__text"><strong>High contrast</strong> <span>Black or white text, thicker borders, underlined links.</span></span></label>
                     </section>
 
                     <section class="acct-section acct-section--delete" aria-labelledby="acct-del-h">
@@ -3267,7 +3292,7 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=167"></script>
+    <script src="/js/app.js?v=168"></script>
     <script src="/js/feedback.js?v=1" defer></script>
 </body>
 </html>

@@ -20,6 +20,10 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
   Bangladesh levels stay in the database but are left out of every read.
 
 ### Added (hackathon-works)
+- Display settings: text size (100%, 115% or 130%) and high contrast (black or white text, 2px borders, underlined
+  links, a 3px focus ring), in a Display menu under Dark mode and in Profile → Account. `theme.js` sets both on
+  `<html>` before the page paints, as it does for dark mode, and keeps every copy of the controls in step.
+
 - The study space's data and API: a student's subjects (Cambridge codes only, with exam date and current grade),
   tasks (homework, tests, exams, revision), Focus Mode sittings (timed on the server, so minutes can't exceed the
   time that passed) and marks logged for complete past papers. New tables `student_subjects`, `tasks`,

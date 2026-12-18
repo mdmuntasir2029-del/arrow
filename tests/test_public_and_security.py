@@ -130,3 +130,11 @@ def test_overview_moved_to_today(client):
     res = client.get("/overview?x=1", follow_redirects=False)
     assert res.status_code == 301 and res.headers["location"] == "/today?x=1"
     assert client.get("/overview/", follow_redirects=False).headers["location"] == "/today"
+
+
+def test_app_shell_has_the_display_controls(client):
+    """Text size and high contrast are offered in the sidebar's Display menu and in Profile → Account."""
+    html = client.get("/today").text
+    assert html.count("data-contrast-toggle") == 2
+    assert html.count('value="130" data-text-size-pick') == 2
+    assert 'id="display-menu-btn"' in html

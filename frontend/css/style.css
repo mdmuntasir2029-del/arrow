@@ -6439,3 +6439,41 @@ html.focus-running .sidebar, html.focus-running #chat-fab, html.focus-running .s
 html.focus-running .main-content, html.focus-running .app-copyright { margin-left: 0 !important; }
 html.focus-running .focus-page { margin: 0 auto; }
 @media (prefers-reduced-motion: reduce) { .focus-bar__fill { transition: none; } }
+
+/* ── Display: text size and high contrast (hackathon-works, Dec 2026; set on <html> by theme.js) ── */
+.display-menu { grid-column: 1 / -1; position: relative; }
+.display-menu > .theme-toggle { width: 100%; }
+.display-menu__panel { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); z-index: 40; padding: 14px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-card); box-shadow: var(--shadow-md); }
+.display-size { border: 0; margin: 0 0 4px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.display-size legend { font-size: .85rem; font-weight: 600; margin-bottom: 8px; padding: 0; }
+.display-size label { position: relative; }
+.display-size input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.display-size span { display: inline-block; padding: 6px 12px; border: 1px solid var(--border-color); border-radius: 999px; font-size: .85rem; font-family: var(--font-mono); }
+.display-size input:checked + span { border-color: var(--accent-primary); background: var(--accent-tint); color: var(--text-primary); font-weight: 600; }
+.display-size input:focus-visible + span { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+.display-contrast { margin-top: 12px; }
+@media (max-width: 768px) { .display-menu__panel { position: static; margin-top: 6px; box-shadow: none; } }
+
+/* Text size: the app column, dialogs and the chat grow together (most sizes are px, so zoom, not rem). */
+html[data-text-size="115"] .main-content, html[data-text-size="115"] .modal-card, html[data-text-size="115"] #chat-panel { zoom: 1.15; }
+html[data-text-size="130"] .main-content, html[data-text-size="130"] .modal-card, html[data-text-size="130"] #chat-panel { zoom: 1.3; }
+
+/* High contrast, light and dark: pure text, strong borders, underlined links, a 3px focus ring. */
+html[data-contrast="high"] {
+    --text-primary: #000; --text-secondary: #000; --text-muted: #000; --text-accent: #000;
+    --border-color: #000; --border-subtle: rgba(0, 0, 0, .7);
+    --accent-primary: #1d5d5e; --accent-primary-light: #134445; --accent-tint: #d4e6e6;
+}
+html[data-theme="dark"][data-contrast="high"] {
+    --text-primary: #fff; --text-secondary: #fff; --text-muted: #fff; --text-accent: #fff;
+    --border-color: #fff; --border-subtle: rgba(255, 255, 255, .75);
+    --accent-primary: #7fd0d1; --accent-primary-light: #a6e1e2; --accent-tint: #133a3b;
+}
+html[data-contrast="high"] .glass-card, html[data-contrast="high"] .modal-card, html[data-contrast="high"] input,
+html[data-contrast="high"] select, html[data-contrast="high"] textarea, html[data-contrast="high"] .btn-secondary,
+html[data-contrast="high"] .styled-select, html[data-contrast="high"] .plan-block, html[data-contrast="high"] .subject-card,
+html[data-contrast="high"] .sidebar, html[data-contrast="high"] .grade-table td, html[data-contrast="high"] .grade-table th { border-width: 2px; }
+html[data-contrast="high"] .main-content a:not(.btn):not(.pp-card), html[data-contrast="high"] .modal-card a:not(.btn),
+html[data-contrast="high"] .btn-text-sm, html[data-contrast="high"] #chat-panel a { text-decoration: underline; text-underline-offset: 2px; }
+html[data-contrast="high"] :focus-visible { outline: 3px solid var(--text-primary) !important; outline-offset: 2px; }
+html[data-contrast="high"] .btn-primary { background: var(--text-primary); color: var(--bg-card); border-color: var(--text-primary); }
