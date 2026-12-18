@@ -25,6 +25,10 @@ from app.services.auth_service import get_current_user
 
 AI_DAILY_LIMIT = 10
 WINDOW_SECONDS = 24 * 60 * 60
+# hackathon-works only (owner, Dec 2026): the GlenTech hackathon build has no AI allowance. Every AI endpoint keeps
+# its ai_quota dependency, which then only signs the user in: no count, no X-AI-* headers, no 429. The tests turn
+# it back on to keep the mechanism covered. Never carry this False to staging or main.
+AI_LIMITS_ON = False
 
 _lock = threading.Lock()
 _windows: Dict[Tuple[int, str], List[float]] = {}  # (user_id, feature) -> [window_start, uses]
@@ -93,6 +97,9 @@ def ai_quota(feature: str):
 def quota_use(feature: str, response: Response, current_user: User):
     """Counts one use of `feature` (429 once none are left) and yields the user. If the endpoint then fails
     (an AI error, a blank page, bad input), the use is given back."""
+    if not AI_LIMITS_ON:
+        yield current_user
+        return
     now = time.time()
     allowed, remaining, reset_at = _consume(current_user.id, feature, now)
     headers = {

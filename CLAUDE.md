@@ -235,6 +235,9 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
 
 Tesseract OCR is the fallback when the vision API fails. Blank images are filtered out locally before any API call.
 
+**On `hackathon-works` the allowance is off** (`AI_LIMITS_ON = False`, owner, Dec 2026): endpoints keep the
+dependency, which only signs the user in. Never carry that to `staging` or `main`.
+
 **AI daily allowance:** each AI endpoint signs the user in with `Depends(ai_quota("<feature>"))` instead of
 `Depends(get_current_user)` (`backend/app/services/ai_quota_service.py`, `AI_DAILY_LIMIT = 10`). The allowance is
 per account, per feature, and lasts 24 hours from the first use; it isn't a calendar day.

@@ -28,6 +28,12 @@ def _check(client, token):
     return client.post("/api/notes/check-answer", json=CHECK_BODY, headers=bearer(token))
 
 
+@pytest.fixture(autouse=True)
+def limits_on(monkeypatch):
+    """The hackathon branch switches the allowance off; these tests keep the mechanism itself covered."""
+    monkeypatch.setattr(ai_quota_service, "AI_LIMITS_ON", True)
+
+
 def test_ai_endpoints_need_an_account(client, fake_answer_check):
     assert client.post("/api/notes/check-answer", json=CHECK_BODY).status_code == 401
     assert fake_answer_check == []

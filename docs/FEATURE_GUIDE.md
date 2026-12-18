@@ -110,7 +110,7 @@ important against the mark scheme or with your teacher." Its **How this works** 
 It appears under the chat's first reply, Scripted reports, Notes → Questions quizzes, written answers marked in
 Test Yourself (not multiple choice, which is marked exactly), the weak-topic test and the grades commentary.
 
-**Usage limits.** Each AI feature can be used up to 10 times a day per account: chat messages, Scripted
+**Usage limits.** This hackathon build has no daily limit on the AI tools. On the main site, each AI feature can be used up to 10 times a day per account: chat messages, Scripted
 uploads, notes quizzes, short-answer checks, mock-test marking and weakness tests, and on staging also advisor and
 University Checker results, transcript uploads, scholarship matching and the Grades Overview. Each feature has its own allowance,
 so reaching the limit on one doesn't affect the others. The 24 hours start from your first use of that feature.

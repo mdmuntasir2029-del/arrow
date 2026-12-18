@@ -1041,7 +1041,7 @@ const _SEARCH_EXTRA = [
     { label: 'Create a free account', hint: 'Your account', keys: 'sign up register create account', signedOut: true, run: () => openModal('register') },
     { label: 'Keyboard shortcuts', hint: 'Help', keys: 'keys shortcut', run: () => _openHelpAt('help-keys') },
     { label: 'Take the quick tour', hint: 'Help', keys: 'tour walkthrough guide', run: () => document.getElementById('help-tour-btn')?.click() },
-    { label: 'How many AI uses do I get?', hint: 'Help · 10 per tool a day', keys: 'limit quota allowance', run: () => _openHelpAt('help-notes') },
+    { label: 'Is there a limit on the AI tools?', hint: 'Help · no daily limit', keys: 'limit quota allowance', run: () => _openHelpAt('help-notes') },
     { label: 'Which tools need an account?', hint: 'Help', keys: 'account sign in lock', run: () => _openHelpAt('help-notes') },
     { label: 'Switch between light and dark mode', hint: 'Appearance', keys: 'theme dark light', run: () => document.querySelector('.sidebar [data-theme-toggle]')?.click() },
 ];

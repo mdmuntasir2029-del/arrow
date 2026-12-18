@@ -115,3 +115,15 @@ def test_paper_scores_take_only_question_paper_files(client, make_user):
 def test_focus_page_is_served(client):
     r = client.get("/focus")
     assert r.status_code == 200 and "<title>Focus Mode" in r.text and 'id="tab-focus"' in r.text
+
+
+def test_no_ai_allowance_on_the_hackathon_branch(client, make_user, monkeypatch):
+    import app.main as main
+    from app.services import ai_quota_service
+    assert ai_quota_service.AI_LIMITS_ON is False
+    monkeypatch.setattr(main, "chat_with_llm", lambda *a, **k: "Hello.")
+    _, token = make_user()
+    for _ in range(ai_quota_service.AI_DAILY_LIMIT + 2):
+        res = client.post("/api/chat", json={"message": "Hi"}, headers=bearer(token))
+        assert res.status_code == 200 and "X-AI-Remaining" not in res.headers
+    assert client.post("/api/chat", json={"message": "Hi"}).status_code == 401   # still needs an account

@@ -57,6 +57,10 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
   and Today and My Learning sections with live demos on the features page.
 
 ### Changed (hackathon-works)
+- No AI allowance on this branch (owner, Dec 2026): `AI_LIMITS_ON = False` in `ai_quota_service.py`, so every AI
+  endpoint still signs the user in but counts nothing, sends no `X-AI-*` headers and never answers 429. The copy that
+  promised 10 uses a day now says there's no limit; the homepage fact is the 8 sessions of 5054 grade thresholds.
+  The allowance tests switch it back on. Not for staging or main.
 - The O Level and A Level Advisors, University Checker, Scholarship Finder and Subject Analytics are hidden on every
   address, staging and local runs included, unless `VERDICT_TOOLS=on`: they're outside the hackathon brief. Subject
   Analytics' page and `/api/stats` now answer 404 like the other hidden tools.

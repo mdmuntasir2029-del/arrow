@@ -93,6 +93,8 @@ def test_past_paper_check_reports_availability_without_downloading(client, monke
 
 
 def test_an_upload_over_10_mb_is_refused_before_the_ai_is_called(client, make_user, monkeypatch):
+    from app.services import ai_quota_service
+    monkeypatch.setattr(ai_quota_service, "AI_LIMITS_ON", True)   # off on the hackathon branch; this checks the refund
     called = []
     monkeypatch.setattr(main, "diagnose_handwritten_script_with_llm", lambda *a, **k: called.append(1))
     user, token = make_user()
@@ -102,7 +104,6 @@ def test_an_upload_over_10_mb_is_refused_before_the_ai_is_called(client, make_us
     assert res.status_code == 413
     assert res.json()["detail"] == main.UPLOAD_TOO_LARGE_DETAIL
     assert called == []
-    from app.services import ai_quota_service
     assert ai_quota_service._windows[(user.id, "scripted")][1] == 0  # the refused upload gave its use back
 
 

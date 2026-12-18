@@ -343,7 +343,7 @@ The loading-screen font (DM Serif Display Italic) is self-hosted in `frontend/fo
 
 | What | Limit | Counted by | Where it's set |
 |---|---|---|---|
-| Each AI feature (see below) | **10 uses a day** | account, separately per feature | `AI_DAILY_LIMIT` in `backend/app/services/ai_quota_service.py` |
+| Each AI feature (see below) | **None on `hackathon-works`** (`AI_LIMITS_ON = False`); 10 uses a day on `main` | account, separately per feature | `AI_DAILY_LIMIT` and `AI_LIMITS_ON` in `backend/app/services/ai_quota_service.py` |
 | Register | 5 an hour | IP address | `@limiter.limit` in `main.py` |
 | Sign in / verify 2FA code | 10 a minute each | IP address | `main.py` |
 | Forgot password | 5 an hour | IP address | `main.py` |
