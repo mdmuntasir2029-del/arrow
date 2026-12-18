@@ -53,6 +53,9 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
   Analytics' page and `/api/stats` now answer 404 like the other hidden tools.
 
 ### Fixed (hackathon-works)
+- The Sign in and Create account page no longer closes when a click starts in a field and the mouse is let go
+  outside the form (selecting text, a small drag). A click outside the form doesn't close it at all now; Back,
+  the close button and Escape do.
 - The Admin Panel button no longer shows for a moment on every page load: it starts hidden and appears only once
   sign-in confirms an admin account.
 
