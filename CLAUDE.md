@@ -114,6 +114,11 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
   the end of `app.js`; backend in `services/study_service.py`). Subject codes are checked against
   `backend/app/data/cambridge_subjects.py`, generated from `PP_SUBJECTS`: keep the two in step. Paper scores take only
   `*_qp_*` file names, so only complete past papers reach the Grade Tracker.
+- **Today's plan (`planner_service.py`):** code gathers and ranks the candidates (scores and reasons in
+  `gather_candidates`), Haiku only orders the top 8 and writes advice, and `check_blocks` drops unknown or repeated
+  ids and caps the time. What a block links to comes from the candidate, never the AI. A failed or unusable AI reply
+  falls back to `ranked_blocks` and gives the use back. One `study_plan` saved result per day; the day is the
+  student's own date, trusted within a day of the server's (`resolve_day`).
 - **Quick tour:** `TOUR_STEPS` / `startTour()` in `app.js` walk every tool. `?tour=1` (or the Help page button, signed
   out) sets `sessionStorage.arrow_tour = 'pending'`, and `authUpdateUI` starts the tour once the user is signed in.
   Steps switch tabs with `replaceState`, so the tour doesn't fill the Back history. A new tool needs a tour step.
@@ -212,7 +217,7 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
 | Model | Used for | Where |
 |---|---|---|
 | `claude-sonnet-4-6` | Anything that reads an image or document: Scripted, transcript OCR, Notes → Questions, admin question import | `ocr_service.py`, `notes_service.py`, `mock_question_import_service.py` |
-| `claude-haiku-4-5-20251001` | The chat assistant and the Grades Overview commentary | `chat_service.py`, `grades_overview_service.py` |
+| `claude-haiku-4-5-20251001` | The chat assistant, Today's plan and the Grades Overview commentary | `chat_service.py`, `planner_service.py`, `grades_overview_service.py` |
 | `llama-3.3-70b-versatile` (Groq) | Scoring, matching, marking and question generation | `llama_service.ask_json()`, used from `recommendation.py`, `scholarship_service.py`, `mock_test_service.py`, `notes_service.py` |
 
 Tesseract OCR is the fallback when the vision API fails. Blank images are filtered out locally before any API call.

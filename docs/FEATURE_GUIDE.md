@@ -128,7 +128,16 @@ The app's home page.
 - **Signed out:** three lines on what Arrow does, **Create a free account** and **Sign in**, then **Where to start**:
   checking an exam answer with Scripted, finding a past paper by its code and practising a topic.
 - **Start here** (a new account with no subjects): three steps. 1, pick your subjects by level, each with an optional
-  exam date and the grade you think you're at now. 2, add a first task, or skip. 3, go to Today.
+  exam date and the grade you think you're at now. 2, add a first task, or skip. 3, make your first plan, then go
+  to Today.
+- **Today's plan** (signed in): choose the time you have (30, 60, 90 or 120 minutes) and **Make my plan**. Arrow
+  ranks what to work on: work that's overdue or due within a week (tests and exams before homework), exams within
+  60 days, weak topics (under 70% across at least 5 answers) and subjects with no Focus time this week. The top 8
+  go to the AI, which puts them in order, gives each block its minutes and adds one line of advice. Each block says
+  **Why** it's there ("due tomorrow", "33% over 6 answers") and links to the place to do it: My Work, the weak-topic
+  test or that subject's past papers. Arrow checks the AI kept to the list and the time; if the AI fails, the
+  ranked list is the plan and a note says so, and that try doesn't count against the day's 10. One plan is kept
+  per day; **Remake my plan** replaces it. The AI notice sits under it.
 - **Your day** (signed in): **Due this week** lists open work due in the next seven days, overdue first; tick a task to
   mark it done. **Exam countdowns** counts the days to each exam date. **Your latest results** shows your latest
   practice score with a next step, and **All tools** lists everything, folded away.

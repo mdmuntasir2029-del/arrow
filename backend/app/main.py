@@ -27,9 +27,10 @@ from app.core.database import get_db, Base, engine, DATABASE_URL, SessionLocal
 from app.models import Subject, SubjectStats, UniversityEntry, User, ActivityLog, QsUniversity, Scholarship, MockQuestion, AcademicRecord, SavedResult, ScholarshipReminder, MigrationFlag, DeletedAccount, FeedbackMessage, GradesCommentaryCache
 from app.models import StudentSubject, Task, FocusSession, PaperScore, GuardianLink, GuardianInvite
 from app.services import study_service
+from app.services import planner_service
 from app.schemas import FeedbackRequest, DeleteAccountRequest
 from app.schemas import (StudentSubjectCreate, StudentSubjectUpdate, TaskCreate, TaskUpdate, FocusStartRequest,
-                         FocusFinishRequest, PaperScoreCreate)
+                         FocusFinishRequest, PaperScoreCreate, PlannerRequest)
 from app.schemas import (
     SubjectSchema, SubjectStatsSchema, RecommendationRequest,
     RecommendationResponse, DiagnosticResult,
@@ -1679,6 +1680,22 @@ def remove_my_paper_score(score_id: int, db: Session = Depends(get_db),
                           current_user: User = Depends(get_current_user)):
     study_service.remove_score(db, current_user.id, score_id)
     return {"message": "Score deleted."}
+
+
+# ── Today's plan: ranked in code, arranged by AI (planner_service) ────────────
+@app.get("/api/planner/today")
+def get_todays_plan(day: Optional[str] = None, db: Session = Depends(get_db),
+                    current_user: User = Depends(get_current_user)):
+    """Today's saved plan, or null. Reading it doesn't use the AI."""
+    return {"plan": planner_service.get_plan(db, current_user.id, planner_service.resolve_day(day))}
+
+
+@app.post("/api/planner/today")
+def make_todays_plan(body: PlannerRequest, db: Session = Depends(get_db),
+                     current_user: User = Depends(ai_quota("planner"))):
+    """Makes (or remakes) today's plan for the minutes the student has."""
+    return {"plan": planner_service.make_plan(db, current_user.id, body.minutes,
+                                              planner_service.resolve_day(body.day))}
 
 
 # ── Feedback: "Send us a message" in every footer ─────────────────────────────

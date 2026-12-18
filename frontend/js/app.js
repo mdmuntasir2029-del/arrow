@@ -10181,6 +10181,7 @@ async function loadToday() {
     document.getElementById('today-board').hidden = _study.setupOpen;
     if (_study.setupOpen) { _renderSetup(); return; }
 
+    _loadPlan(document.getElementById('today-plan-card'));
     const tasks = await _studyTasks();
     const due = tasks.filter(t => t.due_date && _daysUntil(t.due_date) <= 6);
     document.getElementById('today-due-list').innerHTML = due.length
@@ -10204,6 +10205,7 @@ function _renderSetup() {
     const form = document.getElementById('setup-task-form');
     if (!form._reset) _mountTaskForm(form, { onSaved: () => _wizGo('#tab-home', 3) });
     _renderSetupChips();
+    _loadPlan(document.getElementById('setup-plan'));
 }
 function _renderSetupChips() {
     const list = document.getElementById('setup-subject-list');
@@ -10230,6 +10232,107 @@ document.getElementById('setup-finish-btn').addEventListener('click', () => {
     _study.setupOpen = false;
     loadToday();
     _announce('Set up. Here is your day.');
+});
+
+// ── Today's plan: ranked in code, arranged by AI, checked in code (planner_service.py) ──
+const _PLAN_GO = {
+    task: ['Open My Work', 'list-checks'],
+    weak: ['Weak-topic test', 'target'],
+    paper: ['Past papers', 'library'],
+};
+function _planWhat(b) {
+    const bits = [b.detail];
+    if (b.subject_name && b.kind !== 'paper' && b.kind !== 'revise') bits.push(b.subject_name);
+    return bits.filter(Boolean).join(' · ');
+}
+function _renderPlan(root, plan) {
+    const body = root.querySelector('[data-plan-body]');
+    root._plan = plan;
+    root.querySelector('[data-plan-make]').textContent = plan?.blocks?.length
+        ? 'Remake my plan'
+        : (root.id === 'setup-plan' ? 'Make my first plan' : 'Make my plan');
+    if (!plan) {
+        body.innerHTML = '<p class="today-empty">Choose the time you have, and Arrow lays out what to work on first.</p>';
+        return;
+    }
+    if (!plan.blocks.length) {
+        body.innerHTML = `<p class="today-empty">${_esc(plan.note)}</p>`;
+        return;
+    }
+    const made = plan.made_at ? new Date(plan.made_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+    body.innerHTML = `<ol class="plan-list">${plan.blocks.map((b, i) => {
+        const [label, icon] = _PLAN_GO[b.action?.type] || _PLAN_GO.paper;
+        return `<li class="plan-block">
+            <span class="plan-block__mins"><strong class="mono">${b.minutes}</strong> min</span>
+            <div class="plan-block__main">
+                <p class="plan-block__title">${_esc(b.title)}</p>
+                <p class="plan-block__what">${_esc(_planWhat(b))}</p>
+                <p class="plan-block__why"><span class="plan-block__why-label">Why</span> ${_esc(b.reason)}</p>
+                ${b.advice ? `<p class="plan-block__advice">${_esc(b.advice)}</p>` : ''}
+            </div>
+            <button type="button" class="btn btn-secondary btn-small plan-block__go" data-plan-go="${i}"><i data-lucide="${icon}"></i>${label}</button>
+        </li>`;
+    }).join('')}</ol>
+    <p class="plan-foot"><span class="mono">${plan.total_minutes}</span> of <span class="mono">${plan.minutes}</span> minutes planned${made ? ` · made at ${made}` : ''}</p>
+    ${plan.source === 'ai' ? _aiNotice('plan') : `<p class="plan-note">${_esc(plan.note)}</p>`}`;
+    lucide.createIcons();
+}
+async function _loadPlan(root) {
+    const r = await _studyApi('GET', `/api/planner/today?day=${_ymd()}`);
+    _renderPlan(root, r.ok ? r.data?.plan : null);
+}
+async function _makePlan(root) {
+    const btn = root.querySelector('[data-plan-make]');
+    const minutes = Number(root.querySelector('.plan-controls__minutes').value);
+    const auth = authLoad();
+    if (!auth?.token) return;
+    btn.disabled = true;
+    btn.textContent = 'Making your plan…';
+    root.querySelector('[data-plan-body]').setAttribute('aria-busy', 'true');
+    let res = null, data = null;
+    try {
+        res = await fetch(`${API_BASE}/api/planner/today`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${auth.token}` },
+            body: JSON.stringify({ minutes, day: _ymd() }),
+        });
+        data = await res.json().catch(() => null);
+    } catch (e) { res = null; }
+    btn.disabled = false;
+    root.querySelector('[data-plan-body]').removeAttribute('aria-busy');
+    if (res?.status === 429) { _renderPlan(root, root._plan || null); await _showAiLimitReached(res); return; }
+    if (!res?.ok || !data?.plan) {
+        _renderPlan(root, root._plan || null);
+        _aiFailNotice('Plan not made', _studyError({ status: res ? res.status : 0, data },
+            'Arrow couldn\'t make your plan just now. This one didn\'t use up any of today\'s plans.'),
+            { retry: () => _makePlan(root) });
+        return;
+    }
+    _aiQuotaWarn(res);
+    _renderPlan(root, data.plan);
+    _announce(data.plan.blocks.length ? `Plan made: ${data.plan.blocks.length} blocks, ${data.plan.total_minutes} minutes.` : 'Nothing to plan yet.');
+}
+document.addEventListener('click', async e => {
+    const root = e.target.closest('[data-planner]');
+    if (!root) return;
+    if (e.target.closest('[data-plan-make]')) { _makePlan(root); return; }
+    const go = e.target.closest('[data-plan-go]');
+    if (!go) return;
+    const b = root._plan?.blocks?.[Number(go.dataset.planGo)];
+    if (!b) return;
+    const code = b.action?.subject_code;
+    if (b.action?.type === 'task') {
+        if (root.id === 'setup-plan') { _study.setupOpen = false; }
+        switchTab('work');
+    } else if (b.action?.type === 'weak') {
+        switchTab('mocktests');
+        await _showTyourselfMode('weakness');
+        const sel = document.getElementById('weakness-subject-select');
+        if (code && sel && [...sel.options].some(o => o.value === code)) { sel.value = code; sel.dispatchEvent(new Event('change')); }
+    } else if (code) {
+        const s = (_study.subjects || []).find(x => x.code === code);
+        _ppOpenSubject(b.action.level || s?.level || 'O', code);
+    }
 });
 
 // ── My Subjects ──

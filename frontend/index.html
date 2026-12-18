@@ -36,7 +36,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7.6.0/css/flag-icons.min.css" integrity="sha384-8olrmTcwXL3OYMeB+2ok8jx9/U/FZxeLnoRWdu1Pyi+lakrkqoI7hfysfQF5Q1Xx" crossorigin="anonymous">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="/css/style.css?v=125">
+    <link rel="stylesheet" href="/css/style.css?v=126">
     <link rel="stylesheet" href="/css/feedback.css?v=1">
 </head>
 <body>
@@ -927,7 +927,15 @@
                         </div>
                         <div class="wizard-step" data-wstep="3">
                             <h3>Your first plan</h3>
-                            <p class="step-description" id="setup-done-line">You're set up. Today shows what's due, your exam countdowns and a plan for the time you have.</p>
+                            <p class="step-description" id="setup-done-line">Choose how long you have today. Arrow ranks what's due, your exams and your weak topics, and lays out the time for you.</p>
+                            <div class="plan" id="setup-plan" data-planner>
+                        <div class="plan-controls">
+                            <label class="plan-controls__label" for="setup-plan-minutes">Time I have</label>
+                            <select id="setup-plan-minutes" class="styled-select plan-controls__minutes" data-remember><option value="30">30 minutes</option><option value="60" selected>60 minutes</option><option value="90">90 minutes</option><option value="120">120 minutes</option></select>
+                            <button type="button" class="btn btn-primary btn-small" data-plan-make>Make my first plan</button>
+                        </div>
+                                <div class="plan-body" data-plan-body aria-live="polite"></div>
+                            </div>
                             <div class="wizard-actions">
                                 <button type="button" class="btn btn-secondary" data-wiz-go="2">Back</button>
                                 <button type="button" class="btn btn-primary" id="setup-finish-btn">Go to Today <i data-lucide="arrow-right"></i></button>
@@ -938,9 +946,16 @@
 
                 <!-- Signed in with subjects: the day -->
                 <div class="today-board" id="today-board" hidden>
-                    <div class="glass-card today-card today-card--plan" id="today-plan-card" hidden>
-                        <div class="today-card__head"><h2 class="tool-group__title">Today's plan</h2></div>
-                        <div id="today-plan-body"><p class="today-empty">Your plan for today will appear here.</p></div>
+                    <div class="glass-card today-card today-card--plan plan" id="today-plan-card" data-planner>
+                        <div class="today-card__head">
+                            <h2 class="tool-group__title">Today's plan</h2>
+                        <div class="plan-controls">
+                            <label class="plan-controls__label" for="today-plan-minutes">Time I have</label>
+                            <select id="today-plan-minutes" class="styled-select plan-controls__minutes" data-remember><option value="30">30 minutes</option><option value="60" selected>60 minutes</option><option value="90">90 minutes</option><option value="120">120 minutes</option></select>
+                            <button type="button" class="btn btn-primary btn-small" data-plan-make>Make my plan</button>
+                        </div>
+                        </div>
+                        <div class="plan-body" id="today-plan-body" data-plan-body aria-live="polite"></div>
                     </div>
                     <div class="glass-card today-card" id="today-due-card">
                         <div class="today-card__head">
@@ -3114,7 +3129,7 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=162"></script>
+    <script src="/js/app.js?v=163"></script>
     <script src="/js/feedback.js?v=1" defer></script>
 </body>
 </html>

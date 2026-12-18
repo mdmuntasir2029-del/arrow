@@ -33,6 +33,11 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
 
 - The AI notice: one line under every AI output, with How this works for that feature's rule. Test results say
   which answers the AI marked (`marked_by_ai`), so multiple-choice results don't carry it.
+- Today's plan, the study planner: choose the time you have, and Arrow ranks what to work on in code (due work,
+  near exams, weak topics, subjects left alone this week), then Claude Haiku arranges the top 8 into timed blocks,
+  each with why it's there and a line of advice. Code checks the AI's answer and falls back to the ranked list.
+  `GET`/`POST /api/planner/today`, the `planner` AI allowance, saved as `study_plan`, one a day. Start here's last
+  step makes the first plan.
 - The homepage and features page show the study space: a Today card and Plan footer column on the homepage (8 tools),
   and Today and My Learning sections with live demos on the features page.
 

@@ -90,7 +90,12 @@ A step-by-step guide to every page is in **[`docs/FEATURE_GUIDE.md`](docs/FEATUR
 
 - **Today** (`/today`, once Overview): signed out, three lines on what Arrow does. A new account gets **Start here**:
   pick subjects (with exam dates and current grades), add a first task, see the first plan. After that, Today shows
-  what's due this week (tick it off there), exam countdowns and the latest practice result.
+  **Today's plan**, what's due this week (tick it off there), exam countdowns and the latest practice result.
+- **Today's plan** (the study planner): choose the time you have (30 to 120 minutes). Arrow ranks what to work on in
+  code (overdue and due-soon work, exams within 60 days, weak topics, subjects with no study time this week) and
+  Claude Haiku arranges the top 8 into blocks, each with its minutes, the reason it's there and one line of advice.
+  Arrow checks the AI used only items from the list and kept to the time; if it fails, the ranked list becomes the
+  plan and says so. One plan a day, saved; remaking it replaces it.
 - **My Subjects:** a card per subject (Cambridge codes only): exam countdown, grade now and target, latest full-paper
   score, open tasks, and links to that subject's past papers, practice and tasks. Add, edit and remove.
 - **My Work:** homework, tests, exams and revision, grouped Overdue, This week and Later, with a Done list, a
@@ -289,7 +294,7 @@ redeploys automatically.
 | Service | What Arrow uses it for | Model / endpoint | Key variable | Where the key is managed |
 |---|---|---|---|---|
 | **Anthropic** (Claude) | Reading images and documents: Scripted, transcript and grade-sheet OCR, Notes → Questions, admin question import | `claude-sonnet-4-6` | `ANTHROPIC_API_KEY` | console.anthropic.com → API Keys |
-| **Anthropic** (Claude) | Text only: Arrow AI chat and the Grades Overview commentary | `claude-haiku-4-5-20251001` | `ANTHROPIC_API_KEY` (same key) | as above |
+| **Anthropic** (Claude) | Text only: Arrow AI chat, Today's plan and the Grades Overview commentary | `claude-haiku-4-5-20251001` | `ANTHROPIC_API_KEY` (same key) | as above |
 | **Groq** (Llama) | Scoring, matching, marking and question generation: advisors' compatibility and pathways, university admission likelihood, scholarship matching, mock-test and quiz marking, weakness tests | `llama-3.3-70b-versatile` via `llama_service.ask_json()` | `GROQ_API_KEY` | console.groq.com → API Keys |
 | **Brevo** | Transactional email (first choice if set) | `api.brevo.com/v3/smtp/email` | `BREVO_API_KEY`, `FROM_EMAIL` | app.brevo.com → SMTP & API |
 | **SendGrid** | Transactional email (used if Brevo isn't set) | `api.sendgrid.com/v3/mail/send` | `SENDGRID_API_KEY`, `FROM_EMAIL` | app.sendgrid.com → Settings → API Keys |
@@ -352,6 +357,7 @@ The loading-screen font (DM Serif Display Italic) is self-hosted in `frontend/fo
 | `notes_answer_check` | `POST /api/notes/check-answer` |
 | `mock_marking` | `POST /api/mocktests/submit` |
 | `weakness_test` | `POST /api/mocktests/weakness-test` |
+| `planner` | `POST /api/planner/today` (Today's plan) |
 | `advisor` *(staging only)* | `POST /api/recommend` (O and A Level Advisors) |
 | `university_check` *(staging only)* | `POST /api/recommend` (University Checker) |
 | `scholarship_match` *(staging only)* | `POST /api/scholarships/match` |

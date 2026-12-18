@@ -6342,3 +6342,30 @@ html[data-auth="in"] #tab-home .home-start { display: none; }
 .ai-notice svg { width: 15px; height: 15px; flex: none; margin-top: 2px; color: var(--text-accent); }
 .ai-notice .btn-text-sm { font-size: inherit; padding: 0; margin-left: 2px; }
 .chat-messages .ai-notice, #chat-messages .ai-notice { margin: 4px 0 10px; }
+/* Today's plan (the planner): ordered blocks, each with its minutes, why it's there and where to go */
+.plan-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.plan-controls__label { font-size: 0.875rem; color: var(--text-secondary); }
+.plan-controls .styled-select { min-width: 0; width: auto; padding-top: 6px; padding-bottom: 6px; }
+.today-card--plan .today-card__head { align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+#setup-plan { margin: 4px 0 8px; }
+#setup-plan .plan-controls { margin-bottom: 14px; }
+.plan-body[aria-busy="true"] { opacity: .55; transition: opacity .2s; }
+.plan-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; counter-reset: plan; }
+.plan-block { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 14px 16px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-card); }
+.plan-block__mins { display: grid; justify-items: start; color: var(--text-muted); font-size: 0.8125rem; line-height: 1.2; }
+.plan-block__mins strong { font-size: 1.375rem; font-weight: 500; color: var(--text-primary); }
+.plan-block__main { min-width: 0; display: grid; gap: 3px; }
+.plan-block__main p { margin: 0; }
+.plan-block__title { font-weight: 500; color: var(--text-primary); overflow-wrap: anywhere; }
+.plan-block__what { font-size: 0.8125rem; color: var(--text-muted); }
+.plan-block__why { font-size: 0.875rem; color: var(--text-secondary); }
+.plan-block__why-label { display: inline-block; margin-right: 4px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--border-color); font-size: 0.75rem; color: var(--text-accent); }
+.plan-block__advice { font-size: 0.9rem; color: var(--text-primary); line-height: 1.5; margin-top: 4px !important; }
+.plan-block__go { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; align-self: center; }
+.plan-block__go svg { width: 15px; height: 15px; }
+.plan-foot { margin: 10px 0 0; font-size: 0.8125rem; color: var(--text-muted); }
+.plan-note { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-tertiary); color: var(--text-secondary); font-size: 0.8125rem; }
+@media (max-width: 768px) {
+    .plan-block { grid-template-columns: 52px minmax(0, 1fr); }
+    .plan-block__go { grid-column: 2; justify-self: start; }
+}

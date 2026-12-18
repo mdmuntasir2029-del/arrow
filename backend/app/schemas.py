@@ -706,6 +706,18 @@ class FocusFinishRequest(BaseModel):
     minutes: int = Field(..., ge=0, le=180)
 
 
+class PlannerRequest(BaseModel):
+    minutes: int = Field(60)
+    day: Optional[str] = Field(None, max_length=10)   # the student's own date, YYYY-MM-DD
+
+    @field_validator("minutes")
+    @classmethod
+    def _budget(cls, v):
+        if v not in (30, 60, 90, 120):
+            raise ValueError("minutes must be 30, 60, 90 or 120")
+        return v
+
+
 class PaperScoreCreate(BaseModel):
     paper_file: str = Field(..., max_length=80)
     marks: int = Field(..., ge=0, le=500)
