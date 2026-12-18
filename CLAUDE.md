@@ -129,6 +129,13 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
   The hackathon environment sets `ARROW_ENV=demo` and `DEMO_STUDENT_EMAIL`, so startup seeds that student once
   (`DEMO_SEED_RESET=on`: afresh on every start). Practice results go through `submit_mock_test`, so they keep the
   app's own shape; the questions outside the bank are the student's own `kind="weakness"` rows, source `demo-seed`.
+- **Parent or teacher view (`guardian_service.py`, `_students` in `app.js`):** `users.role` is `student` or
+  `guardian`, chosen on Create account and returned by sign-in and `/api/auth/me` (`arrow_auth.role`). A guardian
+  account sees only My students, Profile and Help (`_GUARDIAN_TABS`; `switchTab` redirects; `html[data-role]`, set
+  before paint by `theme.js`, hides the rest of the sidebar and the chat). Every read of a student goes through
+  `_linked_student`, which answers 404 without a `guardian_links` row. A guardian never gets uploads, chat, notes or
+  task notes: add anything new to `student_view` with that in mind. Codes are `guardian_invites` (8 characters, 7
+  days, single use, a new one cancels the old); no email is sent.
 - **Display (text size, high contrast):** `theme.js` sets `html[data-text-size]` (100/115/130, from
   `localStorage.arrow_text_size`) and `html[data-contrast="high"]` (`arrow_contrast`) before paint, and handles every
   `[data-text-size-pick]` radio and `[data-contrast-toggle]` switch (the sidebar's Display menu and Profile →

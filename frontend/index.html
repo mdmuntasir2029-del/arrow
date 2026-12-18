@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Arrow</title>
     <meta name="description" content="Arrow is one place for the work before an exam: past papers by their code, answers marked against the mark scheme, practice on your weak topics, and advice on subjects, universities and scholarships.">
-    <script src="/js/theme.js?v=5"></script>
+    <script src="/js/theme.js?v=6"></script>
     <script>try { if (sessionStorage.getItem('arrow_intro_seen')) document.documentElement.classList.add('no-intro'); } catch (e) {}</script>
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" href="/img/favicon-32.png">
@@ -36,7 +36,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7.6.0/css/flag-icons.min.css" integrity="sha384-8olrmTcwXL3OYMeB+2ok8jx9/U/FZxeLnoRWdu1Pyi+lakrkqoI7hfysfQF5Q1Xx" crossorigin="anonymous">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="/css/style.css?v=130">
+    <link rel="stylesheet" href="/css/style.css?v=131">
     <link rel="stylesheet" href="/css/feedback.css?v=1">
 </head>
 <body>
@@ -222,6 +222,12 @@
                         <p class="modal-sub">We'll email you a 6-digit code to confirm your address, then you're signed in. Each later sign-in asks for a new code.</p>
                     </div>
                     <form id="register-form" novalidate autocomplete="on">
+                        <fieldset class="form-group reg-role">
+                            <legend class="form-label">This account is for</legend>
+                            <label><input type="radio" name="reg-role" value="student" checked><span>I'm a student</span></label>
+                            <label><input type="radio" name="reg-role" value="guardian"><span>I'm a parent or teacher</span></label>
+                            <p class="form-hint reg-role__hint">A parent or teacher account follows students who share a code with it. It can read their progress, not change it.</p>
+                        </fieldset>
                         <div class="form-group">
                             <label for="reg-name" class="form-label">Full name</label>
                             <input class="form-input" id="reg-name" type="text" placeholder="Your name" autocomplete="name" required>
@@ -351,6 +357,10 @@
                 <button class="nav-btn active" data-tab="home">
                     <i data-lucide="sun"></i>
                     <span>Today</span>
+                </button>
+                <button class="nav-btn" data-tab="students" data-guardian-only>
+                    <i data-lucide="users"></i>
+                    <span>My students</span>
                 </button>
 
                 <div class="nav-group-label">Plan</div>
@@ -529,6 +539,11 @@
                             <div class="help-tool__head"><button type="button" class="help-tool__name" data-help-open="progress">Progress</button><span class="help-tag">Account</span></div>
                             <p>Your scores over time, topic strength, focus minutes and work done each week, and the Grade Tracker: your grade now, each full paper's grade and, for Physics 5054, an estimated range from your latest papers.</p>
                             <p class="help-tool__need"><span>You need</span> Some practice, a logged past-paper score or a focus session. Log a score from any question paper in Past Papers.</p>
+                        </li>
+                        <li class="help-tool" id="help-students">
+                            <div class="help-tool__head"><button type="button" class="help-tool__name" data-help-open="students">My students</button><span class="help-tag">Parent or teacher account</span></div>
+                            <p>For parents and teachers: each linked student's grades, estimated range, work due and overdue, work done and focus minutes this week, topic strength and recent scores. Read-only: no uploads, chats or notes.</p>
+                            <p class="help-tool__need"><span>You need</span> A parent or teacher account (chosen on Create account) and a code from the student's Profile → Account → Share my progress.</p>
                         </li>
                     </ul>
                 </div>
@@ -886,6 +901,15 @@
                     </form>
                     </section>
 
+                    <section class="acct-section" aria-labelledby="acct-share-h" data-student-only>
+                        <h3 class="profile-section-title" id="acct-share-h">Share my progress</h3>
+                        <p class="section-description">Give a parent or teacher a code. Once they enter it in their own Arrow account, they can read your grades, scores, topics, work due and focus minutes. They can't see your uploads, chats or notes, and can't change anything.</p>
+                        <div id="share-invite" aria-live="polite"></div>
+                        <button type="button" class="btn btn-secondary" id="share-make-code">Get a code</button>
+                        <h4 class="share-sub">Who can see my progress</h4>
+                        <ul class="share-list" id="share-guardians"><li class="progress-muted">Nobody yet.</li></ul>
+                    </section>
+
                     <section class="acct-section" aria-labelledby="acct-display-h">
                         <h3 class="profile-section-title" id="acct-display-h">Display</h3>
                         <p class="section-description">Kept on this device. The same settings are in the Display menu beside Dark mode.</p>
@@ -1180,6 +1204,39 @@
                         <h2 class="tool-group__title">This week</h2>
                         <div id="focus-week"></div>
                     </div>
+                </div>
+            </section>
+
+            <section id="tab-students" class="tab-section">
+                <div class="auth-wall" id="students-auth-wall">
+                    <div class="auth-wall-inner">
+                        <h3>My students needs a parent or teacher account</h3>
+                        <p>Follow a student's grades, scores, work due and study time, read-only, once they share a code with you.</p>
+                        <ul class="auth-wall-list">
+                            <li>Each subject's grade now and estimated range</li>
+                            <li>Work due, overdue and done this week</li>
+                            <li>Focus minutes, topic strength and recent scores</li>
+                        </ul>
+                        <div class="auth-wall-btns">
+                            <button class="btn btn-primary" onclick="openModal('register')">Create a free account</button>
+                            <button class="btn btn-secondary" onclick="openModal('login')">Sign in</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="students-page">
+                    <div class="glass-card students-add">
+                        <h2 class="tool-group__title">Add a student</h2>
+                        <p class="section-description">Ask the student for a code from Profile → Account → Share my progress. A code lasts 7 days and works once.</p>
+                        <form id="students-add-form" class="students-add__form" novalidate>
+                            <label for="students-code" class="form-label">Student's code</label>
+                            <div class="students-add__row">
+                                <input class="form-input mono" id="students-code" type="text" autocomplete="off" spellcheck="false" maxlength="12" placeholder="ABCD2345">
+                                <button type="submit" class="btn btn-primary">Add student</button>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="students-picker" id="students-picker" role="tablist" aria-label="Your students"></div>
+                    <div id="student-view" aria-live="polite"></div>
                 </div>
             </section>
 
@@ -3292,7 +3349,7 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=168"></script>
+    <script src="/js/app.js?v=169"></script>
     <script src="/js/feedback.js?v=1" defer></script>
 </body>
 </html>

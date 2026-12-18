@@ -483,6 +483,7 @@ class RegisterRequest(BaseModel):
     password: str = Field(..., min_length=8, max_length=128)
     country: str = Field("", max_length=80)
     city: str = Field("", max_length=80)
+    role: str = Field("student", pattern="^(student|guardian)$")   # guardian: a parent or teacher (read-only view)
 
     _check_password = field_validator("password")(_validate_password_strength)
 
@@ -528,6 +529,10 @@ class AuthResponse(BaseModel):
     name: str
     email: str
     is_admin: bool = False         # shows the admin nav; the admin API still checks for itself
+    role: str = "student"          # "guardian": the app shows only My students, Profile and Help
+
+class GuardianLinkRequest(BaseModel):
+    code: str = Field(..., min_length=4, max_length=20)
 
 class ForgotPasswordRequest(BaseModel):
     email: EmailStr

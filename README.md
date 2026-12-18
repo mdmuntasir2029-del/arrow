@@ -105,6 +105,11 @@ A step-by-step guide to every page is in **[`docs/FEATURE_GUIDE.md`](docs/FEATUR
   title, and it can be paused or stopped. The server starts the sitting and keeps the smaller of the minutes claimed
   and the time that passed; under a minute isn't logged. A run survives a reload (`localStorage.arrow_focus_run`).
   Plan blocks and subject cards have a **Focus** button that fills it in. Minutes feed Progress and the planner.
+- **Parents and teachers:** Create account asks who the account is for. A student gets a code from Profile →
+  Account → **Share my progress** (8 characters, 7 days, works once) and gives it to a parent or teacher, whose
+  account then shows **My students**: each subject's grade now and estimated range, work overdue and due this week,
+  work done and focus minutes this week, recent scores and topic strength. Read-only, never uploads, chats or notes.
+  Either side can end the link. A parent or teacher account sees only My students, Profile and Help.
 - **Display:** text size (100%, 115% or 130%) and high contrast (black or white text, thicker borders, underlined
   links), from the Display menu under Dark mode or Profile → Account, remembered in the browser.
 - **Progress:** scores over time (full past papers and practice tests as separate lines, Hard Mode points marked),
@@ -145,6 +150,7 @@ A step-by-step guide to every page is in **[`docs/FEATURE_GUIDE.md`](docs/FEATUR
 | My Subjects | `/subjects` | Required | Yes |
 | My Work | `/work` | Required | Yes |
 | Focus Mode | `/focus` | Required | Yes |
+| My students (parent or teacher accounts) | `/students` | Required | Yes |
 | Progress | `/progress` | Required | Yes |
 | My Learning | `/learning` | Required | Yes |
 | Help and shortcuts | `/help` | — | Yes |

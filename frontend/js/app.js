@@ -381,6 +381,8 @@ function switchTab(tabName) {
         try { history.replaceState(null, '', TAB_PATHS.home); } catch (e) {}
     }
     if (tabName === 'profile' && !authLoad()) { openModal('login'); return; }
+    if (_isGuardian() && !_GUARDIAN_TABS.has(tabName)) tabName = 'students';
+    else if (tabName === 'students' && authLoad() && !_isGuardian()) tabName = 'home';
     // A mock test is actively running — don't silently abandon it (this also
     // covers _resetMockTestPanels() wiping mid-test state on tab re-entry).
     if (_mockTestState.timerHandle && tabName !== 'mocktests') {
@@ -432,6 +434,7 @@ const TAB_PATHS = {
     subjects: '/subjects',
     work: '/work',
     progress: '/progress',
+    students: '/students',
     focus: '/focus',
     learning: '/learning',
     dashboard: '/subject-analytics',
@@ -453,6 +456,7 @@ const TAB_NAMES = {
     subjects: 'My Subjects',
     work: 'My Work',
     progress: 'Progress',
+    students: 'My students',
     focus: 'Focus Mode',
     learning: 'My Learning',
     dashboard: 'Subject Analytics',
@@ -473,6 +477,7 @@ const TAB_SUBTITLES = {
     subjects: 'Your subjects, exam dates and grades',
     work: 'Homework, tests, exams and revision, by when they are due',
     progress: 'Scores, topics, study time and a grade tracker',
+    students: 'Your students\' progress, read-only',
     focus: 'A timer for one thing at a time',
     learning: 'Every study tool for each of your subjects',
     dashboard: 'Grade distributions and pass rates for Cambridge O Level and A Level subjects',
@@ -489,7 +494,7 @@ const TAB_SUBTITLES = {
     help: 'What each tool does, what it needs, and the keyboard shortcuts',
 };
 // Pages that need an account: signed out they show a lock screen and skip their own setup.
-const PROTECTED_TABS = ['uni-checker', 'diagnostics', 'notes-quiz', 'scholarships', 'mocktests', 'subjects', 'work', 'focus', 'progress', 'learning'];
+const PROTECTED_TABS = ['uni-checker', 'diagnostics', 'notes-quiz', 'scholarships', 'mocktests', 'subjects', 'work', 'focus', 'progress', 'learning', 'students'];
 const PATH_TABS = Object.fromEntries(Object.entries(TAB_PATHS).map(([tab, path]) => [path, tab]));
 PATH_TABS['/overview'] = 'home';   // Today's old address, kept so bookmarks still work
 let _routingFromHistory = false;  // true while applying a Back/Forward step — don't push it again
@@ -635,6 +640,7 @@ function _switchTabImmediate(tabName) {
     if (tabName === 'subjects') loadMySubjects();
     if (tabName === 'work') loadMyWork();
     if (tabName === 'progress') loadProgress();
+    if (tabName === 'students') loadStudents();
     if (tabName === 'focus') loadFocus();
     if (tabName === 'learning') loadMyLearning();
 
@@ -1102,7 +1108,10 @@ function _searchQueryItems(q) {
 }
 function _searchItems() {
     const signedIn = !!authLoad(), admin = !!authLoad()?.is_admin;
-    const tools = Object.keys(TAB_NAMES).filter(t => (t !== 'admin' || admin) && (t !== 'profile' || signedIn) && !(_verdictOff() && _VERDICT_TABS.has(t)))
+    const guardian = _isGuardian();
+    if (guardian) return Object.keys(TAB_NAMES).filter(t => _GUARDIAN_TABS.has(t))
+        .map(t => ({ label: TAB_NAMES[t], hint: TAB_SUBTITLES[t] || '', keys: t, run: () => switchTab(t) }));
+    const tools = Object.keys(TAB_NAMES).filter(t => (t !== 'admin' || admin) && (t !== 'profile' || signedIn) && t !== 'students' && !(_verdictOff() && _VERDICT_TABS.has(t)))
         .map(t => ({ label: TAB_NAMES[t], hint: `${TAB_SUBTITLES[t] || ''}${_TAB_SHORTCUT[t] ? ` · g then ${_TAB_SHORTCUT[t]}` : ''}`, keys: t, run: () => switchTab(t) }));
     // Extras that open a hidden tool stay out of the results on the live site.
     return [...tools, ..._SEARCH_EXTRA.filter(x => !(x.tab && _verdictOff() && _VERDICT_TABS.has(x.tab)) && !(x.signedOut && signedIn))];
@@ -2487,7 +2496,7 @@ document.addEventListener('change', e => {
 });
 
 // The phone icon strip shows a short name under each icon, so no name is cut off.
-const _NAV_SHORT = { home: 'Today', subjects: 'Subjects', work: 'Work', progress: 'Progress', focus: 'Focus', learning: 'Learn', dashboard: 'Analytics', advisor: 'O Level', 'al-advisor': 'A Level', diagnostics: 'Scripted',
+const _NAV_SHORT = { home: 'Today', subjects: 'Subjects', work: 'Work', progress: 'Progress', students: 'Students', focus: 'Focus', learning: 'Learn', dashboard: 'Analytics', advisor: 'O Level', 'al-advisor': 'A Level', diagnostics: 'Scripted',
     'notes-quiz': 'Notes', 'past-papers': 'Papers', mocktests: 'Tests',
     'uni-checker': 'Universities', scholarships: 'Scholarships', admin: 'Admin' };
 document.querySelectorAll('.sidebar .nav-btn[data-tab]').forEach(b => { if (_NAV_SHORT[b.dataset.tab]) b.dataset.short = _NAV_SHORT[b.dataset.tab]; });
@@ -6248,9 +6257,9 @@ async function _syncSessionOnLoad(openedAdminPage) {
             return;
         }
         if (!res.ok) return;
-        const { is_admin: isAdmin } = await res.json();
-        if (!!auth.is_admin !== isAdmin) {
-            authSave({ ...auth, is_admin: isAdmin });
+        const { is_admin: isAdmin, role = 'student' } = await res.json();
+        if (!!auth.is_admin !== isAdmin || (auth.role || 'student') !== role) {
+            authSave({ ...auth, is_admin: isAdmin, role });
             authUpdateUI();
         }
         // Signed in before this flag existed: routing couldn't know yet, so it went to Overview.
@@ -6845,6 +6854,8 @@ function authUpdateUI() {
     // Refresh every lock screen so they hide on sign-in and show on sign-out
     const signedIn = !!data;
     document.documentElement.dataset.auth = signedIn ? 'in' : 'out';
+    if (data?.role === 'guardian') document.documentElement.dataset.role = 'guardian';
+    else delete document.documentElement.dataset.role;
     _homeSubtitle();   // the sidebar marks account-only tools
     PROTECTED_TABS.forEach(t => _setAuthWall(t, !signedIn));
 
@@ -6862,7 +6873,9 @@ function authUpdateUI() {
     }
     _authWasSignedIn = signedIn;
     _fixHeadingLevels();
-    if (signedIn && _tourPending()) setTimeout(startTour, 60);
+    const tabNow = appState.currentTab;
+    if (tabNow && ((_isGuardian() && !_GUARDIAN_TABS.has(tabNow)) || (signedIn && !_isGuardian() && tabNow === 'students'))) switchTab(tabNow);
+    if (signedIn && _tourPending() && !_isGuardian()) setTimeout(startTour, 60);
 }
 let _authWasSignedIn = null;
 
@@ -7260,6 +7273,7 @@ document.getElementById('register-form').addEventListener('submit', async e => {
             password,
             country,
             city,
+            role: document.querySelector('input[name="reg-role"]:checked')?.value || 'student',
         };
         // Step 1 emails a code; the account is created when it's entered (step 2, in the code panel).
         const data = await authFetch('/api/auth/register', _pendingRegister);
@@ -7411,6 +7425,7 @@ document.getElementById('profile-address-form').addEventListener('submit', async
 // ---- Account: name, password and deleting the account (the Account tab of My Profile) ----
 function renderProfileAccount() {
     const auth = authLoad();
+    _loadSharing();
     document.getElementById('acct-name').value = auth?.name || '';
     document.getElementById('acct-email').textContent = auth?.email || 'your email';
     document.getElementById('acct-name-msg').hidden = true;
@@ -10620,7 +10635,7 @@ function _setSummary(key, text) {
     document.getElementById(`progress-${key}-chart`)?.setAttribute('aria-label', text);
 }
 
-function _drawScores(d) {
+function _drawScores(d, key = 'scores') {
     const days = [...new Set([...d.papers.map(p => p.sat_on), ...d.practice.map(p => p.on)].filter(Boolean))].sort();
     const codes = [...new Set([...d.papers.map(p => p.subject_code), ...d.practice.map(p => p.subject_code)])];
     const datasets = [];
@@ -10639,7 +10654,7 @@ function _drawScores(d) {
                 pointStyle: days.map(day => hardDays.has(day) ? 'triangle' : 'circle'), pointRadius: days.map(day => hardDays.has(day) ? 6 : 3) });
         }
     });
-    _progressChart('scores', {
+    _progressChart(key, {
         type: 'line',
         data: { labels: days.map(_dayLabel), datasets },
         options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 100, ticks: { callback: v => `${v}%` } } },
@@ -10653,21 +10668,21 @@ function _drawScores(d) {
         if (prac.length) bits.push(`${prac.length} practice test${prac.length === 1 ? '' : 's'}, latest ${Math.round(prac[prac.length - 1].percent)}%`);
         return `${_subjectShort(code)}: ${bits.join('; ')}`;
     });
-    const key = (d.practice.length ? ' Dashed lines are practice tests.' : '') + (d.practice.some(p => p.hard) ? ' Triangles are Hard Mode.' : '');
-    _setSummary('scores', parts.length ? `${parts.join('. ')}.${key}` : 'No scores yet. Log a full past paper in Past Papers, or take a practice test in Test Yourself.');
+    const legend = (d.practice.length ? ' Dashed lines are practice tests.' : '') + (d.practice.some(p => p.hard) ? ' Triangles are Hard Mode.' : '');
+    _setSummary(key, parts.length ? `${parts.join('. ')}.${legend}` : 'No scores yet. Log a full past paper in Past Papers, or take a practice test in Test Yourself.');
 }
 
-function _drawTopics(d) {
+function _drawTopics(d, key = 'topics') {
     const topics = d.topics;
-    _progressChart('topics', {
+    _progressChart(key, {
         type: 'bar',
         data: { labels: topics.map(t => t.topic), datasets: [{ label: 'Correct', data: topics.map(t => Math.round(t.accuracy_pct)), backgroundColor: _progressColour(0), borderRadius: 4 }] },
         options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { min: 0, max: 100, ticks: { callback: v => `${v}%` } } },
             plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${c.parsed.x}% correct over ${topics[c.dataIndex].attempts} answers` } } } },
     });
-    if (!topics.length) { _setSummary('topics', 'No practice answers yet. Topics show here once you answer questions in Test Yourself.'); return; }
+    if (!topics.length) { _setSummary(key, 'No practice answers yet. Topics show here once you answer questions in Test Yourself.'); return; }
     const weak = topics[0], strong = topics[topics.length - 1];
-    _setSummary('topics', topics.length === 1 ? `${weak.topic}: ${Math.round(weak.accuracy_pct)}% correct over ${weak.attempts} answers.`
+    _setSummary(key, topics.length === 1 ? `${weak.topic}: ${Math.round(weak.accuracy_pct)}% correct over ${weak.attempts} answers.`
         : `Weakest: ${weak.topic}, ${Math.round(weak.accuracy_pct)}% correct. Strongest shown: ${strong.topic}, ${Math.round(strong.accuracy_pct)}%. Weakest first.`);
 }
 
@@ -10700,8 +10715,8 @@ function _predictedWords(t) {
     if (!p.ready) return `<span class="progress-muted">${_esc(p.message)}</span>`;
     return `<span class="mono">${_esc(p.text)}</span><span class="progress-note">${_esc(p.label)}</span>`;
 }
-function _renderTracker(d) {
-    const box = document.getElementById('progress-tracker');
+function _renderTracker(d, boxId = 'progress-tracker') {
+    const box = document.getElementById(boxId);
     if (!d.tracker.length) {
         box.innerHTML = '<p class="today-empty">Add your subjects in My Subjects to track a grade for each.</p>';
         return;
@@ -10740,7 +10755,7 @@ async function loadProgress() {
     _drawProgress();
 }
 // Dataset colours are set when a chart is made, so a theme switch redraws Progress.
-window.addEventListener('arrow:themechange', () => { if (appState.currentTab === 'progress') _drawProgress(); });
+window.addEventListener('arrow:themechange', () => { if (appState.currentTab === 'progress') _drawProgress(); if (appState.currentTab === 'students') _drawStudentView(); });
 
 // ── Log my score: a complete past paper's mark, from its result card in Past Papers ──
 async function _logPaperScore(file, title) {
@@ -10979,3 +10994,165 @@ document.addEventListener('click', e => {
     document.addEventListener('click', e => { if (!panel.hidden && !e.target.closest('.display-menu')) open(false); });
     panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); open(false); btn.focus(); } });
 })();
+
+// ── My students (hackathon-works, Dec 2026): the read-only parent or teacher view (guardian_service.py) ──
+// A student shares a code from Profile → Account; a parent or teacher account enters it here. The server answers
+// 404 for any student without a link, so this page only ever shows students who shared a code.
+const _GUARDIAN_TABS = new Set(['students', 'profile', 'help']);
+function _isGuardian() { return authLoad()?.role === 'guardian'; }
+const _students = { list: [], current: null, data: null };
+
+async function loadStudents() {
+    if (!authLoad()?.token || !_isGuardian()) return;
+    const picker = document.getElementById('students-picker'), view = document.getElementById('student-view');
+    const r = await _studyApi('GET', '/api/guardian/students');
+    if (!r.ok) { view.innerHTML = `<p class="today-empty">${_esc(_studyError(r, 'Your students couldn\'t be loaded. Try again.'))}</p>`; return; }
+    _students.list = r.data;
+    if (!r.data.length) {
+        picker.innerHTML = '';
+        _students.data = null;
+        view.innerHTML = '<p class="today-empty">No students yet. When a student gives you a code, enter it above.</p>';
+        return;
+    }
+    if (!r.data.some(s => s.student_id === _students.current)) _students.current = r.data[0].student_id;
+    picker.innerHTML = r.data.length < 2 ? '' : r.data.map(s =>
+        `<button type="button" role="tab" aria-selected="${s.student_id === _students.current}" data-student="${s.student_id}">${_esc(s.name)}</button>`).join('');
+    _loadStudentView(_students.current);
+}
+
+async function _loadStudentView(id) {
+    const view = document.getElementById('student-view');
+    const r = await _studyApi('GET', `/api/guardian/students/${id}/progress?day=${_ymd()}`);
+    if (!r.ok) { view.innerHTML = `<p class="today-empty">${_esc(_studyError(r, 'This student\'s progress couldn\'t be loaded. Try again.'))}</p>`; return; }
+    _students.data = r.data;
+    _drawStudentView();
+}
+
+function _paperLabel(row) {
+    const m = /^(\d{4})_([msw])(\d{2})_qp_(\d+)/.exec(row.label || '');
+    const season = { m: 'March', s: 'June', w: 'November' };
+    return m ? `${_subjectShort(m[1])}, paper ${m[4]} (${season[m[2]]} 20${m[3]})` : `${_subjectShort(row.subject_code)}, ${row.label}`;
+}
+
+function _drawStudentView() {
+    const d = _students.data, view = document.getElementById('student-view');
+    if (!d || !view) return;
+    const link = _students.list.find(s => s.student_id === d.student.id);
+    const tasks = rows => rows.length
+        ? `<ul class="student-list">${rows.map(t => `<li><span>${_esc(t.title)}${t.subject_code ? ` <span class="progress-muted">${_esc(_subjectShort(t.subject_code))}</span>` : ''}</span><span class="mono">${_dayLabel(t.due_date)}</span></li>`).join('')}</ul>`
+        : '<p class="progress-muted">None.</p>';
+    const recent = d.recent.length
+        ? `<ul class="student-list">${d.recent.map(s => `<li><span>${s.kind === 'paper' ? _esc(_paperLabel(s)) : `${_esc(_subjectShort(s.subject_code))}, ${_esc(s.label.replace('Practice test', 'practice test'))}`}</span>
+            <span class="mono">${s.percent == null ? '' : `${Math.round(s.percent)}%`}${s.grade ? ` · ${s.grade}` : ''}</span></li>`).join('')}</ul>`
+        : '<p class="progress-muted">No scores yet.</p>';
+    const scored = d.papers.length || d.practice.length;
+    view.innerHTML = `<div class="student-view">
+        <div class="student-view__head">
+            <h2 class="tool-group__title">${_esc(d.student.name)}</h2>
+            ${link ? `<button type="button" class="btn btn-small btn-secondary" data-unlink="${link.link_id}" data-name="${_esc(d.student.name)}">Stop following</button>` : ''}
+        </div>
+        <dl class="student-facts">
+            <div><dt>Overdue</dt><dd>${d.overdue.length}</dd></div>
+            <div><dt>Due in the next 7 days</dt><dd>${d.upcoming.length}</dd></div>
+            <div><dt>Work done this week</dt><dd>${d.tasks_done_this_week}</dd></div>
+            <div><dt>Focus minutes this week</dt><dd>${d.focus_minutes_this_week}</dd></div>
+        </dl>
+        <div class="glass-card progress-card"><h3 class="tool-group__title">Grades</h3><div id="student-tracker"></div></div>
+        <div class="student-two">
+            <div class="glass-card"><h3 class="tool-group__title">Overdue</h3>${tasks(d.overdue)}</div>
+            <div class="glass-card"><h3 class="tool-group__title">Due in the next 7 days</h3>${tasks(d.upcoming)}</div>
+        </div>
+        <div class="student-two">
+            <div class="glass-card"><h3 class="tool-group__title">Recent scores</h3>${recent}</div>
+            <figure class="glass-card progress-chart"${d.topics.length ? '' : ' hidden'}>
+                <figcaption class="tool-group__title">Topic strength</figcaption>
+                <div class="progress-chart__box"><canvas id="progress-g-topics-chart"></canvas></div>
+                <p class="progress-chart__summary" id="progress-g-topics-summary"></p>
+            </figure>
+        </div>
+        <figure class="glass-card progress-chart progress-chart--wide"${scored ? '' : ' hidden'}>
+            <figcaption class="tool-group__title">Scores over time</figcaption>
+            <div class="progress-chart__box"><canvas id="progress-g-scores-chart"></canvas></div>
+            <p class="progress-chart__summary" id="progress-g-scores-summary"></p>
+        </figure>
+        <p class="progress-note">Read-only. ${_esc(d.student.name.split(' ')[0])} decides what goes in, and can stop sharing at any time. Grades come from Cambridge's published thresholds for complete papers; the range is an estimate, not a Cambridge prediction.</p>
+    </div>`;
+    if (d.subjects.length) _renderTracker({ tracker: d.subjects }, 'student-tracker');
+    else document.getElementById('student-tracker').innerHTML = '<p class="progress-muted">No subjects added yet.</p>';
+    if (d.topics.length) _drawTopics(d, 'g-topics');
+    if (scored) _drawScores(d, 'g-scores');
+}
+
+document.getElementById('students-picker')?.addEventListener('click', e => {
+    const btn = e.target.closest('[data-student]');
+    if (!btn) return;
+    _students.current = Number(btn.dataset.student);
+    btn.parentElement.querySelectorAll('[data-student]').forEach(b => b.setAttribute('aria-selected', String(b === btn)));
+    _loadStudentView(_students.current);
+});
+
+document.getElementById('student-view')?.addEventListener('click', async e => {
+    const btn = e.target.closest('[data-unlink]');
+    if (!btn) return;
+    const ok = await _askConfirm('Stop following?', `You'll no longer see ${btn.dataset.name}'s progress. To follow again, you'll need a new code from them.`, 'Stop following', { danger: true });
+    if (!ok) return;
+    const r = await _studyApi('DELETE', `/api/guardian/links/${btn.dataset.unlink}`);
+    if (!r.ok) { showNoticeModal(_studyError(r, 'That didn\'t work. Try again.'), 'Not changed'); return; }
+    _students.current = null;
+    _announce(`Stopped following ${btn.dataset.name}.`);
+    loadStudents();
+});
+
+document.getElementById('students-add-form')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const input = document.getElementById('students-code');
+    const code = input.value.replace(/[^a-z0-9]/gi, '');
+    if (code.length !== 8) { showFieldError(input, 'A code has 8 letters and numbers.'); return; }
+    const btn = e.submitter || e.target.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    const r = await _studyApi('POST', '/api/guardian/link', { code });
+    btn.disabled = false;
+    if (!r.ok) { showFieldError(input, _studyError(r, 'That code didn\'t work. Try again.')); return; }
+    input.value = '';
+    _students.current = r.data.student_id;
+    _announce(`Added ${r.data.name}.`);
+    loadStudents();
+});
+
+// ── Share my progress (Profile → Account, students only) ──
+async function _loadSharing() {
+    if (!authLoad()?.token || _isGuardian()) return;
+    const r = await _studyApi('GET', '/api/guardian/sharing');
+    if (r.ok) _renderSharing(r.data);
+}
+function _renderSharing(d) {
+    const inv = document.getElementById('share-invite'), list = document.getElementById('share-guardians');
+    if (!inv || !list) return;
+    const until = d.invite ? new Date(d.invite.expires_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) : '';
+    inv.innerHTML = d.invite ? `<p class="share-code">Your code: <strong>${_esc(d.invite.code)}</strong><br>
+        <span class="progress-muted">Give it to your parent or teacher. It works once, until ${until}. Getting a new code stops this one working.</span></p>` : '';
+    document.getElementById('share-make-code').textContent = d.invite ? 'Get a new code' : 'Get a code';
+    list.innerHTML = d.guardians.length
+        ? d.guardians.map(g => `<li><span>${_esc(g.name)} <span class="progress-muted">${_esc(g.email)}</span></span>
+            <button type="button" class="btn btn-small btn-secondary" data-share-remove="${g.link_id}" data-name="${_esc(g.name)}">Remove</button></li>`).join('')
+        : '<li class="progress-muted">Nobody yet.</li>';
+}
+document.getElementById('share-make-code')?.addEventListener('click', async e => {
+    const btn = e.currentTarget;   // cleared once the handler awaits
+    btn.disabled = true;
+    const r = await _studyApi('POST', '/api/guardian/invite');
+    btn.disabled = false;
+    if (!r.ok) { showNoticeModal(_studyError(r, 'A code couldn\'t be made. Try again.'), 'No code'); return; }
+    await _loadSharing();
+    _announce(`Your code is ${r.data.code.split('').join(' ')}.`);
+});
+document.getElementById('share-guardians')?.addEventListener('click', async e => {
+    const btn = e.target.closest('[data-share-remove]');
+    if (!btn) return;
+    const ok = await _askConfirm('Stop sharing?', `${btn.dataset.name} will no longer see your progress.`, 'Stop sharing', { danger: true });
+    if (!ok) return;
+    const r = await _studyApi('DELETE', `/api/guardian/links/${btn.dataset.shareRemove}`);
+    if (!r.ok) { showNoticeModal(_studyError(r, 'That didn\'t work. Try again.'), 'Not changed'); return; }
+    _announce(`${btn.dataset.name} can no longer see your progress.`);
+    _loadSharing();
+});

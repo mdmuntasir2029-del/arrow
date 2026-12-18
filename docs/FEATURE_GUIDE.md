@@ -91,6 +91,15 @@ homepage's top bar and at the top of the sign-in pages) switches the whole site 
 switches it back. Arrow remembers the choice in that browser, on every page and in other open tabs. Downloaded result cards and PDFs stay
 light so they print well.
 
+**Parents and teachers.** On **Create account**, choose **I'm a parent or teacher**. That account has one page,
+**My students** (`/students`), plus Profile and Help. To follow a student, enter the code they give you: a student
+makes it in Profile → Account → **Share my progress**. A code has 8 letters and numbers, lasts 7 days and works
+once; making a new one stops the old one working. My students shows, for each student: work overdue, work due in
+the next 7 days, work done and focus minutes this week, the Grade Tracker (grade now, latest full paper, estimated
+range), recent scores and topic strength. It's read-only and never shows uploads, chats, notes or the notes on a
+task. The student sees who follows them under Share my progress and can **Remove** anyone; the parent or teacher
+can **Stop following**. A teacher can follow up to 40 students.
+
 **Display.** The **Display** button under Dark mode (and a Display section in Profile → Account) sets the text size
 to 100%, 115% or 130%, and turns on **High contrast**: pure black text in light mode or pure white in dark mode,
 thicker borders, underlined links and a thicker focus ring. Both are remembered in that browser and apply on every

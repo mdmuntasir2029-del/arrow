@@ -5123,7 +5123,7 @@ html[data-theme="dark"] :is(.pp-mode.active, .board-pill.active, .board-pill:has
 .home-result__date { color: var(--text-muted); font-size: 0.8125rem; margin-top: 2px !important; }
 
 /* ── Signed out: the sidebar marks the tools that need an account ── */
-html[data-auth="out"] .nav-btn:is([data-tab="diagnostics"], [data-tab="notes-quiz"], [data-tab="mocktests"], [data-tab="uni-checker"], [data-tab="scholarships"], [data-tab="subjects"], [data-tab="work"], [data-tab="focus"], [data-tab="progress"], [data-tab="learning"])::after {
+html[data-auth="out"] .nav-btn:is([data-tab="diagnostics"], [data-tab="notes-quiz"], [data-tab="mocktests"], [data-tab="uni-checker"], [data-tab="scholarships"], [data-tab="subjects"], [data-tab="work"], [data-tab="focus"], [data-tab="progress"], [data-tab="learning"], [data-tab="students"])::after {
     content: "Account"; margin-left: auto; flex: none; font-size: 0.6875rem; font-weight: 500; color: var(--text-muted); background: var(--chip); border-radius: 99px; padding: 1px 7px;
 }
 /* the icon never gives way to the tag; a long name shortens instead */
@@ -5377,7 +5377,7 @@ html[data-theme="dark"] .wizard-steps-header .step-indicator.active { background
 html[data-theme="dark"] :is(.upload-dropzone p span, .qs-all-countries-btn, .btn-text-sm, .uc-uni__why summary) { color: var(--accent-primary); }
 
 /* Signed out, account-only tools carry a small lock, not a word, so their names fit */
-html[data-auth="out"] .nav-btn:is([data-tab="diagnostics"], [data-tab="notes-quiz"], [data-tab="mocktests"], [data-tab="uni-checker"], [data-tab="scholarships"], [data-tab="subjects"], [data-tab="work"], [data-tab="focus"], [data-tab="progress"], [data-tab="learning"])::after {
+html[data-auth="out"] .nav-btn:is([data-tab="diagnostics"], [data-tab="notes-quiz"], [data-tab="mocktests"], [data-tab="uni-checker"], [data-tab="scholarships"], [data-tab="subjects"], [data-tab="work"], [data-tab="focus"], [data-tab="progress"], [data-tab="learning"], [data-tab="students"])::after {
     content: ""; width: 12px; height: 12px; padding: 0; background: var(--text-muted); border-radius: 0;
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center / contain no-repeat;
             mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center / contain no-repeat;
@@ -6477,3 +6477,42 @@ html[data-contrast="high"] .main-content a:not(.btn):not(.pp-card), html[data-co
 html[data-contrast="high"] .btn-text-sm, html[data-contrast="high"] #chat-panel a { text-decoration: underline; text-underline-offset: 2px; }
 html[data-contrast="high"] :focus-visible { outline: 3px solid var(--text-primary) !important; outline-offset: 2px; }
 html[data-contrast="high"] .btn-primary { background: var(--text-primary); color: var(--bg-card); border-color: var(--text-primary); }
+
+/* ── Parent or teacher accounts (hackathon-works, Dec 2026): My students, read-only. html[data-role] is set by
+   theme.js before paint and by authUpdateUI. ── */
+html:not([data-role="guardian"]) [data-guardian-only] { display: none !important; }
+html[data-role="guardian"] .nav-menu > :not([data-guardian-only]),
+html[data-role="guardian"] [data-student-only],
+html[data-role="guardian"] #chat-fab,
+html[data-role="guardian"] #chat-panel { display: none !important; }
+.reg-role { border: 0; padding: 0; margin: 0 0 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+.reg-role legend { margin-bottom: 8px; padding: 0; }
+.reg-role label { position: relative; }
+.reg-role input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.reg-role label span { display: inline-block; padding: 8px 14px; border: 1px solid var(--border-color); border-radius: 999px; font-size: .9rem; }
+.reg-role input:checked + span { border-color: var(--accent-primary); background: var(--accent-tint); font-weight: 600; }
+.reg-role input:focus-visible + span { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+.reg-role__hint { flex-basis: 100%; margin: 2px 0 0; font-size: .82rem; color: var(--text-secondary); }
+.students-page { display: grid; gap: 20px; }
+.students-add__row { display: flex; gap: 10px; flex-wrap: wrap; }
+.students-add__row .form-input { flex: 1 1 180px; max-width: 260px; letter-spacing: .08em; text-transform: uppercase; }
+.students-picker { display: flex; flex-wrap: wrap; gap: 8px; }
+.students-picker:empty { display: none; }
+.students-picker button { padding: 8px 14px; border: 1px solid var(--border-color); border-radius: 999px; background: var(--bg-card); color: var(--text-primary); font: inherit; cursor: pointer; }
+.students-picker button[aria-selected="true"] { border-color: var(--accent-primary); background: var(--accent-tint); font-weight: 600; }
+.student-view { display: grid; gap: 20px; }
+.student-view__head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.student-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0; }
+.student-facts div { padding: 14px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-card); }
+.student-facts dt { font-size: .82rem; color: var(--text-secondary); }
+.student-facts dd { margin: 4px 0 0; font-family: var(--font-mono); font-size: 1.4rem; }
+.student-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.student-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border-subtle); font-size: .92rem; }
+.student-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+.student-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 20px; }
+.student-view > *, .student-two > * { min-width: 0; }
+.share-sub { margin: 22px 0 8px; font-size: .95rem; }
+.share-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.share-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.share-code { margin: 0 0 12px; font-size: .92rem; }
+.share-code strong { font-family: var(--font-mono); font-size: 1.3rem; letter-spacing: .12em; }

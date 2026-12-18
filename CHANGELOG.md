@@ -20,6 +20,12 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
   Bangladesh levels stay in the database but are left out of every read.
 
 ### Added (hackathon-works)
+- Parent or teacher accounts and My students (`/students`): Create account asks who the account is for; a student
+  shares an 8-character code (7 days, single use) from Profile → Account → Share my progress, and a linked parent or
+  teacher sees that student's grades, estimated range, work due and done, focus minutes, recent scores and topic
+  strength, read-only. Either side can end the link, and a guardian without a link gets a 404 for that student. New
+  routes under `/api/guardian/`; `role` on sign-up and in the auth responses.
+
 - Display settings: text size (100%, 115% or 130%) and high contrast (black or white text, 2px borders, underlined
   links, a 3px focus ring), in a Display menu under Dark mode and in Profile → Account. `theme.js` sets both on
   `<html>` before the page paints, as it does for dark mode, and keeps every copy of the controls in step.

@@ -30,7 +30,8 @@ from app.services import study_service
 from app.services import planner_service
 from app.services import progress_service
 from app.services import grade_service
-from app.schemas import FeedbackRequest, DeleteAccountRequest
+from app.services import guardian_service
+from app.schemas import FeedbackRequest, DeleteAccountRequest, GuardianLinkRequest
 from app.schemas import (StudentSubjectCreate, StudentSubjectUpdate, TaskCreate, TaskUpdate, FocusStartRequest,
                          FocusFinishRequest, PaperScoreCreate, PlannerRequest)
 from app.schemas import (
@@ -1169,7 +1170,7 @@ def register(request: Request, body: RegisterRequest, db: Session = Depends(get_
     _register_otp_store[body.email] = {
         "code": code, "expires_at": time.time() + LOGIN_OTP_TTL_SECONDS, "attempts_left": OTP_MAX_ATTEMPTS,
         "name": body.name, "password_hash": hash_password(body.password),
-        "country": body.country or None, "city": body.city or None,
+        "country": body.country or None, "city": body.city or None, "role": body.role,
     }
     try:
         send_register_otp_email(body.email, code)
@@ -1198,12 +1199,13 @@ def register_verify(request: Request, body: LoginVerifyRequest, db: Session = De
         _register_otp_store.pop(body.email, None)
         raise HTTPException(status_code=409, detail="An account with this email already exists.")
     user = User(name=entry["name"], email=body.email, password_hash=entry["password_hash"],
-                country=entry["country"], city=entry["city"], email_verified=True)
+                country=entry["country"], city=entry["city"], email_verified=True,
+                role=entry.get("role") or "student")
     db.add(user)
     db.commit()
     db.refresh(user)
     _register_otp_store.pop(body.email, None)
-    return AuthResponse(token=create_token(user.id), name=user.name, email=user.email, is_admin=_is_admin(user))
+    return AuthResponse(token=create_token(user.id), name=user.name, email=user.email, is_admin=_is_admin(user), role=user.role or "student")
 
 
 @app.post("/api/auth/login", response_model=LoginOtpRequiredResponse)
@@ -1269,12 +1271,13 @@ def login_verify(request: Request, body: LoginVerifyRequest, db: Session = Depen
     if not user.email_verified:   # the code proves the address
         user.email_verified = True
         db.commit()
-    return AuthResponse(token=create_token(user.id), name=user.name, email=user.email, is_admin=_is_admin(user))
+    return AuthResponse(token=create_token(user.id), name=user.name, email=user.email, is_admin=_is_admin(user), role=user.role or "student")
 
 
 @app.get("/api/auth/me", response_model=AuthResponse)
 def me(current_user: User = Depends(get_current_user)):
-    return AuthResponse(token="", name=current_user.name, email=current_user.email, is_admin=_is_admin(current_user))
+    return AuthResponse(token="", name=current_user.name, email=current_user.email, is_admin=_is_admin(current_user),
+                        role=current_user.role or "student")
 
 
 @app.post("/api/auth/logout")
@@ -1702,6 +1705,40 @@ def remove_my_paper_score(score_id: int, db: Session = Depends(get_db),
 def get_my_progress(day: Optional[str] = None, db: Session = Depends(get_db),
                     current_user: User = Depends(get_current_user)):
     return progress_service.build(db, current_user.id, planner_service.resolve_day(day))
+
+
+# ── Parent or teacher view (guardian_service): invite codes, links, read-only progress ──
+@app.post("/api/guardian/invite")
+def make_guardian_invite(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return guardian_service.make_invite(db, current_user)
+
+
+@app.get("/api/guardian/sharing")
+def get_my_sharing(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return guardian_service.list_guardians(db, current_user)
+
+
+@app.post("/api/guardian/link")
+@limiter.limit("10/minute")
+def link_guardian(request: Request, body: GuardianLinkRequest, db: Session = Depends(get_db),
+                  current_user: User = Depends(get_current_user)):
+    return guardian_service.link(db, current_user, body.code)
+
+
+@app.get("/api/guardian/students")
+def get_my_students(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return guardian_service.list_students(db, current_user)
+
+
+@app.get("/api/guardian/students/{student_id}/progress")
+def get_student_progress(student_id: int, day: Optional[str] = None, db: Session = Depends(get_db),
+                         current_user: User = Depends(get_current_user)):
+    return guardian_service.student_view(db, current_user, student_id, planner_service.resolve_day(day))
+
+
+@app.delete("/api/guardian/links/{link_id}", status_code=204)
+def delete_guardian_link(link_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    guardian_service.remove_link(db, current_user, link_id)
 
 
 # ── Today's plan: ranked in code, arranged by AI (planner_service) ────────────
@@ -2493,6 +2530,7 @@ _APP_PAGE_HEAD = {
     "/subjects": ("My Subjects", "Your Cambridge subjects in one place: exam dates, your grade now, your latest past-paper score and each subject's papers and practice."),
     "/work": ("My Work", "Homework, tests, exams and revision in one list, sorted by when they are due."),
     "/focus": ("Focus Mode", "A study timer for one subject or task at a time, with the minutes kept in your Progress and daily plan."),
+    "/students": ("My students", "Follow your students' Cambridge grades, scores, work due and study time, read-only, once they share a code with you."),
     "/progress": ("Progress", "Your past-paper and practice scores over time, topic strength, study time, and a grade tracker for each Cambridge subject."),
     "/learning": ("My Learning", "Every Arrow study tool for each of your Cambridge subjects: past papers, practice questions, notes quizzes and answer marking."),
     "/past-papers": ("Past Papers", "Any Cambridge O Level or A Level past paper, found by its code or subject and opened beside its mark scheme. Free, no account needed."),
@@ -2673,7 +2711,7 @@ def read_features(request: Request):
 # explicitly rather than as a catch-all so real static files (/favicon.ico, /img/…)
 # are never shadowed. Keep in sync with TAB_PATHS.
 APP_PAGE_PATHS = (
-    "/today", "/subjects", "/work", "/focus", "/progress", "/learning", "/subject-analytics", "/o-level-advisor", "/a-level-advisor", "/scripted",
+    "/today", "/subjects", "/work", "/focus", "/progress", "/students", "/learning", "/subject-analytics", "/o-level-advisor", "/a-level-advisor", "/scripted",
     "/notes-to-questions", "/past-papers", "/university-checker",
     "/scholarship-finder", "/test-yourself", "/admin-panel", "/profile", "/profile/account", "/help",
     "/sign-in", "/create-account",  # the auth pages, drawn by app.js over the app shell

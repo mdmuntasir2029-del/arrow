@@ -76,6 +76,9 @@
         // Charts and anything else drawn from the tokens redraw, as they do for a theme switch.
         if (announce) { try { window.dispatchEvent(new CustomEvent('arrow:themechange', { detail: { theme: root.dataset.theme } })); } catch (e) { /* old browsers */ } }
     }
+    // A parent or teacher account sees only My students, Profile and Help: mark it before paint so the student
+    // tools never flash in the sidebar (app.js keeps it in step on sign-in and out).
+    try { var who = JSON.parse(localStorage.getItem('arrow_auth') || 'null'); if (who && who.role === 'guardian') root.dataset.role = 'guardian'; } catch (e) { /* no account */ }
     root.dataset.textSize = savedSize();
     root.dataset.contrast = savedContrast();
     document.addEventListener('change', function (e) {
