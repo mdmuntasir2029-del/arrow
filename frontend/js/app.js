@@ -7533,7 +7533,8 @@ async function authFetch(url, body) {
 document.getElementById('open-login-btn').addEventListener('click',    () => openModal('login'));
 document.getElementById('open-register-btn').addEventListener('click', () => openModal('register'));
 document.getElementById('auth-modal-close').addEventListener('click',  closeModal);
-document.getElementById('auth-modal').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
+// No close on a click outside the form: it's a full page with its own Back, and a press in a field released past
+// its edge (selecting text) counts as a click on the page behind, which closed it mid sign-up.
 document.getElementById('switch-to-register').addEventListener('click', () => openModal('register'));
 document.getElementById('switch-to-login').addEventListener('click',    () => openModal('login'));
 document.getElementById('open-forgot-btn').addEventListener('click',        () => openModal('forgot'));

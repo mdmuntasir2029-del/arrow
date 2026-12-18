@@ -29,6 +29,9 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
   **Set `REMINDER_EMAILS=on` on production before this release goes live,** or its reminders stop.
 
 ### Fixed
+- The Sign in and Create account page no longer closes when a click starts in a field and the mouse is let go
+  outside the form (selecting text, a small drag). A click outside the form doesn't close it at all now; Back,
+  the close button and Escape do.
 - `.env.example` described an insecure fallback for `SECRET_KEY` that no longer exists.
 
 ## [1.0.0] - not yet tagged
