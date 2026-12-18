@@ -36,7 +36,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7.6.0/css/flag-icons.min.css" integrity="sha384-8olrmTcwXL3OYMeB+2ok8jx9/U/FZxeLnoRWdu1Pyi+lakrkqoI7hfysfQF5Q1Xx" crossorigin="anonymous">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="/css/style.css?v=128">
+    <link rel="stylesheet" href="/css/style.css?v=129">
     <link rel="stylesheet" href="/css/feedback.css?v=1">
 </head>
 <body>
@@ -362,6 +362,10 @@
                     <i data-lucide="list-checks"></i>
                     <span>My Work</span>
                 </button>
+                <button class="nav-btn" data-tab="focus">
+                    <i data-lucide="timer"></i>
+                    <span>Focus Mode</span>
+                </button>
                 <button class="nav-btn" data-tab="progress">
                     <i data-lucide="trending-up"></i>
                     <span>Progress</span>
@@ -504,6 +508,11 @@
                             <p>Homework, tests, exams and revision in one list: overdue first, then this week, then later. Tick work off when it's done.</p>
                             <p class="help-tool__need"><span>You need</span> A name for each task. A subject, due date and note are optional.</p>
                         </li>
+                        <li class="help-tool" id="help-focus">
+                            <div class="help-tool__head"><button type="button" class="help-tool__name" data-help-open="focus">Focus Mode</button><span class="help-tag">Account</span></div>
+                            <p>A timer for one thing: a subject and, if you like, a task or a block from today's plan, for 25, 45 or 60 minutes or your own length. The menu hides while it runs, the time left shows in the browser tab, and you can pause or stop. The minutes go into Progress and your daily plan.</p>
+                            <p class="help-tool__need"><span>You need</span> Nothing but a length. Sittings under a minute aren't logged.</p>
+                        </li>
                         <li class="help-tool" id="help-progress">
                             <div class="help-tool__head"><button type="button" class="help-tool__name" data-help-open="progress">Progress</button><span class="help-tag">Account</span></div>
                             <p>Your scores over time, topic strength, focus minutes and work done each week, and the Grade Tracker: your grade now, each full paper's grade and, for Physics 5054, an estimated range from your latest papers.</p>
@@ -595,6 +604,7 @@
                             <div><dt><kbd>h</kbd></dt><dd>Today</dd></div>
                             <div><dt><kbd>b</kbd></dt><dd>My Subjects</dd></div>
                             <div><dt><kbd>w</kbd></dt><dd>My Work</dd></div>
+                            <div><dt><kbd>c</kbd></dt><dd>Focus Mode</dd></div>
                             <div><dt><kbd>r</kbd></dt><dd>Progress</dd></div>
                             <div><dt><kbd>e</kbd></dt><dd>My Learning</dd></div>
                             <div data-verdict-tool><dt><kbd>d</kbd></dt><dd>Subject Analytics</dd></div>
@@ -1084,6 +1094,70 @@
             </section>
 
             <!-- TAB: MY WORK -->
+            <section id="tab-focus" class="tab-section">
+                <div class="auth-wall" id="focus-auth-wall">
+                    <div class="auth-wall-inner">
+                        <h3>Focus Mode needs a free account</h3>
+                        <p>A timer for one thing at a time, with the minutes kept for you.</p>
+                        <ul class="auth-wall-list">
+                            <li>25, 45 or 60 minutes, or your own length</li>
+                            <li>Start it from a task or a block of today's plan</li>
+                            <li>Your minutes show in Progress and shape your plan</li>
+                        </ul>
+                        <div class="auth-wall-btns">
+                            <button class="btn btn-primary" onclick="openModal('register')">Create a free account</button>
+                            <button class="btn btn-secondary" onclick="openModal('login')">Sign in</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="focus-page">
+                    <div class="glass-card focus-card" id="focus-setup">
+                        <h2 class="tool-group__title">Start a focus session</h2>
+                        <div class="focus-form">
+                            <label class="form-group" id="focus-block-row" hidden><span class="form-label">From today's plan</span>
+                                <select id="focus-block" class="styled-select"></select></label>
+                            <label class="form-group"><span class="form-label">Subject</span>
+                                <select id="focus-subject" class="styled-select"></select></label>
+                            <label class="form-group"><span class="form-label">Task <span class="progress-muted">optional</span></span>
+                                <select id="focus-task" class="styled-select"></select></label>
+                            <fieldset class="focus-lengths">
+                                <legend class="form-label">How long</legend>
+                                <label class="focus-length"><input type="radio" name="focus-length" value="25" checked><span>25 min</span></label>
+                                <label class="focus-length"><input type="radio" name="focus-length" value="45"><span>45 min</span></label>
+                                <label class="focus-length"><input type="radio" name="focus-length" value="60"><span>60 min</span></label>
+                                <label class="focus-length"><input type="radio" name="focus-length" value="custom"><span>Your own</span></label>
+                                <label class="focus-custom"><input type="number" id="focus-custom" min="5" max="120" value="30" inputmode="numeric" disabled aria-label="Minutes, 5 to 120"><span>min</span></label>
+                            </fieldset>
+                        </div>
+                        <button type="button" class="btn btn-primary" id="focus-start-btn"><i data-lucide="play"></i>Start focusing</button>
+                    </div>
+                    <div class="glass-card focus-card focus-run" id="focus-run" hidden>
+                        <p class="focus-run__state" id="focus-run-state">Focusing</p>
+                        <p class="focus-run__label" id="focus-run-label"></p>
+                        <p class="focus-clock mono" id="focus-clock" role="timer" aria-live="off">25:00</p>
+                        <div class="focus-bar" aria-hidden="true"><div class="focus-bar__fill" id="focus-bar-fill"></div></div>
+                        <p class="progress-muted">Out of <span id="focus-run-planned"></span>. The menu comes back when you stop.</p>
+                        <div class="focus-run__btns">
+                            <button type="button" class="btn btn-secondary" id="focus-pause-btn">Pause</button>
+                            <button type="button" class="btn btn-secondary" id="focus-stop-btn">Stop and log</button>
+                        </div>
+                    </div>
+                    <div class="glass-card focus-card" id="focus-done" hidden>
+                        <h2 class="tool-group__title" id="focus-done-title">Focus ended</h2>
+                        <p id="focus-done-text"></p>
+                        <div class="focus-run__btns">
+                            <button type="button" class="btn btn-primary" id="focus-done-task" hidden>Tick off the task</button>
+                            <button type="button" class="btn btn-secondary" id="focus-again-btn">Start another</button>
+                            <button type="button" class="btn btn-secondary" data-goto-tab="progress">See my progress</button>
+                        </div>
+                    </div>
+                    <div class="glass-card focus-card">
+                        <h2 class="tool-group__title">This week</h2>
+                        <div id="focus-week"></div>
+                    </div>
+                </div>
+            </section>
+
             <section id="tab-progress" class="tab-section">
                 <div class="auth-wall" id="progress-auth-wall">
                     <div class="auth-wall-inner">
@@ -3193,7 +3267,7 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=165"></script>
+    <script src="/js/app.js?v=166"></script>
     <script src="/js/feedback.js?v=1" defer></script>
 </body>
 </html>

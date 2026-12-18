@@ -124,6 +124,10 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
   component thresholds for 5054 (each session's `source_url` is the Cambridge PDF), applied only when a logged
   paper's total equals that paper's maximum. The range (`predicted_range`) needs 3 graded papers and is always
   labelled an estimate. Never grade practice tests. Add a subject's thresholds only from Cambridge's own PDFs.
+- **Focus Mode (`_focus` in `app.js`, `start_focus`/`finish_focus` in `study_service.py`):** the server times each
+  sitting and keeps `min(claimed, elapsed)`; under a minute deletes the row (`logged: false`). The running sitting
+  lives in `localStorage.arrow_focus_run`; `html.focus-running` hides the sidebar and chat button only while Focus
+  is the open page. `_focusOpen(prefill)` opens it filled in (plan blocks, subject cards).
 - **Hard Mode (`mock_test_service._hard_pick`):** `mock_questions.difficulty` is 1 recall, 2 one step, 3 several
   steps, set in the data file (a new question needs one; the admin import leaves 1). Hard tests draw 2–3, fill up to
   `HARD_MIN` from 1 with a `note`, and run 60 s a mark. The switch is `localStorage.arrow_hard_mode` and every

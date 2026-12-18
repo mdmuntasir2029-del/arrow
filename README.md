@@ -100,6 +100,11 @@ A step-by-step guide to every page is in **[`docs/FEATURE_GUIDE.md`](docs/FEATUR
   score, open tasks, and links to that subject's past papers, practice and tasks. Add, edit and remove.
 - **My Work:** homework, tests, exams and revision, grouped Overdue, This week and Later, with a Done list, a
   subject filter, and add, edit, tick off and delete.
+- **Focus Mode:** a timer for one subject, and optionally a task or a block of today's plan, for 25, 45 or 60
+  minutes or a custom 5–120. While it runs the menu and chat button step aside, the time left shows in the tab
+  title, and it can be paused or stopped. The server starts the sitting and keeps the smaller of the minutes claimed
+  and the time that passed; under a minute isn't logged. A run survives a reload (`localStorage.arrow_focus_run`).
+  Plan blocks and subject cards have a **Focus** button that fills it in. Minutes feed Progress and the planner.
 - **Progress:** scores over time (full past papers and practice tests as separate lines, Hard Mode points marked),
   topic strength weakest first, focus minutes per subject per week, and tasks done per week, each chart with a
   text summary. The **Grade Tracker** shows each subject's grade now, its full papers, the latest one's grade and an
@@ -137,6 +142,7 @@ A step-by-step guide to every page is in **[`docs/FEATURE_GUIDE.md`](docs/FEATUR
 | Today (was Overview; `/overview` redirects here) | `/today` | — | Yes |
 | My Subjects | `/subjects` | Required | Yes |
 | My Work | `/work` | Required | Yes |
+| Focus Mode | `/focus` | Required | Yes |
 | Progress | `/progress` | Required | Yes |
 | My Learning | `/learning` | Required | Yes |
 | Help and shortcuts | `/help` | — | Yes |

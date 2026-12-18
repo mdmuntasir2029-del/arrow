@@ -5123,7 +5123,7 @@ html[data-theme="dark"] :is(.pp-mode.active, .board-pill.active, .board-pill:has
 .home-result__date { color: var(--text-muted); font-size: 0.8125rem; margin-top: 2px !important; }
 
 /* ── Signed out: the sidebar marks the tools that need an account ── */
-html[data-auth="out"] .nav-btn:is([data-tab="diagnostics"], [data-tab="notes-quiz"], [data-tab="mocktests"], [data-tab="uni-checker"], [data-tab="scholarships"], [data-tab="subjects"], [data-tab="work"], [data-tab="progress"], [data-tab="learning"])::after {
+html[data-auth="out"] .nav-btn:is([data-tab="diagnostics"], [data-tab="notes-quiz"], [data-tab="mocktests"], [data-tab="uni-checker"], [data-tab="scholarships"], [data-tab="subjects"], [data-tab="work"], [data-tab="focus"], [data-tab="progress"], [data-tab="learning"])::after {
     content: "Account"; margin-left: auto; flex: none; font-size: 0.6875rem; font-weight: 500; color: var(--text-muted); background: var(--chip); border-radius: 99px; padding: 1px 7px;
 }
 /* the icon never gives way to the tag; a long name shortens instead */
@@ -5377,7 +5377,7 @@ html[data-theme="dark"] .wizard-steps-header .step-indicator.active { background
 html[data-theme="dark"] :is(.upload-dropzone p span, .qs-all-countries-btn, .btn-text-sm, .uc-uni__why summary) { color: var(--accent-primary); }
 
 /* Signed out, account-only tools carry a small lock, not a word, so their names fit */
-html[data-auth="out"] .nav-btn:is([data-tab="diagnostics"], [data-tab="notes-quiz"], [data-tab="mocktests"], [data-tab="uni-checker"], [data-tab="scholarships"], [data-tab="subjects"], [data-tab="work"], [data-tab="progress"], [data-tab="learning"])::after {
+html[data-auth="out"] .nav-btn:is([data-tab="diagnostics"], [data-tab="notes-quiz"], [data-tab="mocktests"], [data-tab="uni-checker"], [data-tab="scholarships"], [data-tab="subjects"], [data-tab="work"], [data-tab="focus"], [data-tab="progress"], [data-tab="learning"])::after {
     content: ""; width: 12px; height: 12px; padding: 0; background: var(--text-muted); border-radius: 0;
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center / contain no-repeat;
             mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center / contain no-repeat;
@@ -6361,6 +6361,7 @@ html[data-auth="in"] #tab-home .home-start { display: none; }
 .plan-block__why { font-size: 0.875rem; color: var(--text-secondary); }
 .plan-block__why-label { display: inline-block; margin-right: 4px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--border-color); font-size: 0.75rem; color: var(--text-accent); }
 .plan-block__advice { font-size: 0.9rem; color: var(--text-primary); line-height: 1.5; margin-top: 4px !important; }
+.plan-block__btns { display: flex; flex-direction: column; gap: 6px; align-self: center; }
 .plan-block__go { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; align-self: center; }
 .plan-block__go svg { width: 15px; height: 15px; }
 .plan-foot { margin: 10px 0 0; font-size: 0.8125rem; color: var(--text-muted); }
@@ -6404,3 +6405,37 @@ html[data-auth="in"] #tab-home .home-start { display: none; }
 .hard-hint { margin: 4px 0 12px; font-size: .82rem; color: var(--text-secondary); }
 .hard-banner { margin: 0 0 14px; padding: 10px 14px; border: 1px solid var(--border-subtle); border-radius: 10px; font-size: .88rem; }
 @media (prefers-reduced-motion: reduce) { .hard-switch__track, .hard-switch__track::after { transition: none; } }
+
+
+/* ── Focus Mode (hackathon-works, Dec 2026) ── */
+.focus-page { display: flex; flex-direction: column; gap: 20px; max-width: 720px; }
+.focus-card .tool-group__title { margin-bottom: 14px; }
+.focus-form { display: grid; gap: 4px; margin-bottom: 18px; }
+.focus-lengths { border: 0; padding: 0; margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.focus-lengths legend { margin-bottom: 8px; }
+.focus-length { position: relative; }
+.focus-length input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.focus-length span { display: inline-block; padding: 8px 14px; border: 1px solid var(--border-subtle); border-radius: 999px; font-size: .9rem; }
+.focus-length input:checked + span { border-color: var(--accent-primary); background: rgb(var(--ink-rgb) / .06); font-weight: 600; }
+.focus-length input:focus-visible + span { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+.focus-custom { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; color: var(--text-secondary); }
+.focus-custom input { width: 72px; padding: 7px 10px; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--bg-card); color: var(--text-primary); font: inherit; }
+.focus-custom input:disabled { opacity: .5; }
+#focus-start-btn { display: inline-flex; align-items: center; gap: 8px; }
+.focus-run { text-align: center; padding-top: 32px; padding-bottom: 32px; }
+.focus-run__state { margin: 0; font-size: .85rem; color: var(--text-secondary); }
+.focus-run__label { margin: 6px 0 0; font-weight: 600; font-size: 1.05rem; }
+.focus-clock { margin: 18px 0 14px; font-size: clamp(3.5rem, 12vw, 6rem); line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.focus-bar { height: 6px; border-radius: 999px; background: rgb(var(--ink-rgb) / .1); overflow: hidden; margin: 0 auto 12px; max-width: 420px; }
+.focus-bar__fill { height: 100%; width: 0; background: var(--accent-primary); transition: width .5s linear; }
+.focus-run__btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 18px; }
+#focus-done .focus-run__btns { justify-content: flex-start; }
+.focus-week__total { margin: 0 0 10px; }
+.focus-week__list { list-style: none; margin: 0; padding: 0; }
+.focus-week__list li { display: grid; grid-template-columns: minmax(0, 1fr) auto 72px; gap: 12px; padding: 8px 0; border-top: 1px solid var(--border-subtle); font-size: .9rem; }
+.focus-week__list li span:last-child { text-align: right; }
+/* While a sitting runs on this page, the menu and the chat button step aside. */
+html.focus-running .sidebar, html.focus-running #chat-fab, html.focus-running .sidebar-more { display: none !important; }
+html.focus-running .main-content, html.focus-running .app-copyright { margin-left: 0 !important; }
+html.focus-running .focus-page { margin: 0 auto; }
+@media (prefers-reduced-motion: reduce) { .focus-bar__fill { transition: none; } }

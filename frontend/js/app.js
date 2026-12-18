@@ -432,6 +432,7 @@ const TAB_PATHS = {
     subjects: '/subjects',
     work: '/work',
     progress: '/progress',
+    focus: '/focus',
     learning: '/learning',
     dashboard: '/subject-analytics',
     advisor: '/o-level-advisor',
@@ -452,6 +453,7 @@ const TAB_NAMES = {
     subjects: 'My Subjects',
     work: 'My Work',
     progress: 'Progress',
+    focus: 'Focus Mode',
     learning: 'My Learning',
     dashboard: 'Subject Analytics',
     advisor: 'O Level Advisor',
@@ -471,6 +473,7 @@ const TAB_SUBTITLES = {
     subjects: 'Your subjects, exam dates and grades',
     work: 'Homework, tests, exams and revision, by when they are due',
     progress: 'Scores, topics, study time and a grade tracker',
+    focus: 'A timer for one thing at a time',
     learning: 'Every study tool for each of your subjects',
     dashboard: 'Grade distributions and pass rates for Cambridge O Level and A Level subjects',
     advisor: 'Check your O Level subject choice against the degree you want',
@@ -486,7 +489,7 @@ const TAB_SUBTITLES = {
     help: 'What each tool does, what it needs, and the keyboard shortcuts',
 };
 // Pages that need an account: signed out they show a lock screen and skip their own setup.
-const PROTECTED_TABS = ['uni-checker', 'diagnostics', 'notes-quiz', 'scholarships', 'mocktests', 'subjects', 'work', 'progress', 'learning'];
+const PROTECTED_TABS = ['uni-checker', 'diagnostics', 'notes-quiz', 'scholarships', 'mocktests', 'subjects', 'work', 'focus', 'progress', 'learning'];
 const PATH_TABS = Object.fromEntries(Object.entries(TAB_PATHS).map(([tab, path]) => [path, tab]));
 PATH_TABS['/overview'] = 'home';   // Today's old address, kept so bookmarks still work
 let _routingFromHistory = false;  // true while applying a Back/Forward step — don't push it again
@@ -632,6 +635,7 @@ function _switchTabImmediate(tabName) {
     if (tabName === 'subjects') loadMySubjects();
     if (tabName === 'work') loadMyWork();
     if (tabName === 'progress') loadProgress();
+    if (tabName === 'focus') loadFocus();
     if (tabName === 'learning') loadMyLearning();
 
     if (tabName === 'advisor') hydrateHistoryTable('history-grades-body', 'M');
@@ -1184,7 +1188,7 @@ const _PAGE_HELP_EXTRA = {
 
 // ── Keyboard shortcuts (listed on the help page). Ignored while typing, with a modifier held, or while a
 // dialog, the sign-in page or the tour is open, so they never steal a key from something else. ──
-const _SHORTCUT_TABS = { o: 'home', h: 'home', b: 'subjects', w: 'work', r: 'progress', e: 'learning', d: 'dashboard', l: 'advisor', a: 'al-advisor', s: 'diagnostics', n: 'notes-quiz', p: 'past-papers', t: 'mocktests', u: 'uni-checker', f: 'scholarships', m: 'profile' };
+const _SHORTCUT_TABS = { o: 'home', h: 'home', b: 'subjects', w: 'work', r: 'progress', c: 'focus', e: 'learning', d: 'dashboard', l: 'advisor', a: 'al-advisor', s: 'diagnostics', n: 'notes-quiz', p: 'past-papers', t: 'mocktests', u: 'uni-checker', f: 'scholarships', m: 'profile' };
 const _TAB_SHORTCUT = Object.fromEntries(Object.entries(_SHORTCUT_TABS).map(([k, t]) => [t, k]));
 let _shortcutG = 0;
 document.addEventListener('keydown', e => {
@@ -2482,7 +2486,7 @@ document.addEventListener('change', e => {
 });
 
 // The phone icon strip shows a short name under each icon, so no name is cut off.
-const _NAV_SHORT = { home: 'Today', subjects: 'Subjects', work: 'Work', progress: 'Progress', learning: 'Learn', dashboard: 'Analytics', advisor: 'O Level', 'al-advisor': 'A Level', diagnostics: 'Scripted',
+const _NAV_SHORT = { home: 'Today', subjects: 'Subjects', work: 'Work', progress: 'Progress', focus: 'Focus', learning: 'Learn', dashboard: 'Analytics', advisor: 'O Level', 'al-advisor': 'A Level', diagnostics: 'Scripted',
     'notes-quiz': 'Notes', 'past-papers': 'Papers', mocktests: 'Tests',
     'uni-checker': 'Universities', scholarships: 'Scholarships', admin: 'Admin' };
 document.querySelectorAll('.sidebar .nav-btn[data-tab]').forEach(b => { if (_NAV_SHORT[b.dataset.tab]) b.dataset.short = _NAV_SHORT[b.dataset.tab]; });
@@ -6712,6 +6716,7 @@ const TOUR_STEPS = [
     ['home', 'Today', 'Your day in one place: what is due this week, a countdown to each exam, and a plan for the time you have.'],
     ['subjects', 'My Subjects', 'A card for each subject you take, with its exam date, your grade now and your latest past-paper score.'],
     ['work', 'My Work', 'Homework, tests, exams and revision, sorted by when they are due. Tick work off as you finish it.'],
+    ['focus', 'Focus Mode', 'Pick a subject, and a task or a block from today\'s plan, then a length. The menu hides while the timer runs, and the minutes go into Progress and your plan.'],
     ['progress', 'Progress', 'Your scores, weakest topics, study time and work done over the weeks, and a Grade Tracker. Log a full past paper\'s mark in Past Papers and, for Physics 5054, it shows the grade.'],
     ['learning', 'My Learning', 'Each of your subjects with its past papers, practice questions, notes quiz and answer checker, one click away.'],
     ['diagnostics', 'Scripted', 'Photograph a handwritten answer. Scripted marks it against the mark scheme and lists the marking points you earned and missed.'],
@@ -10198,6 +10203,7 @@ function _refreshStudyPage() {
     if (tab === 'home') loadToday();
     else if (tab === 'work') loadMyWork();
     else if (tab === 'progress') loadProgress();
+    else if (tab === 'focus') loadFocus();
     else if (tab === 'subjects') loadMySubjects();
 }
 
@@ -10309,7 +10315,10 @@ function _renderPlan(root, plan) {
                 <p class="plan-block__why"><span class="plan-block__why-label">Why</span> ${_esc(b.reason)}</p>
                 ${b.advice ? `<p class="plan-block__advice">${_esc(b.advice)}</p>` : ''}
             </div>
-            <button type="button" class="btn btn-secondary btn-small plan-block__go" data-plan-go="${i}"><i data-lucide="${icon}"></i>${label}</button>
+            <div class="plan-block__btns">
+                <button type="button" class="btn btn-secondary btn-small plan-block__go" data-plan-go="${i}"><i data-lucide="${icon}"></i>${label}</button>
+                <button type="button" class="btn btn-secondary btn-small plan-block__go" data-plan-focus="${i}"><i data-lucide="timer"></i>Focus</button>
+            </div>
         </li>`;
     }).join('')}</ol>
     <p class="plan-foot"><span class="mono">${plan.total_minutes}</span> of <span class="mono">${plan.minutes}</span> minutes planned${made ? ` · made at ${made}` : ''}</p>
@@ -10407,6 +10416,7 @@ async function loadMySubjects() {
                 <button type="button" class="btn btn-small" data-subject-papers>Past papers</button>
                 ${_topicalCodes?.has(s.code) ? '<button type="button" class="btn btn-small" data-subject-practise>Practise</button>' : ''}
                 <button type="button" class="btn btn-small" data-subject-addtask>Add a task</button>
+                <button type="button" class="btn btn-small" data-subject-focus>Focus</button>
             </div>
             <form class="subject-card__form" hidden>
                 <div class="form-group"><label class="form-label" for="sc-${s.code}-date">Exam date</label><input type="date" class="form-input" id="sc-${s.code}-date" value="${s.exam_date || ''}"></div>
@@ -10762,4 +10772,196 @@ async function _logPaperScore(file, title) {
 document.getElementById('pp-results')?.addEventListener('click', e => {
     const log = e.target.closest('[data-pp-log]');
     if (log) _logPaperScore(log.dataset.ppLog, log.dataset.ppTitle);
+});
+
+// ── Focus Mode (hackathon-works, Dec 2026): one thing, one timer. The server starts the sitting and keeps the smaller
+// of the minutes claimed and the time that really passed; under a minute isn't logged. A run is kept in localStorage,
+// so a reload carries on where it was. The minutes feed Progress and the planner's "no study time this week".
+const _focus = { run: null, tick: null, prefill: null, plan: [] };
+const _FOCUS_KEY = 'arrow_focus_run';
+const _FOCUS_LENGTHS = [25, 45, 60];
+function _focusSave() { if (_focus.run) localStorage.setItem(_FOCUS_KEY, JSON.stringify(_focus.run)); else localStorage.removeItem(_FOCUS_KEY); }
+function _focusActiveMs() { const r = _focus.run; return r.activeMs + (r.resumedAt ? Date.now() - r.resumedAt : 0); }
+function _focusLeftMs() { return Math.max(0, _focus.run.planned * 60000 - _focusActiveMs()); }
+function _focusClock(ms) { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+// The menu hides only while a sitting runs and Focus Mode is the page on screen.
+function _focusChrome() { document.documentElement.classList.toggle('focus-running', !!_focus.run && appState.currentTab === 'focus'); }
+function _focusView(which) { ['setup', 'run', 'done'].forEach(v => { document.getElementById(`focus-${v}`).hidden = v !== which; }); }
+
+function _focusOpen(prefill) {
+    _focus.prefill = prefill || null;
+    switchTab('focus');
+}
+function _focusOption(value, label, selected) { return `<option value="${_esc(String(value))}"${selected ? ' selected' : ''}>${_esc(label)}</option>`; }
+function _focusSetLength(minutes) {
+    const m = Number(minutes) || 25;
+    const preset = _FOCUS_LENGTHS.includes(m);
+    document.querySelectorAll('input[name="focus-length"]').forEach(r => { r.checked = preset ? Number(r.value) === m : r.value === 'custom'; });
+    const custom = document.getElementById('focus-custom');
+    custom.disabled = preset;
+    if (!preset) custom.value = Math.min(120, Math.max(5, m));
+}
+
+async function loadFocus() {
+    if (!authLoad()?.token) return;
+    if (!_focus.run) {
+        try { _focus.run = JSON.parse(localStorage.getItem(_FOCUS_KEY) || 'null'); } catch { _focus.run = null; }
+    }
+    if (_focus.run) { _focusShowRun(); _focusLoadWeek(); return; }
+    if (!document.getElementById('focus-done').hidden && !_focus.prefill) { _focusLoadWeek(); return; }
+    _focusView('setup');
+    const [subjects, tasks, plan] = await Promise.all([
+        _studySubjects(), _studyTasks(),
+        _studyApi('GET', `/api/planner/today?day=${_ymd()}`).then(r => (r.ok ? r.data?.plan?.blocks : null) || []),
+    ]);
+    _focus.plan = plan;
+    _focus.tasks = tasks;
+    const pre = _focus.prefill || {};
+    document.getElementById('focus-subject').innerHTML = _focusOption('', 'No particular subject')
+        + subjects.map(s => _focusOption(s.code, `${s.name} (${s.code})`, s.code === pre.subject_code)).join('');
+    _focusFillTasks(pre.task_id);
+    const blockSel = document.getElementById('focus-block');
+    blockSel.innerHTML = _focusOption('', 'None') + plan.map((b, i) => _focusOption(i, `${b.minutes} min · ${b.title}`, i === pre.block)).join('');
+    document.getElementById('focus-block-row').hidden = !plan.length;
+    _focusSetLength(pre.minutes || Number(localStorage.getItem('arrow_focus_minutes')) || 25);
+    _focus.prefill = null;
+    _focusLoadWeek();
+}
+function _focusFillTasks(selected) {
+    const code = document.getElementById('focus-subject').value;
+    const open = (_focus.tasks || []).filter(t => !t.done && (!code || !t.subject_code || t.subject_code === code));
+    document.getElementById('focus-task').innerHTML = _focusOption('', 'No particular task')
+        + open.map(t => _focusOption(t.id, t.title, t.id === selected)).join('');
+}
+document.getElementById('focus-subject')?.addEventListener('change', () => _focusFillTasks(Number(document.getElementById('focus-task').value) || null));
+document.getElementById('focus-block')?.addEventListener('change', e => {
+    const b = _focus.plan[Number(e.target.value)];
+    if (!b || e.target.value === '') return;
+    const sel = document.getElementById('focus-subject');
+    if (b.subject_code && [...sel.options].some(o => o.value === b.subject_code)) sel.value = b.subject_code;
+    _focusFillTasks(b.action?.task_id || null);
+    _focusSetLength(b.minutes);
+});
+document.addEventListener('change', e => {
+    if (e.target.name !== 'focus-length') return;
+    const custom = document.getElementById('focus-custom');
+    custom.disabled = e.target.value !== 'custom';
+    if (!custom.disabled) { custom.focus(); custom.select(); }
+});
+
+document.getElementById('focus-start-btn')?.addEventListener('click', async () => {
+    const choice = document.querySelector('input[name="focus-length"]:checked')?.value || '25';
+    const custom = document.getElementById('focus-custom');
+    const minutes = choice === 'custom' ? parseInt(custom.value, 10) : Number(choice);
+    if (!(minutes >= 5 && minutes <= 120)) { showFieldError(custom, 'Choose between 5 and 120 minutes.'); return; }
+    const subjectSel = document.getElementById('focus-subject'), taskSel = document.getElementById('focus-task');
+    const body = { subject_code: subjectSel.value || null, task_id: Number(taskSel.value) || null, planned_minutes: minutes };
+    const btn = document.getElementById('focus-start-btn');
+    btn.disabled = true;
+    const r = await _studyApi('POST', '/api/focus', body);
+    btn.disabled = false;
+    if (!r.ok) { showNoticeModal(_studyError(r, 'Focus Mode couldn\'t start. Try again.'), 'Not started'); return; }
+    localStorage.setItem('arrow_focus_minutes', String(minutes));
+    const label = [taskSel.value ? taskSel.selectedOptions[0].textContent : '', subjectSel.value ? subjectSel.selectedOptions[0].textContent : '']
+        .filter(Boolean).join(' · ') || 'Focus';
+    _focus.run = { id: r.data.id, subject_code: body.subject_code, task_id: body.task_id, label, planned: minutes, activeMs: 0, resumedAt: Date.now() };
+    _focusSave();
+    _focusShowRun();
+    _announce(`Focus started: ${minutes} minutes.`);
+});
+
+function _focusShowRun() {
+    _focusView('run');
+    document.getElementById('focus-run-label').textContent = _focus.run.label;
+    document.getElementById('focus-run-planned').textContent = `${_focus.run.planned} minutes`;
+    clearInterval(_focus.tick);
+    _focus.tick = setInterval(_focusTick, 500);
+    _focusTick();
+    document.getElementById('focus-pause-btn').focus();
+}
+function _focusTick() {
+    if (!_focus.run) return;
+    const left = _focusLeftMs();
+    const paused = !_focus.run.resumedAt;
+    document.getElementById('focus-clock').textContent = _focusClock(left);
+    document.getElementById('focus-bar-fill').style.width = `${100 - (left / (_focus.run.planned * 60000)) * 100}%`;
+    document.getElementById('focus-pause-btn').textContent = paused ? 'Resume' : 'Pause';
+    document.getElementById('focus-run-state').textContent = paused ? 'Paused' : 'Focusing';
+    document.title = `${paused ? 'Paused' : _focusClock(left)} · Focus Mode`;
+    _focusChrome();
+    if (left <= 0) _focusFinish(true);
+}
+document.getElementById('focus-pause-btn')?.addEventListener('click', () => {
+    const r = _focus.run;
+    if (!r) return;
+    if (r.resumedAt) { r.activeMs += Date.now() - r.resumedAt; r.resumedAt = null; _announce('Paused.'); }
+    else { r.resumedAt = Date.now(); _announce('Resumed.'); }
+    _focusSave();
+    _focusTick();
+});
+document.getElementById('focus-stop-btn')?.addEventListener('click', () => _focusFinish(false));
+
+async function _focusFinish(complete) {
+    const run = _focus.run;
+    if (!run) return;
+    const minutes = complete ? run.planned : Math.floor(_focusActiveMs() / 60000);
+    _focus.run = null;
+    _focusSave();
+    clearInterval(_focus.tick);
+    document.title = TAB_NAMES[appState.currentTab] ? `${TAB_NAMES[appState.currentTab]} — Arrow` : 'Arrow';
+    _focusChrome();
+    const r = await _studyApi('POST', `/api/focus/${run.id}/finish`, { minutes });
+    const logged = r.ok && r.data?.logged;
+    const what = run.label === 'Focus' ? '' : ` on ${run.label}`;
+    const text = logged ? `${r.data.minutes} minute${r.data.minutes === 1 ? '' : 's'} logged${what}.`
+        : r.ok ? 'That was under a minute, so it wasn\'t logged.'
+        : 'This sitting couldn\'t be logged (it may have been ended already in another tab).';
+    document.getElementById('focus-done-title').textContent = complete ? 'Time\'s up' : 'Focus ended';
+    document.getElementById('focus-done-text').textContent = text;
+    const tick = document.getElementById('focus-done-task');
+    tick.hidden = !(logged && run.task_id);
+    tick.dataset.taskId = run.task_id || '';
+    _focusView('done');
+    _announce(`${complete ? 'Time\'s up.' : 'Focus ended.'} ${text}`);
+    if (appState.currentTab !== 'focus') showNoticeModal(text, complete ? 'Focus: time\'s up' : 'Focus ended', { actions: [{ label: 'Open Focus Mode', run: () => switchTab('focus') }] });
+    else document.getElementById('focus-again-btn').focus();
+    _focusLoadWeek();
+}
+document.getElementById('focus-again-btn')?.addEventListener('click', () => { _focusView('setup'); _focus.prefill = {}; loadFocus(); });
+document.getElementById('focus-done-task')?.addEventListener('click', async e => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    const r = await _studyApi('PATCH', `/api/tasks/${btn.dataset.taskId}`, { done: true });
+    btn.disabled = false;
+    if (!r.ok) { showNoticeModal(_studyError(r, 'That task couldn\'t be ticked off. Try again.'), 'Not saved'); return; }
+    btn.hidden = true;
+    _announce(`${r.data.title} done.`);
+});
+
+async function _focusLoadWeek() {
+    const box = document.getElementById('focus-week');
+    const r = await _studyApi('GET', '/api/focus?days=7');
+    if (!r.ok) { box.innerHTML = ''; return; }
+    const done = r.data.sessions.filter(s => s.finished_at);
+    if (!done.length) { box.innerHTML = '<p class="today-empty">No focus sessions in the last 7 days.</p>'; return; }
+    box.innerHTML = `<p class="focus-week__total"><strong class="mono">${r.data.total_minutes}</strong> minutes over ${done.length} session${done.length === 1 ? '' : 's'} in the last 7 days.</p>
+        <ul class="focus-week__list">${done.slice(0, 6).map(s => `<li><span>${_esc(s.subject_code ? _subjectShort(s.subject_code) : 'No subject')}</span><span class="mono">${s.minutes} min</span><span class="progress-muted">${_dayLabel((s.started_at || '').slice(0, 10))}</span></li>`).join('')}</ul>`;
+}
+// Leaving the page while a sitting runs, then coming back: the menu shows elsewhere and hides again here.
+window.addEventListener('beforeunload', () => _focusSave());
+
+// From a plan block or a subject card, straight into Focus Mode with it filled in.
+document.addEventListener('click', e => {
+    const fromPlan = e.target.closest('[data-plan-focus]');
+    if (fromPlan) {
+        const root = fromPlan.closest('[data-planner]');
+        const i = Number(fromPlan.dataset.planFocus);
+        const b = root?._plan?.blocks?.[i];
+        if (!b) return;
+        if (root.id === 'setup-plan') _study.setupOpen = false;
+        _focusOpen({ subject_code: b.subject_code, task_id: b.action?.task_id || null, minutes: b.minutes, block: i });
+        return;
+    }
+    const fromSubject = e.target.closest('[data-subject-focus]');
+    if (fromSubject) _focusOpen({ subject_code: fromSubject.closest('[data-subject]').dataset.subject });
 });

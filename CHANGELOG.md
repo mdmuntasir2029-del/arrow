@@ -44,6 +44,10 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
   3–5 papers and labelled as an estimate; practice shows a percentage only. **Log my score** on a past paper's
   result card. `GET /api/progress`, `GET /api/paper-scores/paper`; paper scores now carry `grade` and
   `grade_point`. My Subjects' cards show the latest grade and the range. The homepage counts 9 tools.
+- Focus Mode (`/focus`, shortcut `g c`): a timer for one subject, task or plan block, for 25, 45, 60 or 5–120
+  minutes, with the menu hidden, the time left in the tab title, pause and stop, and a run that survives a reload.
+  **Focus** buttons on plan blocks and subject cards fill it in; a finished task can be ticked off. Sittings under a
+  minute are no longer logged (their row is removed). The homepage counts 10 tools.
 - Hard Mode on Test Yourself: a remembered switch that turns a topic into a timed test of its harder questions
   (no View answer), asks the weak-topic test for multi-step questions, and gives 60 seconds a mark with a 5-minute
   floor. The 99 Physics 5054 questions are tagged difficulty 1–3 in their data file (proposed by a script from

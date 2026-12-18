@@ -178,10 +178,16 @@ def finish_focus(db: Session, user_id: int, session_id: int, claimed: int) -> di
     now = datetime.now(timezone.utc)
     elapsed = int((now - _aware(row.started_at)).total_seconds() // 60)
     # Minutes are what the student says they focused, never more than the time that actually passed.
-    row.minutes = max(0, min(claimed, elapsed))
+    minutes = max(0, min(claimed, elapsed))
+    if minutes < 1:
+        # A sitting under a minute isn't logged: it would only add noise to Progress and the planner.
+        db.delete(row)
+        db.commit()
+        return {"id": session_id, "minutes": 0, "logged": False}
+    row.minutes = minutes
     row.finished_at = now
     db.commit()
-    return focus_dict(row)
+    return {**focus_dict(row), "logged": True}
 
 
 def list_focus(db: Session, user_id: int, days: int = 7) -> dict:

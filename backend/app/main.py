@@ -2489,6 +2489,7 @@ _APP_PAGE_HEAD = {
     "/today": ("Today", "Your study day for Cambridge O Level and A Level: what's due this week, a countdown to each exam and a plan for the time you have."),
     "/subjects": ("My Subjects", "Your Cambridge subjects in one place: exam dates, your grade now, your latest past-paper score and each subject's papers and practice."),
     "/work": ("My Work", "Homework, tests, exams and revision in one list, sorted by when they are due."),
+    "/focus": ("Focus Mode", "A study timer for one subject or task at a time, with the minutes kept in your Progress and daily plan."),
     "/progress": ("Progress", "Your past-paper and practice scores over time, topic strength, study time, and a grade tracker for each Cambridge subject."),
     "/learning": ("My Learning", "Every Arrow study tool for each of your Cambridge subjects: past papers, practice questions, notes quizzes and answer marking."),
     "/past-papers": ("Past Papers", "Any Cambridge O Level or A Level past paper, found by its code or subject and opened beside its mark scheme. Free, no account needed."),
@@ -2669,7 +2670,7 @@ def read_features(request: Request):
 # explicitly rather than as a catch-all so real static files (/favicon.ico, /img/…)
 # are never shadowed. Keep in sync with TAB_PATHS.
 APP_PAGE_PATHS = (
-    "/today", "/subjects", "/work", "/progress", "/learning", "/subject-analytics", "/o-level-advisor", "/a-level-advisor", "/scripted",
+    "/today", "/subjects", "/work", "/focus", "/progress", "/learning", "/subject-analytics", "/o-level-advisor", "/a-level-advisor", "/scripted",
     "/notes-to-questions", "/past-papers", "/university-checker",
     "/scholarship-finder", "/test-yourself", "/admin-panel", "/profile", "/profile/account", "/help",
     "/sign-in", "/create-account",  # the auth pages, drawn by app.js over the app shell

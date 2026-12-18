@@ -16,6 +16,7 @@ use it, and what you get back. For the technical overview, see the [README](../R
   [Today](#today) ·
   [My Subjects](#my-subjects) ·
   [My Work](#my-work) ·
+  [Focus Mode](#focus-mode) ·
   [Progress](#progress) ·
   [My Learning](#my-learning)
 - **Advise**
@@ -69,7 +70,7 @@ form (not your saved grades) and leaves an **Undo** at the top of step 1 until y
 recent paper can be undone too, until you type a new code.
 
 **Keyboard shortcuts.** Ctrl K opens search. `/` jumps to the Past Papers code box. `?` opens Help. `g` then a letter opens a tool:
-`h` Today, `b` My Subjects, `w` My Work, `r` Progress, `e` My Learning, `d` Subject Analytics, `l` O Level Advisor, `a` A Level Advisor, `s` Scripted, `n` Notes → Questions,
+`h` Today, `b` My Subjects, `w` My Work, `c` Focus Mode, `r` Progress, `e` My Learning, `d` Subject Analytics, `l` O Level Advisor, `a` A Level Advisor, `s` Scripted, `n` Notes → Questions,
 `p` Past Papers, `t` Test Yourself, `u` University Checker, `f` Scholarship
 Finder, `m` My profile. The shortcuts for the advice tools (`d`, `l`, `a`, `u`, `f`) work only where those tools
 are shown. Shortcuts do nothing while you're typing in a box. Hovering over (or tabbing to) a tool in
@@ -100,7 +101,7 @@ light so they print well.
 - **Forgot password** emails a reset code (valid for 15 minutes) that lets you choose a new password.
 
 **What needs an account.** Today, Subject Analytics, Past Papers and Help (and, on staging, the advisors) work
-without signing in. Scripted, Notes → Questions, Test Yourself, My Subjects, My Work, Progress, My Learning, the AI chat and My Profile (and, on staging,
+without signing in. Scripted, Notes → Questions, Test Yourself, My Subjects, My Work, Focus Mode, Progress, My Learning, the AI chat and My Profile (and, on staging,
 University Checker and Scholarship Finder) need a free account. Opening one of them while signed out shows a sign-in
 prompt.
 
@@ -161,6 +162,22 @@ Add a task: what it is, its kind (homework, test, exam or revision), a subject, 
 is needed. Open work is grouped **Overdue**, **This week** and **Later** (later or no date). Tick a task when it's
 done; **Done** lists what you've finished, newest first, and unticking moves it back. **Edit** fills the form with
 the task; **Delete** asks first. **Show** filters by subject.
+
+### Focus Mode
+
+`/focus` · needs an account
+
+A timer for one thing at a time.
+1. Choose a subject and, if you like, a task. If you've made today's plan, **From today's plan** fills in a block's
+   subject, task and length. The **Focus** button on a plan block or a subject card does the same.
+2. Pick **25**, **45** or **60** minutes, or **Your own** (5 to 120), and press **Start focusing**.
+3. The menu and the chat button step aside, and the time left shows on the page and in the browser tab. **Pause**
+   stops the clock; **Stop and log** ends early and keeps the minutes you focused. A reload carries on where it was.
+4. When it ends, Arrow says how many minutes it logged and, if you chose a task, offers to tick it off.
+
+Arrow never counts more minutes than really passed since you started, and a sitting under a minute isn't logged.
+**This week** lists your recent sessions. Your minutes show in Progress, and a subject with none this week moves up
+your daily plan.
 
 ### Progress
 

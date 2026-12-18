@@ -81,17 +81,20 @@ def test_focus_minutes_never_exceed_the_time_that_passed(client, make_user, db):
     _, token = make_user()
     h = bearer(token)
     focus = client.post("/api/focus", json={"planned_minutes": 25}, headers=h).json()
-    # Claiming 25 minutes straight away counts as 0.
-    assert client.post(f"/api/focus/{focus['id']}/finish", json={"minutes": 25}, headers=h).json()["minutes"] == 0
-    assert client.post(f"/api/focus/{focus['id']}/finish", json={"minutes": 25}, headers=h).status_code == 409
+    # Claiming 25 minutes straight away counts as 0, and a sitting under a minute isn't logged at all.
+    first = client.post(f"/api/focus/{focus['id']}/finish", json={"minutes": 25}, headers=h).json()
+    assert first["minutes"] == 0 and first["logged"] is False
+    assert client.post(f"/api/focus/{focus['id']}/finish", json={"minutes": 25}, headers=h).status_code == 404
 
     second = client.post("/api/focus", json={}, headers=h).json()
     row = db.get(FocusSession, second["id"])
     row.started_at = datetime.now(timezone.utc) - timedelta(minutes=30)
     db.commit()
-    assert client.post(f"/api/focus/{second['id']}/finish", json={"minutes": 25}, headers=h).json()["minutes"] == 25
+    done = client.post(f"/api/focus/{second['id']}/finish", json={"minutes": 25}, headers=h).json()
+    assert done["minutes"] == 25 and done["logged"] is True
+    assert client.post(f"/api/focus/{second['id']}/finish", json={"minutes": 25}, headers=h).status_code == 409
     summary = client.get("/api/focus", headers=h).json()
-    assert summary["total_minutes"] == 25 and summary["finished"] == 2
+    assert summary["total_minutes"] == 25 and summary["finished"] == 1 and len(summary["sessions"]) == 1
 
 
 def test_paper_scores_take_only_question_paper_files(client, make_user):
@@ -107,3 +110,8 @@ def test_paper_scores_take_only_question_paper_files(client, make_user):
         assert client.post("/api/paper-scores", json=bad, headers=h).status_code == 422, bad
     assert len(client.get("/api/paper-scores?subject=5054", headers=h).json()) == 1
     assert client.get("/api/paper-scores?subject=4024", headers=h).json() == []
+
+
+def test_focus_page_is_served(client):
+    r = client.get("/focus")
+    assert r.status_code == 200 and "<title>Focus Mode" in r.text and 'id="tab-focus"' in r.text
