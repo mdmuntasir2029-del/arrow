@@ -6550,3 +6550,11 @@ html.demo-team .demo-signin__team { display: none; }
     .progress-tracker td::before { content: attr(data-label); position: absolute; left: 0; top: 3px; width: 9em;
         color: var(--text-secondary); font-family: 'Geist', system-ui, sans-serif; }
 }
+
+/* Sign in / Create account: Back sits in the flow above the form, so a tall form (Create account
+   in the narrow right column at about 880 px) can't slide up under it. The card centres with auto
+   margins, which never push it above the top the way centring a taller-than-the-box item does. */
+.auth-page__main { flex-direction: column; align-items: center; justify-content: flex-start; padding: 24px 48px 48px; }
+.auth-page__back { position: static; align-self: flex-start; flex: none; margin-bottom: 24px; }
+.auth-page .modal-card { margin-block: auto; }
+@media (max-width: 768px) { .auth-page__main { padding: 16px 24px 32px; } }

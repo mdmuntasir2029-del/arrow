@@ -20,6 +20,7 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
   Bangladesh levels stay in the database but are left out of every read.
 
 ### Fixed (hackathon-works)
+- Smaller review findings: Focus Mode's list is headed "Last 7 days", which is what it counts (Progress keeps Monday to Sunday); the Create account Back button no longer covers the heading at about 880 px; and the micrometer zero-error questions now say the gauge reads to 0.01 mm.
 - Weak-topic tests: the right answer is no longer always A. Options are shuffled after the check, and marking follows them; the 5054 limits now leave out the total force on a vertical gate or dam.
 - Hackathon demo uses sample accounts only: one-click sign-in as Ayaan (sample student) or Nadia (sample parent), sample addresses, no sign-up, and no name, password, address or delete fields on those accounts. An hourly reset back to the seed is available (`DEMO_HOURLY_RESET=on`).
 - The chat assistant reads the student's own subjects, grades, estimated range, weakest topics and work due, and no longer names Subject Analytics.
