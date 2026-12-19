@@ -1,6 +1,9 @@
+import contextvars
 import json
 import logging
 import random
+import sys
+from concurrent.futures import ThreadPoolExecutor
 from typing import Dict, List, Optional
 
 from sqlalchemy.orm import Session
@@ -15,6 +18,16 @@ from app.services import llama_service
 from app.services.results_service import list_results
 
 logger = logging.getLogger(__name__)
+
+# Every AI-written weak-topic question and the independent check's verdict, one line each, so the questions students
+# saw (and the ones dropped) can be read back from the logs. Its own handler: without one, INFO never reaches them.
+check_log = logging.getLogger("arrow.question_check")
+if not check_log.handlers:
+    _h = logging.StreamHandler(sys.stdout)
+    _h.setFormatter(logging.Formatter("%(name)s %(message)s"))
+    check_log.addHandler(_h)
+    check_log.setLevel(logging.INFO)
+    check_log.propagate = False
 
 _SECONDS_PER_MARK = 90       # ~1.5 min/mark, a rough Cambridge-paper-style pace
 _MIN_DURATION = 20 * 60
@@ -353,6 +366,16 @@ _WEAKNESS_SYSTEM_PROMPT = (
     "the standard and style of a real Cambridge O Level exam. Every question needs exactly 4 "
     "plausible options (A-D), a correct_answer letter, and a clear explanation a student can learn "
     "from — including briefly why the wrong options are wrong where useful.\n\n"
+    "QUALITY RULES (every question must meet all of them):\n"
+    "- Stay inside the syllabus you are given. Never make a question harder by using content beyond it.\n"
+    "- Give every value the question needs, so it can be answered from the question alone. State any "
+    "constant it uses (g, a density, atmospheric pressure) with its standard value.\n"
+    "- Describe one clear, physically possible situation: say which face, side, direction or position "
+    "matters, so there is only one reading.\n"
+    "- Work the answer out step by step before writing the options. Exactly one option is correct; the "
+    "others come from common mistakes (a wrong unit conversion, a missed step, a formula upside down).\n"
+    "- For numerical answers, give the correct value to 2 or 3 significant figures and space the options "
+    "so rounding cannot make a second one right. Check the correct option equals your worked answer.\n\n"
     "FORMATTING for the explanation field: use \\n\\n between distinct points and '- ' at the start "
     "of a line for bullet points where useful; use **word** to bold a key term the student should "
     "remember. Keep explanations concise and concrete.\n\n"
@@ -362,12 +385,98 @@ _WEAKNESS_SYSTEM_PROMPT = (
 )
 
 _WEAKNESS_TOPICS_PER_TEST = 3
-_WEAKNESS_QUESTIONS_PER_TOPIC = 3
+_WEAKNESS_QUESTIONS_PER_TOPIC = 3     # at most this many kept per topic
+_WEAKNESS_CANDIDATES = 4              # written per round, so a dropped question still leaves enough
+_WEAKNESS_MIN_KEPT = 2                # fewer survive the check: write a second round once
+_WEAKNESS_EFFORT = "medium"           # reasoning effort for writing and checking (marking stays low)
+
+# What each subject's syllabus leaves out, so the writer can't make a question "hard" with content from a later
+# course. Subjects without an entry get the general rule only.
+_WEAKNESS_SYLLABUS = {
+    "5054": ("Cambridge O Level Physics 5054. Moments are force x perpendicular distance from the pivot, the "
+             "principle of moments, and centre of gravity and stability: no angular acceleration, angular "
+             "velocity, moment of inertia, torque = I x alpha or any rotational dynamics. Pressure is p = F/A and "
+             "p = rho x g x h, including manometers and barometers. No calculus. State g in the question "
+             "(g = 9.8 N/kg) and use standard data: water 1000 kg/m3, mercury 13 600 kg/m3, atmospheric "
+             "pressure about 1.0 x 10^5 Pa."),
+}
+
+_WEAKNESS_CHECK_PROMPT = (
+    "You are a careful Cambridge O Level examiner checking draft multiple-choice questions before students "
+    "see them. For each question, solve it yourself from the question alone, step by step, and choose the "
+    "one correct option. Mark it invalid if no option is correct, more than one could be correct, a value it "
+    "needs is missing, the situation is ambiguous or physically impossible, or it needs content beyond the "
+    "syllabus you are given.\n\n"
+    'Return ONLY JSON, one entry per question in the order given: '
+    '{"checks":[{"index":0,"answer":"B","valid":true,"problem":""}]}'
+)
 _WEAKNESS_REPEAT_MISTAKE_THRESHOLD = 2   # a topic counts as a "repeated mistake" once wrong at least this many times
 # A topic is weak only on enough evidence: at least this many answers, and under this share of its marks.
 # (app.js uses the same two numbers, _WEAK_MIN_ANSWERS and _WEAK_BELOW_PCT.)
 WEAK_MIN_ANSWERS = 5
 WEAK_BELOW_PCT = 70
+
+
+def _usable(item) -> Optional[dict]:
+    """A generated question in the shape the test needs (text, 2+ options, a key that is one of them), or None."""
+    if not isinstance(item, dict):
+        return None
+    options = item.get("options")
+    key = str(item.get("correct_answer") or "").strip().upper()[:1]
+    if not (item.get("question_text") and isinstance(options, dict) and len(options) >= 2 and key in options):
+        return None
+    return {**item, "correct_answer": key}
+
+
+def _write_checked_questions(subject_code: str, subject_name: str, syllabus: str, topic: str, hard: bool) -> List[dict]:
+    """
+    Writes candidate questions on one topic, then has a second call solve each one without its key. A question is
+    kept only if that answer matches the key and the check finds nothing wrong (no correct option, two right, a
+    missing value, off the syllabus). Fewer than _WEAKNESS_MIN_KEPT survive: one more round. Never returns a
+    question that failed the check; may return none.
+    """
+    kept: List[dict] = []
+    for round_no in (1, 2):
+        user_prompt = (
+            f'Syllabus: {syllabus}\n\n'
+            f'Generate {_WEAKNESS_CANDIDATES} original multiple-choice questions for Cambridge O Level '
+            f'"{subject_name}", specifically on the topic "{topic}".'
+            + (" Make them hard within this syllabus: each needs two or more steps of working, for example "
+               "using one formula from the topic to find a value and a second to finish, like the harder "
+               "questions at the end of a Cambridge O Level paper. Hard means more steps, never content from "
+               "a later course." if hard else "")
+        )
+        generated = llama_service.ask_json(_WEAKNESS_SYSTEM_PROMPT, user_prompt, max_tokens=4000,
+                                           reasoning_effort=_WEAKNESS_EFFORT)
+        candidates = [q for q in (_usable(i) for i in (generated.get("questions") or [])) if q]
+        seen = {q["question_text"].strip().lower() for q in kept}
+        candidates = [q for q in candidates if q["question_text"].strip().lower() not in seen]
+        if not candidates:
+            continue
+        drafts = "\n\n".join(
+            f"Question {i}: {q['question_text']}\n" + "\n".join(f"{k}. {v}" for k, v in sorted(q["options"].items()))
+            for i, q in enumerate(candidates))
+        checked = llama_service.ask_json(
+            _WEAKNESS_CHECK_PROMPT, f"Syllabus: {syllabus}\nTopic: {topic}\n\n{drafts}",
+            max_tokens=3000, reasoning_effort=_WEAKNESS_EFFORT)
+        verdicts = {}
+        for c in (checked.get("checks") or []):
+            if isinstance(c, dict) and isinstance(c.get("index"), int):
+                verdicts[c["index"]] = c
+        for i, q in enumerate(candidates):
+            v = verdicts.get(i) or {}
+            answer = str(v.get("answer") or "").strip().upper()[:1]
+            ok = v.get("valid") is True and answer == q["correct_answer"]
+            check_log.info(json.dumps({
+                "subject": subject_code, "topic": topic, "hard": hard, "round": round_no,
+                "kept": ok and len(kept) < _WEAKNESS_QUESTIONS_PER_TOPIC, "key": q["correct_answer"],
+                "checked_answer": answer, "valid": v.get("valid"), "problem": v.get("problem") or "",
+                "question": q["question_text"], "options": q["options"]}, ensure_ascii=False))
+            if ok and len(kept) < _WEAKNESS_QUESTIONS_PER_TOPIC:
+                kept.append(q)
+        if len(kept) >= _WEAKNESS_MIN_KEPT:
+            break
+    return kept
 
 
 def generate_weakness_test(db: Session, user_id: int, subject_code: str, hard: bool = False) -> MockStartResponse:
@@ -395,23 +504,22 @@ def generate_weakness_test(db: Session, user_id: int, subject_code: str, hard: b
 
     new_rows: List[MockQuestion] = []
     errors: List[str] = []
-    for t in weak_topics:
-        user_prompt = (
-            f'Generate {_WEAKNESS_QUESTIONS_PER_TOPIC} original multiple-choice questions for Cambridge '
-            f'O Level "{subject_name}", specifically on the topic "{t.topic}".'
-            + (" Make them hard: each should need two or more steps of working or reasoning, like the harder "
-               "questions at the end of a Cambridge paper, not recall of a fact." if hard else "")
-        )
+    syllabus = _WEAKNESS_SYLLABUS.get(subject_code, f'Cambridge O Level "{subject_name}"')
+
+    def one_topic(topic: str) -> List[dict]:
+        return _write_checked_questions(subject_code, subject_name, syllabus, topic, hard)
+
+    # Topics are written side by side (each is two to four AI calls), in copies of this request's context so a
+    # failed call still gives back its AI use. The database is only touched here, in this thread.
+    with ThreadPoolExecutor(max_workers=len(weak_topics)) as pool:
+        futures = [(t, pool.submit(contextvars.copy_context().run, one_topic, t.topic)) for t in weak_topics]
+    for t, fut in futures:
         try:
-            generated = llama_service.ask_json(_WEAKNESS_SYSTEM_PROMPT, user_prompt, max_tokens=3000)
-            for item in generated.get("questions", []):
-                options = item.get("options") or {}
-                if not (item.get("question_text") and item.get("correct_answer") and len(options) >= 2):
-                    continue
+            for item in fut.result():
                 new_rows.append(MockQuestion(
                     subject_code=subject_code, kind="weakness", owner_user_id=user_id,
                     chapter="", topic=t.topic, paper="", question_type="MCQ",
-                    question_text=item["question_text"], options_json=json.dumps(options),
+                    question_text=item["question_text"], options_json=json.dumps(item["options"]),
                     correct_answer=item["correct_answer"], explanation=item.get("explanation", ""),
                     marks=1, difficulty=3 if hard else 1, source="ai-generated-weakness",
                 ))

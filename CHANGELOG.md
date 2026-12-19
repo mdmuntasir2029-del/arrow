@@ -20,6 +20,13 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
   Bangladesh levels stay in the database but are left out of every read.
 
 ### Fixed (hackathon-works)
+- Weak-topic test questions could be wrong: a Hard Mode Physics test had two questions with no correct option,
+  one with a missing value, and two on angular acceleration, which isn't in O Level 5054. The writer now gets the
+  subject's syllabus limits (5054: moments as force x distance, no rotational dynamics; standard data stated) and
+  quality rules (every value given, one reading, exactly one correct option), Hard Mode means more steps within the
+  syllabus, and it reasons at medium effort. A second call then solves each question without its key; only
+  questions it answers the same way and finds sound are shown, with one more round if fewer than 2 per topic
+  survive. Each question and its verdict is logged (`arrow.question_check`).
 - When a weak-topic test can't be made, the message no longer guesses that "the question writer may be busy": it
   says to try again in a minute and to tell us if it fails again. When every topic fails, the server logs an error
   (not only per-topic warnings) with each topic's cause, so an outage shows in the logs' error filter.

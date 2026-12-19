@@ -58,7 +58,9 @@ def test_hard_weak_topic_test_asks_for_harder_questions(client, make_user, monke
     client.post("/api/mocktests/submit", json={"subject_code": "5054", "answers": {str(q["id"]): "Z" for q in deck}}, headers=h)
     prompts = []
 
-    def fake(system, user, max_tokens=0):
+    def fake(system, user, max_tokens=0, **kw):
+        if system == mock_test_service._WEAKNESS_CHECK_PROMPT:
+            return {"checks": [{"index": 0, "answer": "A", "valid": True}]}
         prompts.append(user)
         return {"questions": [{"question_text": "Q?", "options": {"A": "1", "B": "2", "C": "3", "D": "4"},
                                "correct_answer": "A", "explanation": "Because."}]}
@@ -76,7 +78,7 @@ def test_a_weak_topic_test_that_fails_everywhere_logs_one_error_with_the_cause(c
     deck = client.post("/api/mocktests/start", json=START, headers=h).json()["questions"][:8]
     client.post("/api/mocktests/submit", json={"subject_code": "5054", "answers": {str(q["id"]): "Z" for q in deck}}, headers=h)
 
-    def retired(system, user, max_tokens=0):
+    def retired(system, user, max_tokens=0, **kw):
         raise RuntimeError("model_not_found")
     monkeypatch.setattr(llama_service, "ask_json", retired)
     with caplog.at_level(logging.WARNING):
@@ -84,3 +86,53 @@ def test_a_weak_topic_test_that_fails_everywhere_logs_one_error_with_the_cause(c
     assert res.status_code == 400
     errors = [r for r in caplog.records if r.levelno == logging.ERROR]
     assert len(errors) == 1 and "model_not_found" in errors[0].getMessage()
+
+
+def _weak_user(client, make_user):
+    _, token = make_user()
+    h = bearer(token)
+    deck = client.post("/api/mocktests/start", json=START, headers=h).json()["questions"][:8]
+    client.post("/api/mocktests/submit", json={"subject_code": "5054", "answers": {str(q["id"]): "Z" for q in deck}}, headers=h)
+    return h
+
+
+def _q(text, key="A"):
+    return {"question_text": text, "options": {"A": "1", "B": "2", "C": "3", "D": "4"}, "correct_answer": key,
+            "explanation": "Because."}
+
+
+def test_only_questions_the_independent_check_agrees_with_are_shown(client, make_user, monkeypatch):
+    from app.services import llama_service
+    h = _weak_user(client, make_user)
+    calls = []
+
+    def fake(system, user, max_tokens=0, reasoning_effort="low"):
+        calls.append((system, reasoning_effort))
+        if system == mock_test_service._WEAKNESS_CHECK_PROMPT:
+            assert "Answer" not in user and "Because" not in user      # the checker never sees the key
+            return {"checks": [{"index": 0, "answer": "A", "valid": True},     # agrees: kept
+                               {"index": 1, "answer": "C", "valid": True},     # different answer: dropped
+                               {"index": 2, "answer": "A", "valid": False, "problem": "no correct option"},
+                               {"index": 3, "answer": "B", "valid": True}]}    # agrees with key B: kept
+        assert "no angular acceleration" in user                            # the 5054 syllabus limits are sent
+        return {"questions": [_q("Good one?"), _q("Wrong key?"), _q("Broken?"), _q("Also good?", "B")]}
+    monkeypatch.setattr(llama_service, "ask_json", fake)
+    test = client.post("/api/mocktests/weakness-test", json={"subject_code": "5054"}, headers=h).json()
+    assert [q["question_text"] for q in test["questions"]] == ["Good one?", "Also good?"]
+    assert all(effort == "medium" for _, effort in calls)
+
+
+def test_too_few_survivors_means_one_more_round_and_never_a_failed_question(client, make_user, monkeypatch):
+    from app.services import llama_service
+    h = _weak_user(client, make_user)
+    rounds = []
+
+    def fake(system, user, max_tokens=0, reasoning_effort="low"):
+        if system == mock_test_service._WEAKNESS_CHECK_PROMPT:
+            return {"checks": [{"index": 0, "answer": "A", "valid": len(rounds) == 2}]}
+        rounds.append(1)
+        return {"questions": [_q(f"Round {len(rounds)}?")]}
+    monkeypatch.setattr(llama_service, "ask_json", fake)
+    test = client.post("/api/mocktests/weakness-test", json={"subject_code": "5054"}, headers=h).json()
+    assert len(rounds) == 2
+    assert [q["question_text"] for q in test["questions"]] == ["Round 2?"]

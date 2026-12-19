@@ -23,27 +23,28 @@ def _get_client() -> Groq:
     return _client
 
 
-def ask_json(system_prompt: str, user_prompt: str, max_tokens: int = 1024) -> dict:
+def ask_json(system_prompt: str, user_prompt: str, max_tokens: int = 1024, reasoning_effort: str = "low") -> dict:
     """Like _ask_json; a failure is also noted for the request, so its daily use is given back when the caller
     falls back to an answer without the AI."""
     try:
-        return _ask_json(system_prompt, user_prompt, max_tokens)
+        return _ask_json(system_prompt, user_prompt, max_tokens, reasoning_effort)
     except Exception:
         from app.services.ai_quota_service import note_ai_fallback
         note_ai_fallback()
         raise
 
 
-def _ask_json(system_prompt: str, user_prompt: str, max_tokens: int = 1024) -> dict:
+def _ask_json(system_prompt: str, user_prompt: str, max_tokens: int = 1024, reasoning_effort: str = "low") -> dict:
     """
-    Calls MODEL (via Groq) in JSON-object mode and returns the parsed dict.
+    Calls MODEL (via Groq) in JSON-object mode and returns the parsed dict. reasoning_effort (gpt-oss only: low,
+    medium or high) stays low for marking, which must be quick; question writing asks for more.
     Groq's JSON mode guarantees syntactically valid JSON but not schema adherence,
     so callers must still validate the shape of what comes back. Retries once on
     a malformed/empty response before giving up.
     """
     client = _get_client()
     last_raw = None
-    extra = ({"reasoning_effort": "low", "include_reasoning": False,
+    extra = ({"reasoning_effort": reasoning_effort, "include_reasoning": False,
               "max_completion_tokens": max_tokens + REASONING_HEADROOM}
              if MODEL.startswith("openai/gpt-oss") else {"max_tokens": max_tokens})
     for attempt in range(2):

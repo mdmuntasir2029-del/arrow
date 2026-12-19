@@ -148,6 +148,11 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
   sitting and keeps `min(claimed, elapsed)`; under a minute deletes the row (`logged: false`). The running sitting
   lives in `localStorage.arrow_focus_run`; `html.focus-running` hides the sidebar and chat button only while Focus
   is the open page. `_focusOpen(prefill)` opens it filled in (plan blocks, subject cards).
+- **Weak-topic questions (`_write_checked_questions` in `mock_test_service.py`):** written by Groq with the
+  subject's syllabus limits (`_WEAKNESS_SYLLABUS`; add a subject's before relying on it) at medium reasoning effort,
+  then solved by a second call that never sees the key. Only questions it answers the same and finds sound are
+  shown; never show one that failed. Topics run in threads (copied context, no database work in them). Each
+  question and verdict is a line on the `arrow.question_check` logger, readable in Railway's logs.
 - **Hard Mode (`mock_test_service._hard_pick`):** `mock_questions.difficulty` is 1 recall, 2 one step, 3 several
   steps, set in the data file (a new question needs one; the admin import leaves 1). Hard tests draw 2–3, fill up to
   `HARD_MIN` from 1 with a `note`, and run 60 s a mark. The switch is `localStorage.arrow_hard_mode` and every
