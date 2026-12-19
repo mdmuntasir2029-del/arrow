@@ -13,6 +13,12 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
 
 ## [Unreleased]
 
+### Fixed
+- Weak-topic tests, written-answer marking in Test Yourself, Notes → Questions' short-answer checks, and the
+  advice tools' scoring failed: Groq shut down `llama-3.3-70b-versatile` for developer-tier keys on 16 Aug 2026 and
+  answered 404 `model_not_found`. Groq calls now use its named replacement, `openai/gpt-oss-120b` (a reasoning
+  model, run at low effort with room for its reasoning), and `GROQ_MODEL` can switch the model without a code change.
+
 ## [1.0.1] - 2026-12-18
 
 ### Added
