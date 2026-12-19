@@ -13,6 +13,14 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-19
+
+### Fixed
+- When a weak-topic test can't be made, the message no longer guesses that "the question writer may be busy": it
+  says to try again in a minute and to tell us if it fails again. When every topic fails, the server logs one error
+  (not only per-topic warnings) with each topic's cause, so an outage like the retired Groq model shows in the
+  logs' error filter.
+
 ## [1.0.2] - 2026-12-19
 
 ### Fixed
@@ -72,7 +80,8 @@ The live site at https://myarrow.study as of commit `0342d4a` (14 December 2026)
 - O Level, A Level, SSC and HSC Advisors, University Checker and Scholarship Finder, hidden on the live site while
   they're redesigned from verdicts into comparisons.
 
-[Unreleased]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.2...staging
+[Unreleased]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.3...staging
+[1.0.3]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/mdmuntasir2029-del/arrow/compare/0342d4a...v1.0.1
 [1.0.0]: https://github.com/mdmuntasir2029-del/arrow/tree/0342d4a

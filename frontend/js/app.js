@@ -6120,7 +6120,7 @@ document.getElementById('weakness-generate-btn').addEventListener('click', async
 
     if (!result) {
         if (!_apiFailureShown) _aiFailNotice("Couldn't build the test", "Arrow couldn't write your weak-topic test just now.", {
-            steps: ['Wait a minute and try again: the question writer may be busy.', 'Or practise the topic yourself in Topical questions.'],
+            steps: ['Try again in a minute. If it fails again, tell us with Send us a message so we can look into it.', 'Meanwhile, practise these topics yourself in Topical questions.'],
             retry: () => document.getElementById('weakness-generate-btn').click(),
         });
         return;
