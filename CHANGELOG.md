@@ -20,6 +20,9 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
   Bangladesh levels stay in the database but are left out of every read.
 
 ### Fixed (hackathon-works)
+- When a weak-topic test can't be made, the message no longer guesses that "the question writer may be busy": it
+  says to try again in a minute and to tell us if it fails again. When every topic fails, the server logs an error
+  (not only per-topic warnings) with each topic's cause, so an outage shows in the logs' error filter.
 - The weak-topic test, written-answer marking in Test Yourself and Notes → Questions' short-answer checks failed:
   Groq shut down `llama-3.3-70b-versatile` for developer-tier keys on 16 Aug 2026 and answered 404
   `model_not_found`. Groq calls now use its named replacement, `openai/gpt-oss-120b` (a reasoning model, run at low

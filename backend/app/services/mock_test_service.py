@@ -394,6 +394,7 @@ def generate_weakness_test(db: Session, user_id: int, subject_code: str, hard: b
     subject_name = subject.name if subject else subject_code
 
     new_rows: List[MockQuestion] = []
+    errors: List[str] = []
     for t in weak_topics:
         user_prompt = (
             f'Generate {_WEAKNESS_QUESTIONS_PER_TOPIC} original multiple-choice questions for Cambridge '
@@ -414,10 +415,16 @@ def generate_weakness_test(db: Session, user_id: int, subject_code: str, hard: b
                     correct_answer=item["correct_answer"], explanation=item.get("explanation", ""),
                     marks=1, difficulty=3 if hard else 1, source="ai-generated-weakness",
                 ))
-        except Exception:
+        except Exception as exc:
+            errors.append(f"{t.topic}: {type(exc).__name__}: {exc}")
             logger.warning(f"Weakness question generation failed for topic '{t.topic}'", exc_info=True)
 
     if not new_rows:
+        # One topic failing is a warning; every topic failing means the tool is down for this student (a retired
+        # model, a missing key), so it's logged as an error with the cause, where the logs' error filter shows it.
+        logger.error(
+            f"Weak-topic test: no questions for {subject_code} from {len(weak_topics)} topic(s); "
+            + ("; ".join(errors)[:1000] if errors else "the replies held no usable questions"))
         raise ValueError("Could not generate weakness questions right now. Please try again.")
 
     db.add_all(new_rows)
