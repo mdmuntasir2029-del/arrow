@@ -36,7 +36,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7.6.0/css/flag-icons.min.css" integrity="sha384-8olrmTcwXL3OYMeB+2ok8jx9/U/FZxeLnoRWdu1Pyi+lakrkqoI7hfysfQF5Q1Xx" crossorigin="anonymous">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="/css/style.css?v=132">
+    <link rel="stylesheet" href="/css/style.css?v=133">
     <link rel="stylesheet" href="/css/feedback.css?v=1">
 </head>
 <body>
@@ -119,10 +119,11 @@
                     <ul class="auth-page__facts">
                         <li><b>Free</b><span>The account costs nothing.</span></li>
                         <li><b>No daily AI limit</b><span>Use the AI tools as often as you need.</span></li>
-                        <li><b>A code by email</b><span>Each sign-in is confirmed with a 6-digit code.</span></li>
+                        <li data-not-demo><b>A code by email</b><span>Each sign-in is confirmed with a 6-digit code.</span></li>
+                        <li data-demo-only><b>Sample accounts</b><span>This demo uses made-up students and parents only.</span></li>
                     </ul>
                 </div>
-                <p class="auth-page__foot"><span data-verdict-tool>Past Papers, Subject Analytics and the O Level and A Level Advisors work without an account.</span><span data-verdict-live>Past Papers works without an account.</span></p>
+                <p class="auth-page__foot">Past Papers works without an account.</p>
             </aside>
             <div class="auth-page__main">
             <button class="auth-page__back" id="auth-modal-close" type="button"><i data-lucide="arrow-left"></i><span>Back</span></button>
@@ -133,9 +134,16 @@
                 <div id="auth-panel-login">
                     <div class="modal-header">
                         <h1 class="modal-title">Sign in</h1>
-                        <p class="modal-sub">Use the email and password you signed up with.</p>
+                        <p class="modal-sub" data-not-demo>Use the email and password you signed up with.</p>
+                        <p class="modal-sub" data-demo-only>This demo uses sample accounts only, with made-up names. Pick one: no email, password or code.</p>
                     </div>
-                    <form id="login-form" novalidate autocomplete="on">
+                    <div class="demo-signin" data-demo-only>
+                        <button class="btn btn-primary btn-full" type="button" data-demo-sign-in="student">Continue as Ayaan (sample student)</button>
+                        <button class="btn btn-secondary btn-full" type="button" data-demo-sign-in="guardian">Continue as Nadia (sample parent)</button>
+                        <p class="auth-error" id="demo-signin-error" role="alert" hidden></p>
+                        <p class="demo-signin__team"><button type="button" class="auth-link" id="demo-team-signin">Team sign-in</button></p>
+                    </div>
+                    <form id="login-form" novalidate autocomplete="on" data-demo-login>
                         <div class="form-group">
                             <label for="login-email" class="form-label">Email address</label>
                             <input class="form-input" id="login-email" type="email" placeholder="you@example.com" autocomplete="email" required>
@@ -151,7 +159,7 @@
                         <p class="auth-error" id="login-error" role="alert" style="display:none"></p>
                         <button class="btn btn-primary btn-full" type="submit" id="login-submit-btn">Sign in</button>
                     </form>
-                    <p class="auth-switch">Don't have an account? <button class="auth-link" id="switch-to-register">Create one</button></p>
+                    <p class="auth-switch" data-not-demo>Don't have an account? <button class="auth-link" id="switch-to-register">Create one</button></p>
                 </div>
 
                 <!-- Login step 2: 2FA verification code -->
@@ -219,9 +227,10 @@
                 <div id="auth-panel-register" style="display:none">
                     <div class="modal-header">
                         <h1 class="modal-title">Create your account</h1>
-                        <p class="modal-sub">We'll email you a 6-digit code to confirm your address, then you're signed in. Each later sign-in asks for a new code.</p>
+                        <p class="modal-sub" data-not-demo>We'll email you a 6-digit code to confirm your address, then you're signed in. Each later sign-in asks for a new code.</p>
+                        <p class="modal-sub" data-demo-only>This demo uses sample accounts only, so new accounts are off. Sign in as the sample student or the sample parent instead.</p>
                     </div>
-                    <form id="register-form" novalidate autocomplete="on">
+                    <form id="register-form" novalidate autocomplete="on" data-not-demo>
                         <fieldset class="form-group reg-role">
                             <legend class="form-label">This account is for</legend>
                             <label><input type="radio" name="reg-role" value="student" checked><span>I'm a student</span></label>
@@ -300,7 +309,7 @@
                         <p class="auth-error" id="register-error" role="alert" style="display:none"></p>
                         <button class="btn btn-primary btn-full" type="submit" id="register-submit-btn">Create account</button>
                     </form>
-                    <p class="auth-switch">Already have an account? <button class="auth-link" id="switch-to-login">Sign in</button></p>
+                    <p class="auth-switch"><span data-not-demo>Already have an account? </span><button class="auth-link" id="switch-to-login">Sign in</button></p>
                 </div>
 
             </div>
@@ -709,7 +718,7 @@
 
                 <!-- Account panel: name, password, address, and deleting the account -->
                 <div id="profile-panel-address" class="glass-card" style="display:none">
-                    <section class="acct-section" aria-labelledby="acct-name-h">
+                    <section class="acct-section" aria-labelledby="acct-name-h" data-not-demo>
                         <h3 class="profile-section-title" id="acct-name-h">Your name</h3>
                         <form id="acct-name-form" class="acct-row" novalidate>
                             <div class="form-group">
@@ -721,7 +730,7 @@
                         <p class="auth-success" id="acct-name-msg" role="status" hidden>Name saved.</p>
                     </section>
 
-                    <section class="acct-section" aria-labelledby="acct-pw-h">
+                    <section class="acct-section" aria-labelledby="acct-pw-h" data-not-demo>
                         <h3 class="profile-section-title" id="acct-pw-h">Password</h3>
                         <p class="section-description">Arrow emails a 6-digit code to <strong id="acct-email"></strong>. Changing your password signs you out on every device.</p>
                         <button class="btn btn-secondary" type="button" id="acct-pw-send">Email me a code</button>
@@ -741,7 +750,7 @@
                         </form>
                     </section>
 
-                    <section class="acct-section" aria-labelledby="acct-addr-h">
+                    <section class="acct-section" aria-labelledby="acct-addr-h" data-not-demo>
                     <h3 class="profile-section-title" id="acct-addr-h">Address details</h3>
                     <p class="section-description">All optional. Arrow keeps them on your account only and never shares them; no tool needs them today.</p>
                     <form id="profile-address-form" novalidate>
@@ -922,7 +931,7 @@
                         <label class="hard-switch display-contrast"><input type="checkbox" data-contrast-toggle role="switch"><span class="hard-switch__track" aria-hidden="true"></span><span class="hard-switch__text"><strong>High contrast</strong> <span>Black or white text, thicker borders, underlined links.</span></span></label>
                     </section>
 
-                    <section class="acct-section acct-section--delete" aria-labelledby="acct-del-h">
+                    <section class="acct-section acct-section--delete" aria-labelledby="acct-del-h" data-not-demo>
                         <h3 class="profile-section-title" id="acct-del-h">Delete my account</h3>
                         <p class="section-description">Deletes your account and everything in it: your results, quizzes, uploads, activity and messages. It can't be undone.</p>
                         <button class="btn btn-secondary acct-delete-btn" type="button" id="acct-delete">Delete my account</button>
@@ -3349,7 +3358,7 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=171"></script>
+    <script src="/js/app.js?v=172"></script>
     <script src="/js/feedback.js?v=1" defer></script>
 </body>
 </html>

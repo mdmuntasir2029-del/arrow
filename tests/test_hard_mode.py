@@ -136,3 +136,29 @@ def test_too_few_survivors_means_one_more_round_and_never_a_failed_question(clie
     test = client.post("/api/mocktests/weakness-test", json={"subject_code": "5054"}, headers=h).json()
     assert len(rounds) == 2
     assert [q["question_text"] for q in test["questions"]] == ["Round 2?"]
+
+
+def test_the_right_letter_varies_and_marking_follows_the_shuffle(client, make_user, monkeypatch):
+    # The writer put every right answer at A; after the shuffle the letters vary, the key still points at the
+    # option text the checker agreed with, and answering by those letters scores full marks.
+    from app.services import llama_service
+    h = _weak_user(client, make_user)
+
+    def fake(system, user, max_tokens=0, reasoning_effort="low"):
+        if system == mock_test_service._WEAKNESS_CHECK_PROMPT:
+            return {"checks": [{"index": i, "answer": "A", "valid": True} for i in range(4)]}
+        return {"questions": [{"question_text": f"Q{n} {user[-40:]}?", "options": {"A": "right", "B": "w1", "C": "w2",
+                                                                              "D": "w3"},
+                               "correct_answer": "A", "explanation": "Option A is right."} for n in range(4)]}
+    monkeypatch.setattr(llama_service, "ask_json", fake)
+    letters = set()
+    for _ in range(3):
+        test = client.post("/api/mocktests/weakness-test", json={"subject_code": "5054"}, headers=h).json()
+        answers = {}
+        for q in test["questions"]:
+            right = next(k for k, v in q["options"].items() if v == "right")
+            letters.add(right)
+            answers[str(q["id"])] = right
+        marked = client.post("/api/mocktests/submit", json={"subject_code": "5054", "answers": answers}, headers=h).json()
+        assert marked["score"] == marked["max_score"] == len(test["questions"])
+    assert len(letters) > 1

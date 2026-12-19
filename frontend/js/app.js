@@ -3697,7 +3697,7 @@ const _SCRIPTED_SAMPLE = [
       marks_available: 3, marks_awarded: 1,
       points_hit: ['Names both forces: weight and air resistance'],
       points_missed: ['States the resultant force is zero', 'Links it to constant (terminal) velocity'],
-      student_answer: 'The forces are balanced so it falls at a steady speed.',
+      student_answer: 'Weight and air resistance are balanced so it falls at a steady speed.',
       explanation: 'Naming both forces earns the first mark. The mark scheme needs the words **resultant force is zero**, and to link that to **constant velocity**. "Balanced" and "steady speed" don\'t earn those two marks.',
       remediation_tips: '- Learn the chain: forces equal, so resultant force is zero, so velocity is constant.\n- Say "velocity", not "speed", when the direction matters.' },
     { question_no: '2', question_topic: 'Density', command_word: 'Calculate', gap_type: '',
@@ -7186,6 +7186,30 @@ document.getElementById('login-form').addEventListener('submit', async e => {
     } finally {
         btn.textContent = 'Sign in'; btn.disabled = false;
     }
+});
+
+// Hackathon demo: one click signs in to a sample account (the server allows it only on the demo environment).
+document.querySelectorAll('[data-demo-sign-in]').forEach(btn => btn.addEventListener('click', async () => {
+    const errEl = document.getElementById('demo-signin-error');
+    const label = btn.textContent;
+    errEl.hidden = true;
+    btn.disabled = true; btn.textContent = 'Signing in…';
+    try {
+        const data = await authFetch('/api/auth/demo', { who: btn.dataset.demoSignIn });
+        authSave(data);
+        authUpdateUI();
+        closeModal();
+        if (data.role === 'guardian') switchTab('students');
+    } catch (err) {
+        errEl.textContent = err.message;
+        errEl.hidden = false;
+    } finally {
+        btn.disabled = false; btn.textContent = label;
+    }
+}));
+document.getElementById('demo-team-signin')?.addEventListener('click', () => {
+    document.documentElement.classList.add('demo-team');
+    document.getElementById('login-email')?.focus();
 });
 
 // Login step 2: verify the emailed 2FA code
@@ -10736,10 +10760,10 @@ function _renderTracker(d, boxId = 'progress-tracker') {
         <tbody>${d.tracker.map(t => {
             const l = t.latest;
             return `<tr><th scope="row">${_esc(t.name)} <span class="mono progress-muted">${t.code}</span></th>
-                <td>${t.current_grade ? `<span class="mono">${t.current_grade}</span>` : 'Not set'}${t.target_grade ? ` <span class="progress-muted">aiming for <span class="mono">${t.target_grade}</span></span>` : ''}</td>
-                <td class="mono">${t.papers}</td>
-                <td>${l ? `<span class="mono">${l.marks}/${l.total}</span> (${Math.round(l.percent)}%)${l.grade ? ` · grade <span class="mono">${l.grade}</span>` : ''}` : 'None yet'}</td>
-                <td>${_predictedWords(t)}</td></tr>`;
+                <td data-label="Grade now">${t.current_grade ? `<span class="mono">${t.current_grade}</span>` : 'Not set'}${t.target_grade ? ` <span class="progress-muted">aiming for <span class="mono">${t.target_grade}</span></span>` : ''}</td>
+                <td class="mono" data-label="Full papers">${t.papers}</td>
+                <td data-label="Latest full paper">${l ? `<span class="mono">${l.marks}/${l.total}</span> (${Math.round(l.percent)}%)${l.grade ? ` · grade <span class="mono">${l.grade}</span>` : ''}` : 'None yet'}</td>
+                <td data-label="Estimated range">${_predictedWords(t)}</td></tr>`;
         }).join('')}</tbody></table></div>
         <p class="progress-note">A paper's grade uses Cambridge's published grade thresholds for that exact paper, so it needs the full paper's mark out of its full total. Practice tests show a percentage, not a grade.</p>`;
 }

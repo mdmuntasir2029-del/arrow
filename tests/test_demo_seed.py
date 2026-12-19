@@ -35,7 +35,7 @@ def test_the_demo_story(client, db, demo_env):
     out = demo_seed.seed(db, EMAIL, "parent.demo@example.com", reset=True)
     uid = out["student_id"]
     student = db.get(User, uid)
-    assert student.name == "Ayaan Karim (sample student)" and student.city == "Dhaka" and student.email_verified
+    assert student.name == "Ayaan Karim (sample student)" and student.city is None and student.country is None and student.email_verified
     assert db.query(StudentSubject).filter(StudentSubject.user_id == uid).count() == 3
     tasks = db.query(Task).filter(Task.user_id == uid).all()
     today = date.today()

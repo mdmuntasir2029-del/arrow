@@ -635,6 +635,9 @@ class ChatTurn(BaseModel):
     role: str  # "user" | "assistant"
     content: str
 
+class DemoSignInRequest(BaseModel):
+    who: str = Field(..., pattern="^(student|guardian)$")
+
 class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=2000)
     history: List[ChatTurn] = []

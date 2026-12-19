@@ -20,7 +20,11 @@ Arrow's tools:
 - Scripted: marks a photo of a handwritten answer against the mark scheme, point by point
 - Notes → Questions: turns a photo of handwritten notes into a practice quiz
 - Test Yourself: practice questions by topic, and a weak-topic test written from the student's own mistakes
-- Subject Analytics: Cambridge's grade distributions for each subject
+- Today: a study plan for the day, made from the student's tasks, weak topics and exam dates
+- My Subjects, My Work and My Learning: the student's subjects and grades, their homework, tests and revision by
+  due date, and what to practise next in each subject
+- Focus Mode: a timed study session that is logged to Progress
+- Progress: charts of scores, topics and study time, and the Grade Tracker with an estimated grade range
 
 You should:
 - Answer questions about the Cambridge syllabus, revision, exam technique and how to use these tools
@@ -29,7 +33,9 @@ You should:
 - If asked questions outside academics, politely redirect to study matters
 - Keep responses focused and not overly long
 
-You do NOT have access to the student's grades or profile unless they share them in the conversation."""
+When the student's own data is given below, use it to answer questions about their subjects, grades, weak topics
+and work. An "estimated range" is Arrow's estimate from the past papers they logged, never a Cambridge prediction:
+always say so when you give it. Without that data, you don't know their grades or profile."""
 
 _SYSTEM_PROMPT = """You are Arrow AI, the intelligent assistant built into the Arrow academic advising platform.
 
@@ -51,7 +57,7 @@ You do NOT have access to the student's grades or profile unless they share them
 
 
 def chat_with_llm(message: str, history: List[Dict], live_site: bool = False,
-                  image_png: bytes = None, paper_url: str = None, question: str = "") -> str:
+                  image_png: bytes = None, paper_url: str = None, question: str = "", student_context: str = "") -> str:
     """
     Send a message to Claude and return the assistant reply.
     history is a list of {role: "user"|"assistant", content: str} dicts.
@@ -59,6 +65,7 @@ def chat_with_llm(message: str, history: List[Dict], live_site: bool = False,
     image_png / paper_url / question: from Past Papers' answer pad, on this message only: a picture of the
     student's working, the question paper as a URL document (Claude's API fetches it; Arrow never downloads
     it) and the question it's for. A paper the API can't open is left out rather than failing the reply.
+    student_context: a summary of the signed-in student's own data (main.py, _chat_student_context).
     A reply that couldn't come from the AI gives the day's use back (note_ai_fallback).
     """
     if not ANTHROPIC_API_KEY:
@@ -99,7 +106,8 @@ def chat_with_llm(message: str, history: List[Dict], live_site: bool = False,
             return client.messages.create(
                 model="claude-haiku-4-5-20251001",
                 max_tokens=1024,
-                system=_LIVE_SYSTEM_PROMPT if live_site else _SYSTEM_PROMPT,
+                system=(_LIVE_SYSTEM_PROMPT if live_site else _SYSTEM_PROMPT)
+                       + (f"\n\nThe student's own data in Arrow, as of today:\n{student_context}" if student_context else ""),
                 messages=messages + [{"role": "user", "content": content}],
             )
 

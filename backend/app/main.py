@@ -31,7 +31,7 @@ from app.services import planner_service
 from app.services import progress_service
 from app.services import grade_service
 from app.services import guardian_service
-from app.schemas import FeedbackRequest, DeleteAccountRequest, GuardianLinkRequest
+from app.schemas import FeedbackRequest, DeleteAccountRequest, GuardianLinkRequest, DemoSignInRequest
 from app.schemas import (StudentSubjectCreate, StudentSubjectUpdate, TaskCreate, TaskUpdate, FocusStartRequest,
                          FocusFinishRequest, PaperScoreCreate, PlannerRequest)
 from app.schemas import (
@@ -347,8 +347,10 @@ async def on_startup():
     seed_database()
     _run_data_migrations()
     # The hackathon demo environment (ARROW_ENV=demo) seeds its sample student once; elsewhere this does nothing.
-    from app.demo_seed import seed_on_startup
+    from app.demo_seed import seed_on_startup, hourly_reset_on
     seed_on_startup()
+    if hourly_reset_on():
+        asyncio.create_task(_demo_reset_loop())
     if _reminder_emails_on():
         asyncio.create_task(_scholarship_reminder_loop())
     else:
@@ -1161,11 +1163,47 @@ def _user_by_email(db: Session, email: str):
     return db.query(User).filter(func.lower(User.email) == (email or "").strip().lower()).first()
 
 
+async def _demo_reset_loop():
+    """Hackathon demo (DEMO_HOURLY_RESET=on): puts the sample accounts back to the seed at the top of every hour."""
+    from app.demo_seed import reset_now
+    while True:
+        now = time.time()
+        await asyncio.sleep(3600 - now % 3600 + 5)
+        await asyncio.to_thread(reset_now)
+
+
+def _no_signup_in_demo():
+    """The hackathon demo has sample accounts only (the rules allow no real names): no new accounts there."""
+    from app.demo_seed import demo_on
+    if demo_on():
+        raise HTTPException(status_code=403, detail="This demo uses sample accounts only. Use a sample account on the sign-in page.")
+
+
+def _not_a_demo_account(user: User):
+    from app.demo_seed import is_demo_account
+    if is_demo_account(user):
+        raise HTTPException(status_code=403, detail="The sample accounts can't be changed.")
+
+
+@app.post("/api/auth/demo", response_model=AuthResponse)
+@limiter.limit("30/minute")
+def demo_sign_in(request: Request, body: DemoSignInRequest, db: Session = Depends(get_db)):
+    """Hackathon demo only: signs in to the sample student or the sample parent with one click. Nothing else."""
+    from app.demo_seed import demo_on, demo_emails
+    email = demo_emails().get(body.who) if demo_on() else None
+    user = _user_by_email(db, email) if email else None
+    if not user:
+        raise HTTPException(status_code=404, detail="Not found")
+    return AuthResponse(token=create_token(user.id), name=user.name, email=user.email, is_admin=_is_admin(user),
+                        role=user.role or "student")
+
+
 @app.post("/api/auth/register", response_model=LoginOtpRequiredResponse)
 @limiter.limit("5/hour")
 def register(request: Request, body: RegisterRequest, db: Session = Depends(get_db)):
     """Step 1 of creating an account: email a 6-digit code to the address. The account is created, and a token
     issued, only by /api/auth/register/verify, so nobody can take an address they can't read."""
+    _no_signup_in_demo()
     if _user_by_email(db, body.email):
         raise HTTPException(status_code=409, detail="An account with this email already exists.")
     code = f"{secrets.randbelow(1_000_000):06d}"
@@ -1188,6 +1226,7 @@ def register(request: Request, body: RegisterRequest, db: Session = Depends(get_
 @limiter.limit("10/minute")
 def register_verify(request: Request, body: LoginVerifyRequest, db: Session = Depends(get_db)):
     """Step 2 of creating an account: the emailed code. Only this creates the account and issues a token."""
+    _no_signup_in_demo()
     entry = _register_otp_store.get(body.email)
     if not entry or time.time() > entry["expires_at"]:
         raise HTTPException(status_code=400, detail="Invalid or expired code. Please create your account again to get a new code.")
@@ -1292,6 +1331,7 @@ def logout(token: str = Depends(get_current_token), _: User = Depends(get_curren
 @app.put("/api/auth/profile")
 def update_profile(body: UpdateProfileRequest, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Updates the current user's own name and country/city. A field left out is left as it is."""
+    _not_a_demo_account(current_user)
     if body.name is not None:
         current_user.name = body.name
     if body.country is not None:
@@ -1307,6 +1347,7 @@ def update_profile(body: UpdateProfileRequest, db: Session = Depends(get_db), cu
 def delete_own_account(request: Request, body: DeleteAccountRequest, token: str = Depends(get_current_token),
                        db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """A student deletes their own account and everything tied to it, after giving their password again."""
+    _not_a_demo_account(current_user)
     if not verify_password(body.password, current_user.password_hash):
         raise HTTPException(status_code=403, detail="That password isn't right.")
     if (current_user.email or "").lower() in ADMIN_EMAILS:
@@ -1460,8 +1501,9 @@ def shared_result_page(slug: str, request: Request, db: Session = Depends(get_db
 @app.post("/api/auth/forgot-password")
 @limiter.limit("5/hour")
 def forgot_password(request: Request, body: ForgotPasswordRequest, db: Session = Depends(get_db)):
+    from app.demo_seed import is_demo_account
     user = _user_by_email(db, body.email)
-    if user:
+    if user and not is_demo_account(user):
         code = f"{secrets.randbelow(1_000_000):06d}"
         _otp_store[body.email] = {
             "code": code,
@@ -2161,10 +2203,49 @@ async def parse_mock_questions_file(
 
 
 # ── Chat ──────────────────────────────────────────────────────────────────────
+def _chat_student_context(db: Session, user: User) -> str:
+    """A short summary of a student's own study data for the chat assistant: subjects and grades, the estimated
+    range where Arrow has one, the weakest practice topics and the work due. Empty for a parent or teacher."""
+    from datetime import timedelta
+    from app.models import Task
+    if (user.role or "student") != "student":
+        return ""
+    today = planner_service.resolve_day(None)
+    data = progress_service.build(db, user.id, today)
+    lines = []
+    for s in data["tracker"]:
+        part = f"- {s['name']} ({s['code']}): grade now {s['current_grade'] or 'not set'}, target {s['target_grade'] or 'not set'}"
+        if s.get("exam_date"):
+            part += f", exam on {s['exam_date']}"
+        pred = s.get("predicted") or {}
+        if pred.get("ready"):
+            part += f"; estimated range {pred['text']} (Arrow's estimate from {pred['papers']} logged past papers, not a Cambridge prediction)"
+        if s.get("latest"):
+            p = s["latest"]
+            part += f"; latest past paper {p.get('paper_file', '')}: {p.get('marks')}/{p.get('total')}" + (f", grade {p['grade']}" if p.get("grade") else "")
+        lines.append(part)
+    if lines:
+        lines.insert(0, "Subjects:")
+    from app.services.mock_test_service import WEAK_MIN_ANSWERS, WEAK_BELOW_PCT
+    weak = [t for t in data["topics"] if t["attempts"] >= WEAK_MIN_ANSWERS and t["accuracy_pct"] < WEAK_BELOW_PCT]
+    if data["topics"]:
+        lines.append("Practice topics, weakest first (as Test Yourself shows them):")
+        lines += [f"- {t['topic']} ({t['subject_code']}): {t['accuracy_pct']}% over {t['attempts']} answers"
+                  + (" (weak)" if t in weak else "") for t in data["topics"][:8]]
+    tasks = (db.query(Task).filter(Task.user_id == user.id, Task.done.is_(False), Task.due_date.isnot(None),
+                                   Task.due_date <= today + timedelta(days=7)).order_by(Task.due_date).limit(10).all())
+    if tasks:
+        lines.append("Work not done, due by a week from today:")
+        lines += [f"- {t.title} ({t.subject_code or 'no subject'}): due {t.due_date.isoformat()}"
+                  + (" (overdue)" if t.due_date < today else "") for t in tasks]
+    return "\n".join(lines)
+
+
 @app.post("/api/chat", response_model=ChatResponse)
 def chat(
     body: ChatRequest,
     request: Request,
+    db: Session = Depends(get_db),
     current_user: User = Depends(ai_quota("chat")),
 ):
     history = [{"role": t.role, "content": t.content} for t in body.history]
@@ -2185,8 +2266,13 @@ def chat(
     question = (body.question or "").strip()
     if question and not _QUESTION_REF_RE.fullmatch(question):
         raise HTTPException(status_code=400, detail="Write the question number as it's printed, such as 3(b).")
+    try:
+        student_context = _chat_student_context(db, current_user)
+    except Exception:   # the assistant still answers without it
+        logger.warning("Chat: couldn't build the student's summary", exc_info=True)
+        student_context = ""
     reply = chat_with_llm(body.message, history, live_site=not _verdict_tools_on(request),
-                          image_png=image_png, paper_url=paper_url, question=question)
+                          image_png=image_png, paper_url=paper_url, question=question, student_context=student_context)
     return ChatResponse(reply=reply)
 
 
@@ -2602,6 +2688,9 @@ def _serve_page(path, request: Request):
 
     if not _verdict_tools_on(request):
         head = head.replace("<html", '<html data-verdict="off"', 1)
+    from app.demo_seed import demo_on
+    if demo_on():   # hackathon demo: the sign-in page offers the sample accounts, and sign-up is hidden
+        head = head.replace("<html", '<html data-demo="on"', 1)
         for old, new in _LIVE_HEAD_TEXT:
             head = head.replace(old, new)
 

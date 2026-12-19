@@ -27,6 +27,10 @@ from app.models import (FocusSession, GuardianLink, MockQuestion, PaperScore, Sa
 from app.schemas import MockSubmitRequest
 
 STUDENT_NAME = "Ayaan Karim (sample student)"
+# The hackathon allows sample data only: the demo accounts carry sample addresses (no real inbox) and are signed in
+# to with one click (POST /api/auth/demo), so no code is ever emailed to them.
+SAMPLE_STUDENT_EMAIL = "ayaan@sample.arrow"
+SAMPLE_GUARDIAN_EMAIL = "nadia@sample.arrow"
 GUARDIAN_NAME = "Nadia Karim (sample parent)"
 SEED_SOURCE = "demo-seed"
 
@@ -40,6 +44,21 @@ def check_demo_env() -> None:
         raise NotDemo("The demo seed runs only where ARROW_ENV=demo.")
     if (os.getenv("RAILWAY_ENVIRONMENT_NAME") or "").lower() == "production":
         raise NotDemo("The demo seed never runs in Railway's production environment.")
+
+
+def demo_on() -> bool:
+    """The hackathon demo environment: sample accounts only, one-click sign-in, no sign-up."""
+    return (os.getenv("ARROW_ENV") == "demo" and bool(os.getenv("DEMO_STUDENT_EMAIL"))
+            and (os.getenv("RAILWAY_ENVIRONMENT_NAME") or "").lower() != "production")
+
+
+def demo_emails() -> dict:
+    return {"student": (os.getenv("DEMO_STUDENT_EMAIL") or "").strip().lower(),
+            "guardian": (os.getenv("DEMO_GUARDIAN_EMAIL") or "").strip().lower()}
+
+
+def is_demo_account(user) -> bool:
+    return demo_on() and bool(user) and (user.email or "").lower() in {e for e in demo_emails().values() if e}
 
 
 def _at(today: date, days_ago: int, hour: int = 17) -> datetime:
@@ -162,14 +181,17 @@ def _user(db: Session, email: str, name: str, role: str, password: str = None) -
     from app.services.auth_service import hash_password
     email = email.strip().lower()
     user = db.query(User).filter(User.email == email).first()
-    if user:
-        if (user.role or "student") != role:   # an account made before the seed: give it the demo role
-            user.role = role
-            db.commit()
+    if not user:   # the demo account under its old address: move it to the sample one
+        user = db.query(User).filter(User.name == name).order_by(User.id).first()
+        if user:
+            user.email = email
+    if user:   # the seed's name and role, and no address: the demo shows sample data only
+        user.role, user.name, user.country, user.city = role, name, None, None
+        db.commit()
         return user
-    # No password given: a random one nobody knows. Set a real one with "Forgot password", which proves the inbox.
+    # No password given: a random one nobody knows. The demo signs in with one click instead.
     user = User(name=name, email=email, password_hash=hash_password(password or secrets.token_urlsafe(24)),
-                country="Bangladesh", city="Dhaka", email_verified=True, role=role)
+                email_verified=True, role=role)
     db.add(user)
     db.commit()
     return user
@@ -257,6 +279,24 @@ def seed(db: Session, email: str, guardian_email: str = None, reset: bool = Fals
         db.add(GuardianLink(guardian_id=guardian.id, student_id=student.id))
         db.commit()
     return {"student_id": student.id, "guardian_id": guardian.id if guardian else None, "seeded": True}
+
+
+def reset_now() -> None:
+    """The hourly reset: the demo student and parent back to the seed, whatever visitors changed."""
+    from app.core.database import SessionLocal
+    db = SessionLocal()
+    try:
+        out = seed(db, os.getenv("DEMO_STUDENT_EMAIL"), os.getenv("DEMO_GUARDIAN_EMAIL") or None, reset=True)
+        print(f"Demo reset: done (student {out['student_id']}).")
+    except Exception as e:
+        db.rollback()
+        print(f"Demo reset failed: {e}")
+    finally:
+        db.close()
+
+
+def hourly_reset_on() -> bool:
+    return demo_on() and (os.getenv("DEMO_HOURLY_RESET") or "").strip().lower() == "on"
 
 
 def seed_on_startup() -> None:

@@ -4723,7 +4723,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-primary
 /* ── Shell ── */
 .main-content { background: var(--bg-primary); background-image: none; padding: 40px 48px 48px; }
 .main-content > .tab-section, .main-content > .top-bar { max-width: 1240px; }
-.tab-section { animation: arrowFade 0.2s ease-out; }
+.tab-section { animation: none; }   /* no fade: a page is usable the moment it shows (R6, Dec 2026) */
 @keyframes arrowFade { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .tab-section { animation: none; } }
 
@@ -6317,6 +6317,11 @@ html[data-auth="in"] #tab-home .home-start { display: none; }
 .learning-link:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
 .learning-link svg { width: 16px; height: 16px; color: var(--text-accent); }
 .learning-row__note { grid-column: 2; margin: 0; font-size: 0.8125rem; color: var(--text-muted); }
+.learning-link { white-space: nowrap; }
+/* Larger text (115%, 130%): the subject's name above its buttons, which wrap whole instead of breaking mid-word. */
+html[data-text-size="115"] .learning-row, html[data-text-size="130"] .learning-row { grid-template-columns: minmax(0, 1fr); }
+html[data-text-size="115"] .learning-row__note, html[data-text-size="130"] .learning-row__note { grid-column: 1; }
+@media (max-width: 768px) { .learning-row { grid-template-columns: minmax(0, 1fr); } .learning-row__note { grid-column: 1; } }
 .learning-empty { padding: 24px; display: grid; gap: 12px; justify-items: start; }
 .learning-empty p { margin: 0; color: var(--text-secondary); }
 
@@ -6370,7 +6375,12 @@ html[data-auth="in"] #tab-home .home-start { display: none; }
 @media (max-width: 768px) {
     .plan-block { grid-template-columns: 52px minmax(0, 1fr); }
     .plan-block__go { grid-column: 2; justify-self: start; }
+    .plan-block__btns { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; align-self: start; }
 }
+/* At 130% text the button column squeezed the title until it broke mid-word: stack the buttons under it. */
+html[data-text-size="130"] .plan-block { grid-template-columns: 64px minmax(0, 1fr); }
+html[data-text-size="130"] .plan-block__btns { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; align-self: start; }
+html[data-text-size="130"] .plan-block__title { overflow-wrap: break-word; }
 
 /* ── Progress (hackathon-works, Dec 2026) ── */
 .progress-page { display: flex; flex-direction: column; gap: 20px; }
@@ -6517,3 +6527,26 @@ html[data-role="guardian"] #chat-panel { display: none !important; }
 .share-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .share-code { margin: 0 0 12px; font-size: .92rem; }
 .share-code strong { font-family: var(--font-mono); font-size: 1.3rem; letter-spacing: .12em; }
+
+/* Hackathon demo (html[data-demo="on"], set by the server): sample accounts with one-click sign-in, no sign-up,
+   and no name, password, address or delete fields on the sample accounts. "Team sign-in" shows the usual form. */
+html:not([data-demo="on"]) [data-demo-only] { display: none !important; }
+html[data-demo="on"] [data-not-demo] { display: none !important; }
+html[data-demo="on"]:not(.demo-team) [data-demo-login] { display: none !important; }
+.demo-signin { display: grid; gap: 10px; margin-bottom: 8px; }
+.demo-signin__team { margin: 6px 0 0; text-align: center; font-size: .82rem; }
+html.demo-team .demo-signin__team { display: none; }
+
+/* Phones (R6, Dec 2026): the nav strip shows icons only below 520px (each button keeps its aria-label), and the
+   Grade Tracker's rows stack as labelled cards instead of a table that scrolls sideways. */
+@media (max-width: 520px) {
+    .sidebar .nav-menu .nav-btn span { display: none !important; }
+    .sidebar .nav-menu .nav-btn[data-short]::before { content: none !important; display: none !important; }
+    .progress-tracker, .progress-tracker tbody, .progress-tracker tr, .progress-tracker th, .progress-tracker td { display: block; width: auto; }
+    .progress-tracker thead { display: none; }
+    .progress-tracker tr { padding: 12px 0; border-bottom: 1px solid var(--border-color); }
+    .progress-tracker th[scope="row"] { padding: 0 0 6px; border: 0; }
+    .progress-tracker td { position: relative; padding: 3px 0 3px 9.5em !important; border: 0 !important; text-align: left; }
+    .progress-tracker td::before { content: attr(data-label); position: absolute; left: 0; top: 3px; width: 9em;
+        color: var(--text-secondary); font-family: 'Geist', system-ui, sans-serif; }
+}

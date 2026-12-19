@@ -2,6 +2,7 @@ import contextvars
 import json
 import logging
 import random
+import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from typing import Dict, List, Optional
@@ -376,6 +377,8 @@ _WEAKNESS_SYSTEM_PROMPT = (
     "others come from common mistakes (a wrong unit conversion, a missed step, a formula upside down).\n"
     "- For numerical answers, give the correct value to 2 or 3 significant figures and space the options "
     "so rounding cannot make a second one right. Check the correct option equals your worked answer.\n\n"
+    "In the explanation, refer to options by their value or wording, never by letter: the options are "
+    "shuffled before students see them.\n\n"
     "FORMATTING for the explanation field: use \\n\\n between distinct points and '- ' at the start "
     "of a line for bullet points where useful; use **word** to bold a key term the student should "
     "remember. Keep explanations concise and concrete.\n\n"
@@ -398,7 +401,9 @@ _WEAKNESS_SYLLABUS = {
              "velocity, moment of inertia, torque = I x alpha or any rotational dynamics. Pressure is p = F/A and "
              "p = rho x g x h, including manometers and barometers. No calculus. State g in the question "
              "(g = 9.8 N/kg) and use standard data: water 1000 kg/m3, mercury 13 600 kg/m3, atmospheric "
-             "pressure about 1.0 x 10^5 Pa."),
+             "pressure about 1.0 x 10^5 Pa. Pressure questions use the pressure at one depth, or force = pressure x "
+             "area where the pressure is the same over the whole area (a horizontal surface): never the total force "
+             "on a vertical or sloping surface such as a dam wall or a gate, where pressure changes with depth."),
 }
 
 _WEAKNESS_CHECK_PROMPT = (
@@ -426,6 +431,34 @@ def _usable(item) -> Optional[dict]:
     if not (item.get("question_text") and isinstance(options, dict) and len(options) >= 2 and key in options):
         return None
     return {**item, "correct_answer": key}
+
+
+_LETTER_REF = re.compile(r"\b(option|options|answer|choice)\s+([A-D])\b|\(([A-D])\)|\b([A-D])(?= is\b| would\b| gives\b)",
+                         re.IGNORECASE)
+
+
+def _shuffle_options(q: dict, rng=random) -> dict:
+    """
+    The writer tends to put the right answer at A. Deals the option texts to the letters at random and moves the
+    key with them, so the right letter varies; letter references left in the explanation are moved too.
+    """
+    letters = sorted(q["options"])
+    texts = [q["options"][k] for k in letters]
+    order = list(range(len(letters)))
+    rng.shuffle(order)
+    options = {letters[i]: texts[order[i]] for i in range(len(letters))}
+    new_letter = {letters[order[i]]: letters[i] for i in range(len(letters))}   # old letter -> new letter
+
+    def move(m):
+        word, a, b, c = m.group(1), m.group(2), m.group(3), m.group(4)
+        if a:
+            return f"{word} {new_letter.get(a.upper(), a)}"
+        if b:
+            return f"({new_letter.get(b.upper(), b)})"
+        return new_letter.get(c.upper(), c)
+
+    return {**q, "options": options, "correct_answer": new_letter[q["correct_answer"]],
+            "explanation": _LETTER_REF.sub(move, q.get("explanation") or "")}
 
 
 def _write_checked_questions(subject_code: str, subject_name: str, syllabus: str, topic: str, hard: bool) -> List[dict]:
@@ -473,7 +506,7 @@ def _write_checked_questions(subject_code: str, subject_name: str, syllabus: str
                 "checked_answer": answer, "valid": v.get("valid"), "problem": v.get("problem") or "",
                 "question": q["question_text"], "options": q["options"]}, ensure_ascii=False))
             if ok and len(kept) < _WEAKNESS_QUESTIONS_PER_TOPIC:
-                kept.append(q)
+                kept.append(_shuffle_options(q))
         if len(kept) >= _WEAKNESS_MIN_KEPT:
             break
     return kept

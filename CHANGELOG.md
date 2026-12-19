@@ -20,6 +20,11 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
   Bangladesh levels stay in the database but are left out of every read.
 
 ### Fixed (hackathon-works)
+- Weak-topic tests: the right answer is no longer always A. Options are shuffled after the check, and marking follows them; the 5054 limits now leave out the total force on a vertical gate or dam.
+- Hackathon demo uses sample accounts only: one-click sign-in as Ayaan (sample student) or Nadia (sample parent), sample addresses, no sign-up, and no name, password, address or delete fields on those accounts. An hourly reset back to the seed is available (`DEMO_HOURLY_RESET=on`).
+- The chat assistant reads the student's own subjects, grades, estimated range, weakest topics and work due, and no longer names Subject Analytics.
+- Scripted's example answer names both forces it earns the mark for; the features demo labels its page total.
+- Phones and larger text: icon-only nav strip under 520px, Grade Tracker rows as cards, plan-card buttons inside the card, My Learning buttons wrap whole; no page fade.
 - Weak-topic test questions could be wrong: a Hard Mode Physics test had two questions with no correct option,
   one with a missing value, and two on angular acceleration, which isn't in O Level 5054. The writer now gets the
   subject's syllabus limits (5054: moments as force x distance, no rotational dynamics; standard data stated) and
