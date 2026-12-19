@@ -13,6 +13,8 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-19
+
 ### Fixed
 - Weak-topic tests, written-answer marking in Test Yourself, Notes → Questions' short-answer checks, and the
   advice tools' scoring failed: Groq shut down `llama-3.3-70b-versatile` for developer-tier keys on 16 Aug 2026 and
@@ -42,7 +44,7 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
   the close button and Escape do.
 - `.env.example` described an insecure fallback for `SECRET_KEY` that no longer exists.
 
-## [1.0.0] - not yet tagged
+## [1.0.0] - 2026-12-14
 
 The live site at https://myarrow.study as of commit `0342d4a` (14 December 2026), the first numbered release.
 
@@ -70,6 +72,7 @@ The live site at https://myarrow.study as of commit `0342d4a` (14 December 2026)
 - O Level, A Level, SSC and HSC Advisors, University Checker and Scholarship Finder, hidden on the live site while
   they're redesigned from verdicts into comparisons.
 
-[Unreleased]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.1...staging
+[Unreleased]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.2...staging
+[1.0.2]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/mdmuntasir2029-del/arrow/compare/0342d4a...v1.0.1
 [1.0.0]: https://github.com/mdmuntasir2029-del/arrow/tree/0342d4a
