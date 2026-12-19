@@ -177,7 +177,7 @@ live site, gets the 404 page (`frontend/404.html`).
 | Backend | Python 3.12, [FastAPI](https://fastapi.tiangolo.com/), SQLAlchemy 2, Pydantic 2 |
 | Frontend | A single-page app in plain HTML, CSS and JavaScript. No framework and no build step; the backend serves it directly. Charts use Chart.js, icons use Lucide. |
 | Database | PostgreSQL in production; SQLite locally (created and seeded automatically) |
-| AI | Anthropic Claude and Llama 3.3 70B via Groq (see [routing](#ai-model-routing)), with a local Tesseract OCR fallback |
+| AI | Anthropic Claude and GPT-OSS 120B via Groq (see [routing](#ai-model-routing)), with a local Tesseract OCR fallback |
 | Email | Brevo, SendGrid or SMTP, whichever is configured first |
 | Hosting | [Railway](https://railway.app), built with Nixpacks |
 
@@ -216,7 +216,7 @@ Each AI feature uses the model that fits the task, not one general-purpose model
 |---|---|
 | Anything that reads an image or document: Scripted's script diagnosis, transcript and grade-sheet reading, Notes → Questions, and extracting questions from uploaded papers in the admin panel | **Claude Sonnet 4.6** (Anthropic) |
 | Light text-only writing: the Arrow AI chat assistant and the Grades Overview commentary | **Claude Haiku 4.5** (Anthropic) |
-| Judgement, scoring and generation: subject compatibility and future-pathway analysis, university admission likelihood, scholarship matching, marking written mock-test and quiz answers, and generating weakness-targeted questions | **Llama 3.3 70B** (via Groq) |
+| Judgement, scoring and generation: subject compatibility and future-pathway analysis, university admission likelihood, scholarship matching, marking written mock-test and quiz answers, and generating weakness-targeted questions | **GPT-OSS 120B** (via Groq) |
 
 If the vision API is unavailable, a local **Tesseract OCR** fallback keeps script and transcript reading working.
 Blank uploads are detected locally first, so they never use an API call.
@@ -317,7 +317,7 @@ redeploys automatically.
 |---|---|---|---|---|
 | **Anthropic** (Claude) | Reading images and documents: Scripted, transcript and grade-sheet OCR, Notes → Questions, admin question import | `claude-sonnet-4-6` | `ANTHROPIC_API_KEY` | console.anthropic.com → API Keys |
 | **Anthropic** (Claude) | Text only: Arrow AI chat, Today's plan and the Grades Overview commentary | `claude-haiku-4-5-20251001` | `ANTHROPIC_API_KEY` (same key) | as above |
-| **Groq** (Llama) | Scoring, matching, marking and question generation: advisors' compatibility and pathways, university admission likelihood, scholarship matching, mock-test and quiz marking, weakness tests | `llama-3.3-70b-versatile` via `llama_service.ask_json()` | `GROQ_API_KEY` | console.groq.com → API Keys |
+| **Groq** (Llama) | Scoring, matching, marking and question generation: advisors' compatibility and pathways, university admission likelihood, scholarship matching, mock-test and quiz marking, weakness tests | `openai/gpt-oss-120b` via `llama_service.ask_json()` (`GROQ_MODEL` overrides) | `GROQ_API_KEY` | console.groq.com → API Keys |
 | **Brevo** | Transactional email (first choice if set) | `api.brevo.com/v3/smtp/email` | `BREVO_API_KEY`, `FROM_EMAIL` | app.brevo.com → SMTP & API |
 | **SendGrid** | Transactional email (used if Brevo isn't set) | `api.sendgrid.com/v3/mail/send` | `SENDGRID_API_KEY`, `FROM_EMAIL` | app.sendgrid.com → Settings → API Keys |
 | **SMTP** (e.g. Gmail) | Transactional email (last resort) | `SMTP_HOST:SMTP_PORT` | `SMTP_USER`, `SMTP_PASS`, `FROM_EMAIL` | the mail provider (for Gmail, an app password) |

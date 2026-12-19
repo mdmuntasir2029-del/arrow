@@ -251,7 +251,7 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
 |---|---|---|
 | `claude-sonnet-4-6` | Anything that reads an image or document: Scripted, transcript OCR, Notes → Questions, admin question import | `ocr_service.py`, `notes_service.py`, `mock_question_import_service.py` |
 | `claude-haiku-4-5-20251001` | The chat assistant, Today's plan and the Grades Overview commentary | `chat_service.py`, `planner_service.py`, `grades_overview_service.py` |
-| `llama-3.3-70b-versatile` (Groq) | Scoring, matching, marking and question generation | `llama_service.ask_json()`, used from `recommendation.py`, `scholarship_service.py`, `mock_test_service.py`, `notes_service.py` |
+| `openai/gpt-oss-120b` (Groq; `GROQ_MODEL` overrides) | Scoring, matching, marking and question generation | `llama_service.ask_json()`, used from `recommendation.py`, `scholarship_service.py`, `mock_test_service.py`, `notes_service.py` |
 
 Tesseract OCR is the fallback when the vision API fails. Blank images are filtered out locally before any API call.
 

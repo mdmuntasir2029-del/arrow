@@ -20,6 +20,10 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
   Bangladesh levels stay in the database but are left out of every read.
 
 ### Fixed (hackathon-works)
+- The weak-topic test, written-answer marking in Test Yourself and Notes → Questions' short-answer checks failed:
+  Groq shut down `llama-3.3-70b-versatile` for developer-tier keys on 16 Aug 2026 and answered 404
+  `model_not_found`. Groq calls now use its named replacement, `openai/gpt-oss-120b` (a reasoning model, run at low
+  effort with room for its reasoning), and `GROQ_MODEL` can switch the model without a code change.
 - Before recording the demo: the demo student's address is no longer an admin on this branch (no Admin Panel in
   the sample student's app); Today's exam countdown no longer runs the day count over the subject name on a narrow
   card; long topic names on the topic-strength chart wrap instead of being cut off; the demo student's Physics grade
