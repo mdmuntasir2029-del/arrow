@@ -26,6 +26,19 @@ advisors, past papers, practice tests, script and notes analysis, university mat
 - **Never commit** `notes/` (the owner's prompts, feature ideas and `download.png`), `pitch-deck/`, `.env`, databases
   (`*.db`) or `venv/`. They are local only, and `.gitignore` keeps them out.
 - **Commit messages** explain *why*, in the existing style. See `git log`.
+- **Every commit updates every doc it affects, in that same commit** (owner, Dec 2026). Before committing, go
+  through each of these and decide for each whether the change touches it:
+  - `README.md` and `docs/FEATURE_GUIDE.md`: anything a student or admin sees or does, and every limit (the
+    README's "Limits and quotas").
+  - `CLAUDE.md`: any new mechanism, rule, file, setting, decision or gotcha a later agent needs, infrastructure and
+    workflow included (domains, Railway, DNS, search consoles).
+  - `CHANGELOG.md` under `[Unreleased]`, for changes notable to people using Arrow.
+  - The app's own help: the /help page (`#help-<tab>`), `_PAGE_HELP_EXTRA`, the tour (`TOUR_STEPS`) and the
+    features page.
+  - `PRODUCT.md` and `DESIGN.md`, when product facts or the design system change.
+
+  A doc that needs nothing is fine, but decide it doc by doc rather than skipping the check. Say in the report which
+  docs were updated. A doc found missing after a commit gets its own follow-up commit straight away.
 
 ## Skills and their files
 
