@@ -39,6 +39,14 @@ advisors, past papers, practice tests, script and notes analysis, university mat
 
   A doc that needs nothing is fine, but decide it doc by doc rather than skipping the check. Say in the report which
   docs were updated. A doc found missing after a commit gets its own follow-up commit straight away.
+- **Tool counts stay true (owner, Dec 2026).** Whenever a tool is added, removed, renamed into or out of being a
+  tool, or hidden or shown on the live site, check every count of tools the site states (today the homepage's
+  "N tools on one free account" pair: the `data-verdict-tool` number with the tools shown, the `data-verdict-live`
+  one on the live site) and update it in the same commit. `tests/test_tool_counts.py` works the true numbers out
+  from `TAB_NAMES` in `app.js` (minus its `NOT_TOOLS` pages, and minus `_VERDICT_TABS` for the live site) and fails
+  CI until every "N tools" on the homepage, features page, Today and Help matches. A new page that isn't a tool goes
+  in `NOT_TOOLS` with its reason. Test Yourself counts as one tool. A count written another way (in words inside a
+  sentence, on a new page) needs adding to that test.
 
 ## Skills and their files
 
@@ -67,7 +75,7 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
   - `node --check frontend/js/app.js`
   - `python -m pytest` (from the repo root; `pytest.ini` puts `backend/` on the path)
 - **Backend tests** live in `tests/`, one file per area (auth, authorization, the hidden advice tools, the AI
-  allowance, account deletion, public pages and headers). `tests/conftest.py` sets a throwaway SQLite
+  allowance, account deletion, public pages and headers, the site's tool counts). `tests/conftest.py` sets a throwaway SQLite
   `DATABASE_URL` and blank AI and email keys *before* importing `app.main`, refuses real network calls, and resets
   the rate limiter, the code stores and the AI allowance before each test. Its fixtures: `client` (one
   `TestClient(app)` per run, so the seed runs once), `make_user` (returns `(user, token)`), `admin` (a proved
@@ -246,11 +254,16 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
   carry a `tab`), shortcuts, the tour and direct addresses away from them. Mark any new entry point to these tools
   with `data-verdict-tool`. Copy that mentions them (SSC/HSC, tool and board counts) comes in pairs: the
   `data-verdict-tool` wording beside a `data-verdict-live` one, which shows only on the live site. Text in a page's
-  `<head>` can't be hidden, so `_LIVE_HEAD_TEXT` in `main.py` swaps it as the page is served. The homepage and
-  features page go further: `_drop_verdict_tool_markup` sends them without their `data-verdict-tool` elements, so
-  AI answer tools and crawlers that ignore CSS never read "11 tools" beside "5", SSC/HSC copy or links to 404 pages.
-  It counts nesting per tag name, so mark whole elements, never a bare text run. The app shell (`index.html`) keeps
-  its hidden markup, because `app.js` looks those tabs up by id. Tool counts count Test Yourself as one tool. The chat assistant
+  `<head>` can't be hidden, so `_LIVE_HEAD_TEXT` in `main.py` swaps it as the page is served. **Nothing of them is
+  sent to the live site at all (owner, Dec 2026: no risk from crawlers):** `_serve_page` sends every page without
+  its `data-verdict-tool` elements (`_drop_verdict_tool_markup`) and without HTML comments, so AI answer tools and
+  crawlers that ignore CSS never read the hidden copy, "11 tools" beside "5", or links to 404 pages. The six tools'
+  own pages are marked too (`<section id="tab-…" class="tab-section" data-verdict-tool>`). The stripping counts
+  nesting per tag name, so mark whole elements, never a bare text run. **So `app.js` must cope with those elements
+  being absent:** anything that touches one at load or from a shared path (startup, `loadSubjects`, Today's cards,
+  tab switching) uses `?.` or a null check, or the first throw stops the whole script on the live site. After
+  changing that code, load every live page in headless Edge (`VERDICT_TOOLS=off`), signed out and signed in, and
+  check for script errors. Staging keeps the markup, so it doesn't show these errors. The chat assistant
   gets `_LIVE_SYSTEM_PROMPT` (`chat_service.py`), which names only the live tools; Profile's Grades overview tab is
   hidden there too. On the live site the hidden tools leave no trace: their page addresses answer with the 404 page
   (`_VERDICT_PAGE_PATHS`), their API routes answer 404 (`Depends(_verdict_only)`; add it to any new route of theirs),

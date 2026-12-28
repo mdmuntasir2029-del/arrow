@@ -2331,25 +2331,27 @@ _LIVE_HEAD_TEXT = (
      "Scripted, Past Papers, Notes to Questions, Test Yourself and Subject Analytics, each running live."),
 )
 
-# The homepage and features page carry both wordings (data-verdict-tool / data-verdict-live). CSS hides the wrong
-# one, but anything that reads the HTML without it (AI answer tools, some crawlers, reader modes) saw both: "13
-# tools" beside "5", SSC and HSC beside Cambridge only, and links to advisor pages that are 404 here. Where the
-# tools are hidden, those two pages are sent without their data-verdict-tool elements. The app shell (index.html)
-# keeps them, because app.js looks its hidden tabs up by id; CSS still hides them there.
+# Pages carry both wordings (data-verdict-tool / data-verdict-live), and the app shell carries the hidden tools'
+# whole pages (their tab sections are marked data-verdict-tool too). CSS hides them, but anything that reads the
+# HTML without it (AI answer tools, some crawlers, reader modes) saw them: "13 tools" beside "5", SSC and HSC
+# beside Cambridge only, and links to advisor pages that are 404 here. Where the tools are hidden, every page is
+# sent without its data-verdict-tool elements and without HTML comments (the developer notes name the tools too).
+# app.js copes with their absence: its wiring of those elements uses ?. or checks for null.
 _HTML_TAG = re.compile(r"<(/?)([a-zA-Z][\w-]*)([^>]*)>")
-_VERDICT_TOOL_ATTR = re.compile(r"(?:^|\s)data-verdict-tool(?=[\s=/]|$)")
+_HTML_COMMENT = re.compile(r"<!--.*?-->", re.S)
 _VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
-_VERDICT_STRIPPED_PAGES = {"landing.html", "features.html"}
 
 
-def _drop_verdict_tool_markup(body: str) -> str:
-    """Removes every element marked data-verdict-tool, with everything inside it. Nesting is counted per tag
-    name; if an element never closes, the page is sent unchanged rather than cut short."""
+def _drop_verdict_tool_markup(body: str, attr: str = "data-verdict-tool") -> str:
+    """Removes every element marked with attr, with everything inside it. Nesting is counted per tag name; if an
+    element never closes, the page is sent unchanged rather than cut short. (The tests also drop data-verdict-live
+    with it, to read a page as it shows where the tools are on.)"""
+    marked = re.compile(rf"(?:^|\s){re.escape(attr)}(?=[\s=/]|$)")
     out, pos, open_name, depth = [], 0, None, 0
     for m in _HTML_TAG.finditer(body):
         closing, name, attrs = m.group(1), m.group(2).lower(), m.group(3)
         if open_name is None:
-            if closing or not _VERDICT_TOOL_ATTR.search(attrs):
+            if closing or not marked.search(attrs):
                 continue
             out.append(body[pos:m.start()])
             if name in _VOID_TAGS or attrs.rstrip().endswith("/"):
@@ -2464,11 +2466,10 @@ def _serve_page(path, request: Request):
     head = head.replace('content="share.jpg"', f'content="{origin}/share.jpg"')
 
     if not _verdict_tools_on(request):
-        head = head.replace("<html", '<html data-verdict="off"', 1)
+        head = _HTML_COMMENT.sub("", head).replace("<html", '<html data-verdict="off"', 1)
         for old, new in _LIVE_HEAD_TEXT:
             head = head.replace(old, new)
-        if path.name in _VERDICT_STRIPPED_PAGES:
-            body = _drop_verdict_tool_markup(body)
+        body = _drop_verdict_tool_markup(_HTML_COMMENT.sub("", body))
 
     if page_path == "/" and path.name == "landing.html":
         # Who Arrow is, for search engines and AI answers. Built after the live wording swap, so it names only

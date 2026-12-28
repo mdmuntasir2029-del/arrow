@@ -1,5 +1,7 @@
 """The advice tools are hidden on the live site (CLAUDE.md, "Advice tools hidden on the live site") and leave no
 trace there: pages, API routes and share links all answer 404. Staging, local runs and VERDICT_TOOLS=on show them."""
+from pathlib import Path
+
 import pytest
 
 from app.services.results_service import save_result
@@ -56,17 +58,29 @@ def test_live_site_marks_pages_with_verdict_off(client):
     assert 'data-verdict="off"' not in client.get("/overview", headers=STAGING).text
 
 
-@pytest.mark.parametrize("path", ["/", "/features"])
-def test_live_marketing_pages_leave_out_the_hidden_tools_wording(client, path):
-    """CSS hid this copy from visitors, but AI answer tools and crawlers that read the HTML still saw it."""
+@pytest.mark.parametrize("path", ["/", "/features", "/overview", "/past-papers", "/help", "/profile", "/sign-in"])
+def test_live_pages_leave_out_the_hidden_tools(client, path):
+    """CSS hid this copy and the tools' own pages from visitors, but AI answer tools and crawlers that read the HTML
+    still saw it. ("Bangladesh" stays in the app's country lists and as the Bangladesh Studies subject.)"""
     live = client.get(path, headers=LIVE).text
     assert "data-verdict-tool" not in live.partition("</head>")[2]   # the <head>'s CSS still names it
-    for hidden in ("SSC", "HSC", "Bangladesh", "/hsc-advisor", "#o-level", "Scholarship Finder"):
+    assert "<!--" not in live
+    for hidden in ("SSC", "HSC", "/hsc-advisor", "#o-level", "Scholarship Finder", "University Checker",
+                   "O Level Advisor", "A Level Advisor", 'id="tab-advisor"', 'id="tab-scholarships"'):
         assert hidden not in live, hidden
+    if path in ("/", "/features"):
+        assert "Bangladesh" not in live
     assert "data-verdict-live" in live
     assert live.rstrip().endswith("</html>")
     staging = client.get(path, headers=STAGING).text
-    assert "data-verdict-tool" in staging and "SSC" in staging
+    assert "data-verdict-tool" in staging.partition("</head>")[2] and "SSC" in staging
+
+
+def test_the_app_shell_marks_every_hidden_tools_page():
+    """Each hidden tool's whole page (its tab section) is marked, so the live site is sent without it."""
+    index = (Path(__file__).resolve().parents[1] / "frontend" / "index.html").read_text(encoding="utf-8")
+    for tab in ("advisor", "al-advisor", "ssc-advisor", "new-ssc-advisor", "uni-checker", "scholarships"):
+        assert f'<section id="tab-{tab}" class="tab-section" data-verdict-tool>' in index, tab
 
 
 def test_live_homepage_counts_only_the_tools_it_shows(client):

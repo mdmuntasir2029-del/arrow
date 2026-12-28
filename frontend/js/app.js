@@ -783,13 +783,14 @@ async function loadHomeOverview() {
         _renderOverviewGpa();
         for (const [key, [cardId, bodyId, text]] of Object.entries(empty)) {
             const card = document.getElementById(cardId), has = !!data[key];
+            if (!card) continue;   // the live site is sent without the hidden tools' cards
             card.hidden = false;
             card.classList.toggle('home-result--empty', !has);
             card.querySelectorAll('.btn-small').forEach(b => { b.hidden = b.hasAttribute('data-empty-action') ? has : !has; });
             if (!has) document.getElementById(bodyId).innerHTML = `<p>${text}</p>`;
         }
 
-        if (data.recommendation) {
+        if (data.recommendation && document.getElementById('overview-card-recommendation')) {
             const p = data.recommendation.payload;
             document.getElementById('overview-card-recommendation').querySelector('.home-result__label').textContent =
                 (p.level === 'A' || p.university_guide) ? 'A Level subject check' : 'O Level subject check';
@@ -817,7 +818,7 @@ async function loadHomeOverview() {
                     : 'Practice questions from that subject, one at a time.';
             }
         }
-        if (data.scholarship_match) {
+        if (data.scholarship_match && document.getElementById('overview-scholarship-body')) {
             const matches = data.scholarship_match.payload.matches || [];
             if (matches.length) {
                 const top = matches[0];
@@ -2156,7 +2157,7 @@ function addHistoryRow(subjectName = '', grade = '') {
     _appendGradeRow('history-grades-body', _subjectInputHtml(subjectName, 'dl-school-subjects'), normaliseGrade(grade));
 }
 
-document.getElementById('add-history-row-btn').addEventListener('click', () => addHistoryRow());
+document.getElementById('add-history-row-btn')?.addEventListener('click', () => addHistoryRow());
 
 // Table starts empty — populated by transcript upload or manual Add Subject
 
@@ -2684,6 +2685,7 @@ function populateAdvisorSubjects() {
     _fillSubjectLists();
     const coreContainer = document.getElementById('core-subjects-list');
     const electiveContainer = document.getElementById('elective-subjects-list');
+    if (!coreContainer || !electiveContainer) return;   // the O Level Advisor isn't in the live site's page
     coreContainer.innerHTML = '';
     electiveContainer.innerHTML = '';
 
@@ -2740,7 +2742,7 @@ sliderMap.forEach(({ slider, display }) => {
 // ============================================================
 // Advisor: Generate Recommendation
 // ============================================================
-document.getElementById('generate-recommendation-btn').addEventListener('click', async () => {
+document.getElementById('generate-recommendation-btn')?.addEventListener('click', async () => {
     const btn = document.getElementById('generate-recommendation-btn');
     btn.innerHTML = '<span class="loader"></span> Checking…';
     btn.disabled = true;
@@ -3160,15 +3162,15 @@ function renderRecommendationResults(result) {
 const transcriptDropzone = document.getElementById('transcript-dropzone');
 const transcriptFileInput = document.getElementById('transcript-file-input');
 
-transcriptDropzone.addEventListener('click', () => transcriptFileInput.click());
-transcriptDropzone.addEventListener('dragover', e => { e.preventDefault(); transcriptDropzone.classList.add('drag-over'); });
-transcriptDropzone.addEventListener('dragleave', () => transcriptDropzone.classList.remove('drag-over'));
-transcriptDropzone.addEventListener('drop', e => {
+transcriptDropzone?.addEventListener('click', () => transcriptFileInput.click());
+transcriptDropzone?.addEventListener('dragover', e => { e.preventDefault(); transcriptDropzone.classList.add('drag-over'); });
+transcriptDropzone?.addEventListener('dragleave', () => transcriptDropzone.classList.remove('drag-over'));
+transcriptDropzone?.addEventListener('drop', e => {
     e.preventDefault();
     transcriptDropzone.classList.remove('drag-over');
     if (e.dataTransfer.files.length) handleTranscriptFile(e.dataTransfer.files[0]);
 });
-transcriptFileInput.addEventListener('change', () => {
+transcriptFileInput?.addEventListener('change', () => {
     if (transcriptFileInput.files.length) handleTranscriptFile(transcriptFileInput.files[0]);
 });
 
@@ -4376,7 +4378,7 @@ document.getElementById('al-clear-picks')?.addEventListener('click', () => {
 });
 
 // Update core suggestions when career changes
-document.getElementById('al-adv-career').addEventListener('change', () => {
+document.getElementById('al-adv-career')?.addEventListener('change', () => {
     if (appState.subjects.some(s => s.level === 'A')) populateAlAdvisorSubjects();
 });
 
@@ -4418,16 +4420,16 @@ function _alSkipGrades() {
 function addAlHistoryRow(subjectName = '', grade = '') {
     _appendGradeRow('al-history-grades-body', _subjectInputHtml(subjectName, 'dl-olevel-subjects'), normaliseGrade(grade));
 }
-document.getElementById('al-add-history-row-btn').addEventListener('click', () => addAlHistoryRow());
+document.getElementById('al-add-history-row-btn')?.addEventListener('click', () => addAlHistoryRow());
 
 // ── AL transcript upload ──
 const alTranscriptDropzone  = document.getElementById('al-transcript-dropzone');
 const alTranscriptFileInput = document.getElementById('al-transcript-file-input');
-alTranscriptDropzone.addEventListener('click', () => alTranscriptFileInput.click());
-alTranscriptDropzone.addEventListener('dragover', e => { e.preventDefault(); alTranscriptDropzone.classList.add('drag-over'); });
-alTranscriptDropzone.addEventListener('dragleave', () => alTranscriptDropzone.classList.remove('drag-over'));
-alTranscriptDropzone.addEventListener('drop', e => { e.preventDefault(); alTranscriptDropzone.classList.remove('drag-over'); if (e.dataTransfer.files.length) handleAlTranscriptFile(e.dataTransfer.files[0]); });
-alTranscriptFileInput.addEventListener('change', () => { if (alTranscriptFileInput.files.length) handleAlTranscriptFile(alTranscriptFileInput.files[0]); });
+alTranscriptDropzone?.addEventListener('click', () => alTranscriptFileInput.click());
+alTranscriptDropzone?.addEventListener('dragover', e => { e.preventDefault(); alTranscriptDropzone.classList.add('drag-over'); });
+alTranscriptDropzone?.addEventListener('dragleave', () => alTranscriptDropzone.classList.remove('drag-over'));
+alTranscriptDropzone?.addEventListener('drop', e => { e.preventDefault(); alTranscriptDropzone.classList.remove('drag-over'); if (e.dataTransfer.files.length) handleAlTranscriptFile(e.dataTransfer.files[0]); });
+alTranscriptFileInput?.addEventListener('change', () => { if (alTranscriptFileInput.files.length) handleAlTranscriptFile(alTranscriptFileInput.files[0]); });
 
 async function handleAlTranscriptFile(file) {
     if (_rejectIfTooLarge(file)) return;
@@ -4464,7 +4466,7 @@ async function handleAlTranscriptFile(file) {
 });
 
 // ── Generate AL recommendation ──
-document.getElementById('al-generate-btn').addEventListener('click', async () => {
+document.getElementById('al-generate-btn')?.addEventListener('click', async () => {
     const btn = document.getElementById('al-generate-btn');
     btn.innerHTML = '<span class="loader"></span> Checking…';
     btn.disabled = true;
@@ -4779,21 +4781,21 @@ function renderQsCountryGrid(countries, filtered = false) {
         </button>`).join('') || '<p class="qs-directory-empty">No countries match your filter.</p>';
 }
 
-document.getElementById('qs-country-filter-input').addEventListener('input', e => {
+document.getElementById('qs-country-filter-input')?.addEventListener('input', e => {
     const term = e.target.value.trim().toLowerCase();
     renderQsCountryGrid(qsDirState.countries.filter(c => c.country.toLowerCase().includes(term)), !!term);
 });
-document.getElementById('qs-country-more').addEventListener('click', () => {
+document.getElementById('qs-country-more')?.addEventListener('click', () => {
     _qsCountriesExpanded = !_qsCountriesExpanded;
     renderQsCountryGrid(qsDirState.countries);
 });
 
-document.getElementById('qs-country-grid').addEventListener('click', e => {
+document.getElementById('qs-country-grid')?.addEventListener('click', e => {
     const chip = e.target.closest('.qs-country-chip');
     if (chip) selectQsCountry(chip.dataset.country);
 });
 
-document.getElementById('qs-all-countries-btn').addEventListener('click', () => selectQsCountry(QS_ALL_COUNTRIES));
+document.getElementById('qs-all-countries-btn')?.addEventListener('click', () => selectQsCountry(QS_ALL_COUNTRIES));
 // The directory is a side path on University Checker's first step: it opens on request, so the exam choice leads.
 document.getElementById('uc-dir-toggle')?.addEventListener('click', e => {
     const card = document.getElementById('qs-directory-card');
@@ -4847,12 +4849,12 @@ function renderQsResultsTable(unis) {
         </tr>`).join('') || `<tr><td colspan="${showCountry ? 3 : 2}" class="qs-directory-empty">No matches.</td></tr>`;
 }
 
-document.getElementById('qs-results-search-input').addEventListener('input', e => {
+document.getElementById('qs-results-search-input')?.addEventListener('input', e => {
     const term = e.target.value.trim().toLowerCase();
     renderQsResultsTable(qsDirState.universities.filter(u => u.name.toLowerCase().includes(term)));
 });
 
-document.getElementById('qs-back-btn').addEventListener('click', () => {
+document.getElementById('qs-back-btn')?.addEventListener('click', () => {
     qsDirState.selectedCountry = null;
     document.getElementById('qs-results-view').style.display = 'none';
     document.getElementById('qs-country-view').style.display = '';
@@ -4864,7 +4866,7 @@ document.getElementById('qs-back-btn').addEventListener('click', () => {
 // ── Global name search (independent of country browsing) ─────────────────────
 let _qsGlobalSearchTimer = null;
 
-document.getElementById('qs-global-search-input').addEventListener('input', e => {
+document.getElementById('qs-global-search-input')?.addEventListener('input', e => {
     clearTimeout(_qsGlobalSearchTimer);
     const term = e.target.value.trim();
     _qsGlobalSearchTimer = setTimeout(() => runQsGlobalSearch(term), 300);
@@ -4916,9 +4918,9 @@ function addUcRow(code = '', grade = '') {
         grade, 'uc-grade-sel');
 }
 
-document.getElementById('uc-add-row-btn').addEventListener('click', () => addUcRow());
+document.getElementById('uc-add-row-btn')?.addEventListener('click', () => addUcRow());
 
-document.getElementById('uc-check-btn').addEventListener('click', async () => {
+document.getElementById('uc-check-btn')?.addEventListener('click', async () => {
     const history          = {};  // {code: grade} — used by build_university_guide for UCAS matching
     const selectedSubjects = [];
 
@@ -5436,7 +5438,7 @@ function _scholFitColor(score) {
     return _compatibilityColor(score);
 }
 
-document.getElementById('find-scholarships-btn').addEventListener('click', async () => {
+document.getElementById('find-scholarships-btn')?.addEventListener('click', async () => {
     const btn = document.getElementById('find-scholarships-btn');
     const placeholder = document.getElementById('scholarships-placeholder');
     const content = document.getElementById('scholarships-content');
@@ -6465,11 +6467,12 @@ document.querySelectorAll('#ssc-stream-pills .bd-stream-pill').forEach(btn => {
 
 function buildSSCTable() {
     const tbody = document.getElementById('ssc-grade-body');
+    if (!tbody) return;
     tbody.innerHTML = _bdTableHtml('S', SSC_SUBJECTS.compulsory, SSC_SUBJECTS[sscStream]);
     _hydrateBdTable('S');
 }
 
-document.getElementById('ssc-calculate-btn').addEventListener('click', () => {
+document.getElementById('ssc-calculate-btn')?.addEventListener('click', () => {
     if (_bdTableProblem('ssc-grade-body', 'ssc-calculate-btn')) return;
     const { rows, fourth } = _bdTableRows('ssc-grade-body');
     const result = _bdResult(rows, fourth);
@@ -6576,7 +6579,7 @@ document.querySelectorAll('[data-uc-switch]').forEach(b => b.addEventListener('c
     _ucShowChooser();
     document.getElementById('btn-curric-cambridge').focus();
 }));
-document.getElementById('btn-curric-cambridge').addEventListener('click', () => {
+document.getElementById('btn-curric-cambridge')?.addEventListener('click', () => {
     document.getElementById('uc-curriculum-chooser').style.display = 'none';
     document.getElementById('uc-cambridge-mode').style.display = '';
     document.getElementById('uc-national-mode').style.display = 'none';
@@ -6592,7 +6595,7 @@ document.getElementById('btn-curric-cambridge').addEventListener('click', () => 
     _wizGo(wiz, 2);
 });
 
-document.getElementById('btn-curric-national').addEventListener('click', () => {
+document.getElementById('btn-curric-national')?.addEventListener('click', () => {
     document.getElementById('uc-curriculum-chooser').style.display = 'none';
     document.getElementById('uc-cambridge-mode').style.display = 'none';
     document.getElementById('uc-national-mode').style.display = '';
@@ -6625,7 +6628,7 @@ function buildUcHSCTable() {
     if (gpaInput && !gpaInput.value && fromAdvisor > 0) gpaInput.value = fromAdvisor.toFixed(2);
 }
 
-document.getElementById('uc-hsc-calculate-btn').addEventListener('click', () => {
+document.getElementById('uc-hsc-calculate-btn')?.addEventListener('click', () => {
     const sscGpa = parseFloat(document.getElementById('uc-hsc-ssc-gpa').value);
     if (isNaN(sscGpa) || sscGpa < 0 || sscGpa > 5) {
         showFieldError('uc-hsc-ssc-gpa', 'Enter your SSC GPA, from 0.00 to 5.00.');
@@ -6748,7 +6751,7 @@ function buildJSCTable() {
     _hydrateBdTable('J');
 }
 
-document.getElementById('jsc-calculate-btn').addEventListener('click', () => {
+document.getElementById('jsc-calculate-btn')?.addEventListener('click', () => {
     const rows = document.querySelectorAll('#jsc-grade-body tr');
     if (!rows.length) { showFieldError('jsc-calculate-btn', 'Load the grade table first.'); return; }
     if (_gradesMissing('jsc-grade-body', 'jsc-calculate-btn')) return;
@@ -7215,7 +7218,7 @@ function renderScholarshipCard(country) {
 }
 
 // Wire up country change handler
-document.getElementById('uc-country').addEventListener('change', function () {
+document.getElementById('uc-country')?.addEventListener('change', function () {
     updateUcCountryExtras(this.value);
 });
 
@@ -10304,9 +10307,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     const copyrightYearEl = document.getElementById('app-copyright-year');
     if (copyrightYearEl) copyrightYearEl.textContent = new Date().getFullYear();
 
-    // Initialise UC supplementary data for default country
-    const defaultCountry = document.getElementById('uc-country').value;
-    updateUcCountryExtras(defaultCountry);
+    // Initialise UC supplementary data for default country (University Checker isn't in the live site's page)
+    const ucCountrySel = document.getElementById('uc-country');
+    if (ucCountrySel) updateUcCountryExtras(ucCountrySel.value);
 
     // Auto-load dashboard data on first visit
     setTimeout(loadDashboardStats, 500);

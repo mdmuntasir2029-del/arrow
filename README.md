@@ -166,8 +166,8 @@ turns them on for a staging or local address, or as `VERDICT_TOOLS=on/off` says.
 - the server adds `data-verdict="off"` to `<html>`, and CSS hides every `[data-verdict-tool]` element (sidebar entries,
   Overview cards, Help rows, homepage and features copy); copy that counts tools or boards has a
   `data-verdict-live` twin shown only on the live site, and `_LIVE_HEAD_TEXT` rewrites the page `<head>` text;
-  the homepage and features page are sent without their `data-verdict-tool` elements at all, so the HTML that
-  crawlers and AI answer tools read matches what visitors see;
+- every page is sent without its `data-verdict-tool` elements (the six tools' own pages included) and without HTML
+  comments, so crawlers and AI answer tools find no trace of them; `app.js` copes with those elements missing;
 - `_VERDICT_TABS` in `app.js` keeps search, keyboard shortcuts, the tour and direct addresses away from them;
 - their page addresses give the 404 page, their API routes answer 404 (`Depends(_verdict_only)`), share links to
   their results are 404, and Profile leaves out their activity, files and the Grades overview tab;
