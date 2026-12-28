@@ -13,6 +13,8 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-29
+
 ### Fixed
 - The live site no longer sends the hidden advice tools in its HTML. CSS hid them from visitors, but AI answer
   tools, some crawlers and reader modes still read them: "13 tools" beside "5", SSC and HSC beside Cambridge
@@ -89,7 +91,8 @@ The live site at https://myarrow.study as of commit `0342d4a` (14 December 2026)
 - O Level, A Level, SSC and HSC Advisors, University Checker and Scholarship Finder, hidden on the live site while
   they're redesigned from verdicts into comparisons.
 
-[Unreleased]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.3...staging
+[Unreleased]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.4...staging
+[1.0.4]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/mdmuntasir2029-del/arrow/compare/0342d4a...v1.0.1
