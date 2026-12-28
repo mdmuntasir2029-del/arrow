@@ -13,6 +13,14 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
 
 ## [Unreleased]
 
+### Fixed
+- The live homepage and features page no longer send the hidden advice tools' copy in their HTML. CSS hid it from
+  visitors, but AI answer tools, some crawlers and reader modes still read it: "13 tools" beside "5", SSC and HSC
+  beside Cambridge O Level and A Level only, and sections linking to advisor pages that are 404 on the live site.
+  The server now leaves those elements out where the tools are hidden.
+- The tool count where the advice tools are shown is 11, not 13: it counted Test Yourself's three modes as three
+  tools, while the live count counts Test Yourself once.
+
 ## [1.0.3] - 2026-12-19
 
 ### Fixed

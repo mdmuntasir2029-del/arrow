@@ -56,6 +56,35 @@ def test_live_site_marks_pages_with_verdict_off(client):
     assert 'data-verdict="off"' not in client.get("/overview", headers=STAGING).text
 
 
+@pytest.mark.parametrize("path", ["/", "/features"])
+def test_live_marketing_pages_leave_out_the_hidden_tools_wording(client, path):
+    """CSS hid this copy from visitors, but AI answer tools and crawlers that read the HTML still saw it."""
+    live = client.get(path, headers=LIVE).text
+    assert "data-verdict-tool" not in live.partition("</head>")[2]   # the <head>'s CSS still names it
+    for hidden in ("SSC", "HSC", "Bangladesh", "/hsc-advisor", "#o-level", "Scholarship Finder"):
+        assert hidden not in live, hidden
+    assert "data-verdict-live" in live
+    assert live.rstrip().endswith("</html>")
+    staging = client.get(path, headers=STAGING).text
+    assert "data-verdict-tool" in staging and "SSC" in staging
+
+
+def test_live_homepage_counts_only_the_tools_it_shows(client):
+    live = client.get("/", headers=LIVE).text
+    assert "<b>5</b><span>tools on one free account" in live
+    assert "tools on one free account" not in live.replace("<b>5</b><span>tools on one free account", "")
+    assert "<b>11</b><span>tools on one free account" in client.get("/", headers=STAGING).text
+
+
+def test_dropping_hidden_tool_markup_handles_nesting_and_leaves_the_rest():
+    from app.main import _drop_verdict_tool_markup as drop
+    page = ('<p>a</p><div data-verdict-tool><div>x</div><div>y</div></div><p data-verdict-tools>b</p>'
+            '<img data-verdict-tool src="z.png"><span data-verdict-live>c</span>')
+    assert drop(page) == '<p>a</p><p data-verdict-tools>b</p><span data-verdict-live>c</span>'
+    unclosed = '<p>a</p><div data-verdict-tool><div>x</div>'
+    assert drop(unclosed) == unclosed
+
+
 def test_share_links_to_advice_results_are_404_on_the_live_site(client, make_user, db):
     user, token = make_user()
     hidden = save_result(db, user.id, "scholarship_match", {"matches": []})

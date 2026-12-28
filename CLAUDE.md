@@ -246,7 +246,11 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
   carry a `tab`), shortcuts, the tour and direct addresses away from them. Mark any new entry point to these tools
   with `data-verdict-tool`. Copy that mentions them (SSC/HSC, tool and board counts) comes in pairs: the
   `data-verdict-tool` wording beside a `data-verdict-live` one, which shows only on the live site. Text in a page's
-  `<head>` can't be hidden, so `_LIVE_HEAD_TEXT` in `main.py` swaps it as the page is served. The chat assistant
+  `<head>` can't be hidden, so `_LIVE_HEAD_TEXT` in `main.py` swaps it as the page is served. The homepage and
+  features page go further: `_drop_verdict_tool_markup` sends them without their `data-verdict-tool` elements, so
+  AI answer tools and crawlers that ignore CSS never read "11 tools" beside "5", SSC/HSC copy or links to 404 pages.
+  It counts nesting per tag name, so mark whole elements, never a bare text run. The app shell (`index.html`) keeps
+  its hidden markup, because `app.js` looks those tabs up by id. Tool counts count Test Yourself as one tool. The chat assistant
   gets `_LIVE_SYSTEM_PROMPT` (`chat_service.py`), which names only the live tools; Profile's Grades overview tab is
   hidden there too. On the live site the hidden tools leave no trace: their page addresses answer with the 404 page
   (`_VERDICT_PAGE_PATHS`), their API routes answer 404 (`Depends(_verdict_only)`; add it to any new route of theirs),
