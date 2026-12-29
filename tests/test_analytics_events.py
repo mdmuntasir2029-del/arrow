@@ -68,3 +68,28 @@ def test_events_are_rate_limited(client):
     codes = [_post(client, "site_visit")[0].status_code for _ in range(121)]
     assert codes[:120] == [204] * 120
     assert codes[120] == 429
+
+
+def test_text_older_versions_kept_is_cleared_at_startup(client, db, make_user):
+    user, _ = make_user()
+    rows = {
+        "chat_message": ActivityLog(user_id=user.id, event_type="chat_message", event_data='{"detail": "my name is Ali"}'),
+        "script_upload": ActivityLog(user_id=user.id, event_type="script_upload", event_data='{"detail": "Ali Khan.jpg"}'),
+        "transcript_upload": ActivityLog(user_id=user.id, event_type="transcript_upload",
+                                         event_data='{"detail": "Ali Khan results.pdf"}'),
+        "past_paper_view": ActivityLog(user_id=user.id, event_type="past_paper_view",
+                                       event_data='{"detail": "5054_s23_qp_12.pdf"}'),
+    }
+    db.add_all(rows.values())
+    db.commit()
+    ids = {event: row.id for event, row in rows.items()}
+
+    main._run_data_migrations()
+    main._run_data_migrations()   # and again: nothing left to clear, nothing breaks
+
+    db.expire_all()
+    kept = {event: db.get(ActivityLog, row_id) for event, row_id in ids.items()}
+    for event in ("chat_message", "script_upload", "transcript_upload"):
+        assert kept[event] is not None, f"{event}: the row (and so the count) stays"
+        assert kept[event].event_data is None, f"{event}: its text goes"
+    assert json.loads(kept["past_paper_view"].event_data) == {"detail": "5054_s23_qp_12.pdf"}

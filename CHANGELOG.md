@@ -13,6 +13,13 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
 
 ## [Unreleased]
 
+### Security
+- The chat text and file names older versions kept in analytics events are cleared when the server starts. The
+  events stay, so the counts do.
+- Logs no longer name a student's uploaded file or quote what the AI read from a result sheet.
+- The two cleanups' counts are logged as warnings, so Railway shows them: the app's info lines aren't printed there,
+  so 1.0.7's count of deleted Scripted answers never appeared.
+
 ## [1.0.7] - 2026-12-29
 
 ### Security

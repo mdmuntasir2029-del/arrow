@@ -245,8 +245,17 @@ def _run_data_migrations():
             or_(DiagnosticExample.is_seed.is_(False), DiagnosticExample.is_seed.is_(None))
         ).delete(synchronize_session=False)
         db.commit()
-        if gone:
-            logger.info("Deleted %d students' answers saved by older versions of Scripted.", gone)
+        if gone:   # a warning, so Railway shows it: the app's info lines aren't printed
+            logger.warning("Deleted %d students' answers saved by older versions of Scripted.", gone)
+
+        # What a student typed (chat) or a file's name, kept by older versions in these events' detail. The rows
+        # stay, so the counts do; only the text goes. Every start, like the cleanup above.
+        cleared = db.query(ActivityLog).filter(
+            ActivityLog.event_type.in_(_DETAIL_NOT_KEPT), ActivityLog.event_data.isnot(None)
+        ).update({ActivityLog.event_data: None}, synchronize_session=False)
+        db.commit()
+        if cleared:
+            logger.warning("Cleared the typed text or file names from %d older analytics events.", cleared)
 
         # Backfill "chapter" on existing mock questions seeded before that
         # column existed — naturally idempotent (the WHERE clause stops

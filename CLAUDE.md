@@ -363,7 +363,9 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
 - **Analytics events (Dec 2026):** `activityLog()` in `app.js` posts to `/api/analytics/event` (open to anyone, 120 a
   minute per IP), which stores only names in `_BROWSER_EVENTS` (`main.py`; a new event name goes there, and
   `tests/test_analytics_events.py` fails until it does) and keeps no detail for `_DETAIL_NOT_KEPT` (chat text, file
-  names). Never log what a student typed or wrote, a file name, a name or an email.
+  names); `_run_data_migrations` clears that detail from older rows on every start. Never log what a student typed
+  or wrote, a file name, a name or an email, in events or in the server's logs. The app's `logger.info` lines don't
+  reach Railway's logs (only warnings and errors, and `print`): log a count you need to see as a warning.
 - **Scripted's examples:** the marking prompt carries Arrow's built-in examples only (`diagnostic_examples` rows
   with `is_seed`). Never save a student's answer there or anywhere shared: older versions did, and sent it with other
   students' marking, and `_run_data_migrations` deletes any non-seed row on every start.

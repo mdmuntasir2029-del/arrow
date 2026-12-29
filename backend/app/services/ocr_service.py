@@ -187,7 +187,7 @@ def _is_blank_image(file_bytes: bytes, filename: str = "", content_type: str = "
             dark = sum(hist[:cut]) / max(1, sum(hist))
             return dark < 0.0003
     except Exception as e:
-        logger.warning(f"Blank-image pre-check could not process {filename}: {e}")
+        logger.warning(f"Blank-image pre-check could not process an upload: {e}")
         return False
 
 
@@ -357,11 +357,11 @@ def parse_transcript_with_llm(image_bytes: bytes, filename: str, content_type: s
             result = {k.strip(): g for k, v in parsed.items() if k and v and (g := _bd_grade(v))}
         else:
             result = {k.strip(): _normalise_grade(v) for k, v in parsed.items() if k and v}
-        logger.info(f"Transcript parse: extracted {len(result)} subjects from {filename}")
+        logger.info(f"Transcript parse: extracted {len(result)} subjects")
         return result, 0.97
 
     except json.JSONDecodeError as e:
-        logger.error(f"Transcript JSON decode error: {e} | raw={raw!r:.200}")
+        logger.error(f"Transcript JSON decode error: {e} ({len(raw)} characters of reply)")
         _fall_back_to_ocr_or_reraise(image_bytes, filename, content_type, e)
     except Exception as e:
         logger.error(f"Transcript parse error: {e}")

@@ -108,7 +108,7 @@ def _is_blank_image(file_bytes: bytes, filename: str = "", content_type: str = "
             dark = sum(hist[:cut]) / max(1, sum(hist))
             return dark < 0.0003
     except Exception as e:
-        logger.warning(f"Blank-image pre-check could not process {filename}: {e}")
+        logger.warning(f"Blank-image pre-check could not process an upload: {e}")
         return False
 
 
