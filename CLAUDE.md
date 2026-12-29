@@ -360,6 +360,9 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
   - **Timing:** it stays up for at least `LOADER_MIN_MS` (3–4.4s) and at most 8s.
   - **Once per visit (owner, Nov 2026):** it plays on the first load of a browser session only
     (`sessionStorage.arrow_intro_seen`); a head script adds `html.no-intro` before paint on later loads.
+- **Scripted's examples:** the marking prompt carries Arrow's built-in examples only (`diagnostic_examples` rows
+  with `is_seed`). Never save a student's answer there or anywhere shared: older versions did, and sent it with other
+  students' marking.
 - **Messages to the user (Nov 2026):** no `alert()`. Something the student can fix (no file, no subject, an empty
   grade) uses `showFieldError(anchor, text)`, which shows the message next to that control and clears it on the next
   edit. Server failures and admin confirmations use `showNoticeModal(text, title)`.

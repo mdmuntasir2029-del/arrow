@@ -370,9 +370,10 @@ def parse_transcript_with_llm(image_bytes: bytes, filename: str, content_type: s
 
 def _build_few_shot_block(db) -> str:
     """
-    Queries up to 5 recent DiagnosticExample rows (mix of seed + user uploads)
-    and formats them as few-shot examples to inject into the system prompt.
-    Returns an empty string when db is None or the table is empty.
+    Up to 5 of Arrow's built-in DiagnosticExample rows (is_seed), formatted as few-shot examples for the system
+    prompt. Never a student's own answer: those were once saved here and sent with other students' marking, which
+    put one student's writing (and any instructions written on their page) into someone else's request.
+    Returns an empty string when db is None or there are none.
     """
     if db is None:
         return ""
@@ -380,13 +381,14 @@ def _build_few_shot_block(db) -> str:
         from app.models import DiagnosticExample
         rows = (
             db.query(DiagnosticExample)
-            .order_by(DiagnosticExample.created_at.desc())
+            .filter(DiagnosticExample.is_seed.is_(True))
+            .order_by(DiagnosticExample.id)
             .limit(5)
             .all()
         )
         if not rows:
             return ""
-        parts = ["\n\nHere are recent examples of correctly completed analyses to guide your output format and depth:\n"]
+        parts = ["\n\nHere are examples of correctly completed analyses to guide your output format and depth:\n"]
         for i, ex in enumerate(rows, 1):
             parts.append(
                 f"--- Example {i} ---\n"
@@ -871,9 +873,8 @@ def diagnose_handwritten_script_with_llm(
     Classifies errors as Conceptual Gap or Structural Keyword gap.
     board_system: 'cambridge_ol' | 'cambridge_al'
 
-    When db is supplied the function:
-      - injects up to 5 recent examples as few-shot context into the prompt
-      - persists the result as a new DiagnosticExample row for future analyses
+    When db is supplied, up to 5 built-in examples are added to the prompt as few-shot context. Nothing from the
+    student's page is stored.
 
     When mark_scheme_bytes is supplied (optional — a photo/scan/PDF of the
     official mark scheme for this specific question/paper), it's attached as a
@@ -979,30 +980,6 @@ def diagnose_handwritten_script_with_llm(
 
         result["mark_scheme_used"] = bool(mark_scheme_block) and not mark_scheme_note
         result["mark_scheme_note"] = mark_scheme_note
-
-        # Persist the first analysed structured question as a new few-shot example.
-        # MCQ pages have no free-text explanation/remediation to learn from, so only
-        # structured pages are saved.
-        if db is not None:
-            structured = result.get("structured_analysis") or []
-            first = structured[0] if structured else None
-            if first:
-                try:
-                    from app.models import DiagnosticExample
-                    db.add(DiagnosticExample(
-                        question_context=result.get("question_context", ""),
-                        student_answer=first.get("student_answer", ""),
-                        command_word=first.get("command_word", ""),
-                        gap_type=first.get("gap_type", ""),
-                        explanation=first.get("explanation", ""),
-                        remediation_tips=first.get("remediation_tips", ""),
-                        subject_hint=subject_hint or None,
-                        is_seed=False,
-                    ))
-                    db.commit()
-                except Exception as save_err:
-                    logger.warning(f"Could not save diagnostic example: {save_err}")
-                    db.rollback()
 
         return result
 

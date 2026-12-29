@@ -13,6 +13,14 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
 
 ## [Unreleased]
 
+### Security
+- Scripted no longer keeps students' answers or sends them with other students' marking. Each marked page was saved
+  (the written answer and the AI's feedback, with no account attached, so deleting the account left it), and the
+  five newest were added to every later marking request as examples of correct marking. One student's writing went
+  to the AI inside someone else's request, anything written on a page became instructions in the next ones, and
+  unchecked AI marks were taught back to the AI as correct. Marking now uses Arrow's 12 built-in examples only and
+  saves nothing. Answers saved before this are no longer read; deleting them is a separate decision.
+
 ## [1.0.6] - 2026-12-29
 
 ### Fixed

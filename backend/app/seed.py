@@ -1012,7 +1012,7 @@ def seed_database():
         # ── Universities — always run to add new entries and clean up grouped ones ─
         _seed_universities(db)
 
-        # ── Diagnostic examples (seed once; user uploads accumulate over time) ─
+        # ── Diagnostic examples (seed once; Scripted's built-in few-shot examples) ─
         if not db.query(DiagnosticExample).first():
             _seed_diagnostic_examples(db)
 

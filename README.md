@@ -230,6 +230,8 @@ Found a vulnerability? Please report it privately, as [`SECURITY.md`](SECURITY.m
   random visitor ID so the admin's own browsing can be kept apart from real visitors and repeat visits can be counted
   once. It contains nothing personal, but events logged while signed in store it next to the account, so a browser that
   has signed in can be tied to that account.
+- **Scripted keeps nothing from a page.** The page is read in memory and sent to Claude. Its marking prompt carries
+  Arrow's built-in examples only, never another student's answer.
 
 ## Running it locally
 
