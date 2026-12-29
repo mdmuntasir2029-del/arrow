@@ -156,8 +156,8 @@ class MockQuestion(Base):
 
 class DiagnosticExample(Base):
     """
-    Scripted's built-in few-shot examples (is_seed), added to each marking prompt. Rows with is_seed False are
-    students' answers saved by older versions; nothing reads or writes them now.
+    Scripted's built-in few-shot examples (is_seed), added to each marking prompt. Older versions also saved
+    students' answers here (is_seed False); _run_data_migrations deletes those on every start.
     """
     __tablename__ = "diagnostic_examples"
 
@@ -169,7 +169,7 @@ class DiagnosticExample(Base):
     explanation      = Column(Text, nullable=False)
     remediation_tips = Column(Text, nullable=False)
     subject_hint     = Column(String(100), nullable=True)   # "Physics", "Chemistry", etc.
-    is_seed          = Column(Boolean, default=False)       # True = built-in example; False = a student's answer (old)
+    is_seed          = Column(Boolean, default=False)       # True = built-in example; False = a student's answer (old, deleted at startup)
     created_at       = Column(DateTime(timezone=True), server_default=func.now())
 
 

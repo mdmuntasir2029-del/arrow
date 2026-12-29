@@ -235,6 +235,19 @@ def _run_data_migrations():
             db.add(MigrationFlag(key=KEY))
             db.commit()
 
+        # Students' answers that older versions of Scripted saved as examples (with no account, so an account
+        # deletion never reached them) and sent with other students' marking. Nothing reads or writes them now; the
+        # built-in examples (is_seed) stay. Runs on every start, so a row an old server saves while a deploy
+        # overlaps goes at the next one; once they're gone it deletes nothing.
+        from sqlalchemy import or_
+        from app.models import DiagnosticExample
+        gone = db.query(DiagnosticExample).filter(
+            or_(DiagnosticExample.is_seed.is_(False), DiagnosticExample.is_seed.is_(None))
+        ).delete(synchronize_session=False)
+        db.commit()
+        if gone:
+            logger.info("Deleted %d students' answers saved by older versions of Scripted.", gone)
+
         # Backfill "chapter" on existing mock questions seeded before that
         # column existed — naturally idempotent (the WHERE clause stops
         # matching once applied), so no MigrationFlag guard needed.

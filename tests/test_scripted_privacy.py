@@ -9,6 +9,7 @@ from types import SimpleNamespace
 
 from PIL import Image
 
+from app import main
 from app.models import DiagnosticExample
 from app.services import ocr_service
 
@@ -71,3 +72,22 @@ def test_marking_uses_only_built_in_examples_and_stores_nothing(client, db, monk
     finally:
         db.delete(old)
         db.commit()
+
+
+def test_answers_saved_by_older_versions_are_deleted_at_startup(client, db):
+    seeds = db.query(DiagnosticExample).filter(DiagnosticExample.is_seed.is_(True)).count()
+    assert seeds > 0
+    db.add_all([
+        DiagnosticExample(question_context="Q", student_answer=OTHER_STUDENTS_ANSWER, command_word="State",
+                          gap_type="Conceptual", explanation="e", remediation_tips="r", is_seed=False),
+        DiagnosticExample(question_context="Q", student_answer="saved before is_seed had a value", command_word="State",
+                          gap_type="Conceptual", explanation="e", remediation_tips="r", is_seed=None),
+    ])
+    db.commit()
+
+    main._run_data_migrations()
+    main._run_data_migrations()   # and again: nothing left to delete, nothing breaks
+
+    db.expire_all()
+    assert db.query(DiagnosticExample).count() == seeds
+    assert db.query(DiagnosticExample).filter(DiagnosticExample.is_seed.is_(True)).count() == seeds

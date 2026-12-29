@@ -366,7 +366,7 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
   names). Never log what a student typed or wrote, a file name, a name or an email.
 - **Scripted's examples:** the marking prompt carries Arrow's built-in examples only (`diagnostic_examples` rows
   with `is_seed`). Never save a student's answer there or anywhere shared: older versions did, and sent it with other
-  students' marking.
+  students' marking, and `_run_data_migrations` deletes any non-seed row on every start.
 - **Messages to the user (Nov 2026):** no `alert()`. Something the student can fix (no file, no subject, an empty
   grade) uses `showFieldError(anchor, text)`, which shows the message next to that control and clears it on the next
   edit. Server failures and admin confirmations use `showNoticeModal(text, title)`.
