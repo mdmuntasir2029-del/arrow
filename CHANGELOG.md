@@ -13,6 +13,8 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
 
 ## [Unreleased]
 
+## [1.0.7] - 2026-12-29
+
 ### Security
 - Scripted no longer keeps students' answers or sends them with other students' marking. Each marked page was saved
   (the written answer and the AI's feedback, with no account attached, so deleting the account left it), and the
@@ -127,7 +129,8 @@ The live site at https://myarrow.study as of commit `0342d4a` (14 December 2026)
 - O Level, A Level, SSC and HSC Advisors, University Checker and Scholarship Finder, hidden on the live site while
   they're redesigned from verdicts into comparisons.
 
-[Unreleased]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.6...staging
+[Unreleased]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.7...staging
+[1.0.7]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.6...v1.0.7
 [1.0.6]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.5...v1.0.6
 [1.0.5]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.3...v1.0.4
