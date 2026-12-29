@@ -13,6 +13,8 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
 
 ## [Unreleased]
 
+## [1.0.8] - 2026-12-29
+
 ### Security
 - The chat text and file names older versions kept in analytics events are cleared when the server starts. The
   events stay, so the counts do.
@@ -136,7 +138,8 @@ The live site at https://myarrow.study as of commit `0342d4a` (14 December 2026)
 - O Level, A Level, SSC and HSC Advisors, University Checker and Scholarship Finder, hidden on the live site while
   they're redesigned from verdicts into comparisons.
 
-[Unreleased]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.7...staging
+[Unreleased]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.8...staging
+[1.0.8]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.7...v1.0.8
 [1.0.7]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.6...v1.0.7
 [1.0.6]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.5...v1.0.6
 [1.0.5]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.4...v1.0.5
