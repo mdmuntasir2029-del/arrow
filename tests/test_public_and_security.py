@@ -102,7 +102,7 @@ def test_an_upload_over_10_mb_is_refused_before_the_ai_is_called(client, make_us
     assert res.json()["detail"] == main.UPLOAD_TOO_LARGE_DETAIL
     assert called == []
     from app.services import ai_quota_service
-    assert ai_quota_service._windows[(user.id, "scripted")][1] == 0  # the refused upload gave its use back
+    assert ai_quota_service.uses_now(user.id, "scripted") == 1 - 1  # the refused upload gave its use back
 
 
 def test_notes_uploads_over_10_mb_are_refused(client, make_user, monkeypatch):

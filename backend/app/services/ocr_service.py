@@ -4,6 +4,7 @@ import json
 import base64
 import logging
 from typing import Dict, Any, Tuple
+from app.services.usage_service import claude_create
 
 logger = logging.getLogger(__name__)
 
@@ -329,7 +330,8 @@ def parse_transcript_with_llm(image_bytes: bytes, filename: str, content_type: s
     try:
         content_block = _file_to_content_block(image_bytes, filename, content_type)
 
-        response = client.messages.create(
+        response = claude_create(
+            client,
             model="claude-sonnet-4-6",
             max_tokens=2048,
             system=_TRANSCRIPT_SYSTEM,
@@ -943,7 +945,8 @@ def diagnose_handwritten_script_with_llm(
             if mark_scheme_block and (with_urls or mark_scheme_bytes):
                 content += [{"type": "text", "text": _MARK_SCHEME_INSTRUCTION}, mark_scheme_block]
             content.append({"type": "text", "text": prompt})
-            return client.messages.create(
+            return claude_create(
+                client,
                 model="claude-sonnet-4-6",
                 max_tokens=8192,
                 system=system_prompt,

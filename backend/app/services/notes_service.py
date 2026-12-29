@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Tuple
 
 from app.services import llama_service
 from app.services.ocr_service import extract_text_with_tesseract, OcrFallbackUnavailable, OcrFallbackTriggered
+from app.services.usage_service import claude_create
 
 logger = logging.getLogger(__name__)
 
@@ -180,7 +181,8 @@ def generate_questions_from_notes(
     content.append({"type": "text", "text": prompt})
 
     try:
-        response = client.messages.create(
+        response = claude_create(
+            client,
             model="claude-sonnet-4-6",
             max_tokens=8192,
             system=_SYSTEM_PROMPT,

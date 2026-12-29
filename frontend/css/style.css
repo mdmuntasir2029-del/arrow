@@ -4349,3 +4349,19 @@ body.pp-viewer-open #chat-widget:not(.is-open) { display: none; }
 .diag-pad-note[hidden] { display: none; }
 .diag-pad-note .mono { font-family: var(--font-mono); color: var(--text-primary); }
 .diag-pad-note button { padding: 0; border: 0; background: none; color: var(--accent-strong); font: 600 0.875rem var(--font-primary); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* ── Admin: Usage card (students only, totals only) ── */
+.admin-usage-head { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+.admin-usage-note { font-size: .82rem; color: var(--text-secondary); margin-bottom: 16px; }
+.admin-usage-stats .admin-visit-stat small { display: block; margin-top: 4px; font-size: .72rem; line-height: 1.4; color: var(--text-muted); }
+.admin-usage-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0 12px; }
+.admin-usage-bar h4 { font-size: .82rem; font-weight: 600; color: var(--text-secondary); margin: 0; }
+.admin-usage-tables { display: grid; gap: 16px; }
+.admin-usage-table-wrap { overflow-x: auto; }
+.admin-usage-table { width: 100%; font-variant-numeric: tabular-nums; }
+.admin-usage-table caption { text-align: left; font-size: .78rem; font-weight: 600; color: var(--text-secondary); padding-bottom: 6px; }
+.admin-usage-table tbody th, .admin-usage-table tfoot th { font-weight: 500; text-align: left; background: none; }
+.admin-usage-table td { font-family: var(--font-mono, 'Geist Mono', monospace); white-space: nowrap; }
+.admin-usage-table tfoot th, .admin-usage-table tfoot td { font-weight: 600; border-top: 1px solid var(--border-color); }
+.admin-usage-unknown, .admin-usage-all { font-size: .78rem; color: var(--text-muted); margin: 0; }
+.admin-usage-all { margin-top: 14px; }

@@ -2,6 +2,7 @@ import json
 import os
 
 from groq import Groq
+from app.services.usage_service import groq_create
 
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 # llama-3.3-70b-versatile was shut down for developer-tier keys on 16 Aug 2026 (Groq answers 404 model_not_found);
@@ -47,7 +48,8 @@ def _ask_json(system_prompt: str, user_prompt: str, max_tokens: int = 1024) -> d
               "max_completion_tokens": max_tokens + REASONING_HEADROOM}
              if MODEL.startswith("openai/gpt-oss") else {"max_tokens": max_tokens})
     for attempt in range(2):
-        resp = client.chat.completions.create(
+        resp = groq_create(
+            client,
             model=MODEL,
             messages=[
                 {"role": "system", "content": system_prompt},

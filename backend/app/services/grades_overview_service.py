@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.models import AcademicRecord, GradesCommentaryCache
 from app.services.ai_quota_service import note_ai_fallback
+from app.services.usage_service import claude_create
 
 logger = logging.getLogger(__name__)
 
@@ -57,7 +58,8 @@ def _generate_commentary(records: list[AcademicRecord]) -> "str | None":
             for level, lines in by_bucket.items()
         )
 
-        resp = client.messages.create(
+        resp = claude_create(
+            client,
             model="claude-haiku-4-5-20251001",
             max_tokens=400,
             system=_SYSTEM_PROMPT,

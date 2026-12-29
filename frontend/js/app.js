@@ -4693,10 +4693,13 @@ async function loadAdminUsers() {
     // Analytics + visits, split into external visitors and the admin's own activity
     // (see VISIT_ADMIN_EMAILS in main.py). Both are fetched once; the switch re-renders.
     const authHeader = { headers: { 'Authorization': `Bearer ${auth.token}` } };
-    const [ar, vr] = await Promise.all([
+    const [ar, vr, ur] = await Promise.all([
         fetch('/admin/analytics', authHeader).catch(() => null),
         fetch('/admin/analytics/visits', authHeader).catch(() => null),
+        fetch('/admin/usage', authHeader).catch(() => null),
     ]);
+    _adminUsageData = ur && ur.ok ? await ur.json().catch(() => null) : null;
+    _renderAdminUsage();
     _adminAnalyticsData = ar && ar.ok ? await ar.json().catch(() => null) : null;
     _adminVisitsData = vr && vr.ok ? await vr.json().catch(() => null) : null;
     if (_adminAnalyticsData || _adminVisitsData) {
@@ -4708,6 +4711,72 @@ async function loadAdminUsers() {
         _renderAdminAnalytics(_adminAudience);
     }
 }
+
+// ── Usage card: students only (owner, staff and test accounts left out by the server), totals only ──
+let _adminUsageData = null;
+let _adminUsageDays = '7';
+
+const _usageInt = n => (n ?? 0).toLocaleString('en-GB');
+const _usageMoney = n => n == null ? 'not known' : `$${n < 1 && n > 0 ? n.toFixed(4) : n.toFixed(2)}`;
+const _usageOf = (part, whole) => `${_usageInt(part)} of ${_usageInt(whole)}`;
+const _usageDate = iso => iso ? new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '';
+
+function _renderAdminUsage() {
+    const u = _adminUsageData;
+    if (!u) return;
+    document.getElementById('admin-usage-card').style.display = '';
+    const h = u.headline;
+    const since = u.recording_since ? `Arrow's server has recorded this since ${_usageDate(u.recording_since)}.` : 'Nothing has been recorded yet.';
+    const left = u.excluded_accounts === 1 ? '1 owner, staff or test account is' : `${u.excluded_accounts} owner, staff and test accounts are`;
+    document.getElementById('admin-usage-note').textContent =
+        `Students only: ${left} left out. ${since} Days are UTC.`;
+
+    const tile = (value, label, detail) =>
+        `<div class="admin-visit-stat"><strong>${value}</strong><span>${label}</span>${detail ? `<small>${detail}</small>` : ''}</div>`;
+    const am = h.answers_marked;
+    const cpu = h.ai_cost_per_active_user;
+    const uncosted = cpu.uncosted_calls ? `, not counting ${_usageInt(cpu.uncosted_calls)} call${cpu.uncosted_calls === 1 ? '' : 's'} of unknown cost` : '';
+    document.getElementById('admin-usage-stats').innerHTML =
+        tile(_usageInt(h.weekly_active_users), 'Weekly active users', 'Used any tool in the last 7 days, Past Papers included') +
+        tile(_usageOf(h.activated.count, h.activated.of), 'Activated', 'Joined 8 to 37 days ago and had an answer marked in their first week') +
+        tile(_usageOf(h.week1_return.count, h.week1_return.of), 'Week 1 return', 'Of the same accounts: came back within 7 days of joining') +
+        tile(_usageInt(am.total), 'Answers marked, last 7 days', `Scripted ${_usageInt(am.scripted)}, Test Yourself ${_usageInt(am.test_yourself)}, Notes ${_usageInt(am.notes)}`) +
+        tile(cpu.cost == null ? 'None yet' : _usageMoney(cpu.cost), 'AI cost per active user', `${_usageMoney(cpu.total_cost)} across ${_usageInt(cpu.active_users)} active user${cpu.active_users === 1 ? '' : 's'}, last 7 days${uncosted}`);
+
+    document.querySelectorAll('#admin-usage-card [data-usage-days]').forEach(b => {
+        const on = b.dataset.usageDays === _adminUsageDays;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-selected', String(on));
+    });
+    const p = u.periods[_adminUsageDays];
+    const tokens = g => g.calls === g.unknown_tokens && g.calls ? 'not known' : _usageInt(g.input_tokens + g.cached_tokens);
+    const row = (name, g) => `<tr><th scope="row">${_esc(name)}</th><td>${_usageInt(g.calls)}</td>` +
+        `<td>${_usageOf(g.failed, g.calls)}</td><td>${tokens(g)}</td>` +
+        `<td>${g.calls === g.unknown_tokens && g.calls ? 'not known' : _usageInt(g.output_tokens)}</td>` +
+        `<td>${g.calls && g.unknown_tokens + g.unpriced === g.calls ? 'not known' : _usageMoney(g.cost)}</td></tr>`;
+    const table = (caption, groups, label) => `<div class="admin-usage-table-wrap"><table class="history-table admin-usage-table">` +
+        `<caption>${caption}</caption><thead><tr><th scope="col">${label}</th><th scope="col">Calls</th><th scope="col">Failed</th>` +
+        `<th scope="col">Tokens in</th><th scope="col">Tokens out</th><th scope="col">Cost</th></tr></thead><tbody>` +
+        (groups.length ? groups.map(g => row(g.label || g.name, g)).join('') : '<tr><td colspan="6">No AI calls in this period.</td></tr>') +
+        `</tbody>${groups.length > 1 ? `<tfoot>${row('All', p)}</tfoot>` : ''}</table></div>`;
+    const unknown = p.unknown_tokens
+        ? `<p class="admin-usage-unknown">${_usageOf(p.unknown_tokens, p.calls)} calls reported no token counts (they failed or timed out), so their cost isn't known and isn't in the totals.</p>`
+        : '';
+    const unpriced = p.unpriced ? `<p class="admin-usage-unknown">${_usageInt(p.unpriced)} calls used a model with no price for that date in ai_prices.py, so they aren't in the totals.</p>` : '';
+    document.getElementById('admin-usage-tables').innerHTML =
+        table('By tool', p.by_feature, 'Tool') + table('By model', p.by_model, 'Model') + unknown + unpriced;
+
+    const all30 = u.all_accounts.last_30_days, month = u.all_accounts.this_month;
+    const unk = n => n ? `, ${_usageInt(n)} of unknown cost` : '';
+    document.getElementById('admin-usage-all').textContent =
+        `All accounts, owner, staff and test included (to check against the Anthropic and Groq bills): ` +
+        `${_usageMoney(all30.cost)} over the last 30 days (${_usageInt(all30.calls)} calls${unk(all30.unknown_tokens)}); ` +
+        `${_usageMoney(month.cost)} in ${month.month} so far (${_usageInt(month.calls)} calls${unk(month.unknown_tokens)}). ` +
+        `Costs use the prices in ai_prices.py in force on each call's date.`;
+}
+
+document.querySelectorAll('#admin-usage-card [data-usage-days]').forEach(b =>
+    b.addEventListener('click', () => { _adminUsageDays = b.dataset.usageDays; _renderAdminUsage(); }));
 
 let _adminAudience = 'external';
 let _adminAnalyticsData = null;

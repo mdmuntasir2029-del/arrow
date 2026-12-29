@@ -31,7 +31,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from app import main  # noqa: E402
 from app.core.database import SessionLocal  # noqa: E402
-from app.models import User  # noqa: E402
+from app.models import AiAllowance, AiUsage, DailyActivity, User  # noqa: E402
 from app.services import ai_quota_service  # noqa: E402
 from app.services.auth_service import create_token, hash_password  # noqa: E402
 
@@ -73,6 +73,10 @@ def _fresh_state(monkeypatch):
     for store in (main._otp_store, main._login_otp_store, main._register_otp_store):
         store.clear()
     ai_quota_service._windows.clear()
+    with SessionLocal() as session:   # the allowance and the Usage card's records live in the database now
+        for model in (AiAllowance, AiUsage, DailyActivity):
+            session.query(model).delete()
+        session.commit()
     for key in ("VERDICT_TOOLS", "SEARCH_INDEX", "REMINDER_EMAILS"):
         monkeypatch.delenv(key, raising=False)
     yield

@@ -8,6 +8,7 @@ logger = logging.getLogger(__name__)
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
 
 from app.services.ai_quota_service import note_ai_fallback
+from app.services.usage_service import claude_create
 
 # The tools the live site offers while the advice tools are hidden (main.py, _verdict_tools_on). The assistant
 # only points students at tools they can open.
@@ -97,7 +98,8 @@ def chat_with_llm(message: str, history: List[Dict], live_site: bool = False,
                                                      "data": base64.b64encode(image_png).decode()}},
                     ]
                 content.append({"type": "text", "text": message})
-            return client.messages.create(
+            return claude_create(
+                client,
                 model="claude-haiku-4-5-20251001",
                 max_tokens=1024,
                 system=_LIVE_SYSTEM_PROMPT if live_site else _SYSTEM_PROMPT,

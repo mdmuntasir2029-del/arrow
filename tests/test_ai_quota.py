@@ -93,7 +93,7 @@ def test_multiple_choice_marking_does_not_use_the_allowance(client, make_user, d
                       headers=bearer(token))
     assert res.status_code == 200
     assert "X-AI-Limit" not in res.headers
-    assert (user.id, "mock_marking") not in ai_quota_service._windows
+    assert ai_quota_service.uses_now(user.id, "mock_marking") == 0
 
 
 def test_written_answers_use_the_allowance(client, make_user, db, monkeypatch):
@@ -111,7 +111,7 @@ def test_written_answers_use_the_allowance(client, make_user, db, monkeypatch):
                           headers=bearer(token))
         assert res.status_code == 200
         assert res.headers["X-AI-Remaining"] == str(ai_quota_service.AI_DAILY_LIMIT - 1)
-        assert ai_quota_service._windows[(user.id, "mock_marking")][1] == 1
+        assert ai_quota_service.uses_now(user.id, "mock_marking") == 1
     finally:
         db.delete(question)
         db.commit()

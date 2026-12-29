@@ -248,7 +248,9 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
 - **Security:** sign-in tokens never use a default secret (a random one if `SECRET_KEY` is unset: set it on Railway);
   rate limits key on the last `X-Forwarded-For` entry (Railway's proxy); API docs only with `ENABLE_API_DOCS`.
 - **Failures:** a call that raises (an AI error, a blank page, bad input) gives its use back (`quota_use`).
-- **Storage:** counts are in memory, so they reset on every deploy or restart.
+- **Storage:** counts are in the `ai_allowance` table, taken by one atomic `UPDATE ... WHERE uses < limit` (so two
+  requests can't both take the last use; `tests/test_usage.py` checks it). If the database fails, that request is
+  counted in memory (`_mem_consume`) and the tool still works.
 - **Other limits:** slowapi (`@limiter.limit`) is used only for the per-IP auth and past-paper limits.
 - The README's "Limits and quotas" section lists every limit.
 
@@ -366,6 +368,16 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
   names); `_run_data_migrations` clears that detail from older rows on every start. Never log what a student typed
   or wrote, a file name, a name or an email, in events or in the server's logs. The app's `logger.info` lines don't
   reach Railway's logs (only warnings and errors, and `print`): log a count you need to see as a warning.
+- **Usage card (Dec 2026, `usage_service.py`, `GET /admin/usage`):** every Claude or Groq call goes through
+  `claude_create`, `claude_stream_final` or `groq_create` (never `client.messages.create` directly), which note the
+  call's model and token counts in the request's state; the middleware writes them to `ai_usage` after the endpoint
+  has answered, and a failure there is only a warning. Token counts a call didn't report are null ("unknown"), never
+  0. A tool's endpoints call `note_activity(user, tool, answers=n)` on success (`daily_activity`, one row per account,
+  day and tool); a new tool needs one, or its users don't count as active. Prices live only in `ai_prices.py`, each
+  with its start date: add a new entry for a change, never edit an old one; a new model needs a price (a test fails
+  without one). Owner, staff and test accounts (`ADMIN_EMAILS`, `VISIT_ADMIN_EMAILS`, `USAGE_EXCLUDED_EMAILS` on
+  Railway) are left out of all but the all-accounts line. Both tables keep 12 months (`purge_old`, daily). Never add a
+  column that could hold content.
 - **Scripted's examples:** the marking prompt carries Arrow's built-in examples only (`diagnostic_examples` rows
   with `is_seed`). Never save a student's answer there or anywhere shared: older versions did, and sent it with other
   students' marking, and `_run_data_migrations` deletes any non-seed row on every start.

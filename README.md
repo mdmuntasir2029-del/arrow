@@ -233,6 +233,11 @@ Found a vulnerability? Please report it privately, as [`SECURITY.md`](SECURITY.m
   and uploads are counted, nothing more, and older events' text is cleared when the server starts.
 - **Scripted keeps nothing from a page.** The page is read in memory and sent to Claude. Its marking prompt carries
   Arrow's built-in examples only, never another student's answer.
+- **Usage records hold counts only.** For the admin panel's Usage card the server records each AI call (when, the
+  account, the feature, the model, whether it worked and its token counts) and which tool each signed-in account used
+  on which day, with how many answers were marked. There's no column for a prompt, an answer, a chat message, a photo
+  or a file name. Both are deleted after 12 months, daily. Deleting an account deletes its tool days and removes the
+  account from its AI calls, which stay in the cost totals.
 
 ## Running it locally
 
@@ -276,6 +281,7 @@ without most of them:
 | `REMINDER_EMAILS` | `on` lets scholarship deadline reminders be emailed. **Set it on production only** | No reminders are emailed (staging, demo copies and local runs) |
 | `VERDICT_TOOLS` | `on` or `off` forces the advice tools on or off | On for staging and local addresses, off everywhere else (see [The hidden advice tools](#the-hidden-advice-tools)) |
 | `ENABLE_API_DOCS` | Serving the interactive API docs at `/docs` | No API docs |
+| `USAGE_EXCLUDED_EMAILS` | Comma-separated test accounts the admin panel's Usage card leaves out (the admin addresses always are) | Only the admin addresses are left out |
 
 ## External services and API keys
 
@@ -367,8 +373,9 @@ How it works:
 - The admin panel's question import isn't limited.
 
 Things to know about the allowance:
-- **Counts are in memory.** Every deploy or restart gives everyone a fresh allowance. Making them strict would
-  mean storing them in Postgres or Redis.
+- **Counts are in the database** (`ai_allowance`), so a deploy or restart doesn't reset them. A use is taken by one
+  `UPDATE ... WHERE uses < limit`, so two requests at once can't both get the last one. If the database can't be
+  reached, that request is counted in memory instead, so the tool still works.
 - **Failed calls don't count.** A use is counted when the request is accepted and given back if the call fails
   (an AI error, a blank page, bad input), or when a fallback answers instead of the AI (the chat's "isn't available"
   reply included).

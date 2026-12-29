@@ -13,6 +13,18 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
 
 ## [Unreleased]
 
+### Added
+- A Usage card in the admin panel: weekly active users, activated accounts, week 1 return, answers marked and AI cost
+  per active user, then AI calls by tool and by model for the last 7 or 30 days (failures as counts, tokens and
+  cost), and one line with every account's cost to check against the bills. Students only, totals only.
+- Each AI call's model and token counts are recorded (never its content), with unknown counts kept as unknown, and
+  each signed-in account's tool use per day, both kept 12 months. Prices live in `ai_prices.py` with start dates, and
+  each call is costed at the price in force when it was made.
+
+### Changed
+- The AI daily allowance is kept in the database, so a deploy no longer resets it, and taking a use is atomic, so
+  two requests at once can't both take the last one.
+
 ## [1.0.8] - 2026-12-29
 
 ### Security

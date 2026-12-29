@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Integer, Float, ForeignKey, Text, Boolean, DateTime, UniqueConstraint, Index
+from sqlalchemy import Column, String, Integer, Float, ForeignKey, Text, Boolean, Date, DateTime, UniqueConstraint, Index
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.core.database import Base
@@ -349,3 +349,59 @@ class MigrationFlag(Base):
     id         = Column(Integer, primary_key=True, autoincrement=True)
     key        = Column(String(80), nullable=False, unique=True)
     applied_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class AiAllowance(Base):
+    """
+    The AI daily allowance (ai_quota_service): one row per account and feature, so a deploy or restart doesn't
+    reset it. `window_start` is Unix seconds; the window lasts 24 hours from the first use. Counting is one
+    UPDATE ... WHERE uses < limit, so two requests at once can't both take the last use.
+    """
+    __tablename__ = "ai_allowance"
+    __table_args__ = (UniqueConstraint("user_id", "feature", name="uq_ai_allowance_user_feature"),)
+
+    id           = Column(Integer, primary_key=True, autoincrement=True)
+    user_id      = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    feature      = Column(String(40), nullable=False)
+    window_start = Column(Float, nullable=False)
+    uses         = Column(Integer, nullable=False, default=0)
+
+
+class AiUsage(Base):
+    """
+    One row per AI call, for the admin panel's Usage card (usage_service). Counts only: there is deliberately no
+    column for a prompt, an answer, a chat message, a photo or a file name. Token counts are null when a call
+    failed or timed out without reporting them ("unknown", never zero). Cost isn't stored: it is worked out from
+    ai_prices.py at the price in force when the call was made. user_id is cleared, not the row deleted, when an
+    account is deleted, so cost totals stay whole. Rows older than 12 months are deleted daily.
+    """
+    __tablename__ = "ai_usage"
+
+    id                 = Column(Integer, primary_key=True, autoincrement=True)
+    created_at         = Column(DateTime, nullable=False, index=True)   # UTC, naive
+    user_id            = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    feature            = Column(String(40), nullable=False)
+    provider           = Column(String(20), nullable=False)    # anthropic | groq
+    model              = Column(String(80), nullable=False)
+    ok                 = Column(Boolean, nullable=False)
+    input_tokens       = Column(Integer, nullable=True)        # input not read from or written to a cache
+    cache_read_tokens  = Column(Integer, nullable=True)
+    cache_write_tokens = Column(Integer, nullable=True)
+    output_tokens      = Column(Integer, nullable=True)        # Groq's reasoning tokens included
+
+
+class DailyActivity(Base):
+    """
+    Who used which tool on which day (UTC), written by Arrow's own endpoints rather than the browser, for the
+    Usage card's active users, activation and week 1 return. `answers` counts answers marked that day (a Scripted
+    page, a Test Yourself answer, a Notes answer). Deleted with the account; rows older than 12 months daily.
+    """
+    __tablename__ = "daily_activity"
+    __table_args__ = (UniqueConstraint("user_id", "day", "tool", name="uq_daily_activity_user_day_tool"),)
+
+    id      = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    day     = Column(Date, nullable=False, index=True)
+    tool    = Column(String(30), nullable=False)
+    uses    = Column(Integer, nullable=False, default=0)
+    answers = Column(Integer, nullable=False, default=0)

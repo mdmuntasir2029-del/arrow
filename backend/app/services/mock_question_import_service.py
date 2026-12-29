@@ -65,13 +65,14 @@ def parse_mock_questions_from_file(file_bytes: bytes, filename: str, content_typ
     # easily runs a few hundred tokens, so a large batch can exceed the old
     # 8192-token cap and get cut off mid-JSON. max_tokens this large requires
     # streaming (SDK/HTTP timeout otherwise), so use .stream() + get_final_message().
-    with client.messages.stream(
+    from app.services.usage_service import claude_stream_final
+    response = claude_stream_final(
+        client,
         model="claude-sonnet-4-6",
         max_tokens=64000,
         system=_SYSTEM_PROMPT,
         messages=[{"role": "user", "content": user_content}],
-    ) as stream:
-        response = stream.get_final_message()
+    )
 
     raw = response.content[0].text.strip()
     raw = re.sub(r"```(?:json)?", "", raw).strip().rstrip("`").strip()

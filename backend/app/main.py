@@ -14,6 +14,7 @@ from fastapi.responses import HTMLResponse, PlainTextResponse
 from html import escape as html_escape, unescape as html_unescape
 from fastapi import FastAPI, Depends, File, Form, Request, UploadFile, HTTPException, status
 from fastapi.exceptions import RequestValidationError
+from starlette.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from slowapi import Limiter, _rate_limit_exceeded_handler
@@ -25,7 +26,7 @@ from typing import Dict, List, Optional
 logger = logging.getLogger(__name__)
 
 from app.core.database import get_db, Base, engine, DATABASE_URL, SessionLocal
-from app.models import Subject, SubjectStats, UniversityEntry, User, ActivityLog, QsUniversity, Scholarship, MockQuestion, AcademicRecord, SavedResult, ScholarshipReminder, MigrationFlag, DeletedAccount, FeedbackMessage, GradesCommentaryCache
+from app.models import Subject, SubjectStats, UniversityEntry, User, ActivityLog, QsUniversity, Scholarship, MockQuestion, AcademicRecord, SavedResult, ScholarshipReminder, MigrationFlag, DeletedAccount, FeedbackMessage, GradesCommentaryCache, AiAllowance, AiUsage, DailyActivity
 from app.schemas import FeedbackRequest, DeleteAccountRequest
 from app.schemas import (
     SubjectSchema, SubjectStatsSchema, RecommendationRequest,
@@ -56,6 +57,7 @@ from app.services.scholarship_service import match_scholarships
 from app.services.mock_test_service import list_mock_subjects, list_mock_bank_subjects, start_mock_test, submit_mock_test, get_performance_summary, get_topical_flashcards, generate_weakness_test
 from app.services.auth_service import end_all_sessions, hash_password, verify_password, create_token, get_current_user, get_optional_user, get_current_token, revoke_token
 from app.services.ai_quota_service import ai_quota, quota_use
+from app.services.usage_service import note_activity
 from app.services.email_service import send_otp_email, send_login_otp_email, send_register_otp_email, send_email, build_scholarship_reminder_message, EmailDeliveryError
 from app.services.results_service import save_result, replace_result, get_latest_result, list_results
 from app.services.grades_overview_service import get_grades_overview, commentary_due
@@ -359,6 +361,20 @@ async def _scholarship_reminder_loop() -> None:
         await asyncio.sleep(REMINDER_CHECK_INTERVAL_SECONDS)
 
 
+async def _usage_cleanup_loop() -> None:
+    """Deletes AI usage and tool activity older than 12 months, at start and then daily."""
+    from app.services.usage_service import purge_old
+    while True:
+        try:
+            gone = await run_in_threadpool(purge_old)
+            if gone["usage"] or gone["activity"]:
+                logger.warning("Deleted %d AI usage records and %d activity days older than 12 months.",
+                               gone["usage"], gone["activity"])
+        except Exception:
+            logger.warning("The daily usage cleanup failed; it will try again tomorrow", exc_info=True)
+        await asyncio.sleep(24 * 60 * 60)
+
+
 @app.on_event("startup")
 async def on_startup():
     from app.seed import seed_database
@@ -368,6 +384,7 @@ async def on_startup():
     _run_column_migrations()
     seed_database()
     _run_data_migrations()
+    asyncio.create_task(_usage_cleanup_loop())
     if _reminder_emails_on():
         asyncio.create_task(_scholarship_reminder_loop())
     else:
@@ -440,12 +457,17 @@ _STATIC_PREFIXES = ("/css/", "/js/", "/fonts/", "/img/", "/assets/")
 @app.middleware("http")
 async def _ai_request_state(request: Request, call_next):
     """Opens the per-request note the AI services use to say a fallback answered (see ai_quota_service)."""
-    from app.services.ai_quota_service import begin_request_state, end_request_state
-    token = begin_request_state()
+    from app.services.ai_quota_service import _ai_state, begin_request_state, end_request_state
+    from app.services.usage_service import flush
+    token = begin_request_state(request.url.path)
+    state = _ai_state.get()
     try:
         return await call_next(request)
     finally:
         end_request_state(token)
+        if state.get("calls") or state.get("activity"):
+            # The Usage card's records, written after the endpoint has answered; flush never raises.
+            await run_in_threadpool(flush, state)
 
 
 app.add_middleware(
@@ -606,6 +628,7 @@ async def upload_diagnostics(
             question_ref=question_ref,
             from_answer_pad=from_answer_pad,
         )
+        note_activity(current_user, "scripted", answers=1)
         return analysis
     except NoHandwritingDetectedError as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -623,7 +646,7 @@ async def generate_questions(
     files: List[UploadFile] = File(...),
     subject_hint: str = Form(""),
     count: int = Form(8),
-    _: User = Depends(ai_quota("notes_quiz")),
+    current_user: User = Depends(ai_quota("notes_quiz")),
 ):
     """
     Reads one or more photographed or scanned/PDF pages of handwritten study
@@ -642,6 +665,7 @@ async def generate_questions(
             if len(contents) > MAX_UPLOAD_BYTES:
                 raise HTTPException(status_code=413, detail=UPLOAD_TOO_LARGE_DETAIL)
         result = generate_questions_from_notes(images, subject_hint=subject_hint, count=count)
+        note_activity(current_user, "notes")
         return result
     except NoNotesHandwritingDetectedError as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -655,12 +679,13 @@ async def generate_questions(
 
 
 @app.post("/api/notes/check-answer", response_model=NotesAnswerCheckResult)
-def check_notes_answer(request: NotesAnswerCheckRequest, _: User = Depends(ai_quota("notes_answer_check"))):
+def check_notes_answer(request: NotesAnswerCheckRequest, current_user: User = Depends(ai_quota("notes_answer_check"))):
     """Grades a student's typed short-answer response against the question's model answer, via Llama."""
     try:
         result = check_short_answer(
             request.question_text, request.correct_answer, request.explanation, request.student_answer,
         )
+        note_activity(current_user, "notes", answers=1)
         return result
     except Exception as e:
         logger.error(f"Answer check failed: {e}", exc_info=True)
@@ -752,16 +777,19 @@ def get_mock_performance(subject_code: Optional[str] = None, db: Session = Depen
 @app.get("/api/mocktests/topical/flashcards", response_model=List[MockFlashcardQuestion])
 def get_topical_flashcards_endpoint(
     subject_code: str, topic: str, question_type: str,
-    db: Session = Depends(get_db), _: User = Depends(get_current_user),
+    db: Session = Depends(get_db), current_user: User = Depends(get_current_user),
 ):
     """One Topical Training tree leaf's flashcard deck (a topic's MCQ or Structured questions, answer key included)."""
+    note_activity(current_user, "test_yourself")
     return get_topical_flashcards(db, subject_code, topic, question_type)
 
 
 @app.post("/api/mocktests/weakness-test", response_model=MockStartResponse)
 def generate_weakness_test_endpoint(request: MockWeaknessTestRequest, db: Session = Depends(get_db), current_user: User = Depends(ai_quota("weakness_test"))):
     try:
-        return generate_weakness_test(db, current_user.id, request.subject_code)
+        test = generate_weakness_test(db, current_user.id, request.subject_code)
+        note_activity(current_user, "test_yourself")
+        return test
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
@@ -770,9 +798,11 @@ def generate_weakness_test_endpoint(request: MockWeaknessTestRequest, db: Sessio
 
 
 @app.post("/api/mocktests/start", response_model=MockStartResponse)
-def start_mock(request: MockStartRequest, db: Session = Depends(get_db), _: User = Depends(get_current_user)):
+def start_mock(request: MockStartRequest, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     try:
-        return start_mock_test(request, db)
+        test = start_mock_test(request, db)
+        note_activity(current_user, "test_yourself")
+        return test
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
@@ -792,19 +822,30 @@ def _mock_marking_quota(request: MockSubmitRequest, response: FastAPIResponse, d
         yield current_user
 
 
+def _newly_marked(response: MockSubmitResponse, earlier: Optional[SavedResult]) -> int:
+    """Topical practice resends the session's answers so far, replacing its saved result: only answers beyond
+    that result's are newly marked. Read before the result is replaced."""
+    try:
+        before = len(json.loads(earlier.payload_json).get("results") or []) if earlier else 0
+    except Exception:
+        before = 0
+    return max(len(response.results) - before, 0)
+
+
 @app.post("/api/mocktests/submit", response_model=MockSubmitResponse)
 def submit_mock(request: MockSubmitRequest, db: Session = Depends(get_db), current_user: User = Depends(_mock_marking_quota)):
     if not any((a or "").strip() for a in request.answers.values()):
         raise HTTPException(status_code=400, detail="Answer at least one question before handing in.")
     try:
         response = submit_mock_test(request, db)
+        earlier = None
         try:
             payload = response.model_dump(exclude={"saved_result_id"})
-            earlier = None
             if request.replaces_result_id:
                 earlier = db.query(SavedResult).filter(SavedResult.id == request.replaces_result_id,
                                                        SavedResult.user_id == current_user.id,
                                                        SavedResult.kind == "mock_result").first()
+            note_activity(current_user, "test_yourself", answers=_newly_marked(response, earlier))
             saved = replace_result(db, earlier, payload) if earlier else save_result(db, current_user.id, "mock_result", payload)
             response.saved_result_id = saved.id
         except Exception as exc:
@@ -988,11 +1029,12 @@ async def _past_paper_available(client: httpx.AsyncClient, filename: str) -> Opt
 
 @app.get("/api/past-papers/check")
 @limiter.limit("30/minute")
-async def check_past_papers(request: Request, files: str):
+async def check_past_papers(request: Request, files: str, current_user: Optional[User] = Depends(get_optional_user)):
     """files: comma-separated CAIE filenames, e.g. 9702_s23_qp_22.pdf,9702_s23_ms_22.pdf"""
     names = [f.strip() for f in files.split(",") if f.strip()]
     if not names or len(names) > 16 or not all(_PAST_PAPER_FILE_RE.match(n) for n in names):
         raise HTTPException(status_code=400, detail="Invalid past paper filename.")
+    note_activity(current_user, "past_papers")
     async with httpx.AsyncClient(timeout=8, follow_redirects=False, headers={"User-Agent": "Mozilla/5.0 (Arrow past-paper finder)"}) as client:
         results = await asyncio.gather(*(_past_paper_available(client, n) for n in names))
     return {
@@ -1048,8 +1090,10 @@ async def _pp_subject_sessions(client: httpx.AsyncClient, level: str, code: str)
 
 @app.get("/api/past-papers/browse")
 @limiter.limit("20/minute")
-async def browse_past_papers(request: Request, level: str, code: str, years: str, sessions: str = "s,w,m"):
+async def browse_past_papers(request: Request, level: str, code: str, years: str, sessions: str = "s,w,m",
+                             current_user: Optional[User] = Depends(get_optional_user)):
     """Every file PapaCambridge lists for one subject across the ticked years × sessions."""
+    note_activity(current_user, "past_papers")
     this_year = datetime.now(timezone.utc).year
     try:
         year_list = sorted({int(y) for y in years.split(",") if y.strip()}, reverse=True)
@@ -1615,8 +1659,11 @@ def _erase_user(db: Session, user: User, deleted_by: str):
     for model, column in ((ActivityLog, ActivityLog.user_id), (FeedbackMessage, FeedbackMessage.user_id),
                           (AcademicRecord, AcademicRecord.user_id), (SavedResult, SavedResult.user_id),
                           (ScholarshipReminder, ScholarshipReminder.user_id), (GradesCommentaryCache, GradesCommentaryCache.user_id),
-                          (MockQuestion, MockQuestion.owner_user_id)):
+                          (MockQuestion, MockQuestion.owner_user_id), (AiAllowance, AiAllowance.user_id),
+                          (DailyActivity, DailyActivity.user_id)):
         db.query(model).filter(column == uid).delete(synchronize_session=False)
+    # AI usage is kept for the cost totals, without the link to the account (it holds no content).
+    db.query(AiUsage).filter(AiUsage.user_id == uid).update({AiUsage.user_id: None}, synchronize_session=False)
     db.add(DeletedAccount(former_user_id=uid, joined_at=user.created_at, deleted_by=deleted_by))
     db.delete(user)
     db.commit()
@@ -2050,6 +2097,7 @@ def chat(
         raise HTTPException(status_code=400, detail="Write the question number as it's printed, such as 3(b).")
     reply = chat_with_llm(body.message, history, live_site=not _verdict_tools_on(request),
                           image_png=image_png, paper_url=paper_url, question=question)
+    note_activity(current_user, "chat")
     return ChatResponse(reply=reply)
 
 
@@ -2198,6 +2246,15 @@ def _feature_usage(event_counts, tab_visit_counts) -> list:
         for feature, actions in features.items()
     ]
     return sorted(usage, key=lambda x: (-x["count"], x["feature"]))
+
+
+@app.get("/admin/usage")
+def admin_usage(db: Session = Depends(get_db), _: User = Depends(verify_admin_user)):
+    """The Usage card: active users, activation, week 1 return, answers marked and AI cost, as totals only.
+    Owner, staff and test accounts (ADMIN_EMAILS, VISIT_ADMIN_EMAILS, USAGE_EXCLUDED_EMAILS) are left out of
+    everything but the all-accounts line kept for checking against the bills."""
+    from app.services.usage_service import excluded_emails, usage_report
+    return usage_report(db, excluded_emails(ADMIN_EMAILS, VISIT_ADMIN_EMAILS))
 
 
 @app.get("/admin/analytics")

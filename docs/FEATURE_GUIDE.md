@@ -542,6 +542,19 @@ Opened from **Admin Panel** in the sidebar, which only admins see.
     signed in to the same account as one person; a browser that has never signed in counts as one, so it's an estimate.
   - **Admin** activity covers the team's accounts, including visits made while signed out from any browser that has
     signed in to one of them.
+- **Usage** (students only: the admin addresses and any test accounts in `USAGE_EXCLUDED_EMAILS` are left out, and
+  no student is named):
+  - *Five numbers:* weekly active users (any tool in the last 7 days, Past Papers included), activated (of accounts
+    that joined 8 to 37 days ago, how many had an answer marked in their first week), week 1 return (of the same
+    accounts, how many came back within 7 days), answers marked in the last 7 days (Scripted pages, Test Yourself
+    answers, Notes answer checks), and AI cost per active user.
+  - *AI calls* for the last 7 or 30 days, by tool and by model: calls, failures as counts ("3 of 40"), tokens and
+    cost. A call that failed or timed out without token counts is counted as unknown, never as zero, and left out of
+    the cost.
+  - *All accounts:* one line with the cost of every call, the team's and test accounts' included, over the last 30
+    days and this calendar month, to check against the Anthropic and Groq bills.
+  - Costs use the prices in `backend/app/ai_prices.py` that were in force on each call's date. Everything is counted
+    by Arrow's server (UTC days), not the browser, from the day it was switched on.
 - **Question banks:** import questions for **topical questions** or **mock papers** by uploading a paper (PDF, Markdown or
   plain text). AI extracts the questions and shows them for review: correct an answer or untick a question, then import.
   Answers the AI worked out without a mark scheme are flagged, and questions already in the bank are left out. **Manage

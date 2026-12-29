@@ -36,7 +36,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flag-icons@7.6.0/css/flag-icons.min.css" integrity="sha384-8olrmTcwXL3OYMeB+2ok8jx9/U/FZxeLnoRWdu1Pyi+lakrkqoI7hfysfQF5Q1Xx" crossorigin="anonymous">
 
     <!-- Custom Premium CSS Styling -->
-    <link rel="stylesheet" href="/css/style.css?v=124">
+    <link rel="stylesheet" href="/css/style.css?v=125">
     <link data-verdict-tool rel="stylesheet" href="/css/advice-tools.css?v=1">
     <link rel="stylesheet" href="/css/feedback.css?v=1">
 </head>
@@ -2197,6 +2197,25 @@
                     <p style="font-size:.78rem;color:var(--text-muted);margin-top:14px" id="admin-visits-total"></p>
                 </div>
 
+                <!-- Usage: active students, answers marked and AI cost (GET /admin/usage, totals only) -->
+                <div class="glass-card admin-usage" id="admin-usage-card" style="display:none;margin-top:20px">
+                    <div class="admin-usage-head">
+                        <i data-lucide="activity" style="width:22px;height:22px;color:var(--accent)"></i>
+                        <h3 class="card-title" style="margin:0">Usage</h3>
+                    </div>
+                    <p class="admin-usage-note" id="admin-usage-note"></p>
+                    <div class="admin-visit-stats admin-usage-stats" id="admin-usage-stats"></div>
+                    <div class="admin-usage-bar">
+                        <h4>AI calls</h4>
+                        <div class="pp-modes" role="tablist" aria-label="Period">
+                            <button type="button" class="pp-mode active" data-usage-days="7" role="tab" aria-selected="true">Last 7 days</button>
+                            <button type="button" class="pp-mode" data-usage-days="30" role="tab" aria-selected="false">Last 30 days</button>
+                        </div>
+                    </div>
+                    <div class="admin-usage-tables" id="admin-usage-tables"></div>
+                    <p class="admin-usage-all" id="admin-usage-all"></p>
+                </div>
+
                 <!-- Topical Question Bulk Import — feeds the Topical Training bank -->
                 <div class="glass-card" id="admin-mock-import-card" style="margin-top:20px">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px">
@@ -3208,7 +3227,7 @@
         <p class="shared-view-footer">Shared from <a href="/">Arrow</a> — a Cambridge O/A Level academic advisor.</p>
     </div>
 
-    <script src="/js/app.js?v=165"></script>
+    <script src="/js/app.js?v=166"></script>
     <script data-verdict-tool src="/js/advice-tools.js?v=1"></script>
     <script src="/js/feedback.js?v=1" defer></script>
 </body>

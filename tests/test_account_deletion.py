@@ -1,8 +1,11 @@
 """Deleting an account (_erase_user): a student's own Delete my account and the admin panel's Delete both clear
 every row that points at the user and log the deletion."""
 from app.core.database import Base
-from app.models import (AcademicRecord, ActivityLog, DeletedAccount, FeedbackMessage, GradesCommentaryCache,
-                        MockQuestion, SavedResult, Scholarship, ScholarshipReminder, User)
+from datetime import date, datetime
+
+from app.models import (AcademicRecord, ActivityLog, AiAllowance, AiUsage, DailyActivity, DeletedAccount,
+                        FeedbackMessage, GradesCommentaryCache, MockQuestion, SavedResult, Scholarship,
+                        ScholarshipReminder, User)
 from conftest import PASSWORD, bearer
 
 # Every table with a column pointing at users.id, and that column. _erase_user must clear each one.
@@ -14,6 +17,9 @@ USER_ROWS = {
     "scholarship_reminders": (ScholarshipReminder, "user_id"),
     "grades_commentary_cache": (GradesCommentaryCache, "user_id"),
     "mock_questions": (MockQuestion, "owner_user_id"),
+    "ai_allowance": (AiAllowance, "user_id"),
+    "daily_activity": (DailyActivity, "user_id"),
+    "ai_usage": (AiUsage, "user_id"),   # kept for the cost totals, with the link to the account removed
 }
 
 
@@ -35,6 +41,11 @@ def _fill_every_table(db, user):
         GradesCommentaryCache(user_id=user.id, fingerprint="x", commentary="Steady."),
         MockQuestion(subject_code="5054", kind="weakness", owner_user_id=user.id, question_type="MCQ",
                      question_text="Which is a vector?", correct_answer="A"),
+        AiAllowance(user_id=user.id, feature="chat", window_start=0.0, uses=1),
+        DailyActivity(user_id=user.id, day=date(2026, 12, 29), tool="chat", uses=1, answers=0),
+        AiUsage(user_id=user.id, created_at=datetime(2026, 12, 29), feature="chat", provider="anthropic",
+                model="claude-haiku-4-5-20251001", ok=True, input_tokens=10, cache_read_tokens=0,
+                cache_write_tokens=0, output_tokens=5),
     ])
     db.commit()
 
@@ -57,6 +68,7 @@ def test_deleting_my_account_removes_everything_tied_to_it(client, make_user, db
 
     assert db.query(User).filter(User.id == uid).first() is None
     assert _rows_left(db, uid) == {}
+    assert db.query(AiUsage).filter(AiUsage.user_id.is_(None), AiUsage.feature == "chat").count() == 1
     log = db.query(DeletedAccount).filter(DeletedAccount.former_user_id == uid).one()
     assert log.deleted_by == "the account holder"
     assert client.get("/api/auth/me", headers=bearer(token)).status_code == 401
