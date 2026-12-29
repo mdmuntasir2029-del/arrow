@@ -13,6 +13,12 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
 
 ## [Unreleased]
 
+### Changed
+- The hidden advice tools' code has moved out of `app.js` into its own script, `advice-tools.js`, which the live
+  site never loads and answers 404 for. Until now the six tools' whole code, names and wording were in the
+  public `app.js` on the live site, readable by anyone who opened it. Nothing changes on staging: the tools appear
+  in the same order in the sidebar, search, shortcuts and the tour.
+
 ## [1.0.4] - 2026-12-29
 
 ### Fixed

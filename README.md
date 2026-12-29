@@ -168,7 +168,9 @@ turns them on for a staging or local address, or as `VERDICT_TOOLS=on/off` says.
   `data-verdict-live` twin shown only on the live site, and `_LIVE_HEAD_TEXT` rewrites the page `<head>` text;
 - every page is sent without its `data-verdict-tool` elements (the six tools' own pages included) and without HTML
   comments, so crawlers and AI answer tools find no trace of them; `app.js` copes with those elements missing;
-- `_VERDICT_TABS` in `app.js` keeps search, keyboard shortcuts, the tour and direct addresses away from them;
+- their code isn't sent either: it lives in `js/advice-tools.js`, which the live page doesn't load and the server
+  answers 404 for; that script adds the tools to `app.js`'s tables and hooks as it loads, so without it `app.js`
+  knows nothing of them, and search, keyboard shortcuts, the tour and direct addresses can't reach them;
 - their page addresses give the 404 page, their API routes answer 404 (`Depends(_verdict_only)`), share links to
   their results are 404, and Profile leaves out their activity, files and the Grades overview tab;
 - the chat assistant uses `_LIVE_SYSTEM_PROMPT`, which names only the live tools.
@@ -408,7 +410,8 @@ Small things that are easy to trip over.
   | `mocktests` | Test Yourself |
   | `dashboard` | Subject Analytics |
   | `home` | Overview |
-- **Cache busting:** `index.html` loads `style.css?v=N` and `app.js?v=N`. Bump `N` on every change to either,
+- **Cache busting:** `index.html` loads `style.css?v=N`, `app.js?v=N` and `advice-tools.js?v=N`. Bump `N` on every
+  change to one of them,
   or returning users keep the old file.
 - **Page paths:** a new page path must be added to both `TAB_PATHS` (`app.js`) and `APP_PAGE_PATHS` (`main.py`).
 - **Admin lists:** `ADMIN_EMAILS` (`main.py`) controls access. `VISIT_ADMIN_EMAILS` (`main.py`) only decides which
@@ -561,7 +564,7 @@ There are two environments, one per branch:
 
 Pushing to a branch redeploys its environment. Database schema changes are applied automatically on startup by
 idempotent migrations, so a deploy needs no manual database step. GitHub Actions runs a compile check on the
-backend, the backend tests and a syntax check on `app.js` for every push and pull request to `staging` and `main`.
+backend, the backend tests and a syntax check on `app.js` and `advice-tools.js` for every push and pull request to `staging` and `main`.
 
 ## Project structure
 
@@ -594,6 +597,7 @@ frontend/
   index.html              # Single-page app shell (every page is a section)
   admin.html              # University-requirements editor
   js/app.js               # All client-side logic
+  js/advice-tools.js      # The hidden advice tools' code (staging and local runs only)
   js/theme.js             # Light / dark theme switch, shared by every page
   js/demos.js             # The features page's live tool demos (with css/demos.css)
   js/feedback.js          # "Send us a message" dialog (with css/feedback.css)

@@ -3,6 +3,7 @@ import hashlib
 import json
 import logging
 import os
+import posixpath
 import re
 import secrets
 import time
@@ -124,6 +125,15 @@ def _verdict_only(request: Request):
     (_verdict_tools_on is defined further down; it's looked up when a request comes in)."""
     if not _verdict_tools_on(request):
         raise HTTPException(status_code=404, detail="Not Found")
+
+
+# The hidden tools' code is its own file (frontend/js/advice-tools.js), sent only where they're on: on the live site
+# it answers 404 at any spelling of its address, so the static mount below never serves it.
+@app.middleware("http")
+async def _advice_tools_script_only_where_on(request: Request, call_next):
+    if posixpath.normpath(request.url.path).lower().endswith("/js/advice-tools.js") and not _verdict_tools_on(request):
+        return JSONResponse({"detail": "Not Found"}, status_code=404)
+    return await call_next(request)
 
 
 # Saved results that belong to the hidden tools: their share links are 404 on the live site too.

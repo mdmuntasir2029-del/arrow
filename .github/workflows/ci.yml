@@ -39,4 +39,4 @@ jobs:
         with:
           node-version: "20"
       - name: Syntax-check app.js
-        run: node --check frontend/js/app.js
+        run: node --check frontend/js/app.js && node --check frontend/js/advice-tools.js

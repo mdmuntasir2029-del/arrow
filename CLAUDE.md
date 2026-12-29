@@ -43,7 +43,8 @@ advisors, past papers, practice tests, script and notes analysis, university mat
   tool, or hidden or shown on the live site, check every count of tools the site states (today the homepage's
   "N tools on one free account" pair: the `data-verdict-tool` number with the tools shown, the `data-verdict-live`
   one on the live site) and update it in the same commit. `tests/test_tool_counts.py` works the true numbers out
-  from `TAB_NAMES` in `app.js` (minus its `NOT_TOOLS` pages, and minus `_VERDICT_TABS` for the live site) and fails
+  from `TAB_NAMES` in `app.js` plus the hidden tools `advice-tools.js` adds (minus `NOT_TOOLS` pages, and minus
+  those hidden tools for the live site) and fails
   CI until every "N tools" on the homepage, features page, Today and Help matches. A new page that isn't a tool goes
   in `NOT_TOOLS` with its reason. Test Yourself counts as one tool. A count written another way (in words inside a
   sentence, on a new page) needs adding to that test.
@@ -72,7 +73,7 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
   without touching that file, point `DATABASE_URL=sqlite:///<some temp path>.db` at a throwaway database.
 - **Checks to run before every push** (CI, `.github/workflows/ci.yml`, runs the same):
   - `python -m compileall -q backend/app`
-  - `node --check frontend/js/app.js`
+  - `node --check frontend/js/app.js` and `node --check frontend/js/advice-tools.js`
   - `python -m pytest` (from the repo root; `pytest.ini` puts `backend/` on the path)
 - **Backend tests** live in `tests/`, one file per area (auth, authorization, the hidden advice tools, the AI
   allowance, account deletion, public pages and headers, the site's tool counts). `tests/conftest.py` sets a throwaway SQLite
@@ -105,6 +106,7 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
   `backend/app/services/`, one module per feature. Models are in `models.py` and schemas in `schemas.py`.
 - **Frontend:** a single-page app, `frontend/index.html` (every page is a `<section id="tab-…">`), plus
   `frontend/js/app.js` (all logic, about 7k lines) and `frontend/css/style.css`. No framework and no build step.
+  The hidden advice tools' code is its own script, `frontend/js/advice-tools.js` (see the hidden-tools decision).
   FastAPI serves `frontend/` as static files from `/`.
 - **Marketing pages** (built with the `design-taste-frontend` skill; its kit is copied into `frontend/assets/`, cut
   down to the files the pages load. Don't edit kit files; page CSS goes in each page's own `<style>`):
@@ -208,8 +210,8 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
 - **Signing in or out without a reload:** `authUpdateUI()` refreshes every lock screen (`PROTECTED_TABS`) and reruns
   the open page's setup, because a locked page skips its account-only setup when it opens. A new account-only page
   goes in `PROTECTED_TABS`.
-- **Cache busting:** `index.html` loads `/css/style.css?v=N` and `/js/app.js?v=N`. **Bump N whenever you change
-  either file,** or users keep the old version. `index.html` itself is served `no-cache`.
+- **Cache busting:** `index.html` loads `/css/style.css?v=N`, `/js/app.js?v=N` and `/js/advice-tools.js?v=N`.
+  **Bump N whenever you change one of them,** or users keep the old version. `index.html` itself is served `no-cache`.
 - **Database migrations:** `Base.metadata.create_all` doesn't alter existing tables. A new column needs an entry in
   `_run_column_migrations()` in `main.py`, in **both** lists (Postgres: `ADD COLUMN IF NOT EXISTS`; SQLite: plain
   `ADD COLUMN`). Statements must be idempotent, because they run on every startup. Production is Postgres; watch
@@ -250,7 +252,7 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
   Checker and Scholarship Finder are being redesigned from verdicts into comparisons. They stay on staging and local
   runs and are hidden on the live site: the server adds `data-verdict="off"` to `<html>` on index, landing and
   features pages (`_verdict_tools_on` in `main.py`: on for a staging or local address, or set `VERDICT_TOOLS=on/off`),
-  CSS hides every `[data-verdict-tool]`, and `_VERDICT_TABS` in `app.js` keeps search (`_SEARCH_EXTRA` entries
+  CSS hides every `[data-verdict-tool]`, and `_VERDICT_TABS` keeps search (`_SEARCH_EXTRA` entries
   carry a `tab`), shortcuts, the tour and direct addresses away from them. Mark any new entry point to these tools
   with `data-verdict-tool`. Copy that mentions them (SSC/HSC, tool and board counts) comes in pairs: the
   `data-verdict-tool` wording beside a `data-verdict-live` one, which shows only on the live site. Text in a page's
@@ -263,7 +265,15 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
   being absent:** anything that touches one at load or from a shared path (startup, `loadSubjects`, Today's cards,
   tab switching) uses `?.` or a null check, or the first throw stops the whole script on the live site. After
   changing that code, load every live page in headless Edge (`VERDICT_TOOLS=off`), signed out and signed in, and
-  check for script errors. Staging keeps the markup, so it doesn't show these errors. The chat assistant
+  check for script errors. Staging keeps the markup, so it doesn't show these errors. **Their code isn't sent
+  either (Dec 2026):** everything of the six tools lives in `frontend/js/advice-tools.js`, loaded by a
+  `data-verdict-tool` script tag (so the live page never names it), and the server answers 404 for that file
+  wherever the tools are off (`_advice_tools_script_only_where_on`). It registers the tools in `app.js`'s tables
+  as it loads (`TAB_NAMES`, `TAB_PATHS`, `_VERDICT_TABS`, the tour, search, shortcuts, sidebar labels, keeping their
+  order) and plugs into shared code through `arrowAdviceTools` hooks, which `app.js` calls with `_advice(hook, …)`
+  (tab opens, subjects and saved grades loaded, Today's cards, shared results, downloads, Profile panels, the chat
+  greeting). Without the file every hook does nothing. New code for these tools goes in `advice-tools.js`, never
+  `app.js`; `tests/test_verdict_tools.py` fails if `app.js` names one of them. The chat assistant
   gets `_LIVE_SYSTEM_PROMPT` (`chat_service.py`), which names only the live tools; Profile's Grades overview tab is
   hidden there too. On the live site the hidden tools leave no trace: their page addresses answer with the 404 page
   (`_VERDICT_PAGE_PATHS`), their API routes answer 404 (`Depends(_verdict_only)`; add it to any new route of theirs),

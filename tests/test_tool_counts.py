@@ -1,6 +1,7 @@
 """The site says how many tools Arrow has ("11 tools on one free account", "5" on the live site). Those numbers are
-worked out here from the app's own list of pages (TAB_NAMES in app.js), so adding, removing or hiding a tool fails
-this test until every count on the site says the new number (CLAUDE.md, "Tool counts")."""
+worked out here from the app's own list of pages (TAB_NAMES in app.js, plus the hidden advice tools that
+advice-tools.js adds to it), so adding, removing or hiding a tool fails this test until every count on the site says
+the new number (CLAUDE.md, "Tool counts stay true")."""
 import re
 from pathlib import Path
 
@@ -9,7 +10,9 @@ import pytest
 from app.main import _drop_verdict_tool_markup
 from conftest import LIVE, STAGING
 
-APP_JS = (Path(__file__).resolve().parents[1] / "frontend" / "js" / "app.js").read_text(encoding="utf-8")
+JS = Path(__file__).resolve().parents[1] / "frontend" / "js"
+APP_JS = (JS / "app.js").read_text(encoding="utf-8")
+ADVICE_JS = (JS / "advice-tools.js").read_text(encoding="utf-8")
 
 # Pages in TAB_NAMES that aren't tools. A new page that isn't a tool goes here, with the reason.
 NOT_TOOLS = {
@@ -31,13 +34,18 @@ def _object_keys(name):
     return re.findall(r"^\s*'?([\w-]+)'?\s*:", block, re.M)
 
 
-def _set_items(name):
-    return re.findall(r"'([\w-]+)'", re.search(rf"const {name} = new Set\(\[(.*?)\]\)", APP_JS).group(1))
+def _advice_tabs():
+    """The hidden tools advice-tools.js adds: its list of tabs, and the entries it puts in TAB_NAMES."""
+    tabs = re.findall(r"'([\w-]+)'", re.search(r"const tabs = \[(.*?)\];", ADVICE_JS).group(1))
+    named = re.search(r"inOrder\(TAB_NAMES, \{(.*?)\n    \}", ADVICE_JS, re.S).group(1)
+    assert set(re.findall(r"^\s*'?([\w-]+)'?\s*:", named, re.M)) == set(tabs)
+    return tabs
 
 
-TABS = _object_keys("TAB_NAMES")
+HIDDEN = _advice_tabs()
+TABS = _object_keys("TAB_NAMES") + HIDDEN
 TOOLS = [t for t in TABS if t not in NOT_TOOLS]
-LIVE_TOOLS = [t for t in TOOLS if t not in _set_items("_VERDICT_TABS")]
+LIVE_TOOLS = [t for t in TOOLS if t not in HIDDEN]
 
 
 def _counts(html):

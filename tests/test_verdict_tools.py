@@ -76,6 +76,26 @@ def test_live_pages_leave_out_the_hidden_tools(client, path):
     assert "data-verdict-tool" in staging.partition("</head>")[2] and "SSC" in staging
 
 
+@pytest.mark.parametrize("path", ["/js/advice-tools.js", "/js/advice-tools.js?v=1", "/js//advice-tools.js",
+                                  "/js/./advice-tools.js", "/JS/Advice-Tools.js"])
+def test_the_hidden_tools_code_is_never_sent_to_the_live_site(client, path):
+    assert client.get(path, headers=LIVE).status_code == 404
+    assert "advice-tools.js" not in client.get("/overview", headers=LIVE).text
+
+
+def test_staging_loads_the_hidden_tools_code(client):
+    assert client.get("/js/advice-tools.js", headers=STAGING).status_code == 200
+    assert '<script data-verdict-tool src="/js/advice-tools.js' in client.get("/overview", headers=STAGING).text
+
+
+def test_app_js_names_none_of_the_hidden_tools():
+    """Everything of theirs is in advice-tools.js, which the live site never sends; app.js is public there."""
+    app_js = (Path(__file__).resolve().parents[1] / "frontend" / "js" / "app.js").read_text(encoding="utf-8")
+    for name in ("SSC", "HSC", "Advisor", "advisor", "University Checker", "uni-checker", "Scholarship Finder",
+                 "scholarships", "/o-level-advisor"):
+        assert name not in app_js, name
+
+
 def test_the_app_shell_marks_every_hidden_tools_page():
     """Each hidden tool's whole page (its tab section) is marked, so the live site is sent without it."""
     index = (Path(__file__).resolve().parents[1] / "frontend" / "index.html").read_text(encoding="utf-8")
