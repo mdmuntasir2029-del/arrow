@@ -34,6 +34,11 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
 
 ## [1.0.4] - 2026-12-29
 
+### Added
+- A test (`tests/test_tool_counts.py`) checks every tool count the site states against the tools it really has,
+  with the advice tools shown and as the live site sends it. It runs with the rest of the tests on every push and
+  in the release check, so a tool added, removed or hidden can't leave a count behind.
+
 ### Fixed
 - The live site no longer sends the hidden advice tools in its HTML. CSS hid them from visitors, but AI answer
   tools, some crawlers and reader modes still read them: "13 tools" beside "5", SSC and HSC beside Cambridge
