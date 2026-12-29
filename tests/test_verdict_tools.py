@@ -1,5 +1,6 @@
 """The advice tools are hidden on the live site (CLAUDE.md, "Advice tools hidden on the live site") and leave no
 trace there: pages, API routes and share links all answer 404. Staging, local runs and VERDICT_TOOLS=on show them."""
+import re
 from pathlib import Path
 
 import pytest
@@ -139,3 +140,36 @@ def test_share_links_to_advice_results_are_404_on_the_live_site(client, make_use
     assert client.get(f"/share/{slugs['scholarship_match']}", headers=LIVE).status_code == 404
     assert client.get(f"/api/share/{slugs['scholarship_match']}", headers=STAGING).status_code == 200
     assert client.get(f"/api/share/{slugs['mock_result']}", headers=LIVE).status_code == 200
+
+
+# ── Mock papers: shown only once the question bank holds one, on every address ──
+MOCK_WORDS = ("Mock papers", "mock papers", "Timed mock", "Open Mock papers", "#mock-papers")
+
+
+def _mock_copy(text):
+    return [w for w in MOCK_WORDS if w in text.partition("</head>")[2]]
+
+
+@pytest.mark.parametrize("headers", [LIVE, STAGING])
+def test_pages_promise_no_mock_papers_while_the_bank_has_none(client, db, headers):
+    from app.models import MockQuestion
+    assert db.query(MockQuestion).filter(MockQuestion.kind == "mock").count() == 0
+    for path in ("/features", "/overview", "/test-yourself", "/help"):
+        page = client.get(path, headers=headers).text
+        assert not re.search(r"<[a-z][^>]*\sdata-needs-mock", page), path
+        assert not _mock_copy(page), (path, _mock_copy(page))
+    assert client.get("/test-yourself/mock-papers", headers=headers).status_code == 404
+
+
+def test_the_first_mock_paper_brings_the_copy_back(client, db):
+    from app.models import MockQuestion
+    row = MockQuestion(subject_code="5054", kind="mock", question_type="MCQ", question_text="Test question",
+                       options_json='{"A":"1","B":"2","C":"3","D":"4"}', correct_answer="A")
+    db.add(row); db.commit()
+    try:
+        for headers in (LIVE, STAGING):
+            assert "Open Mock papers" in client.get("/features", headers=headers).text
+            assert "Timed mock papers, marked for you" in client.get("/overview", headers=headers).text
+            assert client.get("/test-yourself/mock-papers", headers=headers).status_code == 200
+    finally:
+        db.delete(row); db.commit()

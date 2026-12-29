@@ -289,7 +289,10 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
 - **Test Yourself's question bank (Nov 2026):** O Level Physics 5054, one chapter of practice MCQs written in the
   Cambridge style (not past-paper questions; say so). `/api/mocktests/availability` (public) lists the subjects with
   questions and with mock papers; anything about mock papers carries `data-needs-mock` and shows only when
-  `html.has-mock` is set. Topical practice saves after every answer, replacing its session's one result
+  `html.has-mock` is set. While the bank has no mock paper (`_has_mock_papers` in `main.py`, on every address),
+  `_serve_page` sends pages without those elements (the mock mode's own screen included, so `app.js` touches it
+  with `?.`) and `/test-yourself/mock-papers` answers 404; the first imported paper brings them back on the next
+  page load. Never mark the admin panel's mock-paper import with it, or the first paper can't be added. Topical practice saves after every answer, replacing its session's one result
   (`replaces_result_id`). The seed refreshes existing questions from the data file on every start, so a corrected
   key reaches production. Multiple-choice marking never uses the AI allowance.
 - **Content-Security-Policy:** `_CSP` in `main.py`. A new outside script, style, font or frame source must be added

@@ -13,6 +13,15 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
 
 ## [Unreleased]
 
+## [1.0.6] - 2026-12-29
+
+### Fixed
+- Pages no longer send their mock-paper copy while the question bank has no mock paper: the features page's
+  Mock papers section and link, "Timed mock papers, marked for you" in the app, and the mock mode's own screen.
+  CSS hid it from visitors, but crawlers and AI answer tools read it as a feature Arrow has. Its address,
+  `/test-yourself/mock-papers`, answers 404 until then. All of it comes back with the first mock paper an admin
+  imports, on the live site and on staging alike.
+
 ## [1.0.5] - 2026-12-29
 
 ### Changed
@@ -101,7 +110,8 @@ The live site at https://myarrow.study as of commit `0342d4a` (14 December 2026)
 - O Level, A Level, SSC and HSC Advisors, University Checker and Scholarship Finder, hidden on the live site while
   they're redesigned from verdicts into comparisons.
 
-[Unreleased]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.5...staging
+[Unreleased]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.6...staging
+[1.0.6]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.5...v1.0.6
 [1.0.5]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.2...v1.0.3

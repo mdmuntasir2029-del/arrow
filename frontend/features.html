@@ -77,7 +77,8 @@ footer.closing.footer--dark .closing__links { gap: 48px; }
 html[data-verdict="off"] [data-verdict-tool] { display: none !important; }
 /* ...and the live site's own wording takes the place of copy about them */
 html:not([data-verdict="off"]) [data-verdict-live] { display: none !important; }
-/* Mock papers show only once the question bank has one (the script at the end of the page checks) */
+/* [data-needs-mock] items show only once the question bank has one (the server leaves them out until then;
+   the script at the end of the page checks) */
 html:not(.has-mock) [data-needs-mock] { display: none !important; }
 /* Phones: jump links are 44px tall to tap */
 @media (max-width: 639px) { .toolbar a { height: 44px; } }
@@ -449,7 +450,8 @@ html:not(.has-mock) [data-needs-mock] { display: none !important; }
 <script src="js/demos.js?v=1" defer></script>
 <script src="js/feedback.js?v=1" defer></script>
 <script>
-  // Mock papers appear only when the question bank has one, so the page never promises an empty tool.
+  // [data-needs-mock] items appear only when the question bank has what they offer, so the page never promises
+  // an empty tool (the server already leaves them out while it has none).
   fetch('/api/mocktests/availability').then(r => r.ok ? r.json() : null)
     .then(d => { if (d && d.mock_subjects && d.mock_subjects.length) document.documentElement.classList.add('has-mock'); })
     .catch(() => {});

@@ -2862,7 +2862,7 @@ const _mockTestState = {
 };
 
 function _resetMockTestPanels() {
-    document.getElementById('mocktests-setup-panel').classList.remove('hidden');
+    document.getElementById('mocktests-setup-panel')?.classList.remove('hidden');   // absent while the bank has no mock paper
     document.getElementById('mocktests-inprogress-panel').classList.add('hidden');
     document.getElementById('mocktests-results-panel').classList.add('hidden');
     if (_mockTestState.timerHandle) { clearInterval(_mockTestState.timerHandle); _mockTestState.timerHandle = null; }
@@ -2883,7 +2883,7 @@ function _showTyourselfHub() {
         document.getElementById('page-subtitle').textContent = TAB_SUBTITLES.mocktests;
     }
     document.getElementById('tyourself-hub').style.display = '';
-    _TYOURSELF_MODES.forEach(m => document.getElementById(`tyourself-${m}-view`).classList.add('hidden'));
+    _TYOURSELF_MODES.forEach(m => document.getElementById(`tyourself-${m}-view`)?.classList.add('hidden'));
     document.getElementById('tyourself-test-active').classList.add('hidden');
     _syncTyBack();
     _loadPerformanceSummary();
@@ -2901,7 +2901,7 @@ function _showTyourselfMode(mode) {
     document.getElementById('page-subtitle').textContent = TY_MODE_LINES[mode];
     document.getElementById('tyourself-hub').style.display = 'none';
     document.getElementById('tyourself-test-active').classList.add('hidden');
-    _TYOURSELF_MODES.forEach(m => document.getElementById(`tyourself-${m}-view`).classList.toggle('hidden', m !== mode));
+    _TYOURSELF_MODES.forEach(m => document.getElementById(`tyourself-${m}-view`)?.classList.toggle('hidden', m !== mode));
     _syncTyBack();
     if (mode === 'mock') {
         _resetMockTestPanels();
@@ -2917,7 +2917,7 @@ function _showTyourselfMode(mode) {
 // mode's setup view to the shared in-progress/results panels.
 function _showTyourselfTestActive() {
     document.getElementById('tyourself-hub').style.display = 'none';
-    _TYOURSELF_MODES.forEach(m => document.getElementById(`tyourself-${m}-view`).classList.add('hidden'));
+    _TYOURSELF_MODES.forEach(m => document.getElementById(`tyourself-${m}-view`)?.classList.add('hidden'));
     document.getElementById('tyourself-test-active').classList.remove('hidden');
     _syncTyBack();
 }
@@ -2973,6 +2973,7 @@ async function loadMockBankSubjects() {
 
     const emptyState = document.getElementById('mocktests-empty-state');
     const picker = document.getElementById('mocktests-picker');
+    if (!emptyState || !picker) return;   // the page was sent without the mock view (no mock paper yet)
 
     if (!subjects || subjects.length === 0) {
         emptyState.style.display = '';
@@ -3012,7 +3013,7 @@ function _beginTestSession(result, origin, titleSuffix) {
     lucide.createIcons();
 }
 
-document.getElementById('mock-start-btn').addEventListener('click', async () => {
+document.getElementById('mock-start-btn')?.addEventListener('click', async () => {
     const btn = document.getElementById('mock-start-btn');
     const subjectCode = document.getElementById('mock-subject-select').value;
     if (!subjectCode) { showFieldError('mock-subject-select', 'Choose a subject first.'); return; }

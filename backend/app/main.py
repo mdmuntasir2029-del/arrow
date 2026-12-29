@@ -2446,6 +2446,20 @@ def _attr(text: str) -> str:
     return html_escape(text, quote=True)
 
 
+_MOCK_PAPERS_PATH = "/test-yourself/mock-papers"
+
+
+def _has_mock_papers() -> bool:
+    """Whether the question bank holds a mock paper (kind \"mock\"). Until it does, pages are sent without their
+    data-needs-mock elements, on every address, so nothing (crawlers and AI answer tools included) reads a promise
+    of timed mock papers; the first imported paper brings them back on the next page load."""
+    db = SessionLocal()
+    try:
+        return db.query(MockQuestion.id).filter(MockQuestion.kind == "mock").first() is not None
+    finally:
+        db.close()
+
+
 def _serve_page(path, request: Request):
     """Sends an HTML page with <html data-verdict="off"> when the advice tools are hidden here, and with the
     head a search engine or link preview needs for its address (title, description, canonical, share tags)."""
@@ -2484,6 +2498,8 @@ def _serve_page(path, request: Request):
         for old, new in _LIVE_HEAD_TEXT:
             head = head.replace(old, new)
         body = _drop_verdict_tool_markup(_HTML_COMMENT.sub("", body))
+    if "data-needs-mock" in body and not _has_mock_papers():
+        body = _drop_verdict_tool_markup(body, attr="data-needs-mock")
 
     if page_path == "/" and path.name == "landing.html":
         # Who Arrow is, for search engines and AI answers. Built after the live wording swap, so it names only
@@ -2604,6 +2620,8 @@ APP_PAGE_PATHS = (
 
 def serve_app_page(request: Request):
     if request.url.path.rstrip("/") in _VERDICT_PAGE_PATHS and not _verdict_tools_on(request):
+        return _not_found_page()
+    if request.url.path.rstrip("/") == _MOCK_PAPERS_PATH and not _has_mock_papers():
         return _not_found_page()
     return _serve_app_shell(request)
 
