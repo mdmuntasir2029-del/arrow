@@ -20,6 +20,10 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
   to the AI inside someone else's request, anything written on a page became instructions in the next ones, and
   unchecked AI marks were taught back to the AI as correct. Marking now uses Arrow's 12 built-in examples only and
   saves nothing. Answers saved before this are no longer read; deleting them is a separate decision.
+- The analytics endpoint, open to anyone, takes only the event names the site sends, up to 1,000 characters of data,
+  120 a minute per IP address. It accepted any name and any amount, so it could be flooded or its figures faked.
+- Analytics no longer keep the start of each chat message or the names of uploaded files (often a student's own
+  name). They're counted, and the student's own Profile activity list, kept in their browser, still shows them.
 
 ## [1.0.6] - 2026-12-29
 

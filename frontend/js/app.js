@@ -3680,6 +3680,10 @@ function _visitorId() {
     }
 }
 
+// Events whose detail is what the student typed or a file's name: it stays in their own browser (Profile's
+// activity list) and isn't sent. The server drops it too (_DETAIL_NOT_KEPT in main.py).
+const _LOCAL_ONLY_DETAIL = new Set(['chat_message', 'script_upload', 'transcript_upload']);
+
 function activityLog(action, detail = '', extraData = {}) {
     const auth = authLoad();
     // Write to localStorage (profile activity view)
@@ -3698,7 +3702,11 @@ function activityLog(action, detail = '', extraData = {}) {
         fetch(`${API_BASE}/api/analytics/event`, {
             method: 'POST',
             headers,
-            body: JSON.stringify({ event_type: action, event_data: { detail, ...extraData }, visitor_id: _visitorId() }),
+            body: JSON.stringify({
+                event_type: action,
+                event_data: { ...(_LOCAL_ONLY_DETAIL.has(action) ? {} : { detail }), ...extraData },
+                visitor_id: _visitorId(),
+            }),
         }).catch(() => {});
     } catch {}
 }

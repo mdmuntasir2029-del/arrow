@@ -360,6 +360,10 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
   - **Timing:** it stays up for at least `LOADER_MIN_MS` (3–4.4s) and at most 8s.
   - **Once per visit (owner, Nov 2026):** it plays on the first load of a browser session only
     (`sessionStorage.arrow_intro_seen`); a head script adds `html.no-intro` before paint on later loads.
+- **Analytics events (Dec 2026):** `activityLog()` in `app.js` posts to `/api/analytics/event` (open to anyone, 120 a
+  minute per IP), which stores only names in `_BROWSER_EVENTS` (`main.py`; a new event name goes there, and
+  `tests/test_analytics_events.py` fails until it does) and keeps no detail for `_DETAIL_NOT_KEPT` (chat text, file
+  names). Never log what a student typed or wrote, a file name, a name or an email.
 - **Scripted's examples:** the marking prompt carries Arrow's built-in examples only (`diagnostic_examples` rows
   with `is_seed`). Never save a student's answer there or anywhere shared: older versions did, and sent it with other
   students' marking.

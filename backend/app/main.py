@@ -2033,16 +2033,29 @@ def chat(
 
 # ── Analytics ─────────────────────────────────────────────────────────────────
 @app.post("/api/analytics/event", status_code=204)
+@limiter.limit("120/minute")
 def log_analytics_event(
+    request: Request,
     body: AnalyticsEventRequest,
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_optional_user),
 ):
+    """Stores one event the site's own pages send (activityLog in app.js). Anyone can call it, signed in or not,
+    so it takes only the names in _BROWSER_EVENTS and small data, and keeps no text a student typed or named."""
     import json as _json
+    if body.event_type not in _BROWSER_EVENTS:
+        raise HTTPException(status_code=400, detail="Unknown event.")
+    data = dict(body.event_data or {})
+    if body.event_type in _DETAIL_NOT_KEPT:
+        data.pop("detail", None)
+    data = {k: v for k, v in data.items() if v not in ("", None)}
+    event_data = _json.dumps(data) if data else None
+    if event_data and len(event_data) > _EVENT_DATA_MAX:
+        raise HTTPException(status_code=400, detail="Event data too large.")
     entry = ActivityLog(
         user_id=current_user.id if current_user else None,
         event_type=body.event_type,
-        event_data=_json.dumps(body.event_data) if body.event_data else None,
+        event_data=event_data,
         country=current_user.country if current_user else None,
         city=current_user.city if current_user else None,
         visitor_id=body.visitor_id,
@@ -2117,6 +2130,12 @@ _FEATURE_TABS = {
 # a result list, so it would inflate University Checker (it feeds Top Universities instead).
 _NON_FEATURE_EVENTS = frozenset({"site_visit", "uni_search"})
 _NON_FEATURE_TABS = frozenset({"home", "profile", "admin"})
+# The only events /api/analytics/event stores: the names the site's pages send. A new activityLog name goes here
+# (tests/test_analytics_events.py fails until it does).
+_BROWSER_EVENTS = frozenset(_FEATURE_EVENTS) | _NON_FEATURE_EVENTS | {"tab_visit", "answer_pad_check", "answer_pad_ask"}
+# Events whose detail is what a student typed (chat) or a file name (often their own name): only the count is kept.
+_DETAIL_NOT_KEPT = frozenset({"chat_message", "script_upload", "transcript_upload"})
+_EVENT_DATA_MAX = 1000   # characters of JSON; the largest real event (a submitted test) is about 120
 
 
 def _feature_usage(event_counts, tab_visit_counts) -> list:

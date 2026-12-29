@@ -229,7 +229,8 @@ Found a vulnerability? Please report it privately, as [`SECURITY.md`](SECURITY.m
 - **Analytics are first-party.** Events go to Arrow's own database, not a third-party tracker. Each browser gets a
   random visitor ID so the admin's own browsing can be kept apart from real visitors and repeat visits can be counted
   once. It contains nothing personal, but events logged while signed in store it next to the account, so a browser that
-  has signed in can be tied to that account.
+  has signed in can be tied to that account. Events never keep what a student typed or a file's name: chat messages
+  and uploads are counted, nothing more.
 - **Scripted keeps nothing from a page.** The page is read in memory and sent to Claude. Its marking prompt carries
   Arrow's built-in examples only, never another student's answer.
 
@@ -330,6 +331,7 @@ The loading-screen font (DM Serif Display Italic) is self-hosted in `frontend/fo
 | Reset password | 10 an hour | IP address | `main.py` |
 | Past papers: check files / browse | 30 a minute / 20 a minute | IP address | `main.py` |
 | Send us a message | 5 an hour, up to 2,000 characters each | IP address | `main.py` |
+| Analytics events | 120 a minute, the site's own event names, up to 1,000 characters of data | IP address | `main.py` |
 | Delete my account | 10 tries an hour, needs the password | IP address | `main.py` |
 | 2FA sign-in code | valid 10 minutes, 5 attempts | — | `main.py` |
 | Password-reset code | valid 15 minutes | — | `main.py` |
@@ -513,7 +515,8 @@ Other figures:
 - **Logged by the browser:** events are sent from the page, so anything that blocks the script goes uncounted. Simple
   crawlers don't count, but bots that run JavaScript do.
 - **Events can be faked:** `/api/analytics/event` accepts events without signing in, and the visitor ID isn't verified.
-  This only affects the analytics, not anyone's permissions.
+  This only affects the analytics, not anyone's permissions. It takes only the event names the pages send
+  (`_BROWSER_EVENTS` in `main.py`), up to 1,000 characters of data each, 120 a minute per IP address.
 - **Feature usage** adds up page opens and actions, so features that log actions score higher for the same traffic. The
   HSC, SSC and A Level Advisors, Subject Analytics and the Scholarship Finder only log page opens; A Level transcript
   uploads aren't logged. Site visits, opens of Overview, Profile and the Admin Panel, and `uni_search` aren't counted as
