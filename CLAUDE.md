@@ -62,6 +62,10 @@ What they keep in this repo stays where each tool looks for it:
 - `frontend/assets/`: design-taste-frontend's kit, cut down to the files the marketing pages load (don't edit).
 - `.claude/skills/arrow-release-check/`: the pre-release checklist (ignored, local only). Run it before every push of
   `staging` to `main`; it reports, and the push still needs the owner's go-ahead.
+- `.claude/skills/arrow-hide-feature/`: how to hide a feature so the live site sends no trace of it (ignored, local
+  only): hidden by the owner's decision (`data-verdict-tool`) or until its content exists (`data-needs-mock`),
+  out of the HTML, public JS and CSS and its addresses, with tests, browser checks and scripts. Use it whenever
+  something is to be hidden, and show the owner the change before deploying.
 
 ## Run, check, test
 
