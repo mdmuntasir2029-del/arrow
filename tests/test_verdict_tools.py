@@ -77,23 +77,29 @@ def test_live_pages_leave_out_the_hidden_tools(client, path):
 
 
 @pytest.mark.parametrize("path", ["/js/advice-tools.js", "/js/advice-tools.js?v=1", "/js//advice-tools.js",
-                                  "/js/./advice-tools.js", "/JS/Advice-Tools.js"])
+                                  "/js/./advice-tools.js", "/JS/Advice-Tools.js", "/css/advice-tools.css",
+                                  "/css/advice-tools.css?v=1", "/css//advice-tools.css", "/CSS/Advice-Tools.CSS"])
 def test_the_hidden_tools_code_is_never_sent_to_the_live_site(client, path):
     assert client.get(path, headers=LIVE).status_code == 404
-    assert "advice-tools.js" not in client.get("/overview", headers=LIVE).text
+    assert "advice-tools" not in client.get("/overview", headers=LIVE).text
 
 
 def test_staging_loads_the_hidden_tools_code(client):
     assert client.get("/js/advice-tools.js", headers=STAGING).status_code == 200
-    assert '<script data-verdict-tool src="/js/advice-tools.js' in client.get("/overview", headers=STAGING).text
+    assert client.get("/css/advice-tools.css", headers=STAGING).status_code == 200
+    page = client.get("/overview", headers=STAGING).text
+    assert '<script data-verdict-tool src="/js/advice-tools.js' in page
+    assert '<link data-verdict-tool rel="stylesheet" href="/css/advice-tools.css' in page.partition("</head>")[0]
 
 
-def test_app_js_names_none_of_the_hidden_tools():
-    """Everything of theirs is in advice-tools.js, which the live site never sends; app.js is public there."""
-    app_js = (Path(__file__).resolve().parents[1] / "frontend" / "js" / "app.js").read_text(encoding="utf-8")
+@pytest.mark.parametrize("file", ["js/app.js", "css/style.css"])
+def test_public_files_name_none_of_the_hidden_tools(file):
+    """Everything of theirs is in advice-tools.js and advice-tools.css, which the live site never sends;
+    app.js and style.css are public there."""
+    text = (Path(__file__).resolve().parents[1] / "frontend" / file).read_text(encoding="utf-8")
     for name in ("SSC", "HSC", "Advisor", "advisor", "University Checker", "uni-checker", "Scholarship Finder",
-                 "scholarships", "/o-level-advisor"):
-        assert name not in app_js, name
+                 "scholarship", "/o-level-advisor"):
+        assert name not in text, name
 
 
 def test_the_app_shell_marks_every_hidden_tools_page():

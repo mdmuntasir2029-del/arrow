@@ -13,11 +13,15 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
 
 ## [Unreleased]
 
+## [1.0.5] - 2026-12-29
+
 ### Changed
-- The hidden advice tools' code has moved out of `app.js` into its own script, `advice-tools.js`, which the live
-  site never loads and answers 404 for. Until now the six tools' whole code, names and wording were in the
-  public `app.js` on the live site, readable by anyone who opened it. Nothing changes on staging: the tools appear
-  in the same order in the sidebar, search, shortcuts and the tour.
+- The hidden advice tools' code and styles have moved out of `app.js` and `style.css` into their own files,
+  `advice-tools.js` and `advice-tools.css`, which the live site never loads and answers 404 for. Until now the six
+  tools' whole code, names and wording were in the public `app.js` on the live site, readable by anyone who opened
+  it, and their styles (with comments naming them) in `style.css`, a third of that file. Pages on the live site
+  now load about 3,800 fewer lines of script and 1,900 fewer lines of styles. Nothing changes on staging: the tools
+  appear in the same order in the sidebar, search, shortcuts and the tour, and every element is styled as before.
 
 ## [1.0.4] - 2026-12-29
 
@@ -97,7 +101,8 @@ The live site at https://myarrow.study as of commit `0342d4a` (14 December 2026)
 - O Level, A Level, SSC and HSC Advisors, University Checker and Scholarship Finder, hidden on the live site while
   they're redesigned from verdicts into comparisons.
 
-[Unreleased]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.4...staging
+[Unreleased]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.5...staging
+[1.0.5]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.1...v1.0.2

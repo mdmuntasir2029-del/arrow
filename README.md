@@ -168,8 +168,8 @@ turns them on for a staging or local address, or as `VERDICT_TOOLS=on/off` says.
   `data-verdict-live` twin shown only on the live site, and `_LIVE_HEAD_TEXT` rewrites the page `<head>` text;
 - every page is sent without its `data-verdict-tool` elements (the six tools' own pages included) and without HTML
   comments, so crawlers and AI answer tools find no trace of them; `app.js` copes with those elements missing;
-- their code isn't sent either: it lives in `js/advice-tools.js`, which the live page doesn't load and the server
-  answers 404 for; that script adds the tools to `app.js`'s tables and hooks as it loads, so without it `app.js`
+- their code and styles aren't sent either: they live in `js/advice-tools.js` and `css/advice-tools.css`, which
+  the live page doesn't load and the server answers 404 for; that script adds the tools to `app.js`'s tables and hooks as it loads, so without it `app.js`
   knows nothing of them, and search, keyboard shortcuts, the tour and direct addresses can't reach them;
 - their page addresses give the 404 page, their API routes answer 404 (`Depends(_verdict_only)`), share links to
   their results are 404, and Profile leaves out their activity, files and the Grades overview tab;
@@ -410,7 +410,7 @@ Small things that are easy to trip over.
   | `mocktests` | Test Yourself |
   | `dashboard` | Subject Analytics |
   | `home` | Overview |
-- **Cache busting:** `index.html` loads `style.css?v=N`, `app.js?v=N` and `advice-tools.js?v=N`. Bump `N` on every
+- **Cache busting:** `index.html` loads `style.css?v=N`, `app.js?v=N`, `advice-tools.js?v=N` and `advice-tools.css?v=N`. Bump `N` on every
   change to one of them,
   or returning users keep the old file.
 - **Page paths:** a new page path must be added to both `TAB_PATHS` (`app.js`) and `APP_PAGE_PATHS` (`main.py`).
@@ -602,6 +602,7 @@ frontend/
   js/demos.js             # The features page's live tool demos (with css/demos.css)
   js/feedback.js          # "Send us a message" dialog (with css/feedback.css)
   css/style.css
+  css/advice-tools.css    # The hidden advice tools' styles (staging and local runs only)
   img/, fonts/            # Logo, favicons, self-hosted loading-screen font
 docs/
   FEATURE_GUIDE.md        # Full guide to every page

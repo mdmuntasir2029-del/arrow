@@ -127,11 +127,15 @@ def _verdict_only(request: Request):
         raise HTTPException(status_code=404, detail="Not Found")
 
 
-# The hidden tools' code is its own file (frontend/js/advice-tools.js), sent only where they're on: on the live site
-# it answers 404 at any spelling of its address, so the static mount below never serves it.
+# The hidden tools' code and styles are their own files (frontend/js/advice-tools.js, frontend/css/advice-tools.css),
+# sent only where they're on: on the live site they answer 404 at any spelling of their address, so the static mount
+# below never serves them.
+_ADVICE_TOOLS_FILES = ("/js/advice-tools.js", "/css/advice-tools.css")
+
+
 @app.middleware("http")
-async def _advice_tools_script_only_where_on(request: Request, call_next):
-    if posixpath.normpath(request.url.path).lower().endswith("/js/advice-tools.js") and not _verdict_tools_on(request):
+async def _advice_tools_files_only_where_on(request: Request, call_next):
+    if posixpath.normpath(request.url.path).lower().endswith(_ADVICE_TOOLS_FILES) and not _verdict_tools_on(request):
         return JSONResponse({"detail": "Not Found"}, status_code=404)
     return await call_next(request)
 
@@ -2476,7 +2480,7 @@ def _serve_page(path, request: Request):
     head = head.replace('content="share.jpg"', f'content="{origin}/share.jpg"')
 
     if not _verdict_tools_on(request):
-        head = _HTML_COMMENT.sub("", head).replace("<html", '<html data-verdict="off"', 1)
+        head = _drop_verdict_tool_markup(_HTML_COMMENT.sub("", head)).replace("<html", '<html data-verdict="off"', 1)
         for old, new in _LIVE_HEAD_TEXT:
             head = head.replace(old, new)
         body = _drop_verdict_tool_markup(_HTML_COMMENT.sub("", body))

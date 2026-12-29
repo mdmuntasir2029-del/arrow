@@ -106,7 +106,8 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
   `backend/app/services/`, one module per feature. Models are in `models.py` and schemas in `schemas.py`.
 - **Frontend:** a single-page app, `frontend/index.html` (every page is a `<section id="tab-…">`), plus
   `frontend/js/app.js` (all logic, about 7k lines) and `frontend/css/style.css`. No framework and no build step.
-  The hidden advice tools' code is its own script, `frontend/js/advice-tools.js` (see the hidden-tools decision).
+  The hidden advice tools' code and styles are their own files, `frontend/js/advice-tools.js` and
+  `frontend/css/advice-tools.css` (see the hidden-tools decision).
   FastAPI serves `frontend/` as static files from `/`.
 - **Marketing pages** (built with the `design-taste-frontend` skill; its kit is copied into `frontend/assets/`, cut
   down to the files the pages load. Don't edit kit files; page CSS goes in each page's own `<style>`):
@@ -210,7 +211,8 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
 - **Signing in or out without a reload:** `authUpdateUI()` refreshes every lock screen (`PROTECTED_TABS`) and reruns
   the open page's setup, because a locked page skips its account-only setup when it opens. A new account-only page
   goes in `PROTECTED_TABS`.
-- **Cache busting:** `index.html` loads `/css/style.css?v=N`, `/js/app.js?v=N` and `/js/advice-tools.js?v=N`.
+- **Cache busting:** `index.html` loads `/css/style.css?v=N`, `/js/app.js?v=N`, `/js/advice-tools.js?v=N` and
+  `/css/advice-tools.css?v=N`.
   **Bump N whenever you change one of them,** or users keep the old version. `index.html` itself is served `no-cache`.
 - **Database migrations:** `Base.metadata.create_all` doesn't alter existing tables. A new column needs an entry in
   `_run_column_migrations()` in `main.py`, in **both** lists (Postgres: `ADD COLUMN IF NOT EXISTS`; SQLite: plain
@@ -268,12 +270,16 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
   check for script errors. Staging keeps the markup, so it doesn't show these errors. **Their code isn't sent
   either (Dec 2026):** everything of the six tools lives in `frontend/js/advice-tools.js`, loaded by a
   `data-verdict-tool` script tag (so the live page never names it), and the server answers 404 for that file
-  wherever the tools are off (`_advice_tools_script_only_where_on`). It registers the tools in `app.js`'s tables
+  wherever the tools are off (`_advice_tools_files_only_where_on`). It registers the tools in `app.js`'s tables
   as it loads (`TAB_NAMES`, `TAB_PATHS`, `_VERDICT_TABS`, the tour, search, shortcuts, sidebar labels, keeping their
   order) and plugs into shared code through `arrowAdviceTools` hooks, which `app.js` calls with `_advice(hook, …)`
   (tab opens, subjects and saved grades loaded, Today's cards, shared results, downloads, Profile panels, the chat
   greeting). Without the file every hook does nothing. New code for these tools goes in `advice-tools.js`, never
-  `app.js`; `tests/test_verdict_tools.py` fails if `app.js` names one of them. The chat assistant
+  `app.js`; `tests/test_verdict_tools.py` fails if `app.js` names one of them. **Their styles likewise** live in
+  `frontend/css/advice-tools.css` (a `data-verdict-tool` link in `<head>`, which the server strips there too, and
+  404 where the tools are off), loaded after `style.css`, so a rule there beats a shared rule of equal
+  specificity in `style.css`; the same test fails if `style.css` names a tool. New CSS for these tools goes in
+  that file. The chat assistant
   gets `_LIVE_SYSTEM_PROMPT` (`chat_service.py`), which names only the live tools; Profile's Grades overview tab is
   hidden there too. On the live site the hidden tools leave no trace: their page addresses answer with the 404 page
   (`_VERDICT_PAGE_PATHS`), their API routes answer 404 (`Depends(_verdict_only)`; add it to any new route of theirs),
@@ -323,7 +329,8 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
   focus rings, with near-black labels for contrast) on a cool off-white (`#f7f9f9`), white cards on 1px hairlines,
   a light sidebar, Geist for everything and Geist Mono for codes and figures, sentence case everywhere, no
   gradients, glows or uppercase labels. The tokens are the `:root` block at the top of `style.css`; the
-  "ARROW 2026" section at the end of the file overrides the older layers above it, so add new rules there.
+  "ARROW 2026" section at the end of the file overrides the older layers above it, so add new rules there
+  (rules for the hidden advice tools go in `css/advice-tools.css`).
 - **Dark mode (Nov 2026, owner request):**
   - **Default:** dark (owner, Nov 2026); light once the user switches to it (`arrow_theme = 'light'`).
   - **Mechanism:** `js/theme.js` (in `<head>` of `index.html` and `landing.html`, no defer) sets
