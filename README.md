@@ -578,6 +578,27 @@ Pushing to a branch redeploys its environment. Database schema changes are appli
 idempotent migrations, so a deploy needs no manual database step. GitHub Actions runs a compile check on the
 backend, the backend tests and a syntax check on `app.js` and `advice-tools.js` for every push and pull request to `staging` and `main`.
 
+### Restoring a database backup
+
+A backup taken before 29 Dec 2026 (release 1.0.7 and 1.0.8) still holds what older versions kept: students' Scripted
+answers in `diagnostic_examples`, and chat text and file names in analytics events. The cleanup that removes them runs
+when the app starts, so **the site must not serve requests from a restored database until the app has started on it
+once**:
+
+1. **Take the site offline first.** In that environment's `arrow` service, remove the active deployment
+   (*Deployments → ⋯ → Remove*), so nothing reads the database while it's restored.
+2. **Restore the backup** onto the environment's Postgres service and wait until it's running.
+3. **Deploy the `arrow` service again** (*Deploy latest commit*). On start, before Uvicorn accepts a request,
+   `_run_data_migrations` in `main.py` deletes every non-built-in `diagnostic_examples` row and clears the typed text
+   and file names from `chat_message`, `script_upload` and `transcript_upload` events. Startup also creates any table
+   the backup is older than (the usage tables, for one). If the cleanup fails, the app doesn't start.
+4. **Check the deploy's logs before telling anyone the site is back.** A pre-cleanup backup logs
+   "Deleted N students' answers saved by older versions of Scripted." and/or "Cleared the typed text or file names
+   from N older analytics events." (warnings, so Railway shows them). No such line means there was nothing to clear.
+
+Never restore such a backup into an environment that runs code from before 1.0.7 (the hackathon build is one): it
+would serve the old rows and keep adding to them.
+
 ## Project structure
 
 ```

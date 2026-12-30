@@ -87,6 +87,8 @@ venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8765
   `ADMIN_EMAILS` address), `outbox` (captures emailed codes) and `db`. Requests with `headers=LIVE` act as the
   live site (advice tools hidden); TestClient's own host counts as a local run. Mock every AI call by patching the
   name `main` imported (`monkeypatch.setattr(main, "check_short_answer", ...)`) or `llama_service.ask_json`.
+  `ARROW_TEST_DATABASE_URL` points the suite at another empty, throwaway database (a local Postgres 18 from the
+  portable Windows binaries, for checks that SQLite can't make, like two requests at once).
   A test that shows a real bug is marked `xfail(strict=True)` with the reason, and the product fix is its own
   commit (it then flips to a pass, and strict makes that fail until the mark comes off).
 - **Writing your own checks:** use `fastapi.testclient.TestClient(app)`. Create users with

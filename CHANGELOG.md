@@ -21,6 +21,10 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
   each signed-in account's tool use per day, both kept 12 months. Prices live in `ai_prices.py` with start dates, and
   each call is costed at the price in force when it was made.
 
+- README steps for restoring a database backup from before 1.0.7: keep the site offline until the app has started
+  once on it, so the cleanup runs before anyone is served. The tests can run on a throwaway Postgres
+  (`ARROW_TEST_DATABASE_URL`); the allowance and usage tests pass on Postgres 16 and 18.
+
 ### Changed
 - The AI daily allowance is kept in the database, so a deploy no longer resets it, and taking a use is atomic, so
   two requests at once can't both take the last one.

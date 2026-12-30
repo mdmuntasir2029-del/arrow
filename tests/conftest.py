@@ -19,7 +19,10 @@ import pytest
 
 _TMP_DIR = Path(tempfile.mkdtemp(prefix="arrow-tests-"))
 
-os.environ["DATABASE_URL"] = f"sqlite:///{(_TMP_DIR / 'test.db').as_posix()}"
+# ARROW_TEST_DATABASE_URL runs the suite on another database, such as a throwaway local Postgres (it must be empty
+# and disposable: the app seeds it and the tests write to it).
+os.environ["DATABASE_URL"] = (os.environ.get("ARROW_TEST_DATABASE_URL")
+                              or f"sqlite:///{(_TMP_DIR / 'test.db').as_posix()}")
 os.environ["SECRET_KEY"] = "test-only-secret-key-not-used-anywhere-else"
 for _key in ("ANTHROPIC_API_KEY", "GROQ_API_KEY", "BREVO_API_KEY", "SENDGRID_API_KEY", "SMTP_USER", "SMTP_PASS"):
     os.environ[_key] = ""  # blank, not missing, so a stray load_dotenv() can't fill them in either
@@ -110,6 +113,10 @@ def make_user(client, db):
                     password_hash=hash_password(fields.pop("password", PASSWORD)), email_verified=verified, **fields)
         db.add(user)
         db.commit()
+        if db.get_bind().dialect.name == "postgresql":   # an explicit id doesn't move Postgres's sequence on
+            from sqlalchemy import text
+            db.execute(text("SELECT setval(pg_get_serial_sequence('users', 'id'), (SELECT MAX(id) FROM users))"))
+            db.commit()
         db.refresh(user)
         return user, create_token(user.id)
     return _make
