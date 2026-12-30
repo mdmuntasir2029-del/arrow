@@ -362,14 +362,14 @@ async def _scholarship_reminder_loop() -> None:
 
 
 async def _usage_cleanup_loop() -> None:
-    """Deletes AI usage and tool activity older than 12 months, at start and then daily."""
+    """Deletes AI usage, tool days and page and tool events older than 12 months, at start and then daily."""
     from app.services.usage_service import purge_old
     while True:
         try:
             gone = await run_in_threadpool(purge_old)
-            if gone["usage"] or gone["activity"]:
-                logger.warning("Deleted %d AI usage records and %d activity days older than 12 months.",
-                               gone["usage"], gone["activity"])
+            if gone["usage"] or gone["activity"] or gone["events"]:
+                logger.warning("Deleted %d AI usage records, %d activity days and %d page and tool events older "
+                               "than 12 months.", gone["usage"], gone["activity"], gone["events"])
         except Exception:
             logger.warning("The daily usage cleanup failed; it will try again tomorrow", exc_info=True)
         await asyncio.sleep(24 * 60 * 60)

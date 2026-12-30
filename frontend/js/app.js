@@ -4706,7 +4706,7 @@ async function loadAdminUsers() {
         document.getElementById('admin-audience').style.display = '';
         for (const aud of ['external', 'admin']) {
             const v = _adminVisitsData?.[aud];
-            document.getElementById(`aud-count-${aud}`).textContent = v ? `(${v.unique_visitors_all_time} unique, ${v.visits_all_time} visits, all time)` : '';
+            document.getElementById(`aud-count-${aud}`).textContent = v ? `(${v.unique_visitors_all_time} unique, ${v.visits_all_time} visits, last 12 months)` : '';
         }
         _renderAdminAnalytics(_adminAudience);
     }
@@ -4820,8 +4820,8 @@ function _renderAdminAnalytics(audience) {
         document.getElementById('admin-visits-card').style.display = '';
         const tile = (label, value) => `<div class="admin-visit-stat"><strong>${value}</strong><span>${label}</span></div>`;
         document.getElementById('admin-visits-stats').innerHTML =
-            tile('Unique visitors, all time', vd.unique_visitors_all_time) +
-            tile('Visits, all time', vd.visits_all_time) +
+            tile('Unique visitors, last 12 months', vd.unique_visitors_all_time) +
+            tile('Visits, last 12 months', vd.visits_all_time) +
             tile('Unique visitors, last 8 weeks', vd.unique_visitors) +
             tile('Visits, last 8 weeks', vd.total_visits) +
             tile('Unique visitors, last 7 days', vd.unique_visitors_7d) +

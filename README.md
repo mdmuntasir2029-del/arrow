@@ -230,7 +230,8 @@ Found a vulnerability? Please report it privately, as [`SECURITY.md`](SECURITY.m
   random visitor ID so the admin's own browsing can be kept apart from real visitors and repeat visits can be counted
   once. It contains nothing personal, but events logged while signed in store it next to the account, so a browser that
   has signed in can be tied to that account. Events never keep what a student typed or a file's name: chat messages
-  and uploads are counted, nothing more, and older events' text is cleared when the server starts.
+  and uploads are counted, nothing more, and older events' text is cleared when the server starts. Events older
+  than 12 months are deleted every day.
 - **Scripted keeps nothing from a page.** The page is read in memory and sent to Claude. Its marking prompt carries
   Arrow's built-in examples only, never another student's answer.
 - **Usage records hold counts only.** For the admin panel's Usage card the server records each AI call (when, the
@@ -504,7 +505,8 @@ Visits and unique visitors:
   mean some aren't counted.
 - **A shared computer** counts one visitor per account, plus one more if it also has signed-out visits. Accounts aren't
   merged just because they used the same browser, so one school computer can't collapse its users into one person.
-- **Each period is counted on its own,** so someone who came in September and November counts once in all time.
+- **Each period is counted on its own,** so someone who came in September and November counts once in the last
+  12 months, the longest period shown, since events older than that are deleted.
   External and Admin are counted separately too, so one person can appear in both.
 - **History:** visits have been logged since 1 Sep 2026 and visitor IDs since 26 Oct 2026, and nothing is backfilled.
   Staging and production have separate databases, so their numbers are unrelated.

@@ -24,7 +24,7 @@ from sqlalchemy import func
 
 from app.ai_prices import call_cost
 from app.core.database import SessionLocal
-from app.models import AiAllowance, AiUsage, DailyActivity, User
+from app.models import ActivityLog, AiAllowance, AiUsage, DailyActivity, User
 
 logger = logging.getLogger(__name__)
 
@@ -39,7 +39,7 @@ FEATURE_LABELS = {
     "admin_import": "Admin question import", "other": "Other",
 }
 
-KEEP_DAYS = 365          # ai_usage and daily_activity rows older than this are deleted, daily
+KEEP_DAYS = 365          # ai_usage, daily_activity and activity_logs rows older than this are deleted, daily
 MARKING_TOOLS = ("scripted", "test_yourself", "notes")   # tools whose `answers` are answers marked
 
 
@@ -205,18 +205,21 @@ def _dialect_insert(db):
 # ── Keeping 12 months ────────────────────────────────────────────────────────
 
 def purge_old(now: Optional[datetime] = None) -> dict:
-    """Deletes usage and activity older than KEEP_DAYS, and allowance windows that ended over a day ago.
-    Run daily by main.py's cleanup loop (and once at start)."""
+    """Deletes AI usage, tool days and page and tool events (activity_logs) older than KEEP_DAYS, and allowance
+    windows that ended over a day ago. Run daily by main.py's cleanup loop (and once at start)."""
     now = now or _now()
     cutoff = now - timedelta(days=KEEP_DAYS)
     db = SessionLocal()
     try:
         usage = db.query(AiUsage).filter(AiUsage.created_at < cutoff).delete(synchronize_session=False)
         activity = db.query(DailyActivity).filter(DailyActivity.day < cutoff.date()).delete(synchronize_session=False)
+        # activity_logs.created_at is timezone-aware on Postgres, so it's compared with an aware UTC time.
+        events = (db.query(ActivityLog).filter(ActivityLog.created_at < cutoff.replace(tzinfo=timezone.utc))
+                  .delete(synchronize_session=False))
         stale = now.replace(tzinfo=timezone.utc).timestamp() - 2 * 24 * 3600
         allowance = db.query(AiAllowance).filter(AiAllowance.window_start < stale).delete(synchronize_session=False)
         db.commit()
-        return {"usage": usage, "activity": activity, "allowance": allowance}
+        return {"usage": usage, "activity": activity, "events": events, "allowance": allowance}
     finally:
         db.close()
 

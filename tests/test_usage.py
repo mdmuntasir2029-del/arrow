@@ -346,6 +346,23 @@ def test_old_records_are_deleted_and_recent_ones_kept(make_user, db):
     assert db.query(AiUsage).count() == 1 and db.query(DailyActivity).count() == 1
 
 
+def test_page_and_tool_events_older_than_12_months_are_deleted(make_user, db):
+    from app.models import ActivityLog
+    user, _ = make_user()
+    old = datetime.now(timezone.utc) - timedelta(days=366)
+    recent = datetime.now(timezone.utc) - timedelta(days=300)
+    db.add_all([ActivityLog(user_id=user.id, event_type="site_visit", created_at=old),
+                ActivityLog(user_id=None, event_type="site_visit", visitor_id="v-old", created_at=old),
+                ActivityLog(user_id=user.id, event_type="tab_visit", created_at=recent),
+                ActivityLog(user_id=user.id, event_type="tab_visit")])          # now, from the server's clock
+    db.commit()
+    gone = usage_service.purge_old()
+    assert gone["events"] == 2
+    db.expire_all()
+    left = db.query(ActivityLog).filter((ActivityLog.user_id == user.id) | (ActivityLog.visitor_id == "v-old")).all()
+    assert sorted(e.event_type for e in left) == ["tab_visit", "tab_visit"]
+
+
 def test_the_cleanup_runs_daily(monkeypatch):
     import asyncio
     runs, sleeps = [], []
@@ -354,7 +371,7 @@ def test_the_cleanup_runs_daily(monkeypatch):
         sleeps.append(seconds)
         if len(sleeps) == 2:
             raise asyncio.CancelledError
-    monkeypatch.setattr(usage_service, "purge_old", lambda: runs.append(1) or {"usage": 0, "activity": 0})
+    monkeypatch.setattr(usage_service, "purge_old", lambda: runs.append(1) or {"usage": 0, "activity": 0, "events": 0})
     monkeypatch.setattr(main.asyncio, "sleep", fake_sleep)
     with pytest.raises(asyncio.CancelledError):
         asyncio.run(main._usage_cleanup_loop())

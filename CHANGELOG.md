@@ -26,6 +26,8 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
   (`ARROW_TEST_DATABASE_URL`); the allowance and usage tests pass on Postgres 16 and 18.
 
 ### Changed
+- Page and tool events (analytics) are deleted after 12 months, every day, like the usage records. The admin
+  panel's visit counts say "last 12 months" instead of "all time".
 - The AI daily allowance is kept in the database, so a deploy no longer resets it, and taking a use is atomic, so
   two requests at once can't both take the last one.
 

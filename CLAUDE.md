@@ -378,7 +378,8 @@ per account, per feature, and lasts 24 hours from the first use; it isn't a cale
   day and tool); a new tool needs one, or its users don't count as active. Prices live only in `ai_prices.py`, each
   with its start date: add a new entry for a change, never edit an old one; a new model needs a price (a test fails
   without one). Owner, staff and test accounts (`ADMIN_EMAILS`, `VISIT_ADMIN_EMAILS`, `USAGE_EXCLUDED_EMAILS` on
-  Railway) are left out of all but the all-accounts line. Both tables keep 12 months (`purge_old`, daily). Never add a
+  Railway) are left out of all but the all-accounts line. Both tables, and `activity_logs` (page and tool events),
+  keep 12 months (`purge_old`, daily), so the analytics' "all time" figures mean the last 12 months. Never add a
   column that could hold content.
 - **Scripted's examples:** the marking prompt carries Arrow's built-in examples only (`diagnostic_examples` rows
   with `is_seed`). Never save a student's answer there or anywhere shared: older versions did, and sent it with other
