@@ -13,6 +13,8 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
 
 ## [Unreleased]
 
+## [1.0.9] - 2026-12-31
+
 ### Added
 - A Usage card in the admin panel: weekly active users, activated accounts, week 1 return, answers marked and AI cost
   per active user, then AI calls by tool and by model for the last 7 or 30 days (failures as counts, tokens and
@@ -20,7 +22,6 @@ A version is tagged on `main` once that release is live (see "Releasing" in `CLA
 - Each AI call's model and token counts are recorded (never its content), with unknown counts kept as unknown, and
   each signed-in account's tool use per day, both kept 12 months. Prices live in `ai_prices.py` with start dates, and
   each call is costed at the price in force when it was made.
-
 - README steps for restoring a database backup from before 1.0.7: keep the site offline until the app has started
   once on it, so the cleanup runs before anyone is served. The tests can run on a throwaway Postgres
   (`ARROW_TEST_DATABASE_URL`); the allowance and usage tests pass on Postgres 16 and 18.
@@ -156,7 +157,8 @@ The live site at https://myarrow.study as of commit `0342d4a` (14 December 2026)
 - O Level, A Level, SSC and HSC Advisors, University Checker and Scholarship Finder, hidden on the live site while
   they're redesigned from verdicts into comparisons.
 
-[Unreleased]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.8...staging
+[Unreleased]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.9...staging
+[1.0.9]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.8...v1.0.9
 [1.0.8]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.7...v1.0.8
 [1.0.7]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.6...v1.0.7
 [1.0.6]: https://github.com/mdmuntasir2029-del/arrow/compare/v1.0.5...v1.0.6
